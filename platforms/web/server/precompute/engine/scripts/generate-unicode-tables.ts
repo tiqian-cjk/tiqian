@@ -1,9 +1,9 @@
 // Generates the engine unicode_tables.rs from the Unicode
 // property classes of this Node's regex engine. The plain-text issue checks of
 // the snapshot orchestration read \p{Extended_Pictographic}, \p{Cf},
-// \p{Script=Han} and \p{Script=Common}; the generated range tables keep the
-// Rust port on the same data as the js oracle. Regenerate after a Node Unicode
-// upgrade and review the diff.
+// \p{Script=Han} and \p{Script=Common}. Prepared DOM also reads
+// \p{Script=Latin} for shaping boundaries. Regenerate after a Node Unicode
+// upgrade and review the diff against the js oracle.
 //
 // node scripts/generate-unicode-tables.ts (from platforms/web/server/precompute/engine)
 
@@ -33,6 +33,7 @@ const EXTENDED_PICTOGRAPHIC: RegExp = /\p{Extended_Pictographic}/u;
 const FORMAT: RegExp = /\p{Cf}/u;
 const SCRIPT_HAN: RegExp = /\p{Script=Han}/u;
 const SCRIPT_COMMON: RegExp = /\p{Script=Common}/u;
+const SCRIPT_LATIN: RegExp = /\p{Script=Latin}/u;
 
 function emit(name: string, source: string, ranges: [number, number][]): string {
   const lines: string[] = [
@@ -47,7 +48,7 @@ function emit(name: string, source: string, ranges: [number, number][]): string 
 }
 
 const body: string = [
-  "//! Generated Unicode range tables for the plain-text issue checks. DO NOT",
+  "//! Generated Unicode range tables for precompute. DO NOT",
   "//! EDIT: regenerate with scripts/generate-unicode-tables.ts, which reads",
   "//! the property classes of the Node build that runs it.",
   "",
@@ -75,6 +76,12 @@ const body: string = [
     rangesOf((point: string): boolean => SCRIPT_COMMON.test(point)),
   ),
   "",
+  emit(
+    "SCRIPT_LATIN",
+    "The \\\\p{Script=Latin} class.",
+    rangesOf((point: string): boolean => SCRIPT_LATIN.test(point)),
+  ),
+  "",
   "/// True when `point` falls inside one of the table's ranges.",
   "pub fn table_contains(table: &[(u32, u32)], point: u32) -> bool {",
   "    table",
@@ -95,5 +102,5 @@ const body: string = [
 const outPath: string = resolve(here, "../src/unicode_tables.rs");
 writeFileSync(outPath, body);
 process.stdout.write(
-  `unicode tables: ${outPath} (pictographic, format, han, common)\n`,
+  `unicode tables: ${outPath} (pictographic, format, han, common, latin)\n`,
 );

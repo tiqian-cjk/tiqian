@@ -21,6 +21,10 @@ class RenderedMarkupContainer implements MarkupContainer implements MarkupNode {
         _entries = Markup.sortedAttributeEntries(_entries);
     }
 
+    public function appendChild(node:MarkupNode):Void {
+        _children.push(node);
+    }
+
     public var children(get, never):Array<MarkupNode>;
     function get_children():Array<MarkupNode> return _children;
 
@@ -31,8 +35,9 @@ class RenderedMarkupContainer implements MarkupContainer implements MarkupNode {
         if (ser.length > 0)
             out += " " + ser;
         out += ">";
+        final count = _children.length;
         var i = 0;
-        while (i < _children.length) {
+        while (i < count) {
             out += _children[i].html;
             i += 1;
         }
@@ -43,8 +48,9 @@ class RenderedMarkupContainer implements MarkupContainer implements MarkupNode {
     public var artifact(get, never):MarkupArtifact;
     function get_artifact():MarkupArtifact {
         final childArtifacts:Array<MarkupArtifact> = [];
+        final count = _children.length;
         var i = 0;
-        while (i < _children.length) {
+        while (i < count) {
             childArtifacts.push(_children[i].artifact);
             i += 1;
         }

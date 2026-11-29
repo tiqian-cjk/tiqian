@@ -1,23 +1,13 @@
 package org.tiqian.shared.prepared_dom;
 
 /**
- * Byte-exact string lowering for prepared-dom markup (web/TS-only, research
- * 5.4/5.5). Replaces the hand-written prepared-dom-markup.ts string
- * primitives. Every function reproduces the exact output of its TS twin, so
- * the corpus byte-comparison gate stays green.
+ * Shared string lowering for prepared DOM markup in the browser and native
+ * precompute.
  *
  * escapeText / escapeAttribute / cssString scan UTF-16 code units instead of
  * String.replace (boring exposes no replaceAll; StringTools.replace is
  * first-occurrence-only).
  *
- * px is the twin of JS `Number((x).toFixed(5))` then String(...): it rounds
- * the exact binary64 value to 5 fractional decimals with round-half-up and
- * strips trailing zeros. The rounding decomposes the binary64 through
- * haxe.io.FPHelper.doubleToI64 (full 53-bit significand + binary exponent)
- * and does exact integer round-half-up, because native JS toFixed(5) rounds
- * the exact value (ECMA-262 Number.prototype.toFixed step 10b), not the
- * shortest decimal — a FLOAT32 route would emit 12345.6787109375 for
- * 12345.67891.
  */
 class Markup {
 
@@ -74,25 +64,27 @@ class Markup {
         return out;
     }
 
-    /** Quantizes to 5 fractional decimals then renders the px unit string. */
-    public static function px(value:Float):String {
-        final normalized = Math.abs(value) < 0.000001 ? 0.0 : value;
-        if (Math.isNaN(normalized))
-            return "NaNpx";
-        if (!Math.isFinite(normalized))
-            return normalized < 0 ? "-Infinitypx" : "Infinitypx";
-        if (normalized == 0.0)
-            return "0px";
-        final negative = normalized < 0;
-        final a = negative ? -normalized : normalized;
-        // Number.prototype.toFixed(5) returns String(x) for x >= 1e21.
+    public static inline function px(value:Float):String {
+        return geometryNumber(value) + "px";
+    }
+
+    /** Rounds serialized pixel geometry to 1e-4 px and strips trailing zeros. */
+    public static function geometryNumber(value:Float):String {
+        if (Math.isNaN(value))
+            return "NaN";
+        if (!Math.isFinite(value))
+            return value < 0 ? "-Infinity" : "Infinity";
+        final negative = value < 0;
+        final a = Math.abs(value);
+        if (a < 0.00005)
+            return "0";
         if (a >= 1e21)
-            return (negative ? "-" : "") + Std.string(a) + "px";
-        final n = roundToFiveDecimals(a);
-        final formatted = formatFixed(n);
-        if (formatted == "0")
-            return "0px";
-        return (negative ? "-" : "") + formatted + "px";
+            return (negative ? "-" : "") + Std.string(a);
+
+        // Ordinary layout coordinates fit in a signed 32-bit integer after scaling.
+        final scaled = a * 10000;
+        final units = scaled < 2147483647.5 ? Std.string(Math.floor(scaled + 0.5)) : roundToFourDecimals(a);
+        return (negative ? "-" : "") + formatFixed(units);
     }
 
     /**
@@ -234,10 +226,10 @@ class Markup {
         return 0;
     }
 
-    // --- exact binary64 -> 5-decimal round-half-up ---
+    // --- exact binary64 -> 4-decimal round-half-up for large values ---
 
-    /** N = round(a * 1e5) as a decimal string, round-half-up on the exact value. */
-    private static function roundToFiveDecimals(a:Float):String {
+    /** N = round(a * 1e4) as a decimal string, round-half-up on the exact value. */
+    private static function roundToFourDecimals(a:Float):String {
         final d = haxe.io.FPHelper.doubleToI64(a);
         final exp11 = (d.high >>> 20) & 0x7FF;
         final mantHigh = d.high & 0xFFFFF;
@@ -250,22 +242,22 @@ class Markup {
         frac = addDecimal(frac, Std.string(low31));
         final significand = exp11 == 0 ? frac : addDecimal("4503599627370496", frac);
         final e = exp11 == 0 ? -1074 : exp11 - 1075;
-        final t = e + 5;
+        final t = e + 4;
         if (t >= 0)
-            return multiplyDecimal(timesSmall(significand, 3125), twoPower(t));
+            return multiplyDecimal(timesSmall(significand, 625), twoPower(t));
         final m = -t;
-        final x = multiplyDecimal(significand, fivePower(m + 5));
+        final x = multiplyDecimal(significand, fivePower(m + 4));
         final half = "5" + zeros(m - 1);
         return truncateLast(addDecimal(x, half), m);
     }
 
-    /** Renders N / 1e5 as fixed notation then strips trailing zeros. */
+    /** Renders N / 1e4 as fixed notation then strips trailing zeros. */
     private static function formatFixed(n:String):String {
         final len = n.length;
-        if (len <= 5)
-            return stripFractionZeros("0." + zeros(5 - len) + n);
-        final intPart = n.substr(0, len - 5);
-        final fracPart = n.substr(len - 5);
+        if (len <= 4)
+            return stripFractionZeros("0." + zeros(4 - len) + n);
+        final intPart = n.substr(0, len - 4);
+        final fracPart = n.substr(len - 4);
         return stripFractionZeros(intPart + "." + fracPart);
     }
 

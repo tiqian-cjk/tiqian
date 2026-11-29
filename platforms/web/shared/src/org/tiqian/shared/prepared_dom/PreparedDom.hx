@@ -27,13 +27,13 @@ class PreparedDom {
     public static var DEFAULT_LOCALE:String = "zh-Hans";
 
     /** Merge tolerance / carrier visibility gate (prepared-dom.ts:303). */
-    public static var SPACING_EPSILON:Float = 0.01;
+    public static inline final SPACING_EPSILON:Float = 0.01;
     /** Ignore small gaps left by subtracting float32 plan coordinates. */
-    public static var SPACING_DUST_EPSILON:Float = 1e-4;
+    public static inline final SPACING_DUST_EPSILON:Float = 1e-4;
     /** Preserve small gaps when the wider threshold would break line flow. */
-    public static var FALLBACK_SPACING_DUST_EPSILON:Float = 1e-6;
+    public static inline final FALLBACK_SPACING_DUST_EPSILON:Float = 1e-6;
     /** Render flow epsilon (prepared-dom.ts:309). */
-    public static var RENDER_FLOW_EPSILON_PX:Float = 0.01;
+    public static inline final RENDER_FLOW_EPSILON_PX:Float = 0.01;
 
     /** 'tqv-' + base36(index) — snapshot value-style class (byte-critical). */
     public static function snapshotValueStyleClass(index:Int):String {
@@ -143,9 +143,9 @@ class PreparedDom {
         final attributes:Array<AttributeEntry> = [];
         final advance = input.spacing.kind == "letter" || input.spacing.kind == "trailing-letter"
             ? input.naturalWidth + input.trailingGap : input.naturalWidth;
-        Markup.setAttribute(attributes, "data-tq-advance", "" + advance);
+        Markup.setAttribute(attributes, "data-tq-advance", Markup.geometryNumber(advance));
         Markup.setAttribute(attributes, "data-tq-geometry", "true");
-        Markup.setAttribute(attributes, "data-tq-x", "" + input.drawX);
+        Markup.setAttribute(attributes, "data-tq-x", Markup.geometryNumber(input.drawX));
         if (spacingBoundary != "") {
             Markup.setAttribute(attributes, "data-tq-spacing-boundary", spacingBoundary);
         }
@@ -164,7 +164,7 @@ class PreparedDom {
         if (input.dashStrategy != null) {
             final dashStrategy:String = input.dashStrategy;
             Markup.setAttribute(attributes, "data-tq-dash-strategy", dashStrategy);
-            Markup.setAttribute(attributes, "data-tq-dash-advance", "" + input.naturalWidth);
+            Markup.setAttribute(attributes, "data-tq-dash-advance", Markup.geometryNumber(input.naturalWidth));
             if (input.evidenceRenderFontFamily != null) {
                 final evidenceRenderFontFamily:String = input.evidenceRenderFontFamily;
                 Markup.setAttribute(attributes, "data-tq-dash-font-family", evidenceRenderFontFamily);
@@ -188,10 +188,10 @@ class PreparedDom {
         }
         if (input.punctuationInkFloor != null) {
             final punctuationInkFloor:Float = input.punctuationInkFloor;
-            Markup.setAttribute(attributes, "data-tq-punctuation-ink-floor", "" + punctuationInkFloor);
+            Markup.setAttribute(attributes, "data-tq-punctuation-ink-floor", Markup.geometryNumber(punctuationInkFloor));
             if (input.punctuationBodyWidth != null) {
                 final punctuationBodyWidth:Float = input.punctuationBodyWidth;
-                Markup.setAttribute(attributes, "data-tq-punctuation-body-width", "" + punctuationBodyWidth);
+                Markup.setAttribute(attributes, "data-tq-punctuation-body-width", Markup.geometryNumber(punctuationBodyWidth));
             }
         }
         final styles:Array<String> = NumericFeatures.styles(input.openTypeFeatures);
@@ -231,7 +231,7 @@ class PreparedDom {
         Markup.applyDynamicStyles(attributes, styles, styleClassFor);
         if (input.spacing.kind == "trailing-letter") {
             final container = Markup.renderedContainer("span", attributes);
-            container.children.push(Markup.renderedText(input.display));
+            container.appendChild(Markup.renderedText(input.display));
             final carrierEntries:Array<AttributeEntry> = [
                 { name: "aria-hidden", value: "true" },
                 { name: "data-tq-copy-ignore", value: "true" },
@@ -249,7 +249,7 @@ class PreparedDom {
                 Markup.setAttribute(carrierEntries, "data-tq-spacing-carrier-inline", "");
                 Markup.applyDynamicStyles(carrierEntries, ["word-spacing:" + Markup.px(input.spacing.px - noBreakSpaceAdvance) + "!important"],
                     styleClassFor);
-                container.children.push(Markup.renderedElement("span", carrierEntries, "\u00A0", false));
+                container.appendChild(Markup.renderedElement("span", carrierEntries, "\u00A0", false));
                 return container;
             }
 
@@ -265,7 +265,7 @@ class PreparedDom {
                 "white-space:pre!important",
             ];
             Markup.applyDynamicStyles(carrierEntries, carrierStyles, styleClassFor);
-            container.children.push(Markup.renderedElement("span", carrierEntries, "\u00A0", false));
+            container.appendChild(Markup.renderedElement("span", carrierEntries, "\u00A0", false));
             return container;
         }
         return Markup.renderedElement("span", attributes, input.display, false);

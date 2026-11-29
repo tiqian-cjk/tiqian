@@ -17,7 +17,7 @@ class ContextFingerprintTest {
         final digest = ContextFingerprint.contextFingerprint(
             ContextFingerprintTestSupport.typography(), [], ContextFingerprintTestSupport.harfbuzzVersion());
         org.tiqian.test.trace.TracedAssertions.assertEqualsString(
-            "adc029fd65cfe3ad8cadd66dc8339885ef4369c12668a5b9984e3e9f27ad49c6",
+            "9df0ef5f88572757570b5fed74612307a47ceb6969e7c627d7ab52b64e7e847d",
             ContextFingerprintTestSupport.hexBytes(digest));
     }
 
@@ -29,7 +29,7 @@ class ContextFingerprintTest {
             ContextFingerprintTestSupport.typography(), [ContextFingerprintTestSupport.face()],
             ContextFingerprintTestSupport.harfbuzzVersion());
         org.tiqian.test.trace.TracedAssertions.assertEqualsString(
-            "46b7f03d94c2ab5c51b91bb91a7ed3a4c9ed9608ad54182941778cb41dbed4d4",
+            "9af56d528d8d514ac181dd7990aeb83457dbbdc78072e76327dfea89b7fc157e",
             ContextFingerprintTestSupport.hexBytes(digest));
     }
 
@@ -40,7 +40,7 @@ class ContextFingerprintTest {
         final digest = ContextFingerprint.contextFingerprint(
             ContextFingerprintTestSupport.typographyAt(19.0), [], ContextFingerprintTestSupport.harfbuzzVersion());
         org.tiqian.test.trace.TracedAssertions.assertEqualsString(
-            "b0bed999f5a3e580299287820febf8a5b818090126b9dc7adcd64627cf7db0f5",
+            "5429003e438ca1946d004951d282139a3882d8057f0fd7d1278ef9513d4b5179",
             ContextFingerprintTestSupport.hexBytes(digest));
     }
 

@@ -5,6 +5,7 @@ use crate::plan::{
     Plan, PlanBopomofo, PlanBopomofoPlacement, PlanCell, PlanDecorationSegment, PlanEmphasisDot,
     PlanInlineEdge, PlanLine, PlanRuby,
 };
+use crate::unicode_tables::{SCRIPT_LATIN, table_contains};
 use tiqian_shared::org::tiqian::shared::prepared_dom::bopomofo_placement::BopomofoPlacement;
 use tiqian_shared::org::tiqian::shared::prepared_dom::evidence_decoration_kind::EvidenceDecorationKind;
 use tiqian_shared::org::tiqian::shared::prepared_dom::evidence_decoration_segment::EvidenceDecorationSegment;
@@ -43,7 +44,10 @@ pub fn to_prepared_plan(plan: &Plan) -> PreparedPlan {
         emphasis_ranges: plan
             .emphasis_ranges
             .iter()
-            .map(|(start, end)| PreparedEmphasisRange { start: *start, end: *end })
+            .map(|(start, end)| PreparedEmphasisRange {
+                start: *start,
+                end: *end,
+            })
             .collect(),
         ruby_decisions: plan.ruby_decisions.iter().map(to_ruby).collect(),
         bopomofo_decisions: plan.bopomofo_decisions.iter().map(to_bopomofo).collect(),
@@ -79,7 +83,16 @@ pub fn to_prepared_plan(plan: &Plan) -> PreparedPlan {
 
 fn to_line(line: &PlanLine) -> PreparedPlanLine {
     PreparedPlanLine {
-        cells: line.cells.iter().map(to_cell).collect(),
+        cells: line
+            .cells
+            .iter()
+            .enumerate()
+            .map(|(index, cell)| {
+                let boundary =
+                    cell.shaping_boundary || isolated_latin_cell(&line.cells, index, cell);
+                to_cell(cell, boundary)
+            })
+            .collect(),
         top: line.top,
         bottom: line.bottom,
         baseline: line.baseline,
@@ -92,7 +105,42 @@ fn to_line(line: &PlanLine) -> PreparedPlanLine {
     }
 }
 
-fn to_cell(cell: &PlanCell) -> PreparedPlanCell {
+// Match the browser's compact-plan rule without splitting adjacent Latin cells.
+fn isolated_latin_cell(cells: &[PlanCell], index: usize, cell: &PlanCell) -> bool {
+    let mut points = cell.display.chars();
+    if !points.next().is_some_and(latin_boundary_point) || points.next().is_some() {
+        return false;
+    }
+
+    let touches_previous = index.checked_sub(1).is_some_and(|previous| {
+        let neighbor = &cells[previous];
+        neighbor.range_end == cell.range_start
+            && neighbor
+                .display
+                .chars()
+                .next_back()
+                .is_some_and(latin_boundary_point)
+    });
+    let touches_next = cells.get(index + 1).is_some_and(|neighbor| {
+        neighbor.range_start == cell.range_end
+            && neighbor
+                .display
+                .chars()
+                .next()
+                .is_some_and(latin_boundary_point)
+    });
+    !touches_previous && !touches_next
+}
+
+fn latin_boundary_point(point: char) -> bool {
+    if point.is_ascii() {
+        point.is_ascii_alphanumeric()
+    } else {
+        table_contains(SCRIPT_LATIN, u32::from(point))
+    }
+}
+
+fn to_cell(cell: &PlanCell, shaping_boundary: bool) -> PreparedPlanCell {
     PreparedPlanCell {
         range_start: f64::from(cell.range_start),
         range_end: f64::from(cell.range_end),
@@ -102,7 +150,7 @@ fn to_cell(cell: &PlanCell) -> PreparedPlanCell {
         natural_width: cell.natural_width,
         leading_layout_advance: cell.leading_layout_advance,
         advance: cell.advance,
-        shaping_boundary: cell.shaping_boundary,
+        shaping_boundary,
         open_type_features: if cell.open_type_features.is_empty() {
             None
         } else {
@@ -129,16 +177,22 @@ fn style_delta(value: &Option<Json>) -> Option<StyleDelta> {
         return None;
     };
     let number = |name: &str| {
-        fields.iter().find(|(key, _)| key == name).and_then(|(_, value)| match value {
-            Json::Num(number) => Some(*number),
-            _ => None,
-        })
+        fields
+            .iter()
+            .find(|(key, _)| key == name)
+            .and_then(|(_, value)| match value {
+                Json::Num(number) => Some(*number),
+                _ => None,
+            })
     };
     let boolean = |name: &str| {
-        fields.iter().find(|(key, _)| key == name).and_then(|(_, value)| match value {
-            Json::Bool(flag) => Some(*flag),
-            _ => None,
-        })
+        fields
+            .iter()
+            .find(|(key, _)| key == name)
+            .and_then(|(_, value)| match value {
+                Json::Bool(flag) => Some(*flag),
+                _ => None,
+            })
     };
     Some(StyleDelta {
         font_size: number("fontSize"),

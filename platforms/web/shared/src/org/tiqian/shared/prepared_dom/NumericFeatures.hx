@@ -2,14 +2,18 @@ package org.tiqian.shared.prepared_dom;
 
 /** Numeric OpenType overrides replayed together with contextual punctuation. */
 class NumericFeatures {
-    private static final TAGS:Array<String> = [
-        "lnum", "onum", "pnum", "tnum", "frac", "afrc", "ordn", "zero"
-    ];
-    private static final VARIANTS:Array<String> = [
-        "lining-nums", "oldstyle-nums", "proportional-nums", "tabular-nums",
-        "diagonal-fractions", "stacked-fractions", "ordinal", "slashed-zero"
-    ];
-    private static final GROUPS:Array<Int> = [1, 1, 2, 2, 4, 4, 8, 16];
+    private static function numericVariant(tag:String):Null<NumericFeatureVariant> {
+        // Variants in the same group are mutually exclusive.
+        if (tag == "lnum") return { group: 1, css: "lining-nums" };
+        if (tag == "onum") return { group: 1, css: "oldstyle-nums" };
+        if (tag == "pnum") return { group: 2, css: "proportional-nums" };
+        if (tag == "tnum") return { group: 2, css: "tabular-nums" };
+        if (tag == "frac") return { group: 4, css: "diagonal-fractions" };
+        if (tag == "afrc") return { group: 4, css: "stacked-fractions" };
+        if (tag == "ordn") return { group: 8, css: "ordinal" };
+        if (tag == "zero") return { group: 16, css: "slashed-zero" };
+        return null;
+    }
 
     /** Decode numeric prefixes while rejecting mutually exclusive variants. */
     public static function contract(features:Array<String>):Null<NumericFeatureContract> {
@@ -19,12 +23,11 @@ class NumericFeatures {
 
         // Numeric prefixes end at the first contextual punctuation feature.
         for (tag in features) {
-            final index = TAGS.indexOf(tag);
-            if (index < 0) break;
-            final group = GROUPS[index];
-            if ((groups & group) != 0) return null;
-            groups |= group;
-            variants.push(VARIANTS[index]);
+            final variant = numericVariant(tag);
+            if (variant == null) break;
+            if ((groups & variant.group) != 0) return null;
+            groups |= variant.group;
+            variants.push(variant.css);
             count++;
         }
 
