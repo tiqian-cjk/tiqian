@@ -235,7 +235,7 @@ pub struct FontSession {
     /// Value cache keyed by metric selection. Every write stores the
     /// deterministic resolution of the same key, so the batch lanes may
     /// share it across workers.
-    metric_cache: std::sync::Mutex<std::collections::HashMap<String, [f64; 5]>>,
+    metric_cache: std::sync::RwLock<std::collections::HashMap<String, [f64; 5]>>,
 }
 
 /// One capture window: `beginCapture` clears it and every shape and metrics
@@ -398,7 +398,7 @@ pub fn create_font_session(
         records,
         base_features,
         evidence: std::sync::Mutex::new(CaptureEvidence::new()),
-        metric_cache: std::sync::Mutex::new(std::collections::HashMap::new()),
+        metric_cache: std::sync::RwLock::new(std::collections::HashMap::new()),
     })
 }
 
@@ -469,7 +469,7 @@ impl FontSession {
     /// `close`.
     pub fn close(&self) {
         self.begin_capture();
-        crate::parallel::recover(self.metric_cache.lock()).clear();
+        crate::parallel::recover(self.metric_cache.write()).clear();
     }
 
     /// The `shape(...)` backend call of the standalone session lane; the
@@ -622,9 +622,8 @@ impl FontSession {
         self.metrics_into(&mut evidence, input)
     }
 
-    /// The metrics call recording into an explicit capture window. The cache
-    /// lock spans the get-or-compute step, so concurrent batch paragraphs
-    /// resolve one selection once, the value the sequential loop stored.
+    /// Records metrics into the paragraph's capture window. A miss resolves
+    /// outside the cache lock so unrelated faces can resolve concurrently.
     pub fn metrics_into(
         &self,
         evidence: &mut CaptureEvidence,
@@ -639,9 +638,11 @@ impl FontSession {
             input.italic,
             input.face_selection_text,
         )?;
-        let mut cache = crate::parallel::recover(self.metric_cache.lock());
-        let result = match cache.get(&selection.cache_key) {
-            Some(cached) => *cached,
+        let cached = crate::parallel::recover(self.metric_cache.read())
+            .get(&selection.cache_key)
+            .copied();
+        let result = match cached {
+            Some(cached) => cached,
             None => {
                 let computed = resolve_metrics(
                     selection.record,
@@ -649,11 +650,11 @@ impl FontSession {
                     input.font_size,
                     input.font_weight,
                 )?;
-                cache.insert(selection.cache_key.clone(), computed);
-                computed
+                *crate::parallel::recover(self.metric_cache.write())
+                    .entry(selection.cache_key)
+                    .or_insert(computed)
             }
         };
-        drop(cache);
         evidence.capture_metric_replay(input, &result);
         Ok(result)
     }

@@ -7,6 +7,7 @@
 //! interaction.
 
 use std::collections::{HashMap, HashSet, VecDeque};
+use std::sync::Arc;
 
 use tiqian::NamedError;
 
@@ -128,55 +129,53 @@ impl WriteBudgetTier {
 /// answers reads with misses. No computation ever calls back into JS through
 /// it.
 pub struct DrainQueueAdapter {
-    queue: std::sync::Mutex<Vec<CacheRecord>>,
+    queue: std::sync::Mutex<DrainQueue>,
     max_bytes: usize,
+}
+
+#[derive(Default)]
+struct DrainQueue {
+    records: Vec<Arc<CacheRecord>>,
+    bytes: usize,
 }
 
 impl DrainQueueAdapter {
     pub fn new(budget: WriteBudgetTier) -> Self {
         DrainQueueAdapter {
-            queue: std::sync::Mutex::new(Vec::new()),
+            queue: std::sync::Mutex::new(DrainQueue::default()),
             max_bytes: budget.bytes(),
         }
     }
 
     /// Takes the buffered writes, in write order.
     pub fn drain(&self) -> Vec<CacheRecord> {
-        let mut queue = crate::parallel::recover(self.queue.lock());
-        std::mem::take(&mut *queue)
+        let drained = {
+            let mut queue = crate::parallel::recover(self.queue.lock());
+            std::mem::take(&mut *queue)
+        };
+        drained
+            .records
+            .into_iter()
+            .map(Arc::unwrap_or_clone)
+            .collect()
     }
 
-    /// Whether one more record of `incoming` bytes stays within the budget.
+    /// Reports current capacity without reserving it.
     pub fn has_room_for(&self, incoming: usize) -> bool {
         let queue = crate::parallel::recover(self.queue.lock());
-        let buffered = queue
-            .iter()
-            .map(|record| record.artifact.len())
-            .sum::<usize>();
-        buffered.saturating_add(incoming) <= self.max_bytes
-    }
-}
-
-/// The [`CacheAdapter`] view of a shared drain queue: the store boxes this
-/// forwarder, both sides reach the same queue.
-struct SharedDrainQueue(std::sync::Arc<DrainQueueAdapter>);
-
-impl CacheAdapter for SharedDrainQueue {
-    fn read(&self, _context: &[u8; 32], keys: &[[u8; 32]]) -> Vec<Option<CacheRecord>> {
-        vec![None; keys.len()]
+        incoming <= self.max_bytes - queue.bytes
     }
 
-    fn write(&self, _context: &[u8; 32], records: Vec<CacheRecord>) {
-        let mut queue = crate::parallel::recover(self.0.queue.lock());
-        for record in records {
-            queue.push(record);
+    /// Reserves the space and publishes the record under the same lock.
+    fn push(&self, record: Arc<CacheRecord>) -> Result<(), NamedError> {
+        let incoming = record.artifact.len();
+        let mut queue = crate::parallel::recover(self.queue.lock());
+        if incoming > self.max_bytes - queue.bytes {
+            return Err(NamedError("CacheWriteBufferFull".to_string()));
         }
-    }
-
-    fn remove(&self, _context: &[u8; 32], _keys: &[[u8; 32]]) {}
-
-    fn label(&self) -> &'static str {
-        "drain-queue"
+        queue.records.push(record);
+        queue.bytes += incoming;
+        Ok(())
     }
 }
 
@@ -204,10 +203,9 @@ impl MemoryTier {
         self.map.get(key).cloned()
     }
 
-    fn insert(&mut self, record: CacheRecord) -> std::sync::Arc<CacheRecord> {
+    fn insert(&mut self, record: Arc<CacheRecord>) -> Arc<CacheRecord> {
         let key = record.key;
-        let shared = std::sync::Arc::new(record);
-        if self.map.insert(key, shared.clone()).is_none() {
+        if self.map.insert(key, Arc::clone(&record)).is_none() {
             self.order.push_back(key);
         }
         while self.order.len() > self.max_records {
@@ -216,7 +214,7 @@ impl MemoryTier {
             };
             self.map.remove(&oldest);
         }
-        shared
+        record
     }
 
     fn evict_except(&mut self, keep: &HashSet<[u8; 32]>) {
@@ -243,8 +241,7 @@ impl LayeredCacheStore {
         }
     }
 
-    /// The bridge store: a drain queue shared between the adapter box and
-    /// the handle the Neon layer drains through.
+    /// The bridge store and the queue the Neon layer drains through.
     pub fn with_drain_queue(
         context: [u8; 32],
         budget: WriteBudgetTier,
@@ -254,7 +251,7 @@ impl LayeredCacheStore {
             LayeredCacheStore {
                 context,
                 memory: std::sync::RwLock::new(MemoryTier::new()),
-                adapter: Box::new(SharedDrainQueue(queue.clone())),
+                adapter: Box::new(NoCache),
                 drain_queue: Some(queue.clone()),
             },
             queue,
@@ -266,7 +263,16 @@ impl LayeredCacheStore {
     }
 
     pub fn adapter_label(&self) -> &'static str {
-        self.adapter.label()
+        if self.drain_queue.is_some() {
+            "drain-queue"
+        } else {
+            self.adapter.label()
+        }
+    }
+
+    /// Looks up a record in memory without consulting the backing store.
+    pub(crate) fn lookup_memory(&self, key: &[u8; 32]) -> Option<Arc<CacheRecord>> {
+        crate::parallel::recover(self.memory.read()).get(key)
     }
 
     /// Looks records up: memory first, then the adapter for whatever missed;
@@ -286,7 +292,8 @@ impl LayeredCacheStore {
                 }
             }
         }
-        if missing.is_empty() {
+        // The Neon bridge supplies persistent hits through prefetch.
+        if missing.is_empty() || self.drain_queue.is_some() {
             return results;
         }
         let adapter_keys: Vec<[u8; 32]> = missing.iter().map(|index| keys[*index]).collect();
@@ -294,24 +301,26 @@ impl LayeredCacheStore {
         let mut memory = crate::parallel::recover(self.memory.write());
         for (index, record) in missing.into_iter().zip(adapter_records) {
             if let Some(record) = record {
-                results[index] = Some(memory.insert(record));
+                results[index] = Some(memory.insert(Arc::new(record)));
             }
         }
         results
     }
 
-    /// Write-through: memory tier first, then the adapter. A buffered drain
-    /// queue reports a named error once its budget is exhausted; the host
-    /// drains and continues.
+    /// Write through to the memory tier and the backing adapter. A full
+    /// drain queue rejects the record before it enters the memory tier.
     pub fn store(&self, record: CacheRecord) -> Result<std::sync::Arc<CacheRecord>, NamedError> {
         if let Some(queue) = &self.drain_queue {
-            if !queue.has_room_for(record.artifact.len()) {
-                return Err(NamedError("CacheWriteBufferFull".to_string()));
-            }
+            let shared = Arc::new(record);
+            queue.push(Arc::clone(&shared))?;
+            let mut memory = crate::parallel::recover(self.memory.write());
+            return Ok(memory.insert(shared));
         }
+
+        let shared = Arc::new(record.clone());
         let shared = {
             let mut memory = crate::parallel::recover(self.memory.write());
-            memory.insert(record.clone())
+            memory.insert(shared)
         };
         self.adapter.write(&self.context, vec![record]);
         Ok(shared)
@@ -321,19 +330,31 @@ impl LayeredCacheStore {
     /// digest and the key combination are verified here so a corrupted or
     /// foreign record cannot enter under a borrowed key.
     pub fn prefetch(&self, records: Vec<CacheRecord>) -> Result<usize, NamedError> {
-        let mut memory = crate::parallel::recover(self.memory.write());
         let mut accepted = 0;
-        for record in records {
+        let mut invalid = None;
+        for record in &records {
             if digest(&record.artifact) != record.artifact_sha {
-                return Err(NamedError("CachePrefetchDigestMismatch".to_string()));
+                invalid = Some("CachePrefetchDigestMismatch");
+                break;
             }
             if crate::canonical::store_key(&self.context, &record.content_hash) != record.key {
-                return Err(NamedError("CachePrefetchKeyMismatch".to_string()));
+                invalid = Some("CachePrefetchKeyMismatch");
+                break;
             }
-            memory.insert(record);
             accepted += 1;
         }
-        Ok(accepted)
+
+        // Commit the valid prefix after hashing, keeping validation out of the write lock.
+        if accepted != 0 {
+            let mut memory = crate::parallel::recover(self.memory.write());
+            for record in records.into_iter().take(accepted) {
+                memory.insert(Arc::new(record));
+            }
+        }
+        match invalid {
+            Some(error) => Err(NamedError(error.to_string())),
+            None => Ok(accepted),
+        }
     }
 
     /// Drops memory-tier records whose key is not in `keep`. Persistent
@@ -488,11 +509,10 @@ mod tests {
 
     #[test]
     fn drain_queue_adapter_collects_writes_in_order() {
-        let adapter = std::sync::Arc::new(DrainQueueAdapter::new(WriteBudgetTier::Normal));
-        let view = SharedDrainQueue(adapter.clone());
-        let context = [3; 32];
-        CacheAdapter::write(&view, &context, vec![record(1, 1)]);
-        CacheAdapter::write(&view, &context, vec![record(2, 2)]);
+        let (store, adapter) =
+            LayeredCacheStore::with_drain_queue([3; 32], WriteBudgetTier::Normal);
+        store.store(record(1, 1)).expect("first write fits");
+        store.store(record(2, 2)).expect("second write fits");
         let drained = adapter.drain();
         assert_eq!(drained.len(), 2);
         assert_eq!(drained[0].artifact, b"artifact-1");

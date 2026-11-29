@@ -14,7 +14,7 @@ use crate::canonical::{self, decode_input, digest, store_key};
 use crate::json::Json;
 use crate::precomputer::Precomputer;
 use crate::precomputer::PrepareInput;
-use crate::renderer::{global_pool, wait_job, QueuePosition};
+use crate::renderer::{global_pool, wait_for_artifact, QueuePosition};
 
 /// One submission outcome per item.
 #[derive(Debug)]
@@ -84,34 +84,20 @@ impl Precomputer {
     ) -> Result<Vec<SubmissionOutcome>, NamedError> {
         let planned = self.plan_submissions(&items, QueuePosition::Front)?;
         let mut outcomes: Vec<SubmissionOutcome> = Vec::with_capacity(items.len());
-        let mut first_error: Option<(usize, NamedError)> = None;
-        for (index, planned) in planned.into_iter().enumerate() {
+        let mut first_error = None;
+        for planned in planned {
             let outcome = match planned {
                 PlannedSubmission::Hit(record) => SubmissionOutcome::Computed {
                     artifact: record.artifact.to_vec(),
                 },
-                PlannedSubmission::Compute(job) => match wait_job(&job) {
-                    Ok(()) => {
-                        // A completed job wrote through before signaling, so
-                        // the store holds the entry unless eviction raced;
-                        // an evicted race reads as need-content, the host
-                        // resubmits.
-                        match self
-                            .cache
-                            .lookup(&[store_key(self.cache.context(), &items[index].hash)])
-                            .into_iter()
-                            .next()
-                            .flatten()
-                        {
-                            Some(record) => SubmissionOutcome::Computed {
-                                artifact: record.artifact.to_vec(),
-                            },
-                            None => SubmissionOutcome::NeedContent,
-                        }
-                    }
+                PlannedSubmission::Compute(job) => match wait_for_artifact(&job) {
+                    Ok(Some(record)) => SubmissionOutcome::Computed {
+                        artifact: record.artifact.to_vec(),
+                    },
+                    Ok(None) => SubmissionOutcome::NeedContent,
                     Err(error) => {
                         if first_error.is_none() {
-                            first_error = Some((index, error));
+                            first_error = Some(error);
                         }
                         SubmissionOutcome::NeedContent
                     }
@@ -119,7 +105,7 @@ impl Precomputer {
             };
             outcomes.push(outcome);
         }
-        if let Some((_, error)) = first_error {
+        if let Some(error) = first_error {
             return Err(error);
         }
         Ok(outcomes)
@@ -177,10 +163,15 @@ impl Precomputer {
             let logical_key = item.logical_key.clone();
             let canonical = item.canonical.clone();
             let kind = canonical::kind_of(&canonical).unwrap_or(canonical::KIND_SNAPSHOT);
-            let job = global_pool().enqueue(
-                Some((self.cache_owner, key)),
+            let job = global_pool().enqueue_artifact(
+                (self.cache_owner, key),
                 position,
                 Box::new(move || {
+                    // An earlier job may have filled the cache after submission planning.
+                    if let Some(record) = precomputer.cache.lookup_memory(&key) {
+                        return Ok(record);
+                    }
+
                     let decoded = decode_input(&canonical, kind)?;
                     let wired = with_key(decoded.value, &logical_key);
                     let input = PrepareInput::from_json(&wired);
@@ -199,8 +190,7 @@ impl Precomputer {
                         content_hash: hash,
                         artifact,
                         artifact_sha,
-                    })?;
-                    Ok(())
+                    })
                 }),
             )?;
             planned.push(PlannedSubmission::Compute(job));
