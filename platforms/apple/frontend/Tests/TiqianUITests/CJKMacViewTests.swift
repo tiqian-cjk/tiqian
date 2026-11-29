@@ -102,6 +102,17 @@ final class CJKMacViewTests: XCTestCase {
         canvas.selectAll(nil)
         XCTAssertEqual(canvas.selectedSourceText, source)
     }
+
+    /// A column narrower than one character keeps one grid column, as the iOS canvas does; the engine
+    /// rejects a zero `maxWidth`.
+    func testColumnNarrowerThanOneCharacterKeepsOneGridColumn() throws {
+        let scrollView = CJKTextView([.paragraph(AttributedString("提椠中文排版。"))], fontSize: 20)
+        scrollView.frame = NSRect(x: 0, y: 0, width: 60, height: 220)
+        scrollView.layoutSubtreeIfNeeded()
+        let canvas = try XCTUnwrap(scrollView.documentView as? CJKCanvas)
+        XCTAssertEqual(canvas.frame.width, 20 + 28 * 2)
+        XCTAssertGreaterThan(canvas.frame.height, 28 * 2)
+    }
 }
 
 private final class ValidationItem: NSObject, NSValidatedUserInterfaceItem {

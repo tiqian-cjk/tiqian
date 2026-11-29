@@ -163,7 +163,9 @@ final class CJKCanvas: NSView, NSUserInterfaceValidations {
         // Grid-column bucket: the engine grids line length to whole characters, so the layout — and
         // thus the content-sized frame — is identical for any width within a bucket. Nothing to do
         // until a whole column is gained/lost, so a within-bucket resize (any direction) is free.
-        let bucket = (columnWidth / em).rounded(.down)
+        // A column narrower than one character keeps one column (the engine rejects a zero width),
+        // matching the iOS canvas in `sizeThatFits(viewport:)`.
+        let bucket = max(1, (columnWidth / em).rounded(.down))
         if bucket == laidOutBucket, document != nil { return false }
         let gridWidth = bucket * em
         document = builder.layout(width: Float(gridWidth))
