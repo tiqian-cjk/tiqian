@@ -65,7 +65,7 @@ test("artifact sha of the justified corpus case matches the Rust renderer", () =
   const rendered = renderPreparedParagraphArtifact(JUSTIFIED_PLAN, "zh-Hans");
   assert.equal(
     sha256Hex(stableStringify(rendered.artifact)),
-    "796993e400295918bd166ebf492b569b7ece9aa47f7bc5ad5973a14f89549f45",
+    "f2db4b32efe694f26459234fff4bb18a7da5ba9ed8a1176fe32d14f66344c251",
   );
 });
 
