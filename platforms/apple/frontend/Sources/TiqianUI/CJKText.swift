@@ -80,10 +80,23 @@ final class CJKCanvas: NSView, NSUserInterfaceValidations {
     private var fontSize: Float = 18
     private var typesetter = Typesetter(fontSize: 18, cjkFamily: "PingFang SC", latinFamily: "Helvetica Neue")
     private var builder: DocBuilder?        // AttributedString lowered ONCE per (blocks, fontSize)
+    /// `ViewportFirstDocumentLayout`: the session for the current column bucket.
+    private lazy var progressive: ViewportFirstLayout = {
+        let progressive = ViewportFirstLayout()
+        progressive.onComplete = { [weak self] in self?.layoutDidComplete() }
+        return progressive
+    }()
     // Qualified as `Tiqian.Document`: bare `Document` is ambiguous in an Xcode app build where
     // SwiftUI also exports a `Document` symbol (a clean-room build hit "'Document' is ambiguous").
-    private var document: Tiqian.Document?
+    /// The laid-out prefix; it covers the visible region and grows until the session completes.
+    private var document: Tiqian.Document? { progressive.session?.document }
+    /// The whole document, finishing the session first (select all, accessibility).
+    private var completeDocument: Tiqian.Document? {
+        progressive.completeNow()
+        return document
+    }
     private var laidOutBucket: CGFloat = -1 // grid-column bucket the current document was laid out at
+    private var isDrawing = false
     private var selectionRange = NSRange(location: 0, length: 0)
     private var selectionAnchor: Int?
     private var pressedLinkTarget: String?
@@ -136,8 +149,8 @@ final class CJKCanvas: NSView, NSUserInterfaceValidations {
         // `LiveResizeImmediateReflow`: every viewport change, including each frame of a live
         // window or split-view drag, reflows at once, as the iOS canvas does in `layoutSubviews`.
         // `relayout()` only calls the engine when the width crosses a whole-character column
-        // bucket. Measured on the 引擎自述 sample at 18 pt, one bucket change costs about 3.6 ms
-        // (2.4 ms layout + 1.2 ms draw) in a release build and about 18.5 ms in a debug build.
+        // bucket, and then lays out only through the visible region before returning
+        // (`ViewportFirstDocumentLayout`); later blocks follow in main-thread slices.
         if relayout() { needsDisplay = true }
     }
 
@@ -154,8 +167,8 @@ final class CJKCanvas: NSView, NSUserInterfaceValidations {
         let em = CGFloat(fontSize)
         let columnWidth = viewportWidth - padding * 2
         guard columnWidth > 0, em > 0, let builder else {
-            let changed = document != nil || frame.size != .zero
-            document = nil
+            let changed = progressive.session != nil || frame.size != .zero
+            progressive.cancel()
             laidOutBucket = -1
             if frame.size != .zero { setFrameSize(.zero) }
             return changed
@@ -166,14 +179,35 @@ final class CJKCanvas: NSView, NSUserInterfaceValidations {
         // A column narrower than one character keeps one column (the engine rejects a zero width),
         // matching the iOS canvas in `sizeThatFits(viewport:)`.
         let bucket = max(1, (columnWidth / em).rounded(.down))
-        if bucket == laidOutBucket, document != nil { return false }
+        if bucket == laidOutBucket, progressive.session != nil { return false }
         let gridWidth = bucket * em
-        document = builder.layout(width: Float(gridWidth))
+        // `ViewportFirstStableScrollExtent`: the same content at a new bucket keeps its previous
+        // complete height until the new session completes; new content shows one viewport.
+        let keepsExtent = laidOutBucket >= 0
         laidOutBucket = bucket
-        let contentHeight = (document.map { CGFloat($0.height) } ?? 0) + padding * 2
+        let visibleBottom = (enclosingScrollView?.contentView.bounds.maxY ?? viewportHeight) - padding
+        let complete = progressive.start(builder.layoutSession(width: Float(gridWidth)), visibleBottom: Double(visibleBottom))
+        let contentHeight = complete
+            ? (document.map { CGFloat($0.height) } ?? 0) + padding * 2
+            : max(viewportHeight, keepsExtent ? frame.height : 0)
         setFrameSize(NSSize(width: gridWidth + padding * 2, height: contentHeight))
         window?.invalidateCursorRects(for: self)
         return true
+    }
+
+    /// The session finished: report the exact content height once and refresh link cursors.
+    private func layoutDidComplete() {
+        guard !isDrawing else {
+            // AppKit forbids frame changes inside `draw(_:)`; apply them right after this pass.
+            DispatchQueue.main.async { [weak self] in self?.layoutDidComplete() }
+            return
+        }
+        guard let document, progressive.isComplete else { return }
+        let contentHeight = CGFloat(document.height) + padding * 2
+        if frame.height != contentHeight {
+            setFrameSize(NSSize(width: frame.width, height: contentHeight))
+        }
+        window?.invalidateCursorRects(for: self)
     }
 
     private func scrollToTop() {
@@ -264,13 +298,15 @@ final class CJKCanvas: NSView, NSUserInterfaceValidations {
     }
 
     @objc override func selectAll(_ sender: Any?) {
-        let length = document?.text.utf16.count ?? 0
+        let length = completeDocument?.text.utf16.count ?? 0
         setSelection(start: 0, end: length)
     }
 
     func validateUserInterfaceItem(_ item: NSValidatedUserInterfaceItem) -> Bool {
         if item.action == #selector(copy(_:)) { return selectionRange.length > 0 }
         if item.action == #selector(selectAll(_:)) {
+            // Menu validation runs often; an unfinished session always has text beyond the prefix.
+            if !progressive.isComplete { return true }
             let length = document?.text.utf16.count ?? 0
             return length > 0 && selectionRange.length != length
         }
@@ -323,7 +359,8 @@ final class CJKCanvas: NSView, NSUserInterfaceValidations {
     }
 
     func linkTarget(at point: NSPoint) -> String? {
-        document?.linkAt(
+        progressive.ensureLaidOut(throughY: Double(point.y - padding))
+        return document?.linkAt(
             x: Double(point.x - padding),
             y: Double(point.y - padding)
         )
@@ -347,6 +384,7 @@ final class CJKCanvas: NSView, NSUserInterfaceValidations {
     }
 
     func selectionOffset(at point: NSPoint) -> Int {
+        progressive.ensureLaidOut(throughY: Double(point.y - padding))
         guard let document else { return 0 }
         return Int(document.selectionOffset(
             x: Double(point.x - padding),
@@ -369,6 +407,9 @@ final class CJKCanvas: NSView, NSUserInterfaceValidations {
         NSColor.textBackgroundColor.setFill()
         dirtyRect.fill()
 
+        isDrawing = true
+        defer { isDrawing = false }
+        progressive.ensureLaidOut(throughY: Double(dirtyRect.maxY - padding))
         guard let document, let ctx = NSGraphicsContext.current?.cgContext else { return }
 
         NSColor.selectedTextBackgroundColor.setFill()
@@ -399,11 +440,12 @@ final class CJKCanvas: NSView, NSUserInterfaceValidations {
     override func isAccessibilityElement() -> Bool { true }
     override func accessibilityRole() -> NSAccessibility.Role? { .staticText }
     override func accessibilityLabel() -> String? { "正文" }
-    override func accessibilityValue() -> Any? { document?.text }
+    override func accessibilityValue() -> Any? { completeDocument?.text }
 
     override func accessibilitySelectedText() -> String? { selectedSourceText }
     override func accessibilitySelectedTextRange() -> NSRange { selectionRange }
     override func setAccessibilitySelectedTextRange(_ range: NSRange) {
+        progressive.completeNow()
         setSelection(start: range.location, end: NSMaxRange(range))
     }
 
@@ -498,7 +540,8 @@ public final class CJKTextView: UIScrollView {
         super.layoutSubviews()
         guard !updatingCanvasFrame else { return }
 
-        let canvasSize = canvas.sizeThatFits(viewport: bounds.size)
+        // `bounds.maxY` is the visible bottom in content coordinates (bounds origin is the offset).
+        let canvasSize = canvas.sizeThatFits(viewport: bounds.size, visibleMaxY: bounds.maxY)
         if canvas.frame.origin != .zero || canvas.frame.size != canvasSize || contentSize != canvasSize {
             updatingCanvasFrame = true
             canvas.frame = CGRect(origin: .zero, size: canvasSize)
@@ -522,8 +565,18 @@ final class CJKCanvas: UIView, UITextInput, UITextInteractionDelegate, UIGesture
         latinFamily: "Helvetica Neue"
     )
     private var builder: DocBuilder?
-    private var document: Tiqian.Document?
+    /// `ViewportFirstDocumentLayout`: the session for the current column bucket.
+    private lazy var progressive: ViewportFirstLayout = {
+        let progressive = ViewportFirstLayout()
+        progressive.onComplete = { [weak self] in self?.layoutDidComplete(notifiesHost: true) }
+        return progressive
+    }()
+    /// The laid-out prefix; it covers the visible region and grows until the session completes.
+    private var document: Tiqian.Document? { progressive.session?.document }
     private var laidOutBucket: CGFloat = -1
+    /// `ViewportFirstStableScrollExtent`: the height reported to the scroll view, set only from a
+    /// complete session; nil shows one viewport.
+    private var reportedContentHeight: CGFloat?
 
     // Stored protocol state for the native, non-editable UITextInteraction implemented in
     // CJKTextInput.swift. Geometry still comes exclusively from [document].
@@ -534,7 +587,16 @@ final class CJKCanvas: UIView, UITextInput, UITextInteractionDelegate, UIGesture
     var nativeTextInteraction: UITextInteraction?
     var onOpenURL: ((URL) -> Void)?
 
-    var selectionDocument: Tiqian.Document? { document }
+    /// The whole document, finishing the session first; text input and accessibility read it.
+    var selectionDocument: Tiqian.Document? {
+        progressive.completeNow()
+        return document
+    }
+
+    override var accessibilityValue: String? {
+        get { selectionDocument.flatMap { $0.text.isEmpty ? nil : $0.text } }
+        set { }
+    }
     var selectionPadding: CGFloat { padding }
 
     override init(frame: CGRect) {
@@ -594,9 +656,10 @@ final class CJKCanvas: UIView, UITextInput, UITextInteractionDelegate, UIGesture
             builder = blocks.isEmpty
                 ? nil
                 : Lowering.builder(blocks, baseSize: fontSize, typesetter: typesetter)
-            document = nil
+            progressive.cancel()
             laidOutBucket = -1
-            accessibilityValue = nil
+            reportedContentHeight = nil
+            textInputDocumentDidChange()
             setNeedsDisplay()
         }
         return changed
@@ -605,38 +668,54 @@ final class CJKCanvas: UIView, UITextInput, UITextInteractionDelegate, UIGesture
     /// Resolve the engine document for [viewport], returning a vertically scrollable canvas size.
     /// Width is quantized exactly like the macOS frontend because Tiqian grids the measure to whole
     /// character columns; height-only UIKit layout passes therefore do not relayout the document.
-    func sizeThatFits(viewport: CGSize) -> CGSize {
+    /// [visibleMaxY] is the bottom of the visible region in canvas coordinates; the session is laid
+    /// out through it before this returns, and the remaining blocks follow in main-thread slices.
+    func sizeThatFits(viewport: CGSize, visibleMaxY: CGFloat) -> CGSize {
         let em = CGFloat(fontSize)
         let availableWidth = viewport.width - padding * 2
         guard availableWidth > 0, em > 0, let builder else {
-            document = nil
+            progressive.cancel()
             laidOutBucket = -1
-            accessibilityValue = nil
+            reportedContentHeight = nil
             textInputDocumentDidChange()
             return viewport
         }
 
         let bucket = max(1, (availableWidth / em).rounded(.down))
         let gridWidth = bucket * em
-        if bucket != laidOutBucket || document == nil {
-            document = builder.layout(width: Float(gridWidth))
+        let visibleBottom = Double(visibleMaxY - padding)
+        if bucket != laidOutBucket || progressive.session == nil {
             laidOutBucket = bucket
-            accessibilityValue = document?.text
-            textInputDocumentDidChange()
+            if progressive.start(builder.layoutSession(width: Float(gridWidth)), visibleBottom: visibleBottom) {
+                // Complete within this layout pass: the size returned below already carries it.
+                layoutDidComplete(notifiesHost: false)
+            }
             setNeedsDisplay()
+        } else {
+            // UIKit lays the scroll view out on every scroll; extend the prefix to the new bottom.
+            progressive.ensureLaidOut(throughY: visibleBottom)
         }
 
-        let documentHeight = CGFloat(document?.height ?? 0) + padding * 2
         return CGSize(
             width: max(viewport.width, gridWidth + padding * 2),
-            height: max(viewport.height, documentHeight)
+            height: max(viewport.height, reportedContentHeight ?? 0)
         )
+    }
+
+    /// The session finished: record the exact height, publish the text to text input and
+    /// accessibility, and let the scroll view pick up the new content size.
+    private func layoutDidComplete(notifiesHost: Bool) {
+        guard let document, progressive.isComplete else { return }
+        reportedContentHeight = CGFloat(document.height) + padding * 2
+        textInputDocumentDidChange()
+        if notifiesHost { superview?.setNeedsLayout() }
     }
 
     override func draw(_ rect: CGRect) {
         guard let context = UIGraphicsGetCurrentContext() else { return }
         context.setFillColor(UIColor.systemBackground.cgColor)
         context.fill(rect)
+        progressive.ensureLaidOut(throughY: Double(rect.maxY - padding))
         guard let document else { return }
 
         context.saveGState()
@@ -671,7 +750,8 @@ final class CJKCanvas: UIView, UITextInput, UITextInteractionDelegate, UIGesture
     }
 
     func linkTarget(at point: CGPoint) -> String? {
-        document?.linkAt(
+        progressive.ensureLaidOut(throughY: Double(point.y - padding))
+        return document?.linkAt(
             x: Double(point.x - padding),
             y: Double(point.y - padding)
         )

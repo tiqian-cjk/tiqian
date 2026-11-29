@@ -7,7 +7,7 @@ import TiqianEngine
 /// so a reflow at a new width does not re-lower it.
 public final class DocBuilder {
     private let typesetter: Typesetter
-    private var blocks: [AuthoredBlock] = []
+    private(set) var blocks: [AuthoredBlock] = []
 
     init(typesetter: Typesetter) {
         self.typesetter = typesetter
@@ -51,9 +51,15 @@ public final class DocBuilder {
 
     /// Lays every block out at `width` points and stacks the blocks into a drawable `Document`.
     public func layout(width: Float) -> Document {
-        EngineInvariant.call("DocBuilder.layout") {
-            try DocumentLayout(typesetter: typesetter, width: width).layout(blocks)
-        }
+        let session = layoutSession(width: width)
+        session.complete()
+        return session.document
+    }
+
+    /// A session that lays the blocks out at `width` points in document order, a batch at a time,
+    /// so a host can lay out the visible region first (`ViewportFirstDocumentLayout`).
+    public func layoutSession(width: Float) -> DocumentLayoutSession {
+        DocumentLayoutSession(layout: DocumentLayout(typesetter: typesetter, width: width), blocks: blocks)
     }
 
     private func append(_ block: AuthoredBlock) -> DocBuilder {
@@ -120,7 +126,7 @@ enum ListMarkerFormat {
 /// Paragraphs are independent engine inputs, so layout runs in two concurrent rounds
 /// (`AppleParallelParagraphLayout`): body paragraphs and list markers first, then list bodies,
 /// whose measure depends on the widest marker of their list. Stacking then runs in block order.
-private struct DocumentLayout {
+struct DocumentLayout {
     let typesetter: Typesetter
     let width: Float
 
@@ -136,7 +142,10 @@ private struct DocumentLayout {
         case list(markers: Range<Int>, items: [ParagraphContent])
     }
 
-    func layout(_ blocks: [AuthoredBlock]) throws -> Document {
+    /// Lays out `blocks` and stacks them from `startY`. Blocks only depend on the running vertical
+    /// cursor, so laying a document out in consecutive slices places every block exactly where one
+    /// whole-document call would.
+    func layout(_ blocks: ArraySlice<AuthoredBlock>, startY: Float) throws -> (placed: [PlacedBlock], endY: Float) {
         // Round 1: body paragraphs and list markers.
         var firstRound: [LayoutInput] = []
         var slots: [Slot] = []
@@ -181,7 +190,7 @@ private struct DocumentLayout {
 
         // Stacking, in block order.
         var placed: [PlacedBlock] = []
-        var cursorY: Float = 0
+        var cursorY: Float = startY
         var listIndex = 0
         var bodyIndex = 0
         for slot in slots {
@@ -226,7 +235,7 @@ private struct DocumentLayout {
                 }
             }
         }
-        return Document(blocks: placed, width: Double(width), height: Double(cursorY), renderer: typesetter.renderer)
+        return (placed, cursorY)
     }
 
     private func paragraphInput(_ lowered: LoweredParagraph, indent: BlockIndent, columnWidth: Float) throws -> LayoutInput {

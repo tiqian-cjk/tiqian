@@ -69,16 +69,23 @@ public final class Document {
     private let sourceUnits: [UInt16]
     private let renderer: CoreTextLayoutRenderer
     /// `DocumentDisplayListCache`: one `CoreTextDisplayList` per block, resolved on the first draw
-    /// and replayed on later draws (scrolling, selection highlight). The host view draws on its main
+    /// and replayed on later draws (scrolling, selection highlight). A `DocumentLayoutSession` seeds
+    /// the lists it already resolved for the same leading blocks. The host view draws on its main
     /// thread, which is the only thread that touches this cache.
-    private var displayLists: [CoreTextDisplayList]?
+    private var displayLists: [CoreTextDisplayList]
 
     /// The document's plain source text, each block joined with its logical separator. Hosts expose
     /// it as the accessibility value so source and accessibility offsets stay faithful (AGENTS.md
     /// implementation constraint 4).
     public let text: String
 
-    init(blocks: [PlacedBlock], width: Double, height: Double, renderer: CoreTextLayoutRenderer) {
+    init(
+        blocks: [PlacedBlock],
+        width: Double,
+        height: Double,
+        renderer: CoreTextLayoutRenderer,
+        displayLists: [CoreTextDisplayList] = [],
+    ) {
         var source: [UInt16] = []
         var indexed: [IndexedBlock] = []
         for (index, block) in blocks.enumerated() {
@@ -94,7 +101,7 @@ public final class Document {
         self.width = width
         self.height = height
         self.renderer = renderer
-        displayLists = nil
+        self.displayLists = Array(displayLists.prefix(blocks.count))
     }
 
     /// Number of laid-out blocks (paragraphs plus list marker and body rows).
@@ -276,19 +283,24 @@ public final class Document {
     }
 
     func resolvedDisplayLists() -> [CoreTextDisplayList] {
-        if let displayLists { return displayLists }
-        let lists = blocks.map { block in
-            EngineInvariant.call("CoreTextLayoutRenderer.displayList") {
-                try renderer.displayList(
-                    for: block.result,
-                    spans: block.spans,
-                    colorSpans: block.colorSpans,
-                    richTextSpans: block.richTextSpans,
-                )
-            }
+        while displayLists.count < blocks.count {
+            displayLists.append(Self.displayList(for: blocks[displayLists.count], renderer: renderer))
         }
-        displayLists = lists
-        return lists
+        return displayLists
+    }
+
+    /// The display lists resolved so far, in block order.
+    var resolvedDisplayListPrefix: [CoreTextDisplayList] { displayLists }
+
+    static func displayList(for block: PlacedBlock, renderer: CoreTextLayoutRenderer) -> CoreTextDisplayList {
+        EngineInvariant.call("CoreTextLayoutRenderer.displayList") {
+            try renderer.displayList(
+                for: block.result,
+                spans: block.spans,
+                colorSpans: block.colorSpans,
+                richTextSpans: block.richTextSpans,
+            )
+        }
     }
 
     private func nearestBlock(x: Double, y: Double) -> IndexedBlock? {

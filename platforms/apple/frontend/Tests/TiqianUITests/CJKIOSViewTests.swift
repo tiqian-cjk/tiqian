@@ -1,5 +1,6 @@
 import XCTest
 @testable import TiqianUI
+import Tiqian
 
 #if os(iOS)
 import UIKit
@@ -57,6 +58,56 @@ final class CJKIOSViewTests: XCTestCase {
             }
         }
         XCTAssertGreaterThan(darkPixels, 100, "the UIKit canvas should contain rendered glyph ink")
+    }
+
+    private static let longBlocks: [CJKBlock] = (0..<60).map { index in
+        .paragraph(AttributedString("第\(index + 1)段：" + String(repeating: "中文正文用于验证可视区域优先排版。", count: 6)))
+    }
+
+    private static var longSource: String {
+        longBlocks.map { block -> String in
+            guard case let .paragraph(text, _) = block.kind else { return "" }
+            return String(text.characters)
+        }.joined(separator: "\n")
+    }
+
+    private static func exactContentHeight(viewportWidth: CGFloat) -> CGFloat {
+        let typesetter = Typesetter(fontSize: 20, cjkFamily: "PingFang SC", latinFamily: "Helvetica Neue")
+        let gridWidth = ((viewportWidth - 28 * 2) / 20).rounded(.down) * 20
+        let document = Lowering.builder(longBlocks, baseSize: 20, typesetter: typesetter).layout(width: Float(gridWidth))
+        return CGFloat(document.height) + 28 * 2
+    }
+
+    /// `ViewportFirstStableScrollExtent`: a long document first scrolls one viewport and then
+    /// reports its exact content height once, after main-thread slices lay out the rest.
+    func testLongDocumentReportsOneExactScrollExtent() {
+        let scrollView = CJKTextView(frame: CGRect(x: 0, y: 0, width: 400, height: 300))
+        scrollView.setContent(Self.longBlocks, fontSize: 20)
+        scrollView.layoutIfNeeded()
+        XCTAssertEqual(scrollView.contentSize.height, 300)
+
+        var heights: [CGFloat] = [scrollView.contentSize.height]
+        let exact = Self.exactContentHeight(viewportWidth: 400)
+        let deadline = Date().addingTimeInterval(20)
+        while scrollView.contentSize.height != exact, Date() < deadline {
+            RunLoop.main.run(until: Date().addingTimeInterval(0.01))
+            scrollView.layoutIfNeeded()
+            if heights.last != scrollView.contentSize.height { heights.append(scrollView.contentSize.height) }
+        }
+        XCTAssertEqual(heights, [300, exact])
+    }
+
+    /// Accessibility reads the whole document before the slices finish.
+    func testAccessibilityValueBeforeCompletionIsTheWholeDocument() throws {
+        let scrollView = CJKTextView(frame: CGRect(x: 0, y: 0, width: 400, height: 300))
+        scrollView.setContent(Self.longBlocks, fontSize: 20)
+        scrollView.layoutIfNeeded()
+        let canvas = try XCTUnwrap(scrollView.subviews.compactMap { $0 as? CJKCanvas }.first)
+        XCTAssertEqual(scrollView.contentSize.height, 300)
+
+        XCTAssertEqual(canvas.accessibilityValue, Self.longSource)
+        scrollView.layoutIfNeeded()
+        XCTAssertEqual(scrollView.contentSize.height, Self.exactContentHeight(viewportWidth: 400))
     }
 
     func testWidthChangeReflowsWithoutChangingSourceSemantics() throws {

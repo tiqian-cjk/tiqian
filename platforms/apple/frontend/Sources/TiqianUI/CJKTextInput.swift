@@ -319,7 +319,6 @@ extension CJKCanvas {
             let length = min(range.length, textLength - location)
             textSelectionRange = NSRange(location: location, length: length)
         }
-        accessibilityValue = nextSource.isEmpty ? nil : nextSource
         setNeedsLayout()
     }
 
