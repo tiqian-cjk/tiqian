@@ -100,3 +100,55 @@ Swift 包构建失败，报错为 `product 'tiqian-engine' required by package '
 - demo：`demo/apple` 的 `TiqianDemo` 与 `TiqianDemo-iOS` 均 `BUILD SUCCEEDED`。macOS 应用窗口截图与
   iOS 模拟器截图中，拼音、注音、着重号、专名号、书名号、示亡号、链接下划线、行尾连字符与列表凸排
   均按 `LayoutResult` 绘制。
+
+## Amendment (2026-11-29): ViewportFirstDocumentLayout 与 ViewportFirstStableScrollExtent
+
+### Context
+
+修订前，`DocBuilder.layout(width:)` 在每次跨格（可用宽度跨过字号整数倍）和每次内容变化时排完整篇
+文档，`CJKTextView` 在主线程同步等待结果；`Document.draw` 第一次绘制时为全部块生成 Core Text
+绘制列表，即使块不在可视区域内。测量程序用 `docs/adr/*.md` 中互不相同的中文段落构造文档，
+字号 18 pt，视图宽 596 pt、高 800 pt，冷启动进程，7 次取中位数。300 段文档从设置视图尺寸到
+首屏绘制完成需要 169.9 ms 排版加 121.8 ms 绘制，跨一格需要 8.6 ms 排版加 110.8 ms 绘制；30 段
+文档分别为 33.3 ms 加 16.5 ms 与 0.9 ms 加 10.3 ms。
+
+### Decision
+
+`ViewportFirstDocumentLayout`：`DocBuilder.layoutSession(width:)` 返回 `DocumentLayoutSession`，
+session 按文档顺序逐批排版创作块。一个块的位置只依赖它前面各块的高度，所以已排出的前缀不再移动，
+完成的 session 与一次排完整篇的结果逐块相同；`DocBuilder.layout(width:)` 改为排完一个 session。
+`ViewportFirstBatchSize` 规定每批的创作块数等于并行引擎数，每批让
+`AppleParagraphEngines.layout` 的每个引擎排一段。
+
+`CJKTextView` 的画布（`Sources/TiqianUI/CJKText.swift`）在跨格或内容变化时同步排到可视区域底边，
+然后由 `ViewportFirstLayout`（`Sources/TiqianUI/ViewportFirstLayout.swift`）在主线程分片排其余块，
+每片约 8 ms，与 ADR 0039 `ParagraphAtomicRelayoutCommit` 的分片预算相同；每片排版之后为新块生成
+绘制列表。新的跨格或内容变化使未执行的分片失效。绘制、点选与链接命中遇到尚未排版的区域时，先同步
+排到该区域底边。
+
+`ViewportFirstStableScrollExtent`：画布交给滚动视图的内容高度只取自已完成的 session。session
+完成之前，同一内容跨格时沿用上一格的精确高度，新内容取可视区域高度，因此滚动条长度只变化一次，
+变化后即为精确值。
+
+需要整篇文档的操作先同步排完 session：macOS 的全选、无障碍值与无障碍选区设置，iOS 的无障碍值与
+`UITextInput` 查询。session 与分片只在主线程运行，不加锁。
+
+### Consequences
+
+- 新内容显示首屏之后、session 完成之前，滚动范围等于可视区域，不能滚出首屏；300 段文档的这段
+  时间为 280 ms。
+- macOS 菜单校验在 session 未完成时把「全选」视为可用，校验本身不触发排版。
+- 总工作量不变：300 段文档冷启动排完全部块并生成全部绘制列表共 279.7 ms，修订前为
+  169.9 ms 加 121.8 ms。
+
+### Verification
+
+- 首屏（同步排版加首次绘制）：300 段文档 15.5 ms 加 10.8 ms，30 段文档 15.0 ms 加 10.5 ms；跨一格
+  分别为 1.7 ms 加 5.5 ms 与 0.6 ms 加 4.8 ms。测量条件同 Context。
+- `DocumentLayoutSessionTests` 检查分批排版与一次排完整篇的块位置、行范围和文档高度逐块相等。
+  `CJKMacViewTests` 与 `CJKIOSViewTests` 检查 60 段文档的内容高度先等于可视区域高度、再一次变为
+  精确高度，并检查 session 完成前的全选与无障碍值返回整篇原文。
+- macOS 在 Nix shell 之外执行 `swift test`：`platforms/apple/frontend` 48/48 通过（`TiqianTests` 40，
+  `TiqianUITests` 8），`swift test --sanitize=thread` 同样 48/48 通过且无 ThreadSanitizer 告警。iOS
+  `xcodebuild test`（scheme `TiqianUI`，`iPhone 18 Pro` 模拟器）49/49 通过（`TiqianTests` 40，
+  `CJKIOSViewTests` 9）。`demo/apple` 的 `TiqianDemo` 与 `TiqianDemo-iOS` 均 `BUILD SUCCEEDED`。
