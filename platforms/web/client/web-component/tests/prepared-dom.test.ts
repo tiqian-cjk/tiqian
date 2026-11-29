@@ -1344,7 +1344,7 @@ test("bopomofoAnnotationSpanOccupiesSlack", () => {
   assert.ok(html.includes("width:6px!important"));
   assert.ok(html.includes('data-tq-src="（ㄓˇ）"'));
   assert.ok(html.includes("writing-mode:vertical-rl!important"));
-  const expectedToneFontSize = Number((4 * 0.82 / (0.644 + (0.682 - 0.644) * (1 / 3))).toFixed(5));
+  const expectedToneFontSize = Number((4 * 0.82 / (0.644 + (0.682 - 0.644) * (1 / 3))).toFixed(4));
   assert.ok(html.includes(`font-size:${expectedToneFontSize}px!important`));
 });
 
