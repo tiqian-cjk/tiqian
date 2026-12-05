@@ -15,6 +15,7 @@ import { createMetricsResolver } from "./canvas-metrics.js";
 import { createTextShaper } from "./canvas-shaping.js";
 import { toEngineFontMetrics, toEngineShapingResult } from "./host-result.js";
 import type { EngineCallbacks } from "./prepared-paragraph.js";
+import { globalServices } from "../services/global-services.js";
 import type { ShapingInput } from "@tiqian/engine/org/tiqian/shaping/TextShaper";
 
 export interface BrowserMetricsBridgeOptions {
@@ -34,9 +35,14 @@ export function createBrowserMetricsBridge(options: BrowserMetricsBridgeOptions)
   const env = options.env;
 
   const shaper = createTextShaper(fonts, cjkDashCapability, env);
-  const resolver = createMetricsResolver(fonts, env.createCanvasContext);
+  const measurement = globalServices().coordination.measurement;
+  // Clearing the shared measurements replaces the per-font probe records.
+  const fontMeasurementGeneration = () => measurement.canvasAdvanceParityByFont;
+  let resolver = createMetricsResolver(fonts, env.createCanvasContext);
+  let resolverGeneration = fontMeasurementGeneration();
 
   return {
+    fontMeasurementGeneration,
     shape(input: ShapingInput) {
       const fontDecision = input.fontDecision;
       const result = shaper.shape({
@@ -58,6 +64,12 @@ export function createBrowserMetricsBridge(options: BrowserMetricsBridgeOptions)
       return toEngineShapingResult(result);
     },
     resolve(request) {
+      // The CSS font string can resolve to a different face after a font load.
+      const generation = fontMeasurementGeneration();
+      if (resolverGeneration !== generation) {
+        resolver = createMetricsResolver(fonts, env.createCanvasContext);
+        resolverGeneration = generation;
+      }
       return toEngineFontMetrics(resolver.resolve({
         role: request.role.kind,
         fontSize: request.fontSize,

@@ -26,9 +26,15 @@ export type { PlanWithDiagnostics };
 export interface EngineCallbacks {
   readonly shape: (input: ShapingInput) => ShapingResult;
   readonly resolve: (request: FontMetricsRequest) => RawFontMetrics;
+  readonly fontMeasurementGeneration?: () => object;
 }
 
-const annotationCacheStore = new WeakMap<EngineCallbacks, LruWidthIndependentAnnotationCache>();
+interface AnnotationCacheEntry {
+  generation: object | undefined;
+  cache: LruWidthIndependentAnnotationCache;
+}
+
+const annotationCacheStore = new WeakMap<EngineCallbacks, AnnotationCacheEntry>();
 
 /** A host shaping failure carried through the engine as its declared shaping fault. */
 class HostShapingFault extends IllegalStateException {
@@ -63,12 +69,13 @@ function engineCallbacks(callbacks: EngineCallbacks): EngineCallbacks {
 }
 
 function annotationCache(callbacks: EngineCallbacks): LruWidthIndependentAnnotationCache {
+  const generation = callbacks.fontMeasurementGeneration?.();
   let entry = annotationCacheStore.get(callbacks);
-  if (entry === undefined) {
-    entry = new LruWidthIndependentAnnotationCache(512);
+  if (entry === undefined || entry.generation !== generation) {
+    entry = { generation, cache: new LruWidthIndependentAnnotationCache(512) };
     annotationCacheStore.set(callbacks, entry);
   }
-  return entry;
+  return entry.cache;
 }
 
 class IllegalArgumentException extends Error {

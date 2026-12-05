@@ -64,6 +64,8 @@ const GENERIC_FAMILY_KEYWORDS: Record<string, boolean> = {
   "system-ui": true,
 };
 
+const FALLBACK_STACK_CACHE_LIMIT = 64;
+
 /**
  * Quote a CSS font family token unless it is a generic keyword or already quoted.
  *
@@ -131,6 +133,7 @@ export function createFontFamilies(config?: WebFontFamiliesConfig): WebFontFamil
   const bopomofo = cfg.bopomofo != null ? cfg.bopomofo : DEFAULT_BOPOMOFO_FONT_FAMILY;
 
   const roleFamilyCache: Record<string, string> = {};
+  const fallbackStackCache = new Map<string, string[]>();
 
   function forRole(role: FontRoleName | string, preferredFamilies?: string[]): string {
     const families = preferredFamilies || [];
@@ -171,17 +174,33 @@ export function createFontFamilies(config?: WebFontFamiliesConfig): WebFontFamil
     if (families.length <= 1) {
       return [forRole(role, families)];
     }
+
+    // A multi-family request has the same suffixes for every role.
+    const key = JSON.stringify(families);
+    const cached = fallbackStackCache.get(key);
+    if (cached !== undefined) return cached.slice();
+    const suffixes = new Array<string>(families.length);
+    let suffix = cssFamilyToken(families[families.length - 1]);
+    suffixes[families.length - 1] = suffix;
+    for (let i = families.length - 2; i >= 0; i -= 1) {
+      suffix = cssFamilyToken(families[i]) + ", " + suffix;
+      suffixes[i] = suffix;
+    }
+
+    // Preserve independent arrays for callers while bounding the retained stacks.
     const result: string[] = [];
     const seen: Record<string, boolean> = {};
-    for (let i = 0; i < families.length; i += 1) {
-      const sub = families.slice(i);
-      const formatted = sub.map(cssFamilyToken).join(", ");
+    for (const formatted of suffixes) {
       if (!seen[formatted]) {
         seen[formatted] = true;
         result.push(formatted);
       }
     }
-    return result;
+    if (fallbackStackCache.size >= FALLBACK_STACK_CACHE_LIMIT) {
+      fallbackStackCache.delete(fallbackStackCache.keys().next().value!);
+    }
+    fallbackStackCache.set(key, result);
+    return result.slice();
   }
 
   function forRuby(preferredFamilies?: string[]): string {

@@ -403,6 +403,7 @@ export function createTextShaper(
   env: CanvasShapingEnv,
 ): CanvasTextShaperInstance {
   let currentCanvasFont: string | null = null;
+  let requestedCanvasFont: string | null = null;
   let measureCtx: CanvasContextLike | null = null;
   let inkProbeCtx: CanvasContextLike | null = null;
   let parityMeasureProbe: ProbeElementLike | null = null;
@@ -626,12 +627,14 @@ export function createTextShaper(
    * @returns {MeasuredTextLike}
    */
   function measure(display: string, cssFont: string, openTypeFeatures: string[], role: string): MeasuredTextLike {
-    const context = getMeasureCtx();
-    if (cssFont !== currentCanvasFont) {
+    // The browser can normalize the shorthand when reading context.font.
+    if (cssFont !== requestedCanvasFont || currentCanvasFont === null) {
+      const context = getMeasureCtx();
       context.font = cssFont;
+      requestedCanvasFont = cssFont;
       currentCanvasFont = context.font;
     }
-    const actualFont = context.font;
+    const actualFont = currentCanvasFont;
     const featureSignature = openTypeFeatures.join(",");
     const cacheKey = measurementCacheKey(actualFont, display, featureSignature, role);
     return measurementCacheGetOrPut(cacheKey, function () {
@@ -645,7 +648,7 @@ export function createTextShaper(
           boundsAdjustment: "CanvasDomAdvanceParityGate",
         };
       }
-      const m = context.measureText(display);
+      const m = getMeasureCtx().measureText(display);
       let advance: number;
       if (featureSignature === PROPORTIONAL_CURLY_QUOTE_FEATURE_SIGNATURE) {
         advance = measureProportionalCurlyQuote(display, cssFont);

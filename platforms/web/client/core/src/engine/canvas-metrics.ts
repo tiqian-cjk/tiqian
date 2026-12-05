@@ -179,7 +179,7 @@ export function createMetricsResolver(
   createCanvasContext: MetricsCreateCanvasContextFn,
 ): CanvasMetricsResolverInstance {
   let ctx: CanvasContextLike | null = null;
-  let currentCanvasFont: string | null = null;
+  let requestedCanvasFont: string | null = null;
   const cache: Record<string, CanvasFontMetricsResult> = {};
 
   function getContext(): CanvasContextLike {
@@ -210,9 +210,10 @@ export function createMetricsResolver(
       const fontSize = request.fontSize;
       const cssFont = cssStyle + " " + fontWeight + " " + fontSize + "px " + family;
 
-      if (cssFont !== currentCanvasFont) {
+      // Compare requests, since the browser can normalize the font shorthand.
+      if (cssFont !== requestedCanvasFont) {
         context.font = cssFont;
-        currentCanvasFont = context.font;
+        requestedCanvasFont = cssFont;
       }
 
       const m = context.measureText(probe);
