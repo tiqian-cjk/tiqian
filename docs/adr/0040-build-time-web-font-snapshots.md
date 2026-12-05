@@ -321,7 +321,10 @@ snapshot count 与当前 runtime count 之和。完成事件同时携带 `snapsh
 4. source DOM 与 canonical prepared DOM 的 computed host family stack，以及 size / weight / style /
    line-height / letter-spacing 等 contract 一致；其中 `renderFontFamilies` 只用于确认 replay evidence 覆盖
    到同一宿主 family，不参与 CSS 投影；
-   `font-kerning` 必须显式为 `normal`、`font-optical-sizing` 必须为 `none`，行对齐必须保持 start / left；
+   源段落的 `text-align` 可以使用 `start`、`left` 或 `justify`。段落提交时，`data-tq-rendered`
+   与排版节点在同一次回调内写入，标记使 CSS 将段落的 `text-align` 切换到 `start`。
+   采用快照后的 `font-kerning` 必须为 `normal`，`font-optical-sizing` 必须为 `none`，
+   `text-align` 必须为 `start` 或 `left`；
 5. `@font-face` 的原宿主 URL、weight、style、unicode-range 与构建 manifest 一致；默认策略不要求 URL
    名称内容寻址，也不允许提椠为满足该条件另建资源代理；
 6. `document.fonts.load()` 成功，且构建期 advance probe 与浏览器 DOM Range 结果一致；
