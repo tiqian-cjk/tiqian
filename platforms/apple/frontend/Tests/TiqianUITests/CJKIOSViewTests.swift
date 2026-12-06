@@ -110,6 +110,45 @@ final class CJKIOSViewTests: XCTestCase {
         XCTAssertEqual(scrollView.contentSize.height, Self.exactContentHeight(viewportWidth: 400))
     }
 
+    /// `ViewportFirstDrawExtent`: after a width change the first draw covers the whole canvas (it
+    /// keeps the previous complete height) but lays out only the visible region; the slices finish
+    /// the session afterwards. Narrow to wide: the wide document is shorter than the kept canvas, so
+    /// laying out through the draw rect would finish the session inside `draw(_:)`.
+    func testDrawAfterWidthChangeLaysOutOnlyTheVisibleRegion() throws {
+        let scrollView = CJKTextView(frame: CGRect(x: 0, y: 0, width: 300, height: 300))
+        scrollView.setContent(Self.longBlocks, fontSize: 20)
+        scrollView.layoutIfNeeded()
+        let canvas = try XCTUnwrap(scrollView.subviews.compactMap { $0 as? CJKCanvas }.first)
+        let narrow = Self.exactContentHeight(viewportWidth: 300)
+        let wide = Self.exactContentHeight(viewportWidth: 400)
+        XCTAssertGreaterThan(narrow, wide)
+        var deadline = Date().addingTimeInterval(20)
+        while scrollView.contentSize.height != narrow, Date() < deadline {
+            RunLoop.main.run(until: Date().addingTimeInterval(0.01))
+            scrollView.layoutIfNeeded()
+        }
+        XCTAssertEqual(scrollView.contentSize.height, narrow)
+
+        scrollView.frame.size.width = 400
+        scrollView.setNeedsLayout()
+        scrollView.layoutIfNeeded()
+        XCTAssertEqual(canvas.bounds.height, narrow)
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 1
+        _ = UIGraphicsImageRenderer(bounds: canvas.bounds, format: format).image { _ in
+            canvas.draw(canvas.bounds)
+        }
+        scrollView.layoutIfNeeded()
+        XCTAssertEqual(scrollView.contentSize.height, narrow, "the draw must not finish the new session")
+
+        deadline = Date().addingTimeInterval(20)
+        while scrollView.contentSize.height != wide, Date() < deadline {
+            RunLoop.main.run(until: Date().addingTimeInterval(0.01))
+            scrollView.layoutIfNeeded()
+        }
+        XCTAssertEqual(scrollView.contentSize.height, wide)
+    }
+
     func testWidthChangeReflowsWithoutChangingSourceSemantics() throws {
         let source = String(repeating: "提椠中文排版。", count: 20)
         let scrollView = CJKTextView(frame: CGRect(x: 0, y: 0, width: 220, height: 240))
