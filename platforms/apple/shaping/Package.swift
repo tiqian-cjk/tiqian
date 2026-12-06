@@ -2,7 +2,7 @@
 import PackageDescription
 
 // TiqianCoreText: the Apple Core Text shaping adapter and font-metrics resolver for the generated
-// Swift engine (ADR 0046, ADR 0064). It implements the engine's `TextShaper` and
+// Swift engine (ADR 0046, ADR 0066). It implements the engine's `TextShaper` and
 // `FontMetricsResolver` protocols and shares one font / CTLine cache with the frontend renderer so
 // measure and draw resolve to the same Core Text objects.
 let package = Package(

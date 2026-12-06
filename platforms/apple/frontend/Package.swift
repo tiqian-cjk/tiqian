@@ -6,7 +6,7 @@ import PackageDescription
 // read-only native selection and copy. Apps (the bundled demo and downstream readers) depend on
 // this package and `import TiqianUI`. Pagination is not here; that belongs to the pageflow engine.
 //
-// Module layering (ADR 0064):
+// Module layering (ADR 0066):
 //   TiqianEngine    ../engine   the Swift engine boring generates from engine-haxe (swift-f32)
 //   TiqianCoreText  ../shaping  Core Text shaper, font metrics, shared font / line cache
 //   Tiqian          this        Core Text renderer, paragraph backend, document facade

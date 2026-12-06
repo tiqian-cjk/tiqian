@@ -103,7 +103,7 @@ module_test_probe_classes() {
 #                                        has. The lane compiles the klib and
 #                                        never runs the tests. The Apple
 #                                        frontend is a SwiftPM package under
-#                                        platforms/apple (ADR 0064) and is not a
+#                                        platforms/apple (ADR 0066) and is not a
 #                                        Gradle module.
 #
 # The androidTest and androidDeviceTest modules are also why the lane is not a
