@@ -9,6 +9,15 @@ class VerbatimRangeAutoSpaceTestSupport {
             new ParagraphStyle(null, null, null, Ic.Zero), new LayoutConstraints(640.0)));
     }
 
+    /** An engine a test lays out several inputs on, so later layouts can reuse its width-independent annotation cache. */
+    public static function newEngine():ExplainableStubParagraphLayoutEngine
+        return new ExplainableStubParagraphLayoutEngine();
+
+    public static function layoutWith(engine:ExplainableStubParagraphLayoutEngine, text:String, suppressed:Array<TextRange>):LayoutResult {
+        return engine.layout(new LayoutInput(new TiqianTextContent(text, null, null, null, suppressed), null,
+            new ParagraphStyle(null, null, null, Ic.Zero), new LayoutConstraints(640.0)));
+    }
+
     public static function count(result:LayoutResult, reason:String):Int {
         var n = 0;
         for (i in 0...result.debug.autoSpaceDecisions.length) {

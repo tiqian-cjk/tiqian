@@ -56,6 +56,12 @@ import std.HashMap;
     public final spans:std.ReadOnlyArray<TextSpan>;
     public final lineBreakSpans:std.ReadOnlyArray<LineBreakSpan>;
     public final sourceBoundaries:std.ReadOnlyArray<Int>;
+    /**
+     * `TiqianTextContent.autoSpaceSuppressedRanges`: `ParagraphPrepPartsBuilder.buildShapedParagraphBase` reads it into the
+     * auto-space decisions and advances that `WidthIndependentLayoutMemo.shapedBase` keeps, so two inputs that differ only here
+     * must not share an annotation.
+     */
+    public final autoSpaceSuppressedRanges:std.ReadOnlyArray<TextRange>;
     public final textStyle:TextStyle;
     public final decorations:std.ReadOnlyArray<DecorationSpan>;
     public final rubySpans:std.ReadOnlyArray<RubySpan>;
@@ -66,13 +72,15 @@ import std.HashMap;
     public final rejectedTechnicalTiersBySpan:SortedMap<TextRange, SortedSet<Int>>;
 
     public function new(text:String, spans:std.ReadOnlyArray<TextSpan>, lineBreakSpans:std.ReadOnlyArray<LineBreakSpan>,
-            sourceBoundaries:std.ReadOnlyArray<Int>, textStyle:TextStyle, decorations:std.ReadOnlyArray<DecorationSpan>,
-            rubySpans:std.ReadOnlyArray<RubySpan>, inlineBoxes:std.ReadOnlyArray<InlineBoxSpan>, inlineObjects:std.ReadOnlyArray<InlineObjectSpan>,
-            profileId:LayoutProfileId, emphasisDotGapEm:Float, rejectedTechnicalTiersBySpan:SortedMap<TextRange, SortedSet<Int>>) {
+            sourceBoundaries:std.ReadOnlyArray<Int>, autoSpaceSuppressedRanges:std.ReadOnlyArray<TextRange>, textStyle:TextStyle,
+            decorations:std.ReadOnlyArray<DecorationSpan>, rubySpans:std.ReadOnlyArray<RubySpan>, inlineBoxes:std.ReadOnlyArray<InlineBoxSpan>,
+            inlineObjects:std.ReadOnlyArray<InlineObjectSpan>, profileId:LayoutProfileId, emphasisDotGapEm:Float,
+            rejectedTechnicalTiersBySpan:SortedMap<TextRange, SortedSet<Int>>) {
         this.text = text;
         this.spans = spans;
         this.lineBreakSpans = lineBreakSpans;
         this.sourceBoundaries = sourceBoundaries;
+        this.autoSpaceSuppressedRanges = autoSpaceSuppressedRanges;
         this.textStyle = textStyle;
         this.decorations = decorations;
         this.rubySpans = rubySpans;
@@ -300,7 +308,7 @@ class WidthIndependentAnnotationCacheFns {
             ?rejectedTechnicalTiersBySpan:SortedMap<TextRange, SortedSet<Int>>):WidthIndependentAnnotationKey {
         final tiers = rejectedTechnicalTiersBySpan != null ? rejectedTechnicalTiersBySpan : SortedMap.builder().build();
         return new WidthIndependentAnnotationKey(input.content.text, input.content.spans, input.content.lineBreakSpans, input.content.sourceBoundaries,
-            input.textStyle, input.decorations, input.rubySpans, input.inlineBoxes, input.inlineObjects, input.profileId,
+            input.content.autoSpaceSuppressedRanges, input.textStyle, input.decorations, input.rubySpans, input.inlineBoxes, input.inlineObjects, input.profileId,
             input.paragraphStyle.emphasisDotGapEm, tiers);
     }
 
