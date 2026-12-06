@@ -15,6 +15,7 @@ import org.tiqian.layout.PunctuationModel.PunctuationSpacingCompressionResult;
 import org.tiqian.clreq.PunctuationClass;
 import org.tiqian.clreq.ClreqPunctuationPolicies;
 import std.SortedMap;
+import std.SortedMap.SortedMapBuilder;
 
 @:dataClass class PunctuationGeometryLedger {
     public final naturalClusters:Array<Cluster>;
@@ -42,13 +43,6 @@ import std.SortedMap;
 
     static function emptyF():SortedMap<Int, Float>
         return SortedMap.builder().build();
-
-    static function cloneF(x:SortedMap<Int, Float>):SortedMap<Int, Float> {
-        final b = SortedMap.builder();
-        for (i in 0...x.size())
-            b.put(x.keyAt(i), x.valueAt(i));
-        return b.build();
-    }
 
     static function cloneB(x:SortedMap<Int, GlueBudget>):SortedMap<Int, GlueBudget> {
         final b = SortedMap.builder();
@@ -110,29 +104,97 @@ import std.SortedMap;
         return new PunctuationGeometryLedger(naturalClusters, geometries, budgetBuilder.build()).consumeSpacing(spacingPlan);
     }
 
+    /**
+     * Every cluster after the ledger's adjustments. A cluster with no entry in any of the ledger's
+     * maps is resolved by `untouchedCluster` without the map lookups; every other cluster goes
+     * through `resolveCluster`.
+     */
     public function resolveClusters():Array<Cluster> {
-        final result:Array<Cluster> = [];
-        for (i in 0...naturalClusters.length) {
-            final c = naturalClusters[i];
-            final v = resolvedAdvance(i, c);
-            final sh = geometries.has(i) ? geometries.get(i).glyphInlineShift : 0;
-            result.push(v == c.advance
-                && sh == 0 ? c : new Cluster(c.range, c.text, c.fontKey, v, c.displayText, c.baselineShift, c.leadingLayoutAdvance, c.glyphInlineShift + sh));
+        final n = naturalClusters.length;
+        final touched = new Array<Bool>();
+        for (i in 0...n)
+            touched.push(false);
+        markKeys(touched, geometries.size(), i -> geometries.keyAt(i));
+        markKeys(touched, budgets.size(), i -> budgets.keyAt(i));
+        markKeys(touched, justificationDeltaByCluster.size(), i -> justificationDeltaByCluster.keyAt(i));
+        markKeys(touched, rawEdgeTrimByCluster.size(), i -> rawEdgeTrimByCluster.keyAt(i));
+        markKeys(touched, rubySpreadByCluster.size(), i -> rubySpreadByCluster.keyAt(i));
+        markKeys(touched, inlineBoxAdvanceByCluster.size(), i -> inlineBoxAdvanceByCluster.keyAt(i));
+        markKeys(touched, attachedInlineTrailingGlueByCluster.size(), i -> attachedInlineTrailingGlueByCluster.keyAt(i));
+        final result = new Array<Cluster>();
+        for (i in 0...n)
+            result.push(touched[i] ? resolveCluster(i) : untouchedCluster(naturalClusters[i]));
+        return result;
+    }
+
+    static function markKeys(touched:Array<Bool>, count:Int, keyAt:Int->Int):Void {
+        for (i in 0...count) {
+            final k = keyAt(i);
+            if (k >= 0 && k < touched.length)
+                touched[k] = true;
+        }
+    }
+
+    /**
+     * `resolveCluster` of a cluster with no entry in any map: every amount is 0 and there is no
+     * geometry, so the advance is `resolvedAdvance`'s no-geometry formula with zero amounts, added
+     * in the same order.
+     */
+    static function untouchedCluster(c:Cluster):Cluster {
+        final zero:Float = 0;
+        final v = Math.max(0, c.advance + zero + zero + zero - zero);
+        return v == c.advance ? c : new Cluster(c.range, c.text, c.fontKey, v, c.displayText, c.baselineShift, c.leadingLayoutAdvance, c.glyphInlineShift
+            + zero);
+    }
+
+    /**
+     * `resolveClusters()` of this ledger, given `previous`, the `resolveClusters()` of a ledger
+     * that differs from this one only in its justification deltas, `previousDeltas`
+     * (`addJustificationDeltas` replaces nothing else). A cluster with a delta in neither ledger
+     * reads the same values in both, so its entry is the entry of `previous`; every cluster with a
+     * delta in either ledger is resolved again.
+     */
+    public function resolveClustersChangedFrom(previous:Array<Cluster>, previousDeltas:SortedMap<Int, Float>):Array<Cluster> {
+        final result = new Array<Cluster>();
+        for (i in 0...previous.length)
+            result.push(previous[i]);
+        for (i in 0...previousDeltas.size()) {
+            final k = previousDeltas.keyAt(i);
+            result[k] = resolveCluster(k);
+        }
+        for (i in 0...justificationDeltaByCluster.size()) {
+            final k = justificationDeltaByCluster.keyAt(i);
+            result[k] = resolveCluster(k);
         }
         return result;
     }
 
+    function resolveCluster(i:Int):Cluster {
+        final c = naturalClusters[i];
+        final v = resolvedAdvance(i, c);
+        final geometry = geometries.get(i);
+        final sh = geometry == null ? 0 : geometry.glyphInlineShift;
+        return v == c.advance
+            && sh == 0 ? c : new Cluster(c.range, c.text, c.fontKey, v, c.displayText, c.baselineShift, c.leadingLayoutAdvance, c.glyphInlineShift + sh);
+    }
+
     function resolvedAdvance(i:Int, c:Cluster):Float {
-        final raw = rawEdgeTrimByCluster.has(i) ? rawEdgeTrimByCluster.get(i) : 0, sp = rubySpreadByCluster.has(i) ? rubySpreadByCluster.get(i) : 0,
-        d = justificationDeltaByCluster.has(i) ? justificationDeltaByCluster.get(i) : 0,
-        att = attachedInlineTrailingGlueByCluster.has(i) ? attachedInlineTrailingGlueByCluster.get(i) : 0,
-        box = inlineBoxAdvanceByCluster.has(i) ? inlineBoxAdvanceByCluster.get(i) : 0;
-        if (!geometries.has(i))
-            return Math.max(0, c.advance + d + sp + att - raw);
+        final rawEntry = rawEdgeTrimByCluster.get(i);
+        final raw:Float = rawEntry == null ? 0 : rawEntry;
+        final spreadEntry = rubySpreadByCluster.get(i);
+        final sp:Float = spreadEntry == null ? 0 : spreadEntry;
+        final deltaEntry = justificationDeltaByCluster.get(i);
+        final d:Float = deltaEntry == null ? 0 : deltaEntry;
+        final attachedEntry = attachedInlineTrailingGlueByCluster.get(i);
+        final att:Float = attachedEntry == null ? 0 : attachedEntry;
+        final boxEntry = inlineBoxAdvanceByCluster.get(i);
+        final box:Float = boxEntry == null ? 0 : boxEntry;
         final g = geometries.get(i);
-        if (!budgets.has(i))
-            return Math.max(0, g.bodyWidth + box + d + sp - raw);
+        if (g == null)
+            return Math.max(0, c.advance + d + sp + att - raw);
         final b = budgets.get(i);
+        if (b == null)
+            return Math.max(0, g.bodyWidth + box + d + sp - raw);
         return Math.max(0, g.bodyWidth + box + b.leadingRemaining + b.trailingRemaining + d + sp + att - raw);
     }
 
@@ -145,43 +207,83 @@ import std.SortedMap;
     public function withRawEdgeTrims(trimByCluster:SortedMap<Int, Float>):PunctuationGeometryLedger {
         if (trimByCluster.size() == 0)
             return this;
-        var n:SortedMap<Int, Float> = cloneF(rawEdgeTrimByCluster);
+        // One builder holds every existing trim, then one put per trimmed cluster; a later put of
+        // the same key wins, and each key of `trimByCluster` adds to the trim it had before.
+        final b = SortedMap.builder();
+        for (j in 0...rawEdgeTrimByCluster.size())
+            b.put(rawEdgeTrimByCluster.keyAt(j), rawEdgeTrimByCluster.valueAt(j));
         for (i in 0...trimByCluster.size()) {
             final k = trimByCluster.keyAt(i);
-            final b = SortedMap.builder();
-            for (j in 0...n.size())
-                b.put(n.keyAt(j), n.valueAt(j));
-            b.put(k, (n.has(k) ? n.get(k) : 0) + trimByCluster.valueAt(i));
-            n = b.build();
+            final existing = rawEdgeTrimByCluster.get(k);
+            b.put(k, (existing == null ? 0 : existing) + trimByCluster.valueAt(i));
         }
-        return replace(this, null, n);
+        return replace(this, null, b.build());
     }
 
     public function addJustificationDeltas(deltaByCluster:SortedMap<Int, Float>):PunctuationGeometryLedger
         return replace(this, deltaByCluster);
 
     function consumeSide(deltaByCluster:SortedMap<Int, Float>, lead:Bool):PunctuationGeometryLedger {
-        var n:SortedMap<Int, GlueBudget> = cloneB(budgets);
-        for (i in 0...deltaByCluster.size()) {
-            final k = deltaByCluster.keyAt(i);
-            final amount = deltaByCluster.valueAt(i);
-            if (n.has(k) && amount > 0) {
-                final q = n.get(k);
-                final replacement = lead ? new GlueBudget(q.leadingNatural, Math.min(q.leadingNatural, q.leadingConsumed + amount), q.trailingNatural,
+        // One pass over the budgets in key order puts each key once: the budget a consumed cluster
+        // gets, or the budget it had. A ledger whose budgets all stay the same is returned as is.
+        if (deltaByCluster.size() == 0)
+            return this;
+        var changed = false;
+        final b:SortedMapBuilder<Int, GlueBudget> = SortedMap.builder();
+        for (j in 0...budgets.size()) {
+            final k = budgets.keyAt(j);
+            final q = budgets.valueAt(j);
+            final amountEntry = deltaByCluster.get(k);
+            final amount:Float = amountEntry == null ? 0 : amountEntry;
+            if (amount > 0) {
+                changed = true;
+                b.put(k, lead ? new GlueBudget(q.leadingNatural, Math.min(q.leadingNatural, q.leadingConsumed + amount), q.trailingNatural,
                     q.trailingConsumed) : new GlueBudget(q.leadingNatural, q.leadingConsumed, q.trailingNatural,
-                        Math.min(q.trailingNatural, q.trailingConsumed + amount));
-                final b = SortedMap.builder();
-                for (j in 0...n.size())
-                    b.put(n.keyAt(j), n.valueAt(j));
-                b.put(k, replacement);
-                n = b.build();
+                        Math.min(q.trailingNatural, q.trailingConsumed + amount)));
+            } else {
+                b.put(k, q);
             }
         }
-        return replace(this, null, null, null, null, null, n);
+        return changed ? replace(this, null, null, null, null, null, b.build()) : this;
     }
 
     public function consumeLeadingByCluster(consumptionByCluster:SortedMap<Int, Float>):PunctuationGeometryLedger
         return consumeSide(consumptionByCluster, true);
+
+    /**
+     * `consumeLeadingByCluster(leading).consumeTrailingByCluster(trailing)` in one rebuild of the
+     * budgets, with each side given as an array indexed by cluster (0 where nothing is consumed).
+     * The leading consumption changes only `leadingConsumed` and the trailing one only
+     * `trailingConsumed`, so applying both to each budget gives the budget the two calls give, in
+     * either order. One pass over the budgets in key order puts each key once; a ledger whose
+     * budgets all stay the same is returned as is.
+     */
+    public function consumeLeadingAndTrailingByIndex(leading:Array<Float>, trailing:Array<Float>):PunctuationGeometryLedger {
+        var changed = false;
+        final b:SortedMapBuilder<Int, GlueBudget> = SortedMap.builder();
+        for (j in 0...budgets.size()) {
+            final k = budgets.keyAt(j);
+            final q = budgets.valueAt(j);
+            final lead:Float = k < leading.length ? leading[k] : 0;
+            final trail:Float = k < trailing.length ? trailing[k] : 0;
+            final replacement = consumedBudget(q, lead, trail);
+            if (replacement != null) {
+                changed = true;
+                b.put(k, replacement);
+            } else {
+                b.put(k, q);
+            }
+        }
+        return changed ? replace(this, null, null, null, null, null, b.build()) : this;
+    }
+
+    /** `q` after consuming `lead` and `trail`, or null when neither amount is positive. */
+    static function consumedBudget(q:GlueBudget, lead:Float, trail:Float):Null<GlueBudget> {
+        if (lead <= 0 && trail <= 0)
+            return null;
+        return new GlueBudget(q.leadingNatural, lead > 0 ? Math.min(q.leadingNatural, q.leadingConsumed + lead) : q.leadingConsumed, q.trailingNatural,
+            trail > 0 ? Math.min(q.trailingNatural, q.trailingConsumed + trail) : q.trailingConsumed);
+    }
 
     public function consumeTrailingByCluster(consumptionByCluster:SortedMap<Int, Float>):PunctuationGeometryLedger
         return consumeSide(consumptionByCluster, false);
@@ -191,9 +293,10 @@ import std.SortedMap;
         for (i in 0...budgets.size()) {
             final k = budgets.keyAt(i);
             final q = budgets.valueAt(i);
-            if (q.leadingRemaining > 0 || q.trailingRemaining > 0)
-                b.put(k, new GlueCapacity(q.leadingRemaining, q.trailingRemaining, geometries.has(k)
-                    && geometries.get(k).anchor == PunctuationAnchor.Center));
+            if (q.leadingRemaining > 0 || q.trailingRemaining > 0) {
+                final geometry = geometries.get(k);
+                b.put(k, new GlueCapacity(q.leadingRemaining, q.trailingRemaining, geometry == null ? false : geometry.anchor == PunctuationAnchor.Center));
+            }
         }
         return b.build();
     }
@@ -203,10 +306,11 @@ import std.SortedMap;
         for (i in 0...geometries.size()) {
             final k = geometries.keyAt(i);
             final g = geometries.valueAt(i), b = budgets.get(k);
+            final deltaEntry = justificationDeltaByCluster.get(k);
+            final spreadEntry = rubySpreadByCluster.get(k);
             r.push(new ClusterGeometryDecisionInfo(g.range, g.sourceText, g.displayText, g.baseAdvance, g.bodyWidth, b.leadingNatural, b.leadingConsumed,
-                b.trailingNatural, b.trailingConsumed, justificationDeltaByCluster.has(k) ? justificationDeltaByCluster.get(k) : 0,
-                resolvedAdvance(k, naturalClusters[k]), "PunctuationGeometryLedger", g.reason, rubySpreadByCluster.has(k) ? rubySpreadByCluster.get(k) : 0,
-                g.glyphInlineShift, g.glyphPlacementReason));
+                b.trailingNatural, b.trailingConsumed, deltaEntry == null ? 0 : deltaEntry, resolvedAdvance(k, naturalClusters[k]),
+                "PunctuationGeometryLedger", g.reason, spreadEntry == null ? 0 : spreadEntry, g.glyphInlineShift, g.glyphPlacementReason));
         }
         return r;
     }
@@ -278,58 +382,113 @@ import std.SortedMap;
     public function consumeLineEdgeGlue(lines:Array<LineCandidate>, ?forceLineEndHalfWidth:Null<Bool>):LineEdgeTrimResult {
         if (lines.length == 0 || budgets.size() == 0)
             return new LineEdgeTrimResult(this, []);
-        var lead:SortedMap<Int, Float> = emptyF();
-        var trail:SortedMap<Int, Float> = emptyF();
+        // Each edge records its consumption in two parallel arrays (cluster index, amount); a later
+        // write of the same index replaces the amount, as the former per-edge map rebuild did, and
+        // each side becomes one map after the last line.
+        final leadKeys = new Array<Int>();
+        final leadValues = new Array<Float>();
+        final trailKeys = new Array<Int>();
+        final trailValues = new Array<Float>();
         final ds:Array<LineEdgeTrimDecisionInfo> = [];
         final forceEnd = forceLineEndHalfWidth == null ? true : forceLineEndHalfWidth;
-        function consumeAtEdge(line:LineCandidate, index:Int, edge:String):Void {
-            if (!budgets.has(index))
-                return;
-            final q = budgets.get(index);
-            final alreadyLead:Float = lead.get(index) == null ? 0 : lead.get(index);
-            final alreadyTrail:Float = trail.get(index) == null ? 0 : trail.get(index);
-            final lr = Math.max(0, q.leadingRemaining - alreadyLead), tr = Math.max(0, q.trailingRemaining - alreadyTrail);
-            final paired = geometries.has(index) && geometries.get(index).anchor == PunctuationAnchor.Center;
-            final lp = paired ? Math.min(lr, tr) : (edge == "Start" ? lr : 0);
-            final tp = paired ? Math.min(lr, tr) : (edge == "End" ? tr : 0);
-            final total = lp + tp;
-            if (total <= 0)
-                return;
-            if (lp > 0)
-                lead = putF(lead, index, alreadyLead + lp);
-            if (tp > 0)
-                trail = putF(trail, index, alreadyTrail + tp);
-            var side = "";
-            var consumed = 0.0;
-            var natural = 0.0;
-            var reason = "";
-            if (paired) {
-                side = "both";
-                consumed = q.leadingConsumed + q.trailingConsumed;
-                natural = q.leadingNatural + q.trailingNatural;
-                reason = edge == "Start" ? "LineStartCenteredPunctuationPairedCompression" : "LineEndCenteredPunctuationPairedCompression";
-            } else if (edge == "Start") {
-                side = "leading";
-                consumed = q.leadingConsumed;
-                natural = q.leadingNatural;
-                reason = "LineStartHalfWidthPunctuation";
-            } else {
-                side = "trailing";
-                consumed = q.trailingConsumed;
-                natural = q.trailingNatural;
-                reason = "LineEndHalfWidthPunctuation";
-            }
-            ds.push(new LineEdgeTrimDecisionInfo(line.sourceRange, naturalClusters[index].range, side, total, consumed, natural, reason));
-        }
+        // The edges of each line run in an inner loop, not a local function: boring's Rust target
+        // passes an array captured by a local function to a mutating parameter as
+        // `&mut array.borrow()` (`renderCallArgs` in `RustExpr.hx`), which does not compile.
         for (line in lines) {
             if (line.clusterRange.start > line.clusterRange.end)
                 continue;
-            final end = line.clusterRange.end;
+            final edges:Array<String> = [];
             if (forceEnd)
-                consumeAtEdge(line, end, "End");
-            consumeAtEdge(line, line.clusterRange.start, "Start");
+                edges.push("End");
+            edges.push("Start");
+            for (edge in edges) {
+                final index = edge == "End" ? line.clusterRange.end : line.clusterRange.start;
+                final q = budgets.get(index);
+                if (q == null)
+                    continue;
+                final alreadyLead = amountAt(leadKeys, leadValues, index);
+                final alreadyTrail = amountAt(trailKeys, trailValues, index);
+                final lr = Math.max(0, q.leadingRemaining - alreadyLead), tr = Math.max(0, q.trailingRemaining - alreadyTrail);
+                final indexGeometry = geometries.get(index);
+                final paired = indexGeometry == null ? false : indexGeometry.anchor == PunctuationAnchor.Center;
+                final lp = paired ? Math.min(lr, tr) : (edge == "Start" ? lr : 0);
+                final tp = paired ? Math.min(lr, tr) : (edge == "End" ? tr : 0);
+                final total = lp + tp;
+                if (total <= 0)
+                    continue;
+                if (lp > 0)
+                    setAmount(leadKeys, leadValues, index, alreadyLead + lp);
+                if (tp > 0)
+                    setAmount(trailKeys, trailValues, index, alreadyTrail + tp);
+                var side = "";
+                var consumed = 0.0;
+                var natural = 0.0;
+                var reason = "";
+                if (paired) {
+                    side = "both";
+                    consumed = q.leadingConsumed + q.trailingConsumed;
+                    natural = q.leadingNatural + q.trailingNatural;
+                    reason = edge == "Start" ? "LineStartCenteredPunctuationPairedCompression" : "LineEndCenteredPunctuationPairedCompression";
+                } else if (edge == "Start") {
+                    side = "leading";
+                    consumed = q.leadingConsumed;
+                    natural = q.leadingNatural;
+                    reason = "LineStartHalfWidthPunctuation";
+                } else {
+                    side = "trailing";
+                    consumed = q.trailingConsumed;
+                    natural = q.trailingNatural;
+                    reason = "LineEndHalfWidthPunctuation";
+                }
+                ds.push(new LineEdgeTrimDecisionInfo(line.sourceRange, naturalClusters[index].range, side, total, consumed, natural, reason));
+            }
         }
-        return new LineEdgeTrimResult(consumeLeadingByCluster(lead).consumeTrailingByCluster(trail), ds);
+        return new LineEdgeTrimResult(consumeLeadingAndTrailingAmounts(leadKeys, leadValues, trailKeys, trailValues), ds);
+    }
+
+    /**
+     * `consumeLeadingAndTrailingByIndex` with each side given as parallel arrays (cluster index,
+     * amount) instead of an array indexed by cluster. Every recorded amount is positive and an
+     * index absent from a side reads 0, which `consumedBudget` treats as no consumption.
+     */
+    function consumeLeadingAndTrailingAmounts(leadKeys:Array<Int>, leadValues:Array<Float>, trailKeys:Array<Int>,
+            trailValues:Array<Float>):PunctuationGeometryLedger {
+        if (leadKeys.length == 0 && trailKeys.length == 0)
+            return this;
+        var changed = false;
+        final b:SortedMapBuilder<Int, GlueBudget> = SortedMap.builder();
+        for (j in 0...budgets.size()) {
+            final k = budgets.keyAt(j);
+            final q = budgets.valueAt(j);
+            final replacement = consumedBudget(q, amountAt(leadKeys, leadValues, k), amountAt(trailKeys, trailValues, k));
+            if (replacement != null) {
+                changed = true;
+                b.put(k, replacement);
+            } else {
+                b.put(k, q);
+            }
+        }
+        return changed ? replace(this, null, null, null, null, null, b.build()) : this;
+    }
+
+    /** The amount recorded for `index` in the parallel arrays, or 0. */
+    static function amountAt(keys:Array<Int>, values:Array<Float>, index:Int):Float {
+        for (i in 0...keys.length)
+            if (keys[i] == index)
+                return values[i];
+        return 0;
+    }
+
+    /** Records `amount` for `index`, replacing an earlier amount of the same index. */
+    static function setAmount(keys:Array<Int>, values:Array<Float>, index:Int, amount:Float):Void {
+        for (i in 0...keys.length) {
+            if (keys[i] == index) {
+                values[i] = amount;
+                return;
+            }
+        }
+        keys.push(index);
+        values.push(amount);
     }
 
     public function resolveAttachedInlinePunctuationBoundaries(inlineAttachments:Array<InlineAttachment>, punctuationAtoms:Array<PunctuationAtom>,
@@ -351,12 +510,12 @@ import std.SortedMap;
         for (boundary in boundaries) {
             final previous = boundary.previousClusterIndex;
             final end = boundary.attachedClusterRange.end;
-            final previousBudget = updated.has(previous) ? updated.get(previous) : null;
+            final previousBudget = updated.get(previous);
             final left = previousBudget == null ? 0 : previousBudget.trailingRemaining;
             var next = boundary.nextClusterIndex;
             if (next != null && naturalClusters[next].fontKey == "mandatory-break" && naturalClusters[next].displayText == "")
                 next = null;
-            final nextBudget = next != null && updated.has(next) ? updated.get(next) : null;
+            final nextBudget = next != null ? updated.get(next) : null;
             final right = nextBudget == null ? 0 : nextBudget.leadingRemaining;
             var leftAtom:PunctuationAtom = null;
             for (atom in punctuationAtoms)
@@ -404,11 +563,15 @@ import std.SortedMap;
                     naturalClusters[previous].range, reason));
             }
         }
-        var attached = cloneF(attachedInlineTrailingGlueByCluster);
+        final attachedBuilder = SortedMap.builder();
+        for (j in 0...attachedInlineTrailingGlueByCluster.size())
+            attachedBuilder.put(attachedInlineTrailingGlueByCluster.keyAt(j), attachedInlineTrailingGlueByCluster.valueAt(j));
         for (i in 0...trailing.size()) {
-            var k = trailing.keyAt(i);
-            attached = putF(attached, k, Math.max(attached.has(k) ? attached.get(k) : 0, trailing.valueAt(i)));
+            final k = trailing.keyAt(i);
+            final attachedEntry = attachedInlineTrailingGlueByCluster.get(k);
+            attachedBuilder.put(k, Math.max(attachedEntry == null ? 0 : attachedEntry, trailing.valueAt(i)));
         }
+        final attached:SortedMap<Int, Float> = attachedBuilder.build();
         return new AttachedInlinePunctuationBoundaryResult(new PunctuationGeometryLedger(naturalClusters, geometries, updated, justificationDeltaByCluster,
             rawEdgeTrimByCluster, rubySpreadByCluster, inlineBoxAdvanceByCluster, attached),
             trailing, decisions);

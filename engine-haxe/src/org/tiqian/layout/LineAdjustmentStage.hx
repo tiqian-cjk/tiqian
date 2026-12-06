@@ -49,10 +49,11 @@ import org.tiqian.layout.AnnotationGeometryStage.AnnotationGeometryStageResult;
 import org.tiqian.layout.LineGeometryStage.ClusterMetricDecision;
 import org.tiqian.layout.LineGeometryStage.LineBoxStageResult;
 import org.tiqian.layout.LineGeometryStage.LineGeometryStageFns;
-import org.tiqian.layout.LayoutDebugAssembly.LayoutDebugStageInput;
+import org.tiqian.layout.LayoutDebugAssembly.LayoutRecordStageInput;
 import org.tiqian.layout.LayoutDebugAssembly;
 import org.tiqian.layout.ParagraphShapingStage;
 import org.tiqian.layout.PunctuationGeometryStage;
+import org.tiqian.layout.WidthIndependentAnnotationCache.WidthIndependentAnnotationCacheFns;
 import std.SortedSet;
 import std.SortedMap;
 
@@ -81,46 +82,9 @@ class LineAdjustmentStage {
         return hyphenOffsets.has(naturalClusters[nextFirst].range.start) ? hyphenAdvance : 0.0;
     }
 
-    private static function renderableGlyphRunClusters(clusters:Array<Cluster>,
-            openTypeFeaturesByClusterRange:SortedMap<TextRange, Array<String>>):Array<Array<Cluster>> {
-        final renderable = new Array<Cluster>();
-        for (c in clusters) {
-            if (c.displayText.length > 0 && !ParagraphShapingStage.isInlineObjectCluster(c)) {
-                renderable.push(c);
-            }
-        }
-        if (renderable.length == 0)
-            return [];
-
-        final groups = new Array<Array<Cluster>>();
-        var currentGroup = [renderable[0]];
-        for (i in 1...renderable.length) {
-            final prev = currentGroup[currentGroup.length - 1];
-            final curr = renderable[i];
-            final prevFeat = openTypeFeaturesByClusterRange.has(prev.range) ? openTypeFeaturesByClusterRange.get(prev.range) : [];
-            final currFeat = openTypeFeaturesByClusterRange.has(curr.range) ? openTypeFeaturesByClusterRange.get(curr.range) : [];
-            var sameFeatures = prevFeat.length == currFeat.length;
-            if (sameFeatures) {
-                for (f in 0...prevFeat.length) {
-                    if (prevFeat[f] != currFeat[f]) {
-                        sameFeatures = false;
-                        break;
-                    }
-                }
-            }
-            if (prev.fontKey == curr.fontKey && prev.range.end == curr.range.start && sameFeatures) {
-                currentGroup.push(curr);
-            } else {
-                groups.push(currentGroup);
-                currentGroup = [curr];
-            }
-        }
-        groups.push(currentGroup);
-        return groups;
-    }
-
-    private static function centerDashInk(glyphs:Array<Glyph>, cluster:Cluster, atomClassByRange:SortedMap<TextRange, PunctuationClass>):Array<Glyph> {
-        if (!atomClassByRange.has(cluster.range) || atomClassByRange.get(cluster.range) != PunctuationClass.Dash) {
+    private static function centerDashInk(glyphs:Array<Glyph>, cluster:Cluster, atomClass:Null<PunctuationClass>):Array<Glyph> {
+        final isDash = atomClass == null ? false : atomClass == PunctuationClass.Dash;
+        if (!isDash) {
             return glyphs;
         }
         if (glyphs.length != 1)
@@ -141,7 +105,7 @@ class LineAdjustmentStage {
     private static function buildLineBoxes(input:LayoutInput, lineSolution:LineSolution, trimmedClusters:Array<Cluster>, finalClusters:Array<Cluster>,
             firstLineIndent:Float, blockIndent:Float, measure:Float, gridBodyOffset:Float, lineBaseline:Array<Float>, lineTop:Array<Float>,
             lineBottom:Array<Float>, hyphenOffsets:SortedSet<Int>, naturalClusters:Array<Cluster>, hyphenAdvance:Float, hyphenGlyphs:Array<Glyph>,
-            justificationPlans:Array<Null<JustificationPlan>>):LineBoxStageResult {
+            justificationPlans:Array<Null<JustificationPlan>>, recordsDebugInfo:Bool):LineBoxStageResult {
         final laidOutLines = new Array<LineBox>();
         for (lineIndex in 0...lineSolution.lines.length) {
             final lineCandidate = lineSolution.lines[lineIndex];
@@ -150,17 +114,21 @@ class LineAdjustmentStage {
             // exact total instead of rounding on every step. `sumOfFloat` carries
             // the Double accumulator; a binary32 accumulator would leave
             // 479.999817 where the reference records 480.
-            final adjustedTerms:Array<Float> = [];
-            final visualTerms:Array<Float> = [];
-            if (!lineCandidate.clusterRange.isEmpty) {
-                for (idx in lineCandidate.clusterRange.start...lineCandidate.clusterRange.end + 1) {
-                    adjustedTerms.push(lineCandidate.hangingClusterIndices.has(idx) ? 0.0 : trimmedClusters[idx].advance);
-                    visualTerms.push(finalClusters[idx].advance);
-                }
-            }
+            // Each term array is filled by its own loop directly after its declaration, so boring's
+            // counted-fill lowering reserves the line length once. The loops count from 0: the Rust
+            // target's counted fill at boring 4a87c173 prints `for k in 0..<bound>` and drops a
+            // nonzero start (`fillFusion` in `RustExpr.hx`). An empty range counts 0 clusters.
+            final firstCluster = lineCandidate.clusterRange.start;
+            final lineClusterCount = lineCandidate.clusterRange.isEmpty ? 0 : lineCandidate.clusterRange.end - firstCluster + 1;
+            final adjustedTerms = new Array<Float>();
+            for (k in 0...lineClusterCount)
+                adjustedTerms.push(lineCandidate.hangingClusterIndices.has(firstCluster + k) ? 0.0 : trimmedClusters[firstCluster + k].advance);
+            final visualTerms = new Array<Float>();
+            for (k in 0...lineClusterCount)
+                visualTerms.push(finalClusters[firstCluster + k].advance);
             final adjustedWidth = AccurateSum.of(adjustedTerms);
             final visualWidth = AccurateSum.of(visualTerms);
-            final hangingTerms:Array<Float> = [];
+            final hangingTerms = new Array<Float>();
             for (hIdx in 0...lineCandidate.hangingClusterIndices.size()) {
                 hangingTerms.push(finalClusters[lineCandidate.hangingClusterIndices.at(hIdx)].advance);
             }
@@ -196,24 +164,14 @@ class LineAdjustmentStage {
                 }
             }
 
-            final repairStr = lineCandidate.repair != null ? (repairOptionName(lineCandidate.repair) + ":" + RepairOptions.reason(lineCandidate.repair)) : null;
-            final notes = new Array<String>();
-            if (lineCandidate.clusterRange.isEmpty) {
-                notes.push("line:" + lineIndex + ":clusters=empty");
-            } else {
-                notes.push("line:" + lineIndex + ":clusters=" + lineCandidate.clusterRange.start + "-" + lineCandidate.clusterRange.end);
-            }
-            notes.push("end:" + Std.string(lineCandidate.endReason));
-            notes.push("natural=" + lineCandidate.naturalWidth + ",adjusted=" + lineCandidate.adjustedWidth + ",visual=" + visualWidth);
-            final planForLine = justificationPlans[lineIndex];
-            if (planForLine != null && planForLine.fallbackReason != null) {
-                notes.push("justify-fallback:" + planForLine.fallbackReason);
-            }
+            // `recordsDebugInfo`: the per-line explanation strings belong to the debug record, so an
+            // engine that skips that record also skips them.
+            final lineDebug = recordsDebugInfo ? lineDebugInfo(lineIndex, lineCandidate, visualWidth, justificationPlans[lineIndex]) : LineDebugInfo.Default;
 
             final hGlyphs = lineHyphenAdvance > 0.0 ? hyphenGlyphs : [];
             laidOutLines.push(new LineBox(lineCandidate.sourceRange, lineCandidate.clusterRange, lineBaseline[lineIndex], lineTop[lineIndex],
                 lineBottom[lineIndex], lineCandidate.naturalWidth, adjustedWidth, visualWidth, hangingPunctuationAdvance,
-                gridBodyOffset + baseIndent + alignmentInset, lineCandidate.endReason, lineHyphenAdvance, hGlyphs, new LineDebugInfo(repairStr, notes)));
+                gridBodyOffset + baseIndent + alignmentInset, lineCandidate.endReason, lineHyphenAdvance, hGlyphs, lineDebug));
         }
 
         final visibleLines = new Array<LineBox>();
@@ -233,18 +191,37 @@ class LineAdjustmentStage {
         return new LineBoxStageResult(laidOutLines, visibleLines, maxLinesDecision, visibleLineRanges);
     }
 
+    /** The repair and notes of one laid-out line, recorded in `LineBox.debug`. */
+    private static function lineDebugInfo(lineIndex:Int, lineCandidate:LineCandidate, visualWidth:Float,
+            planForLine:Null<JustificationPlan>):LineDebugInfo {
+        final repairStr = lineCandidate.repair != null ? (repairOptionName(lineCandidate.repair) + ":" + RepairOptions.reason(lineCandidate.repair)) : null;
+        final notes = new Array<String>();
+        if (lineCandidate.clusterRange.isEmpty) {
+            notes.push("line:" + lineIndex + ":clusters=empty");
+        } else {
+            notes.push("line:" + lineIndex + ":clusters=" + lineCandidate.clusterRange.start + "-" + lineCandidate.clusterRange.end);
+        }
+        notes.push("end:" + Std.string(lineCandidate.endReason));
+        notes.push("natural=" + lineCandidate.naturalWidth + ",adjusted=" + lineCandidate.adjustedWidth + ",visual=" + visualWidth);
+        if (planForLine != null && planForLine.fallbackReason != null) {
+            notes.push("justify-fallback:" + planForLine.fallbackReason);
+        }
+        return new LineDebugInfo(repairStr, notes);
+    }
+
     private static function isFixedBoundary(b:org.tiqian.core.InlineObjectBoundaryAdjustment):Bool {
         return !b.participatesInUniformStretch && b.preferredStretch == null && b.shrinkCapacity == 0.0 && b.lineEndDiscardableAdvance == 0.0
             && !b.preventsLineBreak;
     }
 
-    public static function resolveAnnotationGeometry(engine:ExplainableStubParagraphLayoutEngine, input:LayoutInput, fontSize:Float,
+    public static function resolveAnnotationGeometry(input:LayoutInput, fontSize:Float,
             inlineObjectByClusterIndex:SortedMap<Int, InlineObjectSpan>, lineSolution:LineSolution, clreqProfile:ClreqProfile,
             geometryDecisions:Array<ClusterGeometryDecisionInfo>, autoSpaceDecisions:Array<AutoSpaceDecisionInfo>, visibleLineRanges:Array<IntRange>,
             lines:Array<LineBox>, finalClusters:Array<Cluster>, clusterRoles:Array<FontRole>, justifyDeltaByCluster:SortedMap<Int, Float>,
             rubyAndBopomofoSpread:SortedMap<Int, Float>, metricDecisions:Array<ClusterMetricDecision>, pinyinSpans:Array<RubySpan>,
             naturalClusters:Array<Cluster>, rubyFontGeometryBySpan:SortedMap<RubySpan, RubyFontGeometry>, rubyStackGap:Float, baseAscent:Float,
-            rubyFontSize:Float, rubyFontWeight:Int, baseDescent:Float, bopomofoFontWeightAt:Int->Int):AnnotationGeometryStageResult {
+            rubyFontSize:Float, rubyFontWeight:Int, baseDescent:Float, bopomofoFontWeightAt:Int->Int,
+            bopomofoShapes:Array<Array<BopomofoPlacementShape>>):AnnotationGeometryStageResult {
         final inlineObjectDecisions = new Array<InlineObjectDecisionInfo>();
         for (i in 0...inlineObjectByClusterIndex.size()) {
             final clusterIndex = inlineObjectByClusterIndex.keyAt(i);
@@ -277,41 +254,26 @@ class LineAdjustmentStage {
         final decorationDecisions = AnnotationGeometryStage.computeDecorationDecisions(input.decorations, visibleLineRanges, lines, finalClusters,
             clusterRoles, justifyDeltaByCluster, rubyAndBopomofoSpread, metricDecisions, fontSize, input.paragraphStyle.emphasisDotGapEm);
         final autoSpaceGapPx = clreqProfile.autoSpace.gapEm * fontSize;
-        final geometryByRangeBuilder = SortedMap.builder();
-        for (gi in 0...geometryDecisions.length) {
-            final gd = geometryDecisions[gi];
-            geometryByRangeBuilder.put(gd.range, gd);
-        }
-        final geometryByRange = geometryByRangeBuilder.build();
-
-        final leadingGapRangesBuilder = SortedSet.builder();
-        final trailingGapRangesBuilder = SortedSet.builder();
-        for (ai in 0...autoSpaceDecisions.length) {
-            final ad = autoSpaceDecisions[ai];
-            if (ad.side == "leading") {
-                leadingGapRangesBuilder.put(ad.clusterRange);
-            } else if (ad.side == "trailing") {
-                trailingGapRangesBuilder.put(ad.clusterRange);
-            }
-        }
-        final leadingGapRanges = leadingGapRangesBuilder.build();
-        final trailingGapRanges = trailingGapRangesBuilder.build();
-
         final decorationSegments = AnnotationGeometryStage.computeDecorationSegments(input.decorations, visibleLineRanges, lines, finalClusters,
-            justifyDeltaByCluster, geometryByRange, leadingGapRanges, trailingGapRanges, autoSpaceGapPx, fontSize);
+            justifyDeltaByCluster, geometryDecisions, autoSpaceDecisions, autoSpaceGapPx, fontSize);
         final rubyDecisions = AnnotationGeometryStage.computeRubyDecisions(pinyinSpans, visibleLineRanges, lines, finalClusters, naturalClusters,
             metricDecisions, rubyFontGeometryBySpan, rubyStackGap, baseAscent, rubyFontSize, rubyFontWeight, input.textStyle.locale);
-        final bopomofoSpans = new Array<RubySpan>();
-        for (ri in 0...input.rubySpans.length) {
-            final rs = input.rubySpans[ri];
-            if (rs.kind == RubyKind.Bopomofo) {
-                bopomofoSpans.push(rs);
-            }
-        }
-        final bopomofoDecisions = AnnotationGeometryStage.computeBopomofoDecisions(engine, bopomofoSpans, visibleLineRanges, lines, finalClusters,
-            naturalClusters, baseAscent, baseDescent, fontSize, bopomofoFontWeightAt, input.textStyle);
+        final bopomofoSpans = bopomofoSpansOf(input.rubySpans);
+        final bopomofoDecisions = AnnotationGeometryStage.computeBopomofoDecisions(bopomofoSpans, visibleLineRanges, lines, finalClusters,
+            naturalClusters, baseAscent, baseDescent, fontSize, bopomofoFontWeightAt, input.textStyle, bopomofoShapes);
 
         return new AnnotationGeometryStageResult(inlineObjectDecisions, decorationDecisions, decorationSegments, rubyDecisions, bopomofoDecisions);
+    }
+
+    /** The bopomofo spans of `rubySpans`, in order. */
+    public static function bopomofoSpansOf(rubySpans:std.ReadOnlyArray<RubySpan>):Array<RubySpan> {
+        final out = new Array<RubySpan>();
+        for (ri in 0...rubySpans.length) {
+            final rs = rubySpans[ri];
+            if (rs.kind == RubyKind.Bopomofo)
+                out.push(rs);
+        }
+        return out;
     }
 
     private static function trimEdge(lineSourceRange:TextRange, clusterIdx:Int, side:String, naturalClusters:Array<Cluster>,
@@ -348,7 +310,7 @@ class LineAdjustmentStage {
     }
 
     public static function finishParagraphLayout(engine:ExplainableStubParagraphLayoutEngine, prep:ParagraphLayoutPrep,
-            plan:LineBreakPlanningStageResult):LayoutResult {
+            plan:LineBreakPlanningStageResult):ParagraphFinishOutcome {
         final appliedHangingClustersBuilder = SortedSet.builder();
         for (line in plan.lineSolution.lines) {
             for (i in 0...line.hangingClusterIndices.size()) {
@@ -398,14 +360,17 @@ class LineAdjustmentStage {
             }
         }
 
+        // One fill loop per array, each directly after its declaration: boring's counted-fill
+        // lowering (`FusionPlan`) then reserves the length once instead of growing the buffer.
         final pushInTrailing = new Array<Float>();
-        final pushInLeading = new Array<Float>();
-        final pushInRawTrims = new Array<Float>();
-        for (i in 0...prep.naturalClusters.length) {
+        for (i in 0...prep.naturalClusters.length)
             pushInTrailing.push(0.0);
+        final pushInLeading = new Array<Float>();
+        for (i in 0...prep.naturalClusters.length)
             pushInLeading.push(0.0);
+        final pushInRawTrims = new Array<Float>();
+        for (i in 0...prep.naturalClusters.length)
             pushInRawTrims.push(0.0);
-        }
 
         for (lIdx in 0...plan.lineSolution.lines.length) {
             final line = plan.lineSolution.lines[lIdx];
@@ -503,16 +468,7 @@ class LineAdjustmentStage {
             }
         }
 
-        final pushInTrailingMapBuilder = SortedMap.builder();
-        final pushInLeadingMapBuilder = SortedMap.builder();
-        for (i in 0...prep.naturalClusters.length) {
-            if (pushInTrailing[i] != 0.0)
-                pushInTrailingMapBuilder.put(i, pushInTrailing[i]);
-            if (pushInLeading[i] != 0.0)
-                pushInLeadingMapBuilder.put(i, pushInLeading[i]);
-        }
-        final pushInGeometry = prep.baseGeometry.consumeTrailingByCluster(pushInTrailingMapBuilder.build())
-            .consumeLeadingByCluster(pushInLeadingMapBuilder.build());
+        final pushInGeometry = prep.baseGeometry.consumeLeadingAndTrailingByIndex(pushInLeading, pushInTrailing);
 
         final edgeTrimResult = pushInGeometry.consumeLineEdgeGlue(plan.lineSolution.lines,
             prep.adjustmentStyle.lineEndPunctuation == LineEndPunctuationStyle.ForceHalfWidth);
@@ -538,7 +494,8 @@ class LineAdjustmentStage {
                 autoSpaceEdgeTrims, autoSpaceEdgeDecisions);
 
             final attachedGlueCluster = line.clusterRange.end;
-            final attachedGlue = prep.attachedPunctuationTrailingGlueByCluster.has(attachedGlueCluster) ? prep.attachedPunctuationTrailingGlueByCluster.get(attachedGlueCluster) : 0.0;
+            final attachedGlueEntry = prep.attachedPunctuationTrailingGlueByCluster.get(attachedGlueCluster);
+            final attachedGlue:Float = attachedGlueEntry == null ? 0.0 : attachedGlueEntry;
             if (attachedGlue > 0.0) {
                 autoSpaceEdgeTrims[attachedGlueCluster] += attachedGlue;
                 autoSpaceEdgeDecisions.push(new LineEdgeTrimDecisionInfo(line.sourceRange, prep.naturalClusters[attachedGlueCluster].range, "trailing",
@@ -547,8 +504,8 @@ class LineAdjustmentStage {
 
             if (line.endReason == LineEndReason.AutoWrap) {
                 final clusterIdx = line.clusterRange.end;
-                final discardable = prep.inlineObjectByClusterIndex.has(clusterIdx) ? prep.inlineObjectByClusterIndex.get(clusterIdx)
-                    .trailingBoundary.lineEndDiscardableAdvance : 0.0;
+                final inlineObject = prep.inlineObjectByClusterIndex.get(clusterIdx);
+                final discardable = inlineObject == null ? 0.0 : inlineObject.trailingBoundary.lineEndDiscardableAdvance;
                 final consumedBefore = pushInRawTrims[clusterIdx] < discardable ? pushInRawTrims[clusterIdx] : discardable;
                 final diff = discardable - consumedBefore;
                 final remaining = diff < 0.0 ? 0.0 : diff;
@@ -584,7 +541,7 @@ class LineAdjustmentStage {
                 justificationPlans.push(null);
             } else {
                 final nextIdx = lineCandidate.clusterRange.end + 1;
-                final selectedTechnicalBreak = plan.progressiveBreakOpportunities.has(nextIdx) ? plan.progressiveBreakOpportunities.get(nextIdx) : null;
+                final selectedTechnicalBreak = plan.progressiveBreakOpportunities.get(nextIdx);
                 final preferredTrackingSpan = (selectedTechnicalBreak != null
                     && selectedTechnicalBreak.tier == ProgressiveBreakTier.Emergency) ? selectedTechnicalBreak.spanRange : null;
 
@@ -702,7 +659,7 @@ class LineAdjustmentStage {
                     updatedRejectedTiersBuilder.put(span, newlyRejectedTiersList[nIdx]);
                 }
             }
-            return engine.layoutWithRejectedTechnicalTiers(prep.input, updatedRejectedTiersBuilder.build());
+            return ParagraphFinishOutcome.retry(updatedRejectedTiersBuilder.build());
         }
 
         final justifyDeltas = new Array<Float>();
@@ -725,39 +682,50 @@ class LineAdjustmentStage {
         }
         final justifyDeltaByCluster = justifyDeltaBuilder.build();
         final finalGeometry = trimmedGeometry.addJustificationDeltas(justifyDeltaByCluster);
-        final resolvedFinalClusters = finalGeometry.resolveClusters();
+        final resolvedFinalClusters = finalGeometry.resolveClustersChangedFrom(trimmedClusters, trimmedGeometry.justificationDeltaByCluster);
+        // `FinishClusterLookups`: entry `i` of `resolvedFinalClusters` and `finalClusters` is
+        // natural cluster `i`, so the per-cluster values below are read by index.
+        final lookupsKey = WidthIndependentAnnotationCacheFns.kinsokuLevelMemoKey(prep.resolvedKinsoku.level);
+        final lookupsSlot = prep.layoutMemo.finishClusterLookups[lookupsKey];
+        final cachedLookups = lookupsSlot.value;
+        final lookups:FinishClusterLookups = cachedLookups != null ? cachedLookups : FinishClusterLookups.build(prep, plan.metricDecisionByRange);
+        if (cachedLookups == null)
+            lookupsSlot.value = lookups;
+        // One unconditional push per cluster, so boring's counted-fill lowering reserves the length.
         final finalClusters = new Array<Cluster>();
-        for (c in resolvedFinalClusters) {
-            if (!plan.metricDecisionByRange.has(c.range)) {
-                finalClusters.push(c);
-            } else {
-                final m = plan.metricDecisionByRange.get(c.range).layoutMetrics;
+        for (clusterIndex in 0...resolvedFinalClusters.length) {
+            final c = resolvedFinalClusters[clusterIndex];
+            final metricDecision = lookups.metricDecisions[clusterIndex];
+            var shifted = c;
+            if (metricDecision != null) {
+                final m = metricDecision.layoutMetrics;
                 final metricShift = m.baselineClass == BaselineClass.Roman ? 0.0 : plan.baseBoxDescent - m.descent;
                 final shift = c.baselineShift + metricShift + prep.styleAt(c.range.start).baselineShift;
-                if (shift > -0.01 && shift < 0.01) {
-                    finalClusters.push(c);
-                } else {
-                    finalClusters.push(new Cluster(c.range, c.text, c.fontKey, c.advance, c.displayText, shift, c.leadingLayoutAdvance, c.glyphInlineShift));
-                }
+                if (!(shift > -0.01 && shift < 0.01))
+                    shifted = new Cluster(c.range, c.text, c.fontKey, c.advance, c.displayText, shift, c.leadingLayoutAdvance, c.glyphInlineShift);
             }
+            finalClusters.push(shifted);
         }
         final geometryDecisions = finalGeometry.toDecisionInfo();
 
-        final runGroups = renderableGlyphRunClusters(finalClusters, prep.openTypeFeaturesByClusterRange);
+        final runGroups = lookups.glyphRunClusterIndices;
         final glyphRuns = new Array<GlyphRun>();
-        for (runClusters in runGroups) {
-            final firstC = runClusters[0];
-            final lastC = runClusters[runClusters.length - 1];
-            final openTypeFeatures = prep.openTypeFeaturesByClusterRange.has(firstC.range) ? prep.openTypeFeaturesByClusterRange.get(firstC.range) : [];
+        for (runClusterIndices in runGroups) {
+            final firstC = finalClusters[runClusterIndices[0]];
+            final lastC = finalClusters[runClusterIndices[runClusterIndices.length - 1]];
+            final openTypeFeaturesEntry = lookups.openTypeFeatures[runClusterIndices[0]];
+            final openTypeFeatures:Array<String> = openTypeFeaturesEntry == null ? [] : openTypeFeaturesEntry;
             final runGlyphs = new Array<Glyph>();
-            final runAdvanceTerms:Array<Float> = [];
-            for (clusterIdx in 0...runClusters.length) {
-                final cluster = runClusters[clusterIdx];
+            final runAdvanceTerms = new Array<Float>();
+            for (clusterIdx in 0...runClusterIndices.length) {
+                final naturalIndex = runClusterIndices[clusterIdx];
+                final cluster = finalClusters[naturalIndex];
                 runAdvanceTerms.push(cluster.advance);
-                if (prep.shapedGlyphsByClusterRange.has(cluster.range)) {
-                    final shaped = prep.shapedGlyphsByClusterRange.get(cluster.range);
-                    final mapped = ParagraphShapingStage.mapToClusterRange(shaped, cluster);
-                    final centered = centerDashInk(mapped, cluster, prep.atomClassByRange);
+                final shaped = lookups.shapedGlyphs[naturalIndex];
+                if (shaped != null) {
+                    final premapped = lookups.mappedShapedGlyphs[naturalIndex];
+                    final mapped = premapped == null ? ParagraphShapingStage.mapToClusterRange(shaped, cluster) : premapped;
+                    final centered = centerDashInk(mapped, cluster, lookups.punctuationClasses[naturalIndex]);
                     for (g in centered)
                         runGlyphs.push(g);
                 } else {
@@ -778,16 +746,26 @@ class LineAdjustmentStage {
 
         final lineBoxes = buildLineBoxes(prep.input, plan.lineSolution, trimmedClusters, finalClusters, plan.firstLineIndent, plan.blockIndent, prep.measure,
             prep.gridBodyOffset, lineBaseline, lineTop, lineBottom, prep.hyphenOffsets, prep.naturalClusters, prep.hyphenAdvance, prep.hyphenGlyphs,
-            justificationPlans);
+            justificationPlans, engine.recordsDebugInfo);
         final laidOutLines = lineBoxes.laidOutLines;
         final lines = lineBoxes.visibleLines;
         final maxLinesDecision = lineBoxes.maxLinesDecision;
         final visibleLineRanges = lineBoxes.visibleLineRanges;
 
-        final annotationGeometry = resolveAnnotationGeometry(engine, prep.input, prep.fontSize, prep.inlineObjectByClusterIndex, plan.lineSolution,
+        // The shaped bopomofo placements depend only on the annotation (`WidthIndependentLayoutMemo.bopomofoShapes`).
+        // The slot is read here: a static taking the slot object as its last class parameter has the slot's field
+        // projected into parameters by boring's Rust target.
+        final bopomofoShapesSlot = prep.layoutMemo.bopomofoShapes;
+        final cachedBopomofoShapes = bopomofoShapesSlot.value;
+        final bopomofoShapes:Array<Array<BopomofoPlacementShape>> = cachedBopomofoShapes != null ? cachedBopomofoShapes
+            : AnnotationGeometryStage.shapeBopomofoPlacements(engine, bopomofoSpansOf(prep.input.rubySpans), prep.fontSize, prep.bopomofoFontWeightAt,
+                prep.input.textStyle);
+        if (cachedBopomofoShapes == null)
+            bopomofoShapesSlot.value = bopomofoShapes;
+        final annotationGeometry = resolveAnnotationGeometry(prep.input, prep.fontSize, prep.inlineObjectByClusterIndex, plan.lineSolution,
             prep.clreqProfile, geometryDecisions, prep.autoSpaceDecisions, visibleLineRanges, lines, finalClusters, prep.clusterRoles, justifyDeltaByCluster,
             prep.rubyAndBopomofoSpread, plan.metricDecisions, prep.pinyinSpans, prep.naturalClusters, prep.rubyFontGeometryBySpan, prep.rubyStackGap,
-            plan.baseAscent, prep.rubyFontSize, prep.rubyFontWeight, plan.baseDescent, prep.bopomofoFontWeightAt);
+            plan.baseAscent, prep.rubyFontSize, prep.rubyFontWeight, plan.baseDescent, prep.bopomofoFontWeightAt, bopomofoShapes);
         final inlineObjectDecisions = annotationGeometry.inlineObjectDecisions;
         final decorationDecisions = annotationGeometry.decorationDecisions;
         final decorationSegments = annotationGeometry.decorationSegments;
@@ -812,16 +790,48 @@ class LineAdjustmentStage {
         final maxWidthConstraint = prep.input.constraints.maxWidth;
         final resultWidth = widestLine > maxWidthConstraint ? maxWidthConstraint : widestLine;
 
-        return new LayoutResult(prep.input, new Size(resultWidth, totalHeight), finalClusters, glyphRuns, lines,
-            LayoutDebugAssembly.buildLayoutDebugInfo(engine,
-                new LayoutDebugStageInput(prep.text, prep.fontDecisions, prep.punctuationGlyphSubstitutor, prep.substitutionRollbacks, prep.shapingDecisions,
-                    plan.metricDecisions, prep.punctuationAtoms, geometryDecisions, prep.spacingPlan, prep.attachedPunctuationBoundary,
-                    prep.roleOverrideInfos, laidOutLines, plan.lineSolution, prep.clusters, justificationPlans, prep.autoSpaceDecisions, edgeTrimDecisions,
-                    decorationDecisions, decorationSegments, rubyDecisions, bopomofoDecisions, prep.mandatoryBreakDecisions, maxLinesDecision,
-                    plan.lineSpacingDecision, rubyLineHeightDecision, inlineObjectLineHeightDecision, plan.kinsokuDecision, contextualKinsokuDecisions,
-                    prep.lineLengthGridDecision, plan.firstLineIndentDecision, prep.inlineBoxResult.decisions, inlineObjectDecisions,
-                    prep.inlineObjectPunctuationAttachmentDecisions, prep.zeroWidthBreakDecisions, prep.breakOpportunityDecisions,
-                    prep.emergencyTrackingEligibilityDecisions, plan.progressiveBreakOpportunities,
-                    prep.spacingCarrierAdvanceDecisions)));
+        final recordStage = new LayoutRecordStageInput(prep.text, prep.fontDecisions, prep.punctuationGlyphSubstitutor, prep.substitutionRollbacks,
+            prep.shapingDecisions, plan.metricDecisions, prep.punctuationAtoms, geometryDecisions, prep.spacingPlan, prep.attachedPunctuationBoundary,
+            prep.roleOverrideInfos, laidOutLines, plan.lineSolution, prep.clusters, justificationPlans, prep.autoSpaceDecisions, edgeTrimDecisions,
+            decorationDecisions, decorationSegments, rubyDecisions, bopomofoDecisions, prep.mandatoryBreakDecisions, maxLinesDecision,
+            plan.lineSpacingDecision, rubyLineHeightDecision, inlineObjectLineHeightDecision, plan.kinsokuDecision, contextualKinsokuDecisions,
+            prep.lineLengthGridDecision, plan.firstLineIndentDecision, prep.inlineBoxResult.decisions, inlineObjectDecisions,
+            prep.inlineObjectPunctuationAttachmentDecisions, prep.zeroWidthBreakDecisions, prep.breakOpportunityDecisions,
+            prep.emergencyTrackingEligibilityDecisions, plan.progressiveBreakOpportunities, prep.spacingCarrierAdvanceDecisions);
+        final presentation = LayoutDebugAssembly.buildPresentationDecisions(recordStage, prep.layoutMemo.fontDecisionInfos,
+            prep.layoutMemo.metricDecisionInfos, prep.layoutMemo.punctuationDecisionInfos);
+        final debug = engine.recordsDebugInfo ? LayoutDebugAssembly.buildLayoutDebugInfo(engine.lineBreaker.strategyName, recordStage,
+            prep.layoutMemo.fontDecisionInfos, prep.layoutMemo.metricDecisionInfos, prep.layoutMemo.punctuationDecisionInfos) : null;
+        return ParagraphFinishOutcome.finished(new LayoutResult(prep.input, new Size(resultWidth, totalHeight), finalClusters, glyphRuns, lines, debug,
+            presentation));
+    }
+}
+
+/**
+ * `ParagraphFinishOutcome`: the outcome of one `LineAdjustmentStage.finishParagraphLayout`
+ * attempt. `result` holds the finished `LayoutResult`. When the attempt rejected further
+ * progressive technical break tiers, `result` is null and `retryRejectedTechnicalTiersBySpan`
+ * holds every rejected tier, the earlier ones included;
+ * `ExplainableStubParagraphLayoutEngine.layoutWithRejectedTechnicalTiers` lays the paragraph out
+ * again with that map. The engine loops over attempts instead of `finishParagraphLayout` calling
+ * the engine back: on boring's Rust target that mutual call made the fault unions of the two
+ * functions contain each other (E0072 recursive types, E0119 conflicting `From` impls).
+ */
+class ParagraphFinishOutcome {
+    public final result:Null<LayoutResult>;
+    public final retryRejectedTechnicalTiersBySpan:SortedMap<TextRange, SortedSet<Int>>;
+
+    function new(result:Null<LayoutResult>, retryRejectedTechnicalTiersBySpan:SortedMap<TextRange, SortedSet<Int>>) {
+        this.result = result;
+        this.retryRejectedTechnicalTiersBySpan = retryRejectedTechnicalTiersBySpan;
+    }
+
+    public static function finished(result:LayoutResult):ParagraphFinishOutcome {
+        final noRetry:SortedMap<TextRange, SortedSet<Int>> = SortedMap.builder().build();
+        return new ParagraphFinishOutcome(result, noRetry);
+    }
+
+    public static function retry(rejectedTechnicalTiersBySpan:SortedMap<TextRange, SortedSet<Int>>):ParagraphFinishOutcome {
+        return new ParagraphFinishOutcome(null, rejectedTechnicalTiersBySpan);
     }
 }

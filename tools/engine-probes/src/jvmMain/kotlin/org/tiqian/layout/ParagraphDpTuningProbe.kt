@@ -66,6 +66,9 @@ class ParagraphDpTuningProbe {
             hardBreakAfterClusters: SortedSetTable<Int>?,
             nonRenderingControlClusters: SortedSetTable<Int>?,
             progressiveBreakOpportunities: SortedMapTable<Int, ProgressiveBreakOpportunity>?,
+            lineGapBoundaries: SortedSetTable<Int>?,
+            naturalClusterAdvances: MutableList<Float>?,
+            adjustedClusterAdvances: MutableList<Float>?,
         ): LineSolution {
             val ranges = unbreakableRanges ?: UnbreakableRanges.Empty
             val maxStretch = maxCjkStretchPerGap ?: Float.POSITIVE_INFINITY
@@ -78,6 +81,7 @@ class ParagraphDpTuningProbe {
                 cjk, maxStretch, sino,
                 sinoWesternStretchCap, lineAdjustmentPushIn, lineAdjustmentCompressBias,
                 hardBreakAfterClusters, nonRenderingControlClusters, progressiveBreakOpportunities,
+                lineGapBoundaries, naturalClusterAdvances, adjustedClusterAdvances,
             )
             recorded = Recorded(
                 naturalClusters, adjustedClusters, maxWidth, firstLineIndent,

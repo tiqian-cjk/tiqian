@@ -276,7 +276,7 @@ internal inline fun LayoutResult.forEachPositionedCluster(
         val role = if (fontRoleByClusterRange?.containsKey(cluster.range) == true) {
             fontRoleByClusterRange[cluster.range]
         } else {
-            debug.fontDecisions.firstOrNull {
+            presentation.fontDecisions.firstOrNull {
                 cluster.range.start >= it.range.start && cluster.range.end <= it.range.end
             }?.role
         }

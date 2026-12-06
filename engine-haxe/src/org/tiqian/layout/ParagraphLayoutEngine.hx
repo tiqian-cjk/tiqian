@@ -62,11 +62,21 @@ class ExplainableStubParagraphLayoutEngine implements ParagraphLayoutEngine {
     /** Shapes U+00A0 per font segment for the Web spacing carrier (SpacingCarrierAdvance). */
     public final measureSpacingCarrierAdvance:Bool;
 
+    /**
+     * `recordsDebugInfo`: whether each `LayoutResult` carries the full explanation record
+     * (`LayoutResult.debug`). Defaults to true, which tests, dumps and layout reports rely on. A
+     * frontend that only presents layouts passes false; its results carry
+     * `LayoutDebugInfo.Default`, lines whose `LineBox.debug` is `LineDebugInfo.Default`, and the
+     * same `LayoutResult.presentation` records, and the engine skips
+     * `LayoutDebugAssembly.buildLayoutDebugInfo` and the per-line explanation strings.
+     */
+    public final recordsDebugInfo:Bool;
+
     public function new(?fontRoleClassifier:FontRoleClassifier, ?fallbackResolver:FallbackResolver, ?clreqProfileResolver:ClreqProfileResolver,
             ?fontMetricsResolver:FontMetricsResolver, ?fontMetricsNormalizer:FontMetricsNormalizer, ?punctuationAtomBuilder:PunctuationAtomBuilder,
             ?punctuationSpacingCompressor:PunctuationSpacingCompressor, ?quotePairAnalyzer:QuotePairAnalyzer, ?lineBreaker:LineBreaker, ?justifier:Justifier,
             ?textShaper:TextShaper, ?hyphenator:Hyphenator, ?annotationCache:WidthIndependentAnnotationCache,
-            ?measureSpacingCarrierAdvance:Null<Bool>) {
+            ?measureSpacingCarrierAdvance:Null<Bool>, ?recordsDebugInfo:Null<Bool>) {
         this.fontRoleClassifier = fontRoleClassifier == null ? new CjkFontRoleClassifier() : fontRoleClassifier;
         this.fallbackResolver = fallbackResolver == null ? new ParagraphLayoutFallbackResolver() : fallbackResolver;
         this.clreqProfileResolver = clreqProfileResolver == null ? new BuiltInClreqProfileResolver() : clreqProfileResolver;
@@ -81,25 +91,38 @@ class ExplainableStubParagraphLayoutEngine implements ParagraphLayoutEngine {
         this.hyphenator = hyphenator == null ? DefaultHyphenator.defaultHyphenator() : hyphenator;
         this.annotationCache = annotationCache == null ? new LruWidthIndependentAnnotationCache() : annotationCache;
         this.measureSpacingCarrierAdvance = measureSpacingCarrierAdvance == null ? false : measureSpacingCarrierAdvance;
+        this.recordsDebugInfo = recordsDebugInfo == null ? true : recordsDebugInfo;
     }
 
     public function layout(input:LayoutInput):LayoutResult {
         return layoutWithRejectedTechnicalTiers(input, SortedMap.builder().build());
     }
 
+    /**
+     * Lays `input` out with the given progressive technical break tiers rejected. An attempt whose
+     * line adjustment rejects further tiers returns them in a `ParagraphFinishOutcome`, and the
+     * next attempt lays the paragraph out again with the larger map, until an attempt finishes.
+     */
     public function layoutWithRejectedTechnicalTiers(input:LayoutInput, rejectedTechnicalTiersBySpan:SortedMap<TextRange, SortedSet<Int>>):LayoutResult {
         validateLayoutInput(input);
-        final cacheKey = WidthIndependentAnnotationCacheFns.toWidthIndependentAnnotationKey(input, rejectedTechnicalTiersBySpan);
-        final cached = annotationCache.get(cacheKey);
-        var annotation:WidthIndependentParagraphAnnotation;
-        if (Std.isOfType(cached, WidthIndependentParagraphAnnotation)) {
-            annotation = cast(cached, WidthIndependentParagraphAnnotation);
-        } else {
-            annotation = WidthIndependentAnnotationCacheFns.prepareWidthIndependentAnnotation(this, input, rejectedTechnicalTiersBySpan);
-            annotationCache.put(cacheKey, annotation);
+        var rejectedTiers = rejectedTechnicalTiersBySpan;
+        while (true) {
+            final cacheKey = WidthIndependentAnnotationCacheFns.toWidthIndependentAnnotationKey(input, rejectedTiers);
+            final cached = annotationCache.get(cacheKey);
+            var annotation:WidthIndependentParagraphAnnotation;
+            if (Std.isOfType(cached, WidthIndependentParagraphAnnotation)) {
+                annotation = cast(cached, WidthIndependentParagraphAnnotation);
+            } else {
+                annotation = WidthIndependentAnnotationCacheFns.prepareWidthIndependentAnnotation(this, input, rejectedTiers);
+                annotationCache.put(cacheKey, annotation);
+            }
+            final prep = WidthIndependentAnnotationCacheFns.buildParagraphLayoutPrep(this, input, annotation, rejectedTiers);
+            final outcome = LineAdjustmentStage.finishParagraphLayout(this, prep, LineBreakPlanningStage.planParagraphLines(this, prep));
+            final result = outcome.result;
+            if (result != null)
+                return result;
+            rejectedTiers = outcome.retryRejectedTechnicalTiersBySpan;
         }
-        final prep = WidthIndependentAnnotationCacheFns.buildParagraphLayoutPrep(this, input, annotation, rejectedTechnicalTiersBySpan);
-        return LineAdjustmentStage.finishParagraphLayout(this, prep, LineBreakPlanningStage.planParagraphLines(this, prep));
     }
 
     private function validateLayoutInput(input:LayoutInput):Void {

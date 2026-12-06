@@ -1,6 +1,7 @@
 package org.tiqian.layout;
 
 import org.tiqian.core.LayoutDebugInfo;
+import org.tiqian.core.LayoutPresentationDecisions;
 import org.tiqian.core.FontDecisionInfo;
 import org.tiqian.core.MetricDecisionInfo;
 import org.tiqian.core.PunctuationDecisionInfo;
@@ -52,9 +53,14 @@ import org.tiqian.layout.LineOptimization.RepairCandidate;
 import org.tiqian.layout.LineOptimization.RepairOption;
 import org.tiqian.layout.LineOptimization.RepairOptions;
 import org.tiqian.layout.Justifier.JustificationPlan;
-import org.tiqian.layout.ParagraphLayoutEngine.ExplainableStubParagraphLayoutEngine;
+import org.tiqian.layout.cache.LayoutMemoSlot;
 
-@:dataClass class LayoutDebugStageInput {
+/**
+ * `LayoutRecordStageInput`: the stage values of one layout that `LayoutDebugAssembly` turns into
+ * the presentation records (`buildPresentationDecisions`) and the debug record
+ * (`buildLayoutDebugInfo`). Replaces the former name `LayoutDebugStageInput`.
+ */
+@:dataClass class LayoutRecordStageInput {
     public final text:String;
     public final fontDecisions:Array<FontDecision>;
     public final punctuationGlyphSubstitutor:ClreqPunctuationGlyphSubstitutor;
@@ -212,7 +218,11 @@ class LayoutDebugAssembly {
         return "Unknown";
     }
 
-    public static function buildLayoutDebugInfo(engine:ExplainableStubParagraphLayoutEngine, stage:LayoutDebugStageInput):LayoutDebugInfo {
+    /**
+     * The debug record of each font decision with its display substitution and rollback cause.
+     * It depends only on the stage's text, font decisions, substitutor and substitution rollbacks.
+     */
+    private static function fontDecisionInfos(stage:LayoutRecordStageInput):Array<FontDecisionInfo> {
         final fontDecisionsOut = new Array<FontDecisionInfo>();
         for (fIdx in 0...stage.fontDecisions.length) {
             final decision = stage.fontDecisions[fIdx];
@@ -232,7 +242,11 @@ class LayoutDebugAssembly {
             fontDecisionsOut.push(new FontDecisionInfo(decision.range, clusterText, displayText, Type.enumConstructor(decision.role), decision.candidate.key,
                 decision.reason, substitutionReason));
         }
+        return fontDecisionsOut;
+    }
 
+    /** The debug record of each metric decision. It depends only on the stage's `metricDecisions`. */
+    private static function metricDecisionInfos(stage:LayoutRecordStageInput):Array<MetricDecisionInfo> {
         final metricDecisionsOut = new Array<MetricDecisionInfo>();
         for (mIdx in 0...stage.metricDecisions.length) {
             final decision = stage.metricDecisions[mIdx];
@@ -242,7 +256,11 @@ class LayoutDebugAssembly {
                 Type.enumConstructor(decision.layoutMetrics.baselineClass), Type.enumConstructor(decision.layoutMetrics.metricBox),
                 Type.enumConstructor(decision.layoutMetrics.source), decision.layoutMetrics.reason));
         }
+        return metricDecisionsOut;
+    }
 
+    /** The debug record of each punctuation atom. It depends only on the stage's `punctuationAtoms`. */
+    private static function punctuationDecisionInfos(stage:LayoutRecordStageInput):Array<PunctuationDecisionInfo> {
         final punctuationDecisionsOut = new Array<PunctuationDecisionInfo>();
         for (pIdx in 0...stage.punctuationAtoms.length) {
             final atom = stage.punctuationAtoms[pIdx];
@@ -252,6 +270,71 @@ class LayoutDebugAssembly {
                 atom.haltAdvance, atom.haltValidation, atom.advanceExpansion, atom.glyphInlineShift, atom.glyphPlacementReason,
                 atom.leadingGlueInitiallyConsumed, atom.trailingGlueInitiallyConsumed));
         }
+        return punctuationDecisionsOut;
+    }
+
+    /** The font-decision records from `slot`, built from `stage` and stored on the first call. */
+    private static function cachedFontDecisionInfos(stage:LayoutRecordStageInput, slot:LayoutMemoSlot<Array<FontDecisionInfo>>):Array<FontDecisionInfo> {
+        final cached = slot.value;
+        final value:Array<FontDecisionInfo> = cached != null ? cached : fontDecisionInfos(stage);
+        if (cached == null)
+            slot.value = value;
+        return value;
+    }
+
+    /** The metric-decision records from `slot`, built from `stage` and stored on the first call. */
+    private static function cachedMetricDecisionInfos(stage:LayoutRecordStageInput, slot:LayoutMemoSlot<Array<MetricDecisionInfo>>):Array<MetricDecisionInfo> {
+        final cached = slot.value;
+        final value:Array<MetricDecisionInfo> = cached != null ? cached : metricDecisionInfos(stage);
+        if (cached == null)
+            slot.value = value;
+        return value;
+    }
+
+    /** The punctuation records from `slot`, built from `stage` and stored on the first call. */
+    private static function cachedPunctuationDecisionInfos(stage:LayoutRecordStageInput,
+            slot:LayoutMemoSlot<Array<PunctuationDecisionInfo>>):Array<PunctuationDecisionInfo> {
+        final cached = slot.value;
+        final value:Array<PunctuationDecisionInfo> = cached != null ? cached : punctuationDecisionInfos(stage);
+        if (cached == null)
+            slot.value = value;
+        return value;
+    }
+
+    /**
+     * The presentation records of one layout (`LayoutResult.presentation`). The font, metric and
+     * punctuation records come from the same memo slots as `buildLayoutDebugInfo` reads, so a
+     * layout that also records debug information shares every list between both records.
+     */
+    public static function buildPresentationDecisions(stage:LayoutRecordStageInput, fontDecisionInfosSlot:LayoutMemoSlot<Array<FontDecisionInfo>>,
+            metricDecisionInfosSlot:LayoutMemoSlot<Array<MetricDecisionInfo>>,
+            punctuationDecisionInfosSlot:LayoutMemoSlot<Array<PunctuationDecisionInfo>>):LayoutPresentationDecisions {
+        return new LayoutPresentationDecisions(cachedMetricDecisionInfos(stage, metricDecisionInfosSlot), stage.geometryDecisions,
+            stage.autoSpaceDecisions, stage.rubyDecisions, stage.bopomofoDecisions, cachedFontDecisionInfos(stage, fontDecisionInfosSlot),
+            stage.shapingDecisions, cachedPunctuationDecisionInfos(stage, punctuationDecisionInfosSlot), stage.decorationDecisions,
+            stage.decorationSegments, stage.zeroWidthBreakDecisions, stage.lineSpacingDecision, stage.spacingCarrierAdvanceDecisions);
+    }
+
+    /**
+     * Assembles the debug record of one layout. `fontDecisionInfosSlot`, `metricDecisionInfosSlot`
+     * and `punctuationDecisionInfosSlot` are the slots of the same names in the prep's
+     * `WidthIndependentLayoutMemo`: the annotation's memo when the stage input comes from the base
+     * shaping stage, so the font-decision, metric-decision and punctuation records are built once
+     * per paragraph. The stage's `metricDecisions` and `punctuationAtoms` come from that memo's
+     * `metricDecisions` and `shapedBase` slots, so a filled slot always matches them.
+     *
+     * The function takes the line breaker's strategy name and those slots instead of the engine
+     * and the whole memo. boring's Rust target projects the last class parameter of a static
+     * function that receives the engine into the fields the function reads (`scanFieldProjections`
+     * in the Rust compiler); with the memo as that parameter, the memo's fields were attributed to
+     * the engine of `LineAdjustmentStage.finishParagraphLayout`.
+     */
+    public static function buildLayoutDebugInfo(lineBreakerStrategyName:String, stage:LayoutRecordStageInput,
+            fontDecisionInfosSlot:LayoutMemoSlot<Array<FontDecisionInfo>>, metricDecisionInfosSlot:LayoutMemoSlot<Array<MetricDecisionInfo>>,
+            punctuationDecisionInfosSlot:LayoutMemoSlot<Array<PunctuationDecisionInfo>>):LayoutDebugInfo {
+        final fontDecisionsOut = cachedFontDecisionInfos(stage, fontDecisionInfosSlot);
+        final metricDecisionsOut = cachedMetricDecisionInfos(stage, metricDecisionInfosSlot);
+        final punctuationDecisionsOut = cachedPunctuationDecisionInfos(stage, punctuationDecisionInfosSlot);
 
         final spacingDecisionsOut = new Array<SpacingDecisionInfo>();
         for (sIdx in 0...stage.spacingPlan.adjustments.length) {
@@ -286,8 +369,8 @@ class LayoutDebugAssembly {
                 "visual:" + line.visualWidth
             ];
             final nextCluster = candidate.clusterRange.end + 1;
-            if (stage.progressiveBreakOpportunities.has(nextCluster)) {
-                final opp = stage.progressiveBreakOpportunities.get(nextCluster);
+            final opp = stage.progressiveBreakOpportunities.get(nextCluster);
+            if (opp != null) {
                 notes.push("technical-break:" + progressiveBreakTierName(opp.tier));
             }
             if (candidate.repair != null) {
@@ -298,7 +381,7 @@ class LayoutDebugAssembly {
                 notes.push("justify-fallback:" + plan.fallbackReason);
             }
 
-            lineDecisionsOut.push(new LineDecisionInfo(line.range, engine.lineBreaker.strategyName, repairName, repairPenalty, repairDecision,
+            lineDecisionsOut.push(new LineDecisionInfo(line.range, lineBreakerStrategyName, repairName, repairPenalty, repairDecision,
                 repairCandidatesOut, notes));
         }
 

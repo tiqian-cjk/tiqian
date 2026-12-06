@@ -1,5 +1,6 @@
 import XCTest
 @testable import TiqianUI
+import Tiqian
 
 #if os(macOS)
 import AppKit
@@ -101,6 +102,119 @@ final class CJKMacViewTests: XCTestCase {
         XCTAssertEqual(opened, target)
         canvas.selectAll(nil)
         XCTAssertEqual(canvas.selectedSourceText, source)
+    }
+
+    private static let longBlocks: [CJKBlock] = (0..<60).map { index in
+        .paragraph(AttributedString("第\(index + 1)段：" + String(repeating: "中文正文用于验证可视区域优先排版。", count: 6)))
+    }
+
+    private static func exactCanvasHeight(_ blocks: [CJKBlock], fontSize: Float, columnWidth: CGFloat) -> CGFloat {
+        let typesetter = Typesetter(fontSize: fontSize, cjkFamily: "PingFang SC", latinFamily: "Helvetica Neue")
+        let gridWidth = (columnWidth / CGFloat(fontSize)).rounded(.down) * CGFloat(fontSize)
+        let document = Lowering.builder(blocks, baseSize: fontSize, typesetter: typesetter).layout(width: Float(gridWidth))
+        return CGFloat(document.height) + 28 * 2
+    }
+
+    /// `ViewportFirstStableScrollExtent`: a long document first shows one viewport and then reports
+    /// its exact height once, after the remaining blocks are laid out in main-thread slices.
+    func testLongDocumentReportsOneExactScrollExtent() throws {
+        let scrollView = CJKTextView(Self.longBlocks, fontSize: 20)
+        let canvas = try XCTUnwrap(scrollView.documentView as? CJKCanvas)
+        var heights: [CGFloat] = []
+        let observer = NotificationCenter.default.addObserver(
+            forName: NSView.frameDidChangeNotification, object: canvas, queue: nil,
+        ) { _ in MainActor.assumeIsolated { heights.append(canvas.frame.height) } }
+        defer { NotificationCenter.default.removeObserver(observer) }
+        scrollView.frame = NSRect(x: 0, y: 0, width: 400, height: 300)
+        scrollView.layoutSubtreeIfNeeded()
+
+        let viewportHeight = scrollView.contentView.bounds.height
+        XCTAssertEqual(canvas.frame.height, viewportHeight)
+        let exact = Self.exactCanvasHeight(Self.longBlocks, fontSize: 20, columnWidth: scrollView.contentView.bounds.width - 28 * 2)
+        XCTAssertGreaterThan(exact, viewportHeight * 3)
+
+        let deadline = Date().addingTimeInterval(20)
+        while canvas.frame.height != exact, Date() < deadline {
+            RunLoop.main.run(until: Date().addingTimeInterval(0.01))
+        }
+        XCTAssertEqual(canvas.frame.height, exact)
+        let distinctInOrder = heights.filter { $0 > 0 }.reduce(into: [CGFloat]()) { out, height in
+            if out.last != height { out.append(height) }
+        }
+        XCTAssertEqual(distinctInOrder, [viewportHeight, exact])
+    }
+
+    /// Select all before the slices finish completes the session synchronously.
+    func testSelectAllBeforeCompletionSelectsTheWholeDocument() throws {
+        let scrollView = CJKTextView(Self.longBlocks, fontSize: 20)
+        scrollView.frame = NSRect(x: 0, y: 0, width: 400, height: 300)
+        scrollView.layoutSubtreeIfNeeded()
+        let canvas = try XCTUnwrap(scrollView.documentView as? CJKCanvas)
+        XCTAssertEqual(canvas.frame.height, scrollView.contentView.bounds.height)
+
+        canvas.selectAll(nil)
+        let source = Self.longBlocks.map { block -> String in
+            guard case let .paragraph(text, _) = block.kind else { return "" }
+            return String(text.characters)
+        }.joined(separator: "\n")
+        XCTAssertEqual(canvas.selectedSourceText, source)
+        XCTAssertEqual(canvas.accessibilityValue() as? String, source)
+        XCTAssertEqual(
+            canvas.frame.height,
+            Self.exactCanvasHeight(Self.longBlocks, fontSize: 20, columnWidth: scrollView.contentView.bounds.width - 28 * 2),
+        )
+    }
+
+    /// A width change after select all starts a new session that covers only the visible region;
+    /// copy and accessibility still read the whole selection.
+    func testSelectionTextAfterWidthChangeCoversTheWholeDocument() throws {
+        let scrollView = CJKTextView(Self.longBlocks, fontSize: 20)
+        scrollView.frame = NSRect(x: 0, y: 0, width: 400, height: 300)
+        scrollView.layoutSubtreeIfNeeded()
+        let canvas = try XCTUnwrap(scrollView.documentView as? CJKCanvas)
+        canvas.selectAll(nil)
+        let source = Self.longBlocks.map { block -> String in
+            guard case let .paragraph(text, _) = block.kind else { return "" }
+            return String(text.characters)
+        }.joined(separator: "\n")
+
+        scrollView.setFrameSize(NSSize(width: 300, height: 300))
+        scrollView.layoutSubtreeIfNeeded()
+        XCTAssertEqual(canvas.accessibilitySelectedText(), source)
+        XCTAssertEqual(canvas.selectedClipboardText, source)
+    }
+
+    /// `SelectionDocumentExtent`: a selection inside the laid-out prefix reads the prefix and leaves
+    /// the new session to its slices.
+    func testSelectionInsideTheLaidOutPrefixDoesNotFinishTheSession() throws {
+        let scrollView = CJKTextView(Self.longBlocks, fontSize: 20)
+        scrollView.frame = NSRect(x: 0, y: 0, width: 400, height: 300)
+        scrollView.layoutSubtreeIfNeeded()
+        let canvas = try XCTUnwrap(scrollView.documentView as? CJKCanvas)
+        canvas.setAccessibilitySelectedTextRange(NSRange(location: 0, length: 2))
+        let wide = canvas.frame.height
+        XCTAssertNotEqual(
+            wide,
+            Self.exactCanvasHeight(Self.longBlocks, fontSize: 20, columnWidth: 300 - 28 * 2),
+        )
+
+        scrollView.setFrameSize(NSSize(width: 300, height: 300))
+        scrollView.layoutSubtreeIfNeeded()
+        XCTAssertEqual(canvas.frame.height, wide)
+        XCTAssertEqual(canvas.selectedSourceText, "第1")
+        XCTAssertEqual(canvas.selectedClipboardText, "第1")
+        XCTAssertEqual(canvas.frame.height, wide, "a selection inside the prefix must not finish the session")
+    }
+
+    /// A column narrower than one character keeps one grid column, as the iOS canvas does; the engine
+    /// rejects a zero `maxWidth`.
+    func testColumnNarrowerThanOneCharacterKeepsOneGridColumn() throws {
+        let scrollView = CJKTextView([.paragraph(AttributedString("提椠中文排版。"))], fontSize: 20)
+        scrollView.frame = NSRect(x: 0, y: 0, width: 60, height: 220)
+        scrollView.layoutSubtreeIfNeeded()
+        let canvas = try XCTUnwrap(scrollView.documentView as? CJKCanvas)
+        XCTAssertEqual(canvas.frame.width, 20 + 28 * 2)
+        XCTAssertGreaterThan(canvas.frame.height, 28 * 2)
     }
 }
 

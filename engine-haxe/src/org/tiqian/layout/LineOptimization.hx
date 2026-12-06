@@ -192,10 +192,19 @@ class LineCandidate {
         return firstHanging == null ? clusterRange : new IntRange(clusterRange.start, firstHanging - 1);
     }
 
-    public static function emptyHanging():SortedSet<Int> {
-        final b = SortedSet.builder();
-        return b.build();
-    }
+    /**
+     * The empty hanging suffix shared by every line that hangs nothing. A `SortedSet` has no
+     * mutating operation, so one value serves all lines.
+     */
+    public static final NoHanging = new EmptyClusterIndexSet();
+
+    /**
+     * Reads `NoHanging`. The constructor's null default goes through this function: boring's Swift
+     * target turns that default into a parameter default value and writes a static field read there
+     * with its Haxe module path, which Swift cannot resolve.
+     */
+    public static function emptyHanging():SortedSet<Int>
+        return NoHanging.value;
 }
 
 /** Text helper for LineCandidate's requirement messages (Kotlin renders IntRange as 0..4). */

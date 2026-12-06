@@ -44,6 +44,34 @@ class VerbatimRangeAutoSpaceTest {
             Std.string(result) + ".debug.autoSpaceDecisions");
     }
 
+    @:test public static function oneEngineSuppressesAfterAPlainLayoutOfTheSameText():Void {
+        final t = new TestTraceRecorder("VerbatimRangeAutoSpaceTest");
+        t.section("oneEngineSuppressesAfterAPlainLayoutOfTheSameText");
+        final text = "跑print你好print跑";
+        final engine = VerbatimRangeAutoSpaceTestSupport.newEngine();
+        final plain = VerbatimRangeAutoSpaceTestSupport.layoutWith(engine, text, []);
+        TracedAssertions.assertEqualsInt(4, VerbatimRangeAutoSpaceTestSupport.count(plain, "TextAutoSpaceInsert:east-asian-spacing-W-N"),
+            Std.string(plain) + ".debug.autoSpaceDecisions");
+        final result = VerbatimRangeAutoSpaceTestSupport.layoutWith(engine, text, [new TextRange(1, 13)]);
+        TracedAssertions.assertEqualsInt(2, VerbatimRangeAutoSpaceTestSupport.count(result, "TextAutoSpaceInsert:east-asian-spacing-W-N"),
+            Std.string(result) + ".debug.autoSpaceDecisions");
+        TracedAssertions.assertEqualsInt(2, VerbatimRangeAutoSpaceTestSupport.count(result, "VerbatimRangeAutoSpace:east-asian-spacing-W-N-suppressed"),
+            Std.string(result) + ".debug.autoSpaceDecisions");
+    }
+
+    @:test public static function oneEngineInsertsAfterASuppressedLayoutOfTheSameText():Void {
+        final t = new TestTraceRecorder("VerbatimRangeAutoSpaceTest");
+        t.section("oneEngineInsertsAfterASuppressedLayoutOfTheSameText");
+        final text = "跑print你好print跑";
+        final engine = VerbatimRangeAutoSpaceTestSupport.newEngine();
+        VerbatimRangeAutoSpaceTestSupport.layoutWith(engine, text, [new TextRange(1, 13)]);
+        final result = VerbatimRangeAutoSpaceTestSupport.layoutWith(engine, text, []);
+        TracedAssertions.assertEqualsInt(4, VerbatimRangeAutoSpaceTestSupport.count(result, "TextAutoSpaceInsert:east-asian-spacing-W-N"),
+            Std.string(result) + ".debug.autoSpaceDecisions");
+        TracedAssertions.assertEqualsInt(0, VerbatimRangeAutoSpaceTestSupport.count(result, "VerbatimRangeAutoSpace:east-asian-spacing-W-N-suppressed"),
+            Std.string(result) + ".debug.autoSpaceDecisions");
+    }
+
     public static function flushTestTrace():Void {
         TestTraceRecorder.flushClass("VerbatimRangeAutoSpaceTest");
     }

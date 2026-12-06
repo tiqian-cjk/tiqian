@@ -65,6 +65,9 @@ pub struct EngineComponents {
     pub annotation_cache: Option<Rc<RefCell<dyn WidthIndependentAnnotationCache>>>,
     /// `Some(true)` shapes U+00A0 per font segment for the Web spacing carrier.
     pub measure_spacing_carrier_advance: Option<bool>,
+    /// `recordsDebugInfo` (ADR 0065): `Some(false)` skips the explanation record
+    /// (`LayoutResult.debug`); `None` keeps the generated default, which records it.
+    pub records_debug_info: Option<bool>,
 }
 
 /// Runs the full paragraph layout pipeline in-process. One engine instance
@@ -94,6 +97,7 @@ impl Engine {
             components.hyphenator,
             components.annotation_cache,
             components.measure_spacing_carrier_advance,
+            components.records_debug_info,
         )
         .map_err(named_new)?;
         Ok(Self { inner })
@@ -107,20 +111,19 @@ impl Engine {
     }
 }
 
-/// Flattens the generated fault unions into the named error surface. The
-/// range faults carry the engine's published sentences; the remaining stage
-/// faults render through their generated `Display`.
+/// The constructor's only fault is the range error of its default fallback
+/// resolver: the default hyphenator is a lazy slot (ADR 0029), so constructing
+/// the engine no longer parses hyphenation patterns. The range error carries the
+/// engine's published sentence.
 fn named_new(
-    fault: tiqian_engine::org::tiqian::layout::paragraph_layout_engine::ParagraphLayoutEngineNewFault,
+    error: tiqian_engine::org::tiqian::core::tiqian_illegal_argument_exception::TextRangeError,
 ) -> NamedError {
-    use tiqian_engine::org::tiqian::layout::paragraph_layout_engine::ParagraphLayoutEngineNewFault;
-    match fault {
-        ParagraphLayoutEngineNewFault::TextRangeErrorFault(error) => NamedError(error.to_string()),
-        ParagraphLayoutEngineNewFault::UStringFaultFault(error) => NamedError(error.to_string()),
-        ParagraphLayoutEngineNewFault::LayoutWithRejectedTechnicalTiersFault(inner) => named(inner),
-    }
+    NamedError(error.to_string())
 }
 
+/// Flattens the generated layout fault union into the named error surface. The
+/// range faults carry the engine's published sentences; the remaining stage
+/// faults render through their generated `Display`.
 fn named(fault: ParagraphLayoutEngineLayoutWithRejectedTechnicalTiersFault) -> NamedError {
     let text = match fault {
         ParagraphLayoutEngineLayoutWithRejectedTechnicalTiersFault::TextRangeErrorFault(error) => {

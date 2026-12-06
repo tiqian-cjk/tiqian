@@ -16,6 +16,7 @@ import org.tiqian.shaping.skia.lineInkSkipIntervals
 import org.jetbrains.skia.Font
 import org.jetbrains.skia.shaper.Shaper
 import kotlin.test.Test
+import kotlin.test.assertContentEquals
 import kotlin.test.assertTrue
 
 /**
@@ -30,12 +31,19 @@ class SkipInkTest {
         textShaper = SkiaTextShaper(),
         fontMetricsResolver = SkiaFontMetricsResolver(),
     )
+    /** ADR 0065: an engine that skips the debug record; skip-ink must pick fonts from `presentation`. */
+    private val presentationOnlyEngine = ExplainableStubParagraphLayoutEngine(
+        lineBreaker = LookaheadLineBreaker(),
+        textShaper = SkiaTextShaper(),
+        fontMetricsResolver = SkiaFontMetricsResolver(),
+        recordsDebugInfo = false,
+    )
     private val size = 40f
     private val cjkFont = Font(SkiaSystemTypefaces.cjk, size)
     private val latinFont = Font(SkiaSystemTypefaces.latin, size)
     private val shaper = Shaper.makeShaperDrivenWrapper()
 
-    private fun properNounSkips(text: String): FloatArray {
+    private fun properNounSkips(text: String, engine: ExplainableStubParagraphLayoutEngine = this.engine): FloatArray {
         val result = engine.layout(
             LayoutInput(
                 content = TiqianTextContent(text),
@@ -44,7 +52,7 @@ class SkipInkTest {
                 decorations = listOf(DecorationSpan(TextRange(0, text.length), DecorationKind.ProperNoun)),
             ),
         )
-        val seg = result.debug.decorationSegments.first { it.kind == "ProperNoun" }
+        val seg = result.presentation.decorationSegments.first { it.kind == "ProperNoun" }
         return result.lineInkSkipIntervals(
             result.lines[seg.lineIndex], cjkFont, latinFont, shaper, seg.top - 2f, seg.top + 2f,
         )
@@ -53,6 +61,15 @@ class SkipInkTest {
     @Test
     fun westernDescenderBreaksTheUnderline() {
         assertTrue(properNounSkips("Page").isNotEmpty(), "the g descender must cross the 专名号 line")
+    }
+
+    @Test
+    fun skipIntervalsDoNotDependOnDebugInfo() {
+        assertContentEquals(
+            properNounSkips("Page"),
+            properNounSkips("Page", presentationOnlyEngine),
+            "the Latin face comes from presentation.fontDecisions when the engine records no debug info",
+        )
     }
 
     @Test

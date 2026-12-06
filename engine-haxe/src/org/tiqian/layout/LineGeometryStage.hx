@@ -141,10 +141,11 @@ class LineGeometryStageFns {
         for (line in lineSolution.lines) {
             var required = 0.0;
             for (pair in pinyinClusterRanges) {
-                if (pair.range.start <= line.clusterRange.end
-                    && pair.range.end >= line.clusterRange.start
-                    && rubyFontGeometryBySpan.has(pair.ruby))
-                    required = Math.max(required, rubyFontGeometryBySpan.get(pair.ruby).requiredExtent);
+                if (pair.range.start <= line.clusterRange.end && pair.range.end >= line.clusterRange.start) {
+                    final rubyGeometry = rubyFontGeometryBySpan.get(pair.ruby);
+                    if (rubyGeometry != null)
+                        required = Math.max(required, rubyGeometry.requiredExtent);
+                }
             }
             perLineRubyExtent.push(required);
         }
@@ -170,9 +171,9 @@ class LineGeometryStageFns {
                 expandedRuby.push(i);
         }
         var hasRubyExtra = expandedRuby.length > 0;
-        final rubyReason = hasRubyExtra ? "ConditionalRubyLineHeight" : "ExistingInterlineSpaceFitsRuby";
         final rd = pinyinSpans.length == 0 ? null : new RubyLineHeightDecisionInfo(Type.enumConstructor(input.paragraphStyle.rubyLineHeightMode),
-            baseLineMetrics.height, baseFaceHeight, rubyExtent, existingInterlineSpace, maxExtra, lineRubyTopExtra, expandedRuby, rubyReason);
+            baseLineMetrics.height, baseFaceHeight, rubyExtent, existingInterlineSpace, maxExtra, lineRubyTopExtra, expandedRuby,
+            hasRubyExtra ? "ConditionalRubyLineHeight" : "ExistingInterlineSpaceFitsRuby");
 
         final baseBaseline = f32(baseLineMetrics.baseline);
         final baseHeight = f32(baseLineMetrics.height);
@@ -182,17 +183,22 @@ class LineGeometryStageFns {
         final fBaseDescent = f32(baseDescent);
         final lineObjectAscent:Array<Float> = [];
         final lineObjectDescent:Array<Float> = [];
+        // Without inline objects every lookup misses and both extents stay 0, so the per-cluster
+        // walk runs only when the paragraph has inline objects.
+        final objects = inlineObjectByClusterIndex;
         for (line in lineSolution.lines) {
             var ascent = 0.0;
             var descent = 0.0;
-            var idx = line.clusterRange.start;
-            while (idx <= line.clusterRange.end) {
-                if (inlineObjectByClusterIndex != null && inlineObjectByClusterIndex.has(idx)) {
-                    final obj = inlineObjectByClusterIndex.get(idx);
-                    ascent = Math.max(ascent, f32(obj.ascent));
-                    descent = Math.max(descent, f32(obj.descent));
+            if (objects != null && objects.size() > 0) {
+                var idx = line.clusterRange.start;
+                while (idx <= line.clusterRange.end) {
+                    final obj = objects.get(idx);
+                    if (obj != null) {
+                        ascent = Math.max(ascent, f32(obj.ascent));
+                        descent = Math.max(descent, f32(obj.descent));
+                    }
+                    idx++;
                 }
-                idx++;
             }
             lineObjectAscent.push(ascent);
             lineObjectDescent.push(descent);
