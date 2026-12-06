@@ -67,7 +67,7 @@ Wide / Narrow / Other（Conditional 在中文语言上下文解析为 Narrow）�
 Greek、Cyrillic 等非 Latin 字母互相绑定为一组。该 UTR 仍是 work in progress，升级数据必须显式更新
 修订、校验和、fixture 与 golden，不能静默跟随网络最新版。
 
-断行也不复用字体角色充当规则真值。`linebreak` 固定 Unicode 17.0.0 `LineBreak.txt` 中布局实际
+断行也不复用字体角色充当规则真值。`linebreak` 固定 Unicode 18.0.0 `LineBreak.txt` 中布局实际
 消费的标点类别；`layout` 的 `Uax14WesternPunctuationBoundary` 为非 CJK 开闭符号、点号与已解析
 引号提供 UAX #14 基础 no-break 边界，CLREQ profile 再对 `CjkPunctuation` 做 None / Basic / GB /
 Strict tailoring。当前只承诺 ADR 0026 amendment 列出的标点子集、mandatory break 与 U+200B，
@@ -135,7 +135,7 @@ placement 或 ink bounds：layout 选择能保留原墨迹及框内安全边距�
 box 放到语义正确的全宽字身一侧，再从该全宽字身计算压缩，不在比例盒内部重排墨迹。
 弯引号的中文 / 西文 role 由结构化上下文解析：配对阶段只建立嵌套关系，role 阶段汇总同一外层
 左右两侧与完整引文的强脚本文本，混合或无文字证据时服从 `TextStyle.locale`。相邻引文内容不会
-泄漏为下一对的外层上下文，renderer 也不重新猜测 role。强文本证据固定使用 Unicode 17.0.0
+泄漏为下一对的外层上下文，renderer 也不重新猜测 role。强文本证据固定使用 Unicode 18.0.0
 `Scripts.txt` 的 Script 数据；Common、Inherited 与未分配码点不提供语言证据，也不依赖
 Android、JVM 或 JS 自带的 Unicode 表。
 同为 Common 的 U+2014 破折号与 U+2026 省略号按连续 source run 解析两侧最近的强脚本文本；

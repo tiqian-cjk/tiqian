@@ -9,11 +9,11 @@
 
 七个上游文件都按 URL 与 SHA-256 固定。SHA-256 与区间表文件头记录的值相同。
 
-- `emoji-data.txt`：`https://www.unicode.org/Public/17.0.0/ucd/emoji/emoji-data.txt`，SHA-256 `2cb2bb9455cda83e8481541ecf5b6dfda66a3bb89efa3fa7c5297eccf607b72b`
-- `emoji-variation-sequences.txt`：`https://www.unicode.org/Public/17.0.0/ucd/emoji/emoji-variation-sequences.txt`，SHA-256 `bb3d09ef03f206012c7532dd52dc0a21c9efddba0135ea4cf0d9201b8b9bba7e`
-- `DerivedGeneralCategory.txt`：`https://www.unicode.org/Public/17.0.0/ucd/extracted/DerivedGeneralCategory.txt`，SHA-256 `d62e5bab70ca74f099343f71224fa051cb1fdd61a1ab45c0488c44cfc0b6102e`
-- `LineBreak.txt`：`https://www.unicode.org/Public/17.0.0/ucd/LineBreak.txt`，SHA-256 `e6a18fa91f8f6a6f8e534b1d3f128c21ada45bfe152eb6b1bcc5e15fd8ac92e6`
-- `Scripts.txt`：`https://www.unicode.org/Public/17.0.0/ucd/Scripts.txt`，SHA-256 `9f5e50d3abaee7d6ce09480f325c706f485ae3240912527e651954d2d6b035bf`
+- `emoji-data.txt`：`https://www.unicode.org/Public/18.0.0/ucd/emoji/emoji-data.txt`，SHA-256 `80d00f8e616a0ef27fd6b8de3b758c06383b5d917e2977709578e68baf733bf1`
+- `emoji-variation-sequences.txt`：`https://www.unicode.org/Public/18.0.0/ucd/emoji/emoji-variation-sequences.txt`，SHA-256 `ff1707564aa1f1b2fcf4ec92d609d4cb26940bc0d4dcf07f5328ad6879e84da3`
+- `DerivedGeneralCategory.txt`：`https://www.unicode.org/Public/18.0.0/ucd/extracted/DerivedGeneralCategory.txt`，SHA-256 `d6b151d2d40ee9b1876d26f417980f45ffae47b6055ccf7203cb31f07a030f94`
+- `LineBreak.txt`：`https://www.unicode.org/Public/18.0.0/ucd/LineBreak.txt`，SHA-256 `ae8cf1970c73f3f1a12d77852df96c4b2b1723ca8b388e36bb5739250c6849de`
+- `Scripts.txt`：`https://www.unicode.org/Public/18.0.0/ucd/Scripts.txt`，SHA-256 `0071fd81b6aeae25f6e8bce8efec3066a6476a91b49bdb2f52dc76e817862a6a`
 - `east-asian-spacing.txt`：`https://www.unicode.org/reports/tr59/east-asian-spacing.txt`，SHA-256 `49fe340a964a6e8e0ebc30099709c665cc6138d444b5c36dc336604047f1010f`
 - `hyph-en-us.tex`：`https://raw.githubusercontent.com/hyphenation/tex-hyphen/dce23b4eb2df218ec6893b851562316d7cf37355/hyph-utf8/tex/generic/hyph-utf8/patterns/tex/hyph-en-us.tex`，SHA-256 `f4ffcd96c5cbc886bdad23f95dcae8edc3cd3620eae62f7946eceda97c4e68f8`
 
@@ -23,11 +23,11 @@
 
 ```shell
 mkdir -p tools/unicode-data
-curl -fsS -o tools/unicode-data/emoji-data.txt https://www.unicode.org/Public/17.0.0/ucd/emoji/emoji-data.txt
-curl -fsS -o tools/unicode-data/emoji-variation-sequences.txt https://www.unicode.org/Public/17.0.0/ucd/emoji/emoji-variation-sequences.txt
-curl -fsS -o tools/unicode-data/DerivedGeneralCategory.txt https://www.unicode.org/Public/17.0.0/ucd/extracted/DerivedGeneralCategory.txt
-curl -fsS -o tools/unicode-data/LineBreak.txt https://www.unicode.org/Public/17.0.0/ucd/LineBreak.txt
-curl -fsS -o tools/unicode-data/Scripts.txt https://www.unicode.org/Public/17.0.0/ucd/Scripts.txt
+curl -fsS -o tools/unicode-data/emoji-data.txt https://www.unicode.org/Public/18.0.0/ucd/emoji/emoji-data.txt
+curl -fsS -o tools/unicode-data/emoji-variation-sequences.txt https://www.unicode.org/Public/18.0.0/ucd/emoji/emoji-variation-sequences.txt
+curl -fsS -o tools/unicode-data/DerivedGeneralCategory.txt https://www.unicode.org/Public/18.0.0/ucd/extracted/DerivedGeneralCategory.txt
+curl -fsS -o tools/unicode-data/LineBreak.txt https://www.unicode.org/Public/18.0.0/ucd/LineBreak.txt
+curl -fsS -o tools/unicode-data/Scripts.txt https://www.unicode.org/Public/18.0.0/ucd/Scripts.txt
 curl -fsS -o tools/unicode-data/east-asian-spacing.txt https://www.unicode.org/reports/tr59/east-asian-spacing.txt
 curl -fsS -o tools/unicode-data/hyph-en-us.tex https://raw.githubusercontent.com/hyphenation/tex-hyphen/dce23b4eb2df218ec6893b851562316d7cf37355/hyph-utf8/tex/generic/hyph-utf8/patterns/tex/hyph-en-us.tex
 ```

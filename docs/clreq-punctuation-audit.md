@@ -103,7 +103,7 @@ role decision。
 `isLatinTechnicalPunctuation` 上下文补丁，其余 ASCII 标点漏到 `Unknown` → CJK 面，
 导致 `%` 等用中文字体渲染（全宽）。
 
-断行与字体面分离：`Uax14WesternPunctuationBoundary` 使用固定的 Unicode 17.0.0
+断行与字体面分离：`Uax14WesternPunctuationBoundary` 使用固定的 Unicode 18.0.0
 `LineBreak.txt` 标点类别。非 CJK 的 `OP` 开符号不得居自动折行行尾，`CL` / `CP` 闭符号
 不得居行首，因此 ASCII `()[]{}` 无论内部是中文还是西文都保留西文标准边界；它们仍用
 Latin 字体，不进入中文标点 glue / atom 模型。成对弯引号优先由 `QuotePairAnalyzer` 的结构
