@@ -578,8 +578,14 @@ final class CJKCanvas: UIView, UITextInput, UITextInteractionDelegate, UIGesture
     private lazy var progressive: ViewportFirstLayout = {
         let progressive = ViewportFirstLayout()
         progressive.onComplete = { [weak self] in self?.layoutDidComplete(notifiesHost: true) }
+        progressive.onExtend = { [weak self] from, to in self?.redrawLaidOut(from: from, to: to) }
         return progressive
     }()
+    /// Whether UIKit is filling the layer's backing store (`draw(_:in:)`), as opposed to a host
+    /// drawing the canvas into its own context.
+    private var isDisplayPass = false
+    /// The rect of the `draw(_:)` call in progress, if any.
+    private var drawingRect: CGRect?
     /// The laid-out prefix; it covers the visible region and grows until the session completes.
     private var document: Tiqian.Document? { progressive.session?.document }
     private var laidOutBucket: CGFloat = -1
@@ -701,19 +707,9 @@ final class CJKCanvas: UIView, UITextInput, UITextInteractionDelegate, UIGesture
             }
             setNeedsDisplay()
         } else {
-            // UIKit lays the scroll view out on every scroll; extend the prefix to the new bottom and
-            // redraw the region it adds, since `draw(_:)` left everything below the prefix blank.
-            let laidOutBefore = progressive.session?.laidOutHeight ?? 0
+            // UIKit lays the scroll view out on every scroll; extend the prefix to the new bottom.
+            // `redrawLaidOut` repaints the span it adds.
             progressive.ensureLaidOut(throughY: visibleBottom)
-            let laidOutAfter = progressive.session?.laidOutHeight ?? 0
-            if laidOutAfter > laidOutBefore {
-                setNeedsDisplay(CGRect(
-                    x: 0,
-                    y: padding + CGFloat(laidOutBefore),
-                    width: bounds.width,
-                    height: CGFloat(laidOutAfter - laidOutBefore)
-                ))
-            }
         }
 
         return CGSize(
@@ -728,9 +724,24 @@ final class CJKCanvas: UIView, UITextInput, UITextInteractionDelegate, UIGesture
         guard let document, progressive.isComplete else { return }
         reportedContentHeight = CGFloat(document.height) + padding * 2
         textInputDocumentDidChange()
-        // `draw(_:)` drew only the laid-out prefix; repaint with the whole document.
-        setNeedsDisplay()
         if notifiesHost { superview?.setNeedsLayout() }
+    }
+
+    /// `ViewportFirstDrawExtent`: repaints the document-point span `from..<to` that the session just
+    /// laid out, so a span the slices or a scroll add is drawn without waiting for the session to
+    /// finish. Inside `draw(_:)` only the part below the rect being drawn is left for the next pass.
+    private func redrawLaidOut(from: Double, to: Double) {
+        var top = padding + CGFloat(from)
+        let bottom = padding + CGFloat(to)
+        if let drawingRect { top = max(top, drawingRect.maxY) }
+        guard bottom > top else { return }
+        setNeedsDisplay(CGRect(x: 0, y: top, width: bounds.width, height: bottom - top))
+    }
+
+    override func draw(_ layer: CALayer, in ctx: CGContext) {
+        isDisplayPass = true
+        defer { isDisplayPass = false }
+        super.draw(layer, in: ctx)
     }
 
     override func draw(_ rect: CGRect) {
@@ -738,12 +749,17 @@ final class CJKCanvas: UIView, UITextInput, UITextInteractionDelegate, UIGesture
         context.setFillColor(UIColor.systemBackground.cgColor)
         context.fill(rect)
         // `ViewportFirstDrawExtent`: after a column-bucket change the canvas keeps the previous
-        // complete height, and `contentMode = .redraw` hands this method the whole canvas, so laying
-        // out through `rect.maxY` would finish the session here on the main thread. Lay out through
-        // the visible bottom only; `layoutDidComplete` repaints once the slices finish, and
-        // `sizeThatFits` repaints the region a scroll adds before that.
-        let visibleMaxY = (superview as? UIScrollView)?.bounds.maxY ?? rect.maxY
-        progressive.ensureLaidOut(throughY: Double(min(rect.maxY, visibleMaxY) - padding))
+        // complete height, and `contentMode = .redraw` hands UIKit's display pass the whole canvas, so
+        // laying out through `rect.maxY` there would finish the session on the main thread. The
+        // display pass lays out through the visible bottom only and leaves the rest blank;
+        // `redrawLaidOut` repaints each span as the slices or a scroll lay it out. A host that draws
+        // the canvas into its own context (a snapshot) gets the whole rect laid out first.
+        let layoutBottom = isDisplayPass
+            ? min(rect.maxY, (superview as? UIScrollView)?.bounds.maxY ?? rect.maxY)
+            : rect.maxY
+        drawingRect = rect
+        defer { drawingRect = nil }
+        progressive.ensureLaidOut(throughY: Double(layoutBottom - padding))
         guard let document else { return }
 
         context.saveGState()

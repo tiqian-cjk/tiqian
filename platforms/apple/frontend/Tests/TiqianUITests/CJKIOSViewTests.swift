@@ -110,11 +110,9 @@ final class CJKIOSViewTests: XCTestCase {
         XCTAssertEqual(scrollView.contentSize.height, Self.exactContentHeight(viewportWidth: 400))
     }
 
-    /// `ViewportFirstDrawExtent`: after a width change the first draw covers the whole canvas (it
-    /// keeps the previous complete height) but lays out only the visible region; the slices finish
-    /// the session afterwards. Narrow to wide: the wide document is shorter than the kept canvas, so
-    /// laying out through the draw rect would finish the session inside `draw(_:)`.
-    func testDrawAfterWidthChangeLaysOutOnlyTheVisibleRegion() throws {
+    /// Lays a long document out at width 300, waits for the exact height, then widens the view to
+    /// 400. The canvas keeps the taller narrow height and the new session covers the visible region.
+    private func widenedLongDocument() throws -> (CJKTextView, CJKCanvas, narrow: CGFloat, wide: CGFloat) {
         let scrollView = CJKTextView(frame: CGRect(x: 0, y: 0, width: 300, height: 300))
         scrollView.setContent(Self.longBlocks, fontSize: 20)
         scrollView.layoutIfNeeded()
@@ -122,30 +120,52 @@ final class CJKIOSViewTests: XCTestCase {
         let narrow = Self.exactContentHeight(viewportWidth: 300)
         let wide = Self.exactContentHeight(viewportWidth: 400)
         XCTAssertGreaterThan(narrow, wide)
-        var deadline = Date().addingTimeInterval(20)
+        let deadline = Date().addingTimeInterval(20)
         while scrollView.contentSize.height != narrow, Date() < deadline {
             RunLoop.main.run(until: Date().addingTimeInterval(0.01))
             scrollView.layoutIfNeeded()
         }
         XCTAssertEqual(scrollView.contentSize.height, narrow)
-
         scrollView.frame.size.width = 400
         scrollView.setNeedsLayout()
         scrollView.layoutIfNeeded()
         XCTAssertEqual(canvas.bounds.height, narrow)
+        return (scrollView, canvas, narrow, wide)
+    }
+
+    /// `ViewportFirstDrawExtent`: UIKit's display pass after a width change covers the whole canvas
+    /// but lays out only the visible region, and a span laid out later marks the canvas for redraw.
+    func testDisplayPassAfterWidthChangeLaysOutOnlyTheVisibleRegion() throws {
+        let (scrollView, canvas, narrow, wide) = try widenedLongDocument()
+        canvas.setNeedsDisplay()
+        canvas.layer.displayIfNeeded()
+        scrollView.layoutIfNeeded()
+        XCTAssertEqual(scrollView.contentSize.height, narrow, "the display pass must not finish the new session")
+        XCTAssertFalse(canvas.layer.needsDisplay())
+
+        // Hit testing below the laid-out prefix lays that span out; the canvas must repaint it.
+        _ = canvas.linkTarget(at: CGPoint(x: 60, y: 4000))
+        XCTAssertTrue(canvas.layer.needsDisplay())
+        XCTAssertEqual(scrollView.contentSize.height, narrow)
+
+        let deadline = Date().addingTimeInterval(20)
+        while scrollView.contentSize.height != wide, Date() < deadline {
+            RunLoop.main.run(until: Date().addingTimeInterval(0.01))
+            scrollView.layoutIfNeeded()
+        }
+        XCTAssertEqual(scrollView.contentSize.height, wide)
+    }
+
+    /// A host that draws the whole canvas into its own context before the slices finish gets every
+    /// block: the draw lays the session out first.
+    func testHostDrawOfTheWholeCanvasLaysTheDocumentOut() throws {
+        let (scrollView, canvas, _, wide) = try widenedLongDocument()
         let format = UIGraphicsImageRendererFormat()
         format.scale = 1
         _ = UIGraphicsImageRenderer(bounds: canvas.bounds, format: format).image { _ in
             canvas.draw(canvas.bounds)
         }
         scrollView.layoutIfNeeded()
-        XCTAssertEqual(scrollView.contentSize.height, narrow, "the draw must not finish the new session")
-
-        deadline = Date().addingTimeInterval(20)
-        while scrollView.contentSize.height != wide, Date() < deadline {
-            RunLoop.main.run(until: Date().addingTimeInterval(0.01))
-            scrollView.layoutIfNeeded()
-        }
         XCTAssertEqual(scrollView.contentSize.height, wide)
     }
 

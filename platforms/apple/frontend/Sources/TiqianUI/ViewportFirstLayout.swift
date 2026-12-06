@@ -22,6 +22,10 @@ final class ViewportFirstLayout {
     /// Called on the main thread when the current session becomes complete, either from a slice or
     /// from `completeNow()`.
     var onComplete: (() -> Void)?
+    /// Called on the main thread with the document-point span `from..<to` that `ensureLaidOut`,
+    /// a slice or `completeNow()` added to the laid-out prefix, before `onComplete`. The iOS canvas
+    /// redraws that span; `start` reports nothing because the caller redraws a new session whole.
+    var onExtend: ((_ from: Double, _ to: Double) -> Void)?
 
     var isComplete: Bool { session?.isComplete ?? true }
 
@@ -48,14 +52,18 @@ final class ViewportFirstLayout {
     /// slices have not reached yet.
     func ensureLaidOut(throughY y: Double) {
         guard let session, !session.isComplete, session.laidOutHeight < y else { return }
+        let from = session.laidOutHeight
         session.layout(throughY: y)
+        reportExtension(session, from: from)
         if session.isComplete { finish() }
     }
 
     /// Finishes the session synchronously.
     func completeNow() {
         guard let session, !session.isComplete else { return }
+        let from = session.laidOutHeight
         session.complete()
+        reportExtension(session, from: from)
         finish()
     }
 
@@ -66,15 +74,22 @@ final class ViewportFirstLayout {
     private func slice(_ token: Int) {
         guard token == generation, let session, !session.isComplete else { return }
         let deadline = Date().addingTimeInterval(Self.sliceBudget)
+        let from = session.laidOutHeight
         repeat {
             session.layoutNextBatch()
             session.prepareDisplayLists()
         } while !session.isComplete && Date() < deadline
+        reportExtension(session, from: from)
         if session.isComplete {
             finish()
         } else {
             schedule(token)
         }
+    }
+
+    private func reportExtension(_ session: DocumentLayoutSession, from: Double) {
+        let to = session.laidOutHeight
+        if to > from { onExtend?(from, to) }
     }
 
     private func finish() {
