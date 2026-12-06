@@ -271,7 +271,7 @@ child 的测量不能反向改变段落几何。
 
 ### Apple
 
-Apple 端由 `platforms/apple` 下三个本地 SwiftPM 包组成（ADR 0064）：`platforms/apple/engine` 的
+Apple 端由 `platforms/apple` 下三个本地 SwiftPM 包组成（ADR 0066）：`platforms/apple/engine` 的
 `TiqianEngine` 是 boring 从 `swift-f32` bundle 生成的 Swift 引擎，`Sources/TiqianEngine` 为指向
 `engine-haxe/out/swift-f32/gen` 的符号链接；`platforms/apple/shaping` 的 `TiqianCoreText` 提供 Core Text
 shaping 与度量；`platforms/apple/frontend` 的 `Tiqian` 模块与 `TiqianUI` 模块提供绘制与视图。构建前先执行

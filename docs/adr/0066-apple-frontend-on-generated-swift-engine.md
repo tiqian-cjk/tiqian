@@ -1,4 +1,4 @@
-# ADR 0064: Apple 前端改用 boring 生成的 Swift 引擎
+# ADR 0066: Apple 前端改用 boring 生成的 Swift 引擎
 
 - Status: Accepted
 - Date: 2026-11-26

@@ -5,7 +5,7 @@ content-agnostic views over the Tiqian CJK typesetting engine, so apps consume a
 of copying view code.
 
 > **Scope: macOS 14+ and iOS 15+ read-only frontend.** The generated Swift engine, the Core Text
-> pipeline and the views build from source for macOS and iOS (ADR 0064). `CJKText` uses
+> pipeline and the views build from source for macOS and iOS (ADR 0066). `CJKText` uses
 > `NSViewRepresentable` on macOS and `UIViewRepresentable` on iOS. Both preserve source text for
 > selection and accessibility; clipboard text follows the Web frontend's annotation projection.
 > Editor / IME remains a separate follow-up.
