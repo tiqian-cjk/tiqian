@@ -96,7 +96,7 @@ private struct SourceIndex {
     private let colorSpans: [ColorSpan]
     private let styleByOffset: [Int]
     private let colorByOffset: [Int]
-    /// The first `debug.fontDecisions` entry covering each offset.
+    /// The first `presentation.fontDecisions` entry covering each offset.
     private let fontDecisionByOffset: [Int]
     private let result: LayoutResult
 
@@ -459,10 +459,11 @@ private struct DisplayListBuilder {
 
 extension LayoutResult {
     /// Whether the cluster at `range` draws in the Latin face, from the engine's own font decision
-    /// (`debug.fontDecisions`) and the shared `fontRoleNameUsesLatinFace` rule that shaping and
-    /// metrics use. Mirrors the Compose frontend's `LayoutResultReplayIndex`.
+    /// (`presentation.fontDecisions`, present whether or not the engine records debug information)
+    /// and the shared `fontRoleNameUsesLatinFace` rule that shaping and metrics use. Mirrors the
+    /// Compose frontend's `LayoutResultReplayIndex`.
     func usesLatinFace(at range: TextRange) -> Bool {
-        let role = debug.fontDecisions.first { range.start >= $0.range.start && range.end <= $0.range.end }?.role
+        let role = presentation.fontDecisions.first { range.start >= $0.range.start && range.end <= $0.range.end }?.role
         return fontRoleNameUsesLatinFace(role)
     }
 }

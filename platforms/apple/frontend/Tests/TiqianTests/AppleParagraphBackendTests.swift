@@ -35,6 +35,23 @@ final class AppleParagraphBackendTests: XCTestCase {
         XCTAssertFalse(result.presentation.shapingDecisions.isEmpty)
     }
 
+    /// ADR 0065: the renderer's font-face rule reads `presentation`, so a Latin cluster keeps the
+    /// Latin face when the engine records no debug information.
+    func testLatinFaceRuleReadsPresentationWithoutDebugInfo() throws {
+        let input = LayoutInput(
+            TiqianTextContent("中文Latin".engineText),
+            TextStyle(BoringArray(), 16, "zh-Hans".engineText),
+            ParagraphStyle(),
+            try LayoutConstraints(400),
+        )
+        let result = try appleParagraphEngine().layout(input)
+        XCTAssertTrue(result.debug.fontDecisions.isEmpty)
+        let latin = try XCTUnwrap(result.clusters.first { String(engineText: $0.text).hasPrefix("L") })
+        XCTAssertTrue(result.usesLatinFace(at: latin.range))
+        let cjk = try XCTUnwrap(result.clusters.first { String(engineText: $0.text) == "中" })
+        XCTAssertFalse(result.usesLatinFace(at: cjk.range))
+    }
+
     func testWrapsToMultipleLinesUnderNarrowWidth() throws {
         let result = try Probe.layout("这是一段足够长的中文文字用来测试在窄宽度下的自动换行行为是否正确无误。", maxWidth: 96)
         XCTAssertGreaterThanOrEqual(result.lines.count, 2)
