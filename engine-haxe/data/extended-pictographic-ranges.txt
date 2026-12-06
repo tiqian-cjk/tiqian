@@ -1,6 +1,6 @@
-# Provenance: Unicode 17.0.0 emoji-data.txt
-# Source: https://www.unicode.org/Public/17.0.0/ucd/emoji/emoji-data.txt
-# SHA-256: 2cb2bb9455cda83e8481541ecf5b6dfda66a3bb89efa3fa7c5297eccf607b72b
+# Provenance: Unicode 18.0.0 emoji-data.txt
+# Source: https://www.unicode.org/Public/18.0.0/ucd/emoji/emoji-data.txt
+# SHA-256: 80d00f8e616a0ef27fd6b8de3b758c06383b5d917e2977709578e68baf733bf1
 # Records: 156 pairs (312 elements)
 0000A9 0000A9
 0000AE 0000AE
@@ -100,7 +100,7 @@
 01F17E 01F17F
 01F18E 01F18E
 01F191 01F19A
-01F1AE 01F1E5
+01F1AF 01F1E5
 01F201 01F20F
 01F21A 01F21A
 01F22F 01F22F
@@ -143,7 +143,7 @@
 01F6E9 01F6E9
 01F6EB 01F6F0
 01F6F3 01F6FF
-01F7DA 01F7FF
+01F7DC 01F7F0
 01F80C 01F80F
 01F848 01F84F
 01F85A 01F85F

@@ -160,7 +160,7 @@ class SourceInteractionBoundaries {
 
     private static function isCombiningMark(codePoint:Int):Bool {
         // Mirrors the Kotlin `this <= 0xFFFF && toChar().category in EXTENDING_CATEGORIES`
-        // check over the generated Mn/Mc/Me range table (Unicode 17.0.0).
+        // check over the generated Mn/Mc/Me range table (Unicode 18.0.0).
         return codePoint <= 0xFFFF && UnicodeCombiningMarkData.contains(codePoint);
     }
 

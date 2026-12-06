@@ -132,7 +132,7 @@ class LineBreakCoverageTest {
 
     @:test public static function testUnicodePunctuationLineBreak():Void {
         new TestTraceRecorder("LineBreakCoverageTest").section("testUnicodePunctuationLineBreak");
-        TracedAssertions.assertEqualsString("17.0.0", UnicodePunctuationLineBreak.DATA_REVISION);
+        TracedAssertions.assertEqualsString("18.0.0", UnicodePunctuationLineBreak.DATA_REVISION);
         TracedAssertions.assertTrue(UnicodePunctuationLineBreak.DATA_SOURCE.length > 0);
         TracedAssertions.assertTrue(UnicodePunctuationLineBreak.DATA_SHA256.length > 0);
         var i = 0;

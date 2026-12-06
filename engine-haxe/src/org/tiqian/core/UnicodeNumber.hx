@@ -1,6 +1,6 @@
 package org.tiqian.core;
 
-/** Unicode 17 Number membership for contextual punctuation policies. */
+/** Unicode 18 Number membership for contextual punctuation policies. */
 class UnicodeNumber {
     public static function contains(codePoint:Int):Bool {
         if (codePoint < 0 || codePoint > 0x10FFFF) {

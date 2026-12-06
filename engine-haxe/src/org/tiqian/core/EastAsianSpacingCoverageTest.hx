@@ -8,7 +8,7 @@ class EastAsianSpacingCoverageTest {
     @:test
     public static function testUnicodeWordCharacter():Void {
         new TestTraceRecorder("EastAsianSpacingCoverageTest").section("testUnicodeWordCharacter");
-        TracedAssertions.assertEqualsString("17.0.0", UnicodeWordCharacter.DATA_REVISION);
+        TracedAssertions.assertEqualsString("18.0.0", UnicodeWordCharacter.DATA_REVISION);
         TracedAssertions.assertTrue(UnicodeWordCharacter.DATA_SOURCE.length > 0);
         TracedAssertions.assertTrue(UnicodeWordCharacter.DATA_SHA256.length > 0);
 
@@ -38,7 +38,7 @@ class EastAsianSpacingCoverageTest {
             index += 1;
         }
 
-        TracedAssertions.assertEqualsString("17.0.0", UnicodeScriptEvidenceClassifier.DATA_REVISION);
+        TracedAssertions.assertEqualsString("18.0.0", UnicodeScriptEvidenceClassifier.DATA_REVISION);
         TracedAssertions.assertTrue(UnicodeScriptEvidenceClassifier.DATA_SOURCE.length > 0);
         TracedAssertions.assertTrue(UnicodeScriptEvidenceClassifier.DATA_SHA256.length > 0);
 

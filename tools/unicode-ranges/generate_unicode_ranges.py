@@ -27,7 +27,7 @@ from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_OUTPUT_DIR = REPO_ROOT / "engine-haxe" / "data"
-UNICODE_VERSION = "17.0.0"
+UNICODE_VERSION = "18.0.0"
 
 
 @dataclass(frozen=True)
@@ -40,29 +40,29 @@ class PinnedSource:
 EMOJI_DATA = PinnedSource(
     "emoji-data.txt",
     f"https://www.unicode.org/Public/{UNICODE_VERSION}/ucd/emoji/emoji-data.txt",
-    "2cb2bb9455cda83e8481541ecf5b6dfda66a3bb89efa3fa7c5297eccf607b72b",
+    "80d00f8e616a0ef27fd6b8de3b758c06383b5d917e2977709578e68baf733bf1",
 )
 EMOJI_VARIATION_SEQUENCES = PinnedSource(
     "emoji-variation-sequences.txt",
     f"https://www.unicode.org/Public/{UNICODE_VERSION}/ucd/emoji/"
     "emoji-variation-sequences.txt",
-    "bb3d09ef03f206012c7532dd52dc0a21c9efddba0135ea4cf0d9201b8b9bba7e",
+    "ff1707564aa1f1b2fcf4ec92d609d4cb26940bc0d4dcf07f5328ad6879e84da3",
 )
 DERIVED_GENERAL_CATEGORY = PinnedSource(
     "DerivedGeneralCategory.txt",
     f"https://www.unicode.org/Public/{UNICODE_VERSION}/ucd/extracted/"
     "DerivedGeneralCategory.txt",
-    "d62e5bab70ca74f099343f71224fa051cb1fdd61a1ab45c0488c44cfc0b6102e",
+    "d6b151d2d40ee9b1876d26f417980f45ffae47b6055ccf7203cb31f07a030f94",
 )
 LINE_BREAK = PinnedSource(
     "LineBreak.txt",
     f"https://www.unicode.org/Public/{UNICODE_VERSION}/ucd/LineBreak.txt",
-    "e6a18fa91f8f6a6f8e534b1d3f128c21ada45bfe152eb6b1bcc5e15fd8ac92e6",
+    "ae8cf1970c73f3f1a12d77852df96c4b2b1723ca8b388e36bb5739250c6849de",
 )
 SCRIPTS = PinnedSource(
     "Scripts.txt",
     f"https://www.unicode.org/Public/{UNICODE_VERSION}/ucd/Scripts.txt",
-    "9f5e50d3abaee7d6ce09480f325c706f485ae3240912527e651954d2d6b035bf",
+    "0071fd81b6aeae25f6e8bce8efec3066a6476a91b49bdb2f52dc76e817862a6a",
 )
 EAST_ASIAN_SPACING = PinnedSource(
     "east-asian-spacing.txt",

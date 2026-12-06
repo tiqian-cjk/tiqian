@@ -21,9 +21,9 @@ enum UnicodePunctuationLineBreakClass {
 }
 
 class UnicodePunctuationLineBreak {
-    public static inline final DATA_REVISION:String = "17.0.0";
-    public static inline final DATA_SOURCE:String = "https://www.unicode.org/Public/17.0.0/ucd/LineBreak.txt";
-    public static inline final DATA_SHA256:String = "e6a18fa91f8f6a6f8e534b1d3f128c21ada45bfe152eb6b1bcc5e15fd8ac92e6";
+    public static inline final DATA_REVISION:String = "18.0.0";
+    public static inline final DATA_SOURCE:String = "https://www.unicode.org/Public/18.0.0/ucd/LineBreak.txt";
+    public static inline final DATA_SHA256:String = "ae8cf1970c73f3f1a12d77852df96c4b2b1723ca8b388e36bb5739250c6849de";
 
     public static function classOf(codePoint:Int):UnicodePunctuationLineBreakClass {
         if (codePoint < 0 || codePoint > 0x10FFFF)

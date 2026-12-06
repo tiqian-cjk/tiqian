@@ -1,11 +1,11 @@
 package org.tiqian.core;
 
 /*
- * GENERATED from Unicode 17.0.0 DerivedGeneralCategory.txt by
+ * GENERATED from Unicode 18.0.0 DerivedGeneralCategory.txt by
  * tools/unicode-ranges/generate_unicode_ranges.py.
- * Source: https://www.unicode.org/Public/17.0.0/ucd/extracted/DerivedGeneralCategory.txt
- * SHA-256: d62e5bab70ca74f099343f71224fa051cb1fdd61a1ab45c0488c44cfc0b6102e
- * Copyright © 2025 Unicode, Inc.
+ * Source: https://www.unicode.org/Public/18.0.0/ucd/extracted/DerivedGeneralCategory.txt
+ * SHA-256: d6b151d2d40ee9b1876d26f417980f45ffae47b6055ccf7203cb31f07a030f94
+ * Copyright © 2026 Unicode, Inc.
  * Terms of Use: https://www.unicode.org/terms_of_use.html
  */
 @:build(DataTables.rangesField("engine-haxe/data/unicode-word-character-ranges.txt", "RANGES"))
