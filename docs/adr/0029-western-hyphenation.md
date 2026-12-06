@@ -347,11 +347,13 @@ Liang 算法。某段字母串已不是任何模式的前缀时，`PackedLiangHy
 断字器，并把结果保存下来。构造引擎因此不再读取断字数据；没有西文断字请求的段落也不读取。
 槽位不跨引擎共享，Apple 前端多个引擎在不同线程上并行排版时，槽位不需要同步。
 
-`SharedEnglishHyphenationTable`（2026-12-06 补充）：各槽位取得的断字器共用一张 `PackedHyphenationTable`，
-这张表保存在 `SharedEnglishHyphenationTable.value` 静态字段中。表在构造时扫描记号起点，之后不再修改，
-所以多个线程上的引擎不加锁即可读取。Web 预排版路径为每个段落新建引擎，共用这张表后，记号起点在每个
-进程中只扫描一次。各目标初始化这个字段的时机如下：Swift 与 Dart 在第一次访问时初始化，Kotlin 在类
-加载时初始化，TypeScript 在模块加载时初始化，Rust 目标的静态字段按线程保存，每个线程初始化一次。
+`SharedEnglishHyphenationTable`（2026-12-06 补充）：各槽位取得的断字器共用一张 `PackedHyphenationTable`。
+静态字段 `SharedEnglishHyphenationTable.instance` 保存一个持有类实例，持有类的构造函数调用
+`EnglishHyphenationPatterns.table()` 构造这张表；boring 的静态字段初始化只接受 null、字面量、数组与
+`new` 形式，所以表由构造函数取得。表在构造时扫描记号起点，之后不再修改，所以多个线程上的引擎不加锁
+即可读取。Web 预排版路径为每个段落新建引擎，共用这张表后不再逐段扫描。扫描次数取决于各目标保存静态
+字段的方式：Swift 与 Dart 在第一次访问时初始化，Kotlin 在类加载时初始化，TypeScript 在模块加载时
+初始化，这四个目标在每个进程中扫描一次；Rust 目标的静态字段按线程保存，每个线程在第一次访问时扫描一次。
 
 断字数据可以由宿主替换，替换有三个入口：引擎构造参数 `hyphenator` 接受任意 `Hyphenator`；
 `LazyHyphenator` 接受任意 `HyphenatorSource`；`PackedLiangHyphenator` 接受任意

@@ -123,8 +123,15 @@ session 按文档顺序逐批排版创作块。一个块的位置只依赖它前
 `CJKTextView` 的画布（`Sources/TiqianUI/CJKText.swift`）在跨格或内容变化时同步排到可视区域底边，
 然后由 `ViewportFirstLayout`（`Sources/TiqianUI/ViewportFirstLayout.swift`）在主线程分片排其余块，
 每片约 8 ms，与 ADR 0039 `ParagraphAtomicRelayoutCommit` 的分片预算相同；每片排版之后为新块生成
-绘制列表。新的跨格或内容变化使未执行的分片失效。绘制、点选与链接命中遇到尚未排版的区域时，先同步
-排到该区域底边。
+绘制列表。新的跨格或内容变化使未执行的分片失效。点选与链接命中遇到尚未排版的区域时，先同步排到该
+区域底边。macOS 的绘制只收到可视区域内的脏矩形，同样先排到脏矩形底边再绘制。
+
+`ViewportFirstDrawExtent`：iOS 画布跨格后沿用上一格的完整高度，`contentMode = .redraw` 让 UIKit 的
+显示阶段把整张画布交给 `draw(_:)`。显示阶段（画布覆写的 `draw(_:in:)` 标记这一阶段）只排到滚动视图
+的可视区域底边，画布其余部分留空。`ViewportFirstLayout.onExtend` 在分片、点选、滚动或
+`completeNow()` 每次延长已排前缀时报告新增的纵向区间，画布对该区间调用 `setNeedsDisplay(_:)`，
+所以分片排出的区域在下一次显示时画出，不必等整篇排完。宿主把画布画进自己的图形上下文时（例如截取
+整张画布），`draw(_:)` 先排到所给矩形的底边再绘制。
 
 `ViewportFirstStableScrollExtent`：画布交给滚动视图的内容高度只取自已完成的 session。session
 完成之前，同一内容跨格时沿用上一格的精确高度，新内容取可视区域高度，因此滚动条长度只变化一次，
@@ -132,6 +139,11 @@ session 按文档顺序逐批排版创作块。一个块的位置只依赖它前
 
 需要整篇文档的操作先同步排完 session：macOS 的全选、无障碍值与无障碍选区设置，iOS 的无障碍值与
 `UITextInput` 查询。session 与分片只在主线程运行，不加锁。
+
+`SelectionDocumentExtent`：macOS 的复制（`selectedClipboardText`）与无障碍选中文本
+（`selectedSourceText`）在选区整体位于已排前缀之内时读取前缀，否则先排完 session。前缀中的块不再
+移动，前缀范围内的源文本与剪贴板文本因此与完整文档相同。全选之后跨格会开始新的 session，这时选区
+超出前缀，读取会先排完整篇。
 
 ### Consequences
 
