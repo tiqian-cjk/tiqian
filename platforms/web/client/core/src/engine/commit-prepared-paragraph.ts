@@ -18,7 +18,7 @@
 import type { LoweredParagraph } from "./lowered-paragraph.js";
 import type { PrepareReadyResult } from "./prepare-paragraph-layout.js";
 import type { WorkerPreparedParagraph } from "./web-worker/worker-channel.js";
-import { renderPreparedParagraphInto } from "../sampler/snapshot/prepared-dom.js";
+import { applyPreparedParagraphInto } from "../sampler/snapshot/prepared-dom.js";
 import { PlanSchema } from "@tiqian/protocol/org/tiqian/protocol/PlanSchema";
 import type { EnhancedElementContext } from "./context/enhance-context.js";
 import {
@@ -44,12 +44,12 @@ import { prepareParagraphLayout } from "./prepare-paragraph-layout.js";
 const PLAN_WIRE_SCHEMA = PlanSchema.PLAN_SCHEMA;
 const PLAN_WIRE_LAYOUT_REVISION = PlanSchema.PLAN_LAYOUT_REVISION;
 
-function wirePlan(planOrJson: Parameters<typeof renderPreparedParagraphInto>[1]): Parameters<typeof renderPreparedParagraphInto>[1] {
+function wirePlan(planOrJson: Parameters<typeof applyPreparedParagraphInto>[1]): Parameters<typeof applyPreparedParagraphInto>[1] {
   if (typeof planOrJson === "string" || planOrJson == null) return planOrJson;
   const plan = planOrJson as unknown as Record<string, unknown>;
   const schema = plan.schema == null ? PLAN_WIRE_SCHEMA : plan.schema;
   const layoutRevision = plan.layoutRevision == null ? PLAN_WIRE_LAYOUT_REVISION : plan.layoutRevision;
-  return { ...plan, schema: schema, layoutRevision: layoutRevision } as Parameters<typeof renderPreparedParagraphInto>[1];
+  return { ...plan, schema: schema, layoutRevision: layoutRevision } as Parameters<typeof applyPreparedParagraphInto>[1];
 }
 
 // The commit verdict is a discriminated union on kind. Every original
@@ -138,9 +138,9 @@ function renderWorkerPrepared(
     };
   });
   return rawDomSuspendEngineWrites(rawDomContext, host, function () {
-    return renderPreparedParagraphInto(
+    return applyPreparedParagraphInto(
       host,
-      wirePlan(record.plan as Parameters<typeof renderPreparedParagraphInto>[1]),
+      wirePlan(record.plan as Parameters<typeof applyPreparedParagraphInto>[1]),
       locale,
       {
         sourceText: sourceText,
@@ -161,7 +161,7 @@ function renderWorkerPrepared(
 function renderPrepared(
   rawDomContext: EnhancedElementContext,
   host: Element,
-  planJson: Parameters<typeof renderPreparedParagraphInto>[1],
+  planJson: Parameters<typeof applyPreparedParagraphInto>[1],
   locale: string,
   sourceText: string,
   semanticElements: Element[],
@@ -190,8 +190,8 @@ function renderPrepared(
       liveSemanticElements: semantics,
       inlineObjects: inlineObjectsMetaPaired,
       cjkStrongSemantics: JSON.parse(cjkStrongSemanticsJson || '[]'),
-    } : undefined;
-    return renderPreparedParagraphInto(
+    } : { sourceText };
+    return applyPreparedParagraphInto(
       host,
       wirePlan(planJson),
       locale,
@@ -295,7 +295,7 @@ export function commitPreparedParagraph(rawDomContext: EnhancedElementContext, a
   renderPrepared(
     rawDomContext,
     source,
-    preparation.planJson as Parameters<typeof renderPreparedParagraphInto>[1],
+    preparation.planJson as Parameters<typeof applyPreparedParagraphInto>[1],
     lowered.textStyle.locale,
     lowered.text,
     sourceSpansElements,

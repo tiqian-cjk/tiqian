@@ -36,7 +36,7 @@ pub struct FontFaceSpec<'a> {
 }
 
 /// Errors of the load step; names match the JS `throw new Error(...)` strings.
-#[derive(Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq)]
 pub enum LoadRecordError {
     MissingFontFaceFamily,
     MissingPublicFontUrl(String),

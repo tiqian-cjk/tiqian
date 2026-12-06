@@ -18,12 +18,11 @@ import type { LoweredParagraph } from "./lowered-paragraph.js";
 import type { EnhanceOptions } from "./lifecycle.js";
 import { allowsSnapshotLayout, conformingSnapshotFontSessionId, withRootDefaults } from "./lifecycle.js";
 import {
-  classifyFontRole,
-  classifyFontRoles,
-  firstDivergentInlineShapingProperty,
-  unsupportedInlineShapingProperties,
-} from "@tiqian/ffi";
-import type { WorkerLayoutRequest } from "@tiqian/ffi";
+  classifyRole as classifyFontRole,
+  classifyRoles as classifyFontRoles,
+} from "./font-role.js";
+import { InlineShapingStylePolicy } from "@tiqian/engine/org/tiqian/font/InlineShapingStylePolicy";
+import type { WorkerLayoutRequest } from "./web-worker/wire-types.js";
 import {
   inlineBoxWires,
   inlineObjectWires,
@@ -132,8 +131,8 @@ export function buildWorkerLayoutRequest(paragraph: Element, lowered: LoweredPar
     return {
       start: span.start,
       end: span.end,
-      fontFamilies: span.style.fontFamilies,
-      fontSize: span.style.fontSize,
+      families: span.style.fontFamilies,
+      fontSizePx: span.style.fontSize,
       fontWeight: span.style.fontWeight,
       italic: span.style.italic,
       baselineShift: span.style.baselineShift,
@@ -281,10 +280,10 @@ export function workerLayoutRequestForRoot(root: Element, paragraph: Element, op
       // MarkdownParagraphLowering.kt: a null divergence property returns null,
       // otherwise the inlineShapingDecisionResultJs shape is built.
       inlineShapingDecision: function (tag: string, elementValues: string[], paragraphValues: string[]): WorkerInlineShapingDecisionResult | null {
-        const property = firstDivergentInlineShapingProperty(elementValues, paragraphValues);
+        const property = InlineShapingStylePolicy.firstDivergentProperty(elementValues, paragraphValues);
         return property == null ? null : { name: 'UnsupportedInlineShapingStyle', detail: tag + ':' + property };
       },
-      inlineShapingProperties: unsupportedInlineShapingProperties(),
+      inlineShapingProperties: InlineShapingStylePolicy.unsupportedInlineShapingProperties.slice(),
     });
     if (result && result.ok === true) lowered = result.lowered;
   } catch (error) { lowered = null; }

@@ -29,13 +29,15 @@ ADR 0005 把 `LayoutDebugInfo` 的决策改为结构化类型，供 playground�
 ## Decision
 
 1. `LayoutPresentationDecisions`：`org.tiqian.core.LayoutPresentationDecisions` 保存呈现代码读取的
-   12 项决策：`metricDecisions`、`geometryDecisions`、`autoSpaceDecisions`、`rubyDecisions`、
+   13 项决策：`metricDecisions`、`geometryDecisions`、`autoSpaceDecisions`、`rubyDecisions`、
    `bopomofoDecisions`、`fontDecisions`、`shapingDecisions`、`punctuationDecisions`、
-   `decorationDecisions`、`decorationSegments`、`zeroWidthBreakDecisions`、`lineSpacingDecision`。
-   `LayoutResult.presentation` 在每次排版时都携带这些记录。
+   `decorationDecisions`、`decorationSegments`、`zeroWidthBreakDecisions`、`lineSpacingDecision`、
+   `spacingCarrierAdvanceDecisions`。`LayoutResult.presentation` 在每次排版时都携带这些记录。
+   `spacingCarrierAdvanceDecisions` 来自 ADR 0039 的 Web 间距承载字符测量，`PlanLowering` 把它写入
+   Web plan 的 `spacingCarrierAdvances`。
 2. 呈现代码只读 `LayoutResult.presentation`。上表中的读取方全部改为读取该字段；读取 `LayoutResult.debug`
    的代码只剩转储（`LayoutDumpFormat`）、测试与 `tools/engine-probes` 中的诊断探针。
-3. `LayoutDebugInfo` 的字段与顺序不变，仍包含上述 12 项。引擎同时生成两份记录时，两者引用同一批列表，
+3. `LayoutDebugInfo` 的字段与顺序不变，仍包含上述 13 项。引擎同时生成两份记录时，两者引用同一批列表，
    转储与黄金数据的内容不变。
 4. `recordsDebugInfo`：`ExplainableStubParagraphLayoutEngine` 的构造参数 `recordsDebugInfo` 默认为
    true。为 false 时，引擎不调用 `LayoutDebugAssembly.buildLayoutDebugInfo`，也不生成每行的说明字符串：

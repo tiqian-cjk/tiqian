@@ -23,6 +23,7 @@ import org.tiqian.font.FontRoleContext.FontRoleClassifier;
 import org.tiqian.core.RoleOverrideInfo;
 import org.tiqian.shaping.TextShaper.ShapingResult;
 import org.tiqian.shaping.TextShaper.ShapingInput;
+import org.tiqian.core.SpacingCarrierAdvanceDecisionInfo;
 import org.tiqian.layout.QuotePairAnalyzer.QuotePair;
 import org.tiqian.layout.QuotePairAnalyzer.QuoteRoleDecision;
 import org.tiqian.layout.QuotePairAnalyzer.QuotePairAwareFontRoleClassifier;
@@ -116,6 +117,7 @@ class WidthIndependentParagraphAnnotation {
     public final baseShapingStage:ParagraphShapingStageResult;
     /** Width-independent planning and debug values derived from `baseShapingStage`, filled on first use. */
     public final layoutMemo:WidthIndependentLayoutMemo;
+    public final spacingCarrierAdvanceDecisions:Array<SpacingCarrierAdvanceDecisionInfo>;
 
     public function new(text:String, fontSize:Float, styleAt:Int->TextStyle, fontSizeAt:Int->Float, bopomofoFontWeightAt:Int->Int, rubyFontSize:Float,
             rubyStackGap:Float, rubyFontWeight:Int, pinyinSpans:Array<RubySpan>, clreqProfile:ClreqProfile,
@@ -123,7 +125,7 @@ class WidthIndependentParagraphAnnotation {
             fontDecisions:Array<FontDecision>, clusterRanges:Array<ResolvedClusterRange>, fontDecisionByRange:SortedMap<TextRange, FontDecision>,
             inlineObjectByRange:SortedMap<TextRange, InlineObjectSpan>, segmentShapingCache:SortedMap<TextRange, ShapingResult>,
             substitutionRollbacks:SortedMap<TextRange, String>, rubyFontGeometryBySpan:SortedMap<RubySpan, RubyFontGeometry>,
-            baseShapingStage:ParagraphShapingStageResult) {
+            baseShapingStage:ParagraphShapingStageResult, ?spacingCarrierAdvanceDecisions:Array<SpacingCarrierAdvanceDecisionInfo>) {
         this.text = text;
         this.fontSize = fontSize;
         this.styleAt = styleAt;
@@ -146,6 +148,7 @@ class WidthIndependentParagraphAnnotation {
         this.rubyFontGeometryBySpan = rubyFontGeometryBySpan;
         this.baseShapingStage = baseShapingStage;
         this.layoutMemo = new WidthIndependentLayoutMemo();
+        this.spacingCarrierAdvanceDecisions = spacingCarrierAdvanceDecisions == null ? [] : spacingCarrierAdvanceDecisions;
     }
 }
 
@@ -499,6 +502,9 @@ class WidthIndependentAnnotationCacheFns {
 
         final baseShapingStage = ParagraphShapingStage.shapeParagraph(engine, input, text, fontSize, 1e9, clusterRanges, fontDecisionByRange,
             inlineObjectByRange, punctuationGlyphSubstitutor, styleAt, emphasisItalicAt, rejectedTechnicalTiersBySpan);
+        final spacingCarrierAdvanceDecisions = engine.measureSpacingCarrierAdvance
+            ? SpacingCarrierAdvance.measure(engine.textShaper, baseShapingStage.segmentShapingCache, fontDecisionByRange, styleAt, emphasisItalicAt)
+            : [];
 
         final rubyFontGeometryBuilder = SortedMap.builder();
         for (i in 0...pinyinSpans.length) {
@@ -543,7 +549,8 @@ class WidthIndependentAnnotationCacheFns {
 
         return new WidthIndependentParagraphAnnotation(text, fontSize, styleAt, fontSizeAt, bopomofoFontWeightAt, rubyFontSize, rubyStackGap, rubyFontWeight,
             pinyinSpans, clreqProfile, punctuationGlyphSubstitutor, quotePairs, roleOverrideInfos, fontDecisions, clusterRanges, fontDecisionByRange,
-            inlineObjectByRange, baseShapingStage.segmentShapingCache, baseShapingStage.substitutionRollbacks, rubyFontGeometryBySpan, baseShapingStage);
+            inlineObjectByRange, baseShapingStage.segmentShapingCache, baseShapingStage.substitutionRollbacks, rubyFontGeometryBySpan, baseShapingStage,
+            spacingCarrierAdvanceDecisions);
     }
 
     /** `KinsokuLevelMemoKey`: the integer key of a kinsoku level in `WidthIndependentLayoutMemo.kinsokuDependent`. */
@@ -676,6 +683,7 @@ class WidthIndependentAnnotationCacheFns {
             base.zeroWidthBreakClusters, base.mandatoryBreakDecisions, base.zeroWidthBreakDecisions, base.punctuationAtoms, base.spacingPlan,
             annotation.rubyFontGeometryBySpan, base.rubyAndBopomofoSpread, kinsokuPart.naturalInlineAttachments,
             kinsokuPart.attachedPunctuationBoundary, kinsokuPart.baseGeometry, kinsokuPart.attachedPunctuationTrailingGlueByCluster,
-            kinsokuPart.clusters, annotation.clreqProfile.adjustment, kinsokuPart.atomClassByRange, kinsokuPart.shrinkOpportunities, layoutMemo);
+            kinsokuPart.clusters, annotation.clreqProfile.adjustment, kinsokuPart.atomClassByRange, kinsokuPart.shrinkOpportunities, layoutMemo,
+            annotation.spacingCarrierAdvanceDecisions);
     }
 }

@@ -34,10 +34,12 @@ import type {
   CdpWsMessage,
 } from "./types.js";
 
+import { browserTreePrefix, browserTreeDirectory, buildBrowserTrees, rewriteWorkerEngineSpecifiers } from "./browser-engine.js";
 const repoRoot: string = fileURLToPath(new URL("../../..", import.meta.url));
+
+buildBrowserTrees(repoRoot);
 const npmDir: string = join(repoRoot, "platforms/web/client/web-component");
 const npmCoreDir: string = join(repoRoot, "platforms/web/client/core");
-const ffiRuntimeDir: string = join(repoRoot, "platforms/web/client/engine-runtime/runtime");
 
 const demoPort: number = 8994;
 const cdpPort: number = 9984;
@@ -117,6 +119,21 @@ async function waitForCdpEndpoint(port: number, timeoutMs: number = 15000): Prom
 function startFixtureServer(): Promise<Server> {
   const server: Server = createServer(async (req: IncomingMessage, res: ServerResponse) => {
     const path: string = decodeURIComponent(new URL(req.url!, "http://x").pathname);
+    const generatedTree = browserTreePrefix(path);
+    if (generatedTree !== null) {
+      const rest: string = path.slice(generatedTree.prefix.length);
+      const file: string = join(browserTreeDirectory(repoRoot, generatedTree.tree), rest);
+      const data: Buffer | null = await readFile(file).catch(() => null);
+      if (data === null) {
+        res.statusCode = 404;
+        res.end("not found");
+        return;
+      }
+      res.setHeader("content-type", "text/javascript");
+      res.end(data);
+      return;
+    }
+
     const send = (data: string | Buffer, type: string): void => {
       res.setHeader("content-type", type);
       res.end(data);
@@ -125,11 +142,8 @@ function startFixtureServer(): Promise<Server> {
       const data: Buffer | null = await readFile(file).catch(() => null);
       if (data) {
         if (file === join(npmCoreDir, "layout-worker.js")) {
-          const source: string = data.toString("utf8");
-          if (source.includes('from "@tiqian/ffi"')) {
-            send(source.replace('from "@tiqian/ffi"', 'from "/npm-engine-runtime/Tiqian-tiqian-ffi-js.mjs"'), type);
-            return;
-          }
+          send(rewriteWorkerEngineSpecifiers(data.toString("utf8")), type);
+          return;
         }
         send(data, type);
       } else {
@@ -155,7 +169,9 @@ function startFixtureServer(): Promise<Server> {
     "@tiqian/web-component/element": "/npm/element.js",
     "@tiqian/web-component/": "/npm/",
     "@tiqian/core/": "/core/",
-    "@tiqian/ffi": "/npm-engine-runtime/Tiqian-tiqian-ffi-js.mjs"
+    "@tiqian/engine/": "/engine/",
+    "@tiqian/protocol/": "/protocol/",
+    "@tiqian/shared/": "/shared/"
   }
 }
 </script>
@@ -169,11 +185,6 @@ function startFixtureServer(): Promise<Server> {
       }
       if (path === "/page-driver.mjs") {
         send(PAGE_DRIVER, "text/javascript");
-        return;
-      }
-      if (path.startsWith("/npm-engine-runtime/")) {
-        const rest: string = path.slice("/npm-engine-runtime/".length);
-        await sendFile(join(ffiRuntimeDir, rest), "text/javascript");
         return;
       }
       if (path.startsWith("/npm/")) {

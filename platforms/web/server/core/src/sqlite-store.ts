@@ -96,6 +96,7 @@ const isBytes = (value: unknown): value is Uint8Array => value instanceof Uint8A
 // through the context fingerprint. A structure mismatch refuses by name;
 // the file is a cache, so the host may delete it and rebuild.
 const SCHEMA_VERSION = 2;
+const BUSY_TIMEOUT_MS = 5000;
 
 const CREATE_ENTRIES =
   "CREATE TABLE IF NOT EXISTS tiqian_cache_entries (" +
@@ -112,35 +113,61 @@ const CREATE_ARTICLE_HASHES =
   "context TEXT NOT NULL, article_key TEXT NOT NULL, content_hash TEXT NOT NULL, " +
   "PRIMARY KEY (context, article_key, content_hash));";
 
-function migrate(db: SqliteDatabase): void {
+function schemaVersion(db: SqliteDatabase): number {
   const row = db.prepare("PRAGMA user_version;").all()[0];
   const version = (row as { user_version?: unknown }).user_version;
-  const current = typeof version === "number" ? version : 0;
-  if (current === SCHEMA_VERSION) {
-    // Idempotent: a versioned file from this store keeps its rows.
-    db.exec(CREATE_ENTRIES + CREATE_ARTICLES + CREATE_ARTICLE_HASHES);
-    return;
-  }
-  if (current === 0) {
-    // A fresh file (or one written before versioning): create and stamp.
-    db.exec(CREATE_ENTRIES + CREATE_ARTICLES + CREATE_ARTICLE_HASHES);
-    db.exec(`PRAGMA user_version = ${SCHEMA_VERSION};`);
-    return;
-  }
-  if (current === 1) {
-    // Structure 2 only adds the article tables; entry rows survive in
-    // place, so the migration is a pair of creates away from version 1.
-    db.exec(CREATE_ARTICLES + CREATE_ARTICLE_HASHES);
-    db.exec(`PRAGMA user_version = ${SCHEMA_VERSION};`);
-    return;
-  }
-  // A future version means a newer host wrote this file; an unknown past
-  // version has no migration yet. Neither is read on guesswork.
-  throw new Error(
-    current > SCHEMA_VERSION
-      ? "SqliteCacheStoreSchemaNewer"
-      : "SqliteCacheStoreSchemaUnknown",
+  return typeof version === "number" ? version : 0;
+}
+
+function migrate(db: SqliteDatabase): void {
+  // A current cache can be opened while another connection writes.
+  const tables = db.prepare(
+    "SELECT name FROM sqlite_master WHERE type = 'table' AND name IN " +
+      "('tiqian_cache_entries', 'tiqian_cache_articles', 'tiqian_cache_article_hashes');",
   );
+  if (schemaVersion(db) === SCHEMA_VERSION && tables.all().length === 3) return;
+
+  db.exec("BEGIN IMMEDIATE;");
+  try {
+    // Another connection may have migrated while this one waited.
+    const current = schemaVersion(db);
+    if (current !== 0 && current !== 1 && current !== SCHEMA_VERSION) {
+      throw new Error(
+        current > SCHEMA_VERSION
+          ? "SqliteCacheStoreSchemaNewer"
+          : "SqliteCacheStoreSchemaUnknown",
+      );
+    }
+    if (current !== SCHEMA_VERSION || tables.all().length !== 3) {
+      db.exec(CREATE_ENTRIES + CREATE_ARTICLES + CREATE_ARTICLE_HASHES);
+      db.exec(`PRAGMA user_version = ${SCHEMA_VERSION};`);
+    }
+    db.exec("COMMIT;");
+  } catch (error) {
+    db.exec("ROLLBACK;");
+    throw error;
+  }
+}
+
+async function initializeDatabase(db: SqliteDatabase): Promise<void> {
+  db.exec(`PRAGMA busy_timeout = ${BUSY_TIMEOUT_MS};`);
+  const deadline = Date.now() + BUSY_TIMEOUT_MS;
+  for (;;) {
+    try {
+      const mode = db.prepare("PRAGMA journal_mode;").all()[0] as { journal_mode?: unknown };
+      if (mode.journal_mode !== "wal") db.exec("PRAGMA journal_mode = WAL;");
+      migrate(db);
+      return;
+    } catch (error) {
+      // SQLite may skip its busy handler when two cold connections try to upgrade a lock.
+      const failure = error as { code?: unknown; errcode?: unknown } | null;
+      const primary = typeof failure?.errcode === "number" ? failure.errcode & 0xff : 0;
+      const busy = primary === 5 || primary === 6 ||
+        failure?.code === "SQLITE_BUSY" || failure?.code === "SQLITE_LOCKED";
+      if (!busy || Date.now() >= deadline) throw error;
+      await new Promise<void>((resolve) => setTimeout(resolve, 25));
+    }
+  }
 }
 
 /**
@@ -162,12 +189,7 @@ export async function createSqliteCacheStore(
   // A failed open must release the handle: an open sqlite file blocks
   // deleting the cache directory on Windows.
   try {
-    db.exec("PRAGMA journal_mode = WAL;");
-    // Hosts that prerender with worker processes open several connections to
-    // one file; a busy timeout turns their write contention into waiting
-    // instead of a failed build.
-    db.exec("PRAGMA busy_timeout = 5000;");
-    migrate(db);
+    await initializeDatabase(db);
     db.exec("CREATE TEMP TABLE IF NOT EXISTS keep_list (address TEXT PRIMARY KEY);");
     db.exec(
       "CREATE TEMP TABLE IF NOT EXISTS keep_hashes (content_hash TEXT PRIMARY KEY);",
@@ -227,17 +249,22 @@ export async function createSqliteCacheStore(
   const keepContextStatement = db.prepare(
     "INSERT OR REPLACE INTO keep_contexts (context) VALUES (?);",
   );
+  const foreignContext = " NOT IN (SELECT context FROM keep_contexts)";
+  const foreignAddress = "substr(address, 1, instr(address, ':') - 1)" + foreignContext;
+  const foreignArticle = "context" + foreignContext;
+  const findForeignContextStatement = db.prepare(
+    "SELECT 1 FROM tiqian_cache_entries WHERE " + foreignAddress +
+      " UNION ALL SELECT 1 FROM tiqian_cache_articles WHERE " + foreignArticle +
+      " UNION ALL SELECT 1 FROM tiqian_cache_article_hashes WHERE " + foreignArticle + " LIMIT 1;",
+  );
   const dropForeignEntriesStatement = db.prepare(
-    "DELETE FROM tiqian_cache_entries WHERE substr(address, 1, " +
-      "instr(address, ':') - 1) NOT IN (SELECT context FROM keep_contexts);",
+    "DELETE FROM tiqian_cache_entries WHERE " + foreignAddress + ";",
   );
   const dropForeignArticlesStatement = db.prepare(
-    "DELETE FROM tiqian_cache_articles WHERE context NOT IN " +
-      "(SELECT context FROM keep_contexts);",
+    "DELETE FROM tiqian_cache_articles WHERE " + foreignArticle + ";",
   );
   const dropForeignHashesStatement = db.prepare(
-    "DELETE FROM tiqian_cache_article_hashes WHERE context NOT IN " +
-      "(SELECT context FROM keep_contexts);",
+    "DELETE FROM tiqian_cache_article_hashes WHERE " + foreignArticle + ";",
   );
   const freelistStatement = db.prepare("PRAGMA freelist_count;");
   const deleteArticleStatement = db.prepare(
@@ -267,16 +294,19 @@ export async function createSqliteCacheStore(
       throw new Error("SqliteCacheStoreClosed");
     }
   };
-  const runDropOtherContexts = (contexts: readonly string[]): number => {
+  const runDropOtherContexts = (contexts: readonly string[], skipIfCurrent = false): number => {
     // An empty keep list would drop the whole file; a host without lanes
     // keeps its rows instead of losing them to a vacuous call.
     if (contexts.length === 0) return 0;
+    // Each connection owns its temporary keep list.
+    clearKeepContextsStatement.run();
+    for (const context of contexts) {
+      keepContextStatement.run(context);
+    }
+    if (skipIfCurrent && findForeignContextStatement.all().length === 0) return 0;
+
     db.exec("BEGIN IMMEDIATE;");
     try {
-      clearKeepContextsStatement.run();
-      for (const context of contexts) {
-        keepContextStatement.run(context);
-      }
       const entriesRemoved = Number(dropForeignEntriesStatement.run().changes);
       dropForeignArticlesStatement.run();
       dropForeignHashesStatement.run();
@@ -287,7 +317,7 @@ export async function createSqliteCacheStore(
       throw error;
     }
   };
-  const runCompact = (): void => {
+  const runCompact = (waitForWriter = true): void => {
     const row = freelistStatement.all()[0];
     const freelist = (row as { freelist_count?: unknown }).freelist_count;
     if (typeof freelist !== "number" || freelist === 0) return;
@@ -295,18 +325,26 @@ export async function createSqliteCacheStore(
     // remaining rows into a fresh file. A concurrent connection can hold
     // the lock the rebuild needs; the rows are already durable, so a
     // failed rebuild waits for the next open instead of failing the host.
+    if (!waitForWriter) db.exec("PRAGMA busy_timeout = 0;");
     try {
       db.exec("VACUUM;");
     } catch {
       // The free list keeps the space; the next compact reclaims it.
+    } finally {
+      if (!waitForWriter) db.exec(`PRAGMA busy_timeout = ${BUSY_TIMEOUT_MS};`);
     }
   };
   // Init maintenance: declared contexts drop out whole, then one rebuild
   // covers both the drop and whatever earlier deletes left behind.
-  if (options?.contexts !== undefined) {
-    runDropOtherContexts(options.contexts);
+  try {
+    if (options?.contexts !== undefined) {
+      runDropOtherContexts(options.contexts, true);
+    }
+    runCompact(false);
+  } catch (error) {
+    db.close();
+    throw error;
   }
-  runCompact();
   return {
     read(addresses: readonly string[]): Map<string, Uint8Array> {
       guard();

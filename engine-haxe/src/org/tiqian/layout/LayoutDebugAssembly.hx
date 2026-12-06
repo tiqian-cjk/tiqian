@@ -41,6 +41,7 @@ import org.tiqian.core.ZeroWidthBreakDecisionInfo;
 import org.tiqian.core.BreakOpportunityDecisionInfo;
 import org.tiqian.core.EmergencyTrackingEligibilityDecisionInfo;
 import org.tiqian.core.ShapingDecisionInfo;
+import org.tiqian.core.SpacingCarrierAdvanceDecisionInfo;
 import org.tiqian.core.ClusterGeometryDecisionInfo;
 import org.tiqian.layout.LineGeometryStage.ClusterMetricDecision;
 import org.tiqian.layout.ProgressiveBreakDecisions.ProgressiveBreakOpportunity;
@@ -97,6 +98,7 @@ import org.tiqian.layout.cache.LayoutMemoSlot;
     public final breakOpportunityDecisions:Array<BreakOpportunityDecisionInfo>;
     public final emergencyTrackingEligibilityDecisions:Array<EmergencyTrackingEligibilityDecisionInfo>;
     public final progressiveBreakOpportunities:std.SortedMap<Int, ProgressiveBreakOpportunity>;
+    public final spacingCarrierAdvanceDecisions:Array<SpacingCarrierAdvanceDecisionInfo>;
 
     public function new(text:String, fontDecisions:Array<FontDecision>, punctuationGlyphSubstitutor:ClreqPunctuationGlyphSubstitutor,
             substitutionRollbacks:std.SortedMap<TextRange, String>, shapingDecisions:Array<ShapingDecisionInfo>, metricDecisions:Array<ClusterMetricDecision>,
@@ -114,7 +116,8 @@ import org.tiqian.layout.cache.LayoutMemoSlot;
             inlineObjectPunctuationAttachmentDecisions:Array<InlineObjectPunctuationAttachmentDecisionInfo>,
             zeroWidthBreakDecisions:Array<ZeroWidthBreakDecisionInfo>, breakOpportunityDecisions:Array<BreakOpportunityDecisionInfo>,
             emergencyTrackingEligibilityDecisions:Array<EmergencyTrackingEligibilityDecisionInfo>,
-            progressiveBreakOpportunities:std.SortedMap<Int, ProgressiveBreakOpportunity>) {
+            progressiveBreakOpportunities:std.SortedMap<Int, ProgressiveBreakOpportunity>,
+            ?spacingCarrierAdvanceDecisions:Array<SpacingCarrierAdvanceDecisionInfo>) {
         this.text = text;
         this.fontDecisions = fontDecisions;
         this.punctuationGlyphSubstitutor = punctuationGlyphSubstitutor;
@@ -152,6 +155,7 @@ import org.tiqian.layout.cache.LayoutMemoSlot;
         this.breakOpportunityDecisions = breakOpportunityDecisions;
         this.emergencyTrackingEligibilityDecisions = emergencyTrackingEligibilityDecisions;
         this.progressiveBreakOpportunities = progressiveBreakOpportunities;
+        this.spacingCarrierAdvanceDecisions = spacingCarrierAdvanceDecisions == null ? [] : spacingCarrierAdvanceDecisions;
     }
 }
 
@@ -308,7 +312,7 @@ class LayoutDebugAssembly {
         return new LayoutPresentationDecisions(cachedMetricDecisionInfos(stage, metricDecisionInfosSlot), stage.geometryDecisions,
             stage.autoSpaceDecisions, stage.rubyDecisions, stage.bopomofoDecisions, cachedFontDecisionInfos(stage, fontDecisionInfosSlot),
             stage.shapingDecisions, cachedPunctuationDecisionInfos(stage, punctuationDecisionInfosSlot), stage.decorationDecisions,
-            stage.decorationSegments, stage.zeroWidthBreakDecisions, stage.lineSpacingDecision);
+            stage.decorationSegments, stage.zeroWidthBreakDecisions, stage.lineSpacingDecision, stage.spacingCarrierAdvanceDecisions);
     }
 
     /**
@@ -402,6 +406,6 @@ class LayoutDebugAssembly {
             stage.mandatoryBreakDecisions, stage.lineSpacingDecision, stage.rubyLineHeightDecision, stage.inlineObjectLineHeightDecision,
             stage.kinsokuDecision, stage.contextualKinsokuDecisions, stage.lineLengthGridDecision, stage.firstLineIndentDecision, stage.inlineBoxDecisions,
             stage.inlineObjectDecisions, stage.inlineObjectPunctuationAttachmentDecisions, stage.zeroWidthBreakDecisions, stage.breakOpportunityDecisions,
-            stage.emergencyTrackingEligibilityDecisions);
+            stage.emergencyTrackingEligibilityDecisions, stage.spacingCarrierAdvanceDecisions);
     }
 }

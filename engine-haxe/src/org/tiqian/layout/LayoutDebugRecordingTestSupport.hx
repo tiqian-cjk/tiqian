@@ -8,7 +8,7 @@ class LayoutDebugRecordingTestSupport {
     /** A three-line paragraph with CJK punctuation, quotes and a Latin word. */
     public static function layout(recordsDebugInfo:Bool):LayoutResult {
         final engine = new ExplainableStubParagraphLayoutEngine(null, null, null, null, null, null, null, null, null, null, null, null, null,
-            recordsDebugInfo);
+            null, recordsDebugInfo);
         return engine.layout(new LayoutInput(new TiqianTextContent("中文，“提椠”排版English。再来一句话。"), null, null, new LayoutConstraints(120.0)));
     }
 

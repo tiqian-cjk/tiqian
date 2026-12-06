@@ -18,10 +18,11 @@ use crate::js_compat::js_number_string;
 /// the registry.
 const SHARED_FONT_RECORD_CACHE_MAX_RECORDS: usize = 512;
 
-static SHARED_FONT_RECORD_CACHE: OnceLock<Mutex<HashMap<String, Arc<FontRecord>>>> =
-    OnceLock::new();
+type FontRecordSlot = Arc<OnceLock<Result<Arc<FontRecord>, LoadRecordError>>>;
 
-fn cache() -> &'static Mutex<HashMap<String, Arc<FontRecord>>> {
+static SHARED_FONT_RECORD_CACHE: OnceLock<Mutex<HashMap<String, FontRecordSlot>>> = OnceLock::new();
+
+fn cache() -> &'static Mutex<HashMap<String, FontRecordSlot>> {
     SHARED_FONT_RECORD_CACHE.get_or_init(|| Mutex::new(HashMap::new()))
 }
 
@@ -51,21 +52,39 @@ pub fn shared_record_key(spec: &FontFaceSpec) -> String {
     .join("\u{001f}")
 }
 
-/// Loads one record through the registry: a hit clones the `Arc`, a miss
-/// decodes outside the lock and inserts. Concurrent first loads of the same
-/// spec may both decode; the loser's entry is dropped on insert, so the
-/// records stay identical either way.
+/// Shares one decode per cached face across concurrent session creation.
+/// Callers wait on the individual face while other faces remain available.
 pub fn load_shared_record(spec: &FontFaceSpec) -> Result<Arc<FontRecord>, LoadRecordError> {
     let key = shared_record_key(spec);
-    if let Some(record) = crate::parallel::recover(cache().lock()).get(&key) {
-        return Ok(Arc::clone(record));
+
+    let slot = {
+        let mut entries = crate::parallel::recover(cache().lock());
+        if let Some(slot) = entries.get(&key) {
+            Some(Arc::clone(slot))
+        } else if entries.len() < SHARED_FONT_RECORD_CACHE_MAX_RECORDS {
+            let slot = Arc::new(OnceLock::new());
+            entries.insert(key.clone(), Arc::clone(&slot));
+            Some(slot)
+        } else {
+            None
+        }
+    };
+    let Some(slot) = slot else {
+        return load_record(spec).map(Arc::new);
+    };
+
+    // Share failures with current callers, but let later calls retry.
+    let result = slot.get_or_init(|| load_record(spec).map(Arc::new));
+    if result.is_err() {
+        let mut entries = crate::parallel::recover(cache().lock());
+        if entries
+            .get(&key)
+            .is_some_and(|current| Arc::ptr_eq(current, &slot))
+        {
+            entries.remove(&key);
+        }
     }
-    let record = Arc::new(load_record(spec)?);
-    let mut entries = crate::parallel::recover(cache().lock());
-    if entries.len() < SHARED_FONT_RECORD_CACHE_MAX_RECORDS || entries.contains_key(&key) {
-        entries.insert(key, Arc::clone(&record));
-    }
-    Ok(record)
+    result.clone()
 }
 
 #[cfg(test)]

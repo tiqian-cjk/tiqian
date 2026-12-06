@@ -39,13 +39,13 @@ class Evidence {
     public static function inlineObjectPlaceholder(cell:InlineObjectPlaceholderCell, trailingGap:Float, styleClassFor:Null<StyleClassResolver>):MarkupNode {
         final carriesTrailingMargin = Math.abs(trailingGap) >= SPACING_EPSILON;
         final attributes:Array<AttributeEntry> = [];
-        Markup.setAttribute(attributes, "data-tq-advance", "" + cell.naturalWidth);
+        Markup.setAttribute(attributes, "data-tq-advance", Markup.geometryNumber(cell.naturalWidth));
         Markup.setAttribute(attributes, "data-tq-geometry", "true");
         Markup.setAttribute(attributes, "data-tq-inline-object", "pending");
         Markup.setAttribute(attributes, "data-tq-object-range", "" + cell.rangeStart + "-" + cell.rangeEnd);
         if (carriesTrailingMargin)
-            Markup.setAttribute(attributes, "data-tq-object-trailing-margin", "" + trailingGap);
-        Markup.setAttribute(attributes, "data-tq-x", "" + cell.drawX);
+            Markup.setAttribute(attributes, "data-tq-object-trailing-margin", Markup.geometryNumber(trailingGap));
+        Markup.setAttribute(attributes, "data-tq-x", Markup.geometryNumber(cell.drawX));
         final styles:Array<String> = [
             "display:inline-block!important",
             "box-sizing:border-box!important",
@@ -140,7 +140,7 @@ class Evidence {
             glyphStyles.push("text-orientation:upright!important");
             glyphStyles.push("writing-mode:vertical-rl!important");
             Markup.applyDynamicStyles(glyphAttributes, glyphStyles, styleClassFor);
-            container.children.push(Markup.renderedElement("span", glyphAttributes, text, false));
+            container.appendChild(Markup.renderedElement("span", glyphAttributes, text, false));
             i += 1;
         }
         return container;
@@ -163,20 +163,17 @@ class Evidence {
                 throw new PreparedDomException(InvalidPreparedOverlayGeometry);
             final strokeWidth = fontSize * LINE_THICKNESS_EM;
             final svg = Markup.renderedContainer("svg", overlayAttributes(width, height));
-            var i = 0;
-            while (i < segments.length) {
-                final segment = segments[i];
+            for (segment in segments) {
                 final left = segment.left;
                 final top = segment.top;
                 final right = segment.right;
                 final style = "--tq-decoration-color:currentColor;--tq-decoration-stroke-width:" + Markup.px(strokeWidth);
                 switch (segment.kind) {
                     case ProperNoun:
-                        svg.children.push(decorationLine(left, top, right, strokeWidth, style));
+                        svg.appendChild(decorationLine(left, top, right, strokeWidth, style));
                     case BookTitle:
-                        svg.children.push(decorationWave(left, top, right, fontSize, strokeWidth, style));
+                        svg.appendChild(decorationWave(left, top, right, fontSize, strokeWidth, style));
                 }
-                i += 1;
             }
             nodes.push(svg);
         }
@@ -192,13 +189,13 @@ class Evidence {
                 final color = emphasisDotColor == null ? "" : emphasisDotColor.resolve(dot.clusterRangeStart);
                 final dotColor = color.length == 0 ? "currentColor" : color;
                 final circleEntries:Array<AttributeEntry> = [];
-                Markup.setAttribute(circleEntries, "cx", "" + dot.anchorX);
-                Markup.setAttribute(circleEntries, "cy", "" + dot.anchorY);
+                Markup.setAttribute(circleEntries, "cx", Markup.geometryNumber(dot.anchorX));
+                Markup.setAttribute(circleEntries, "cy", Markup.geometryNumber(dot.anchorY));
                 Markup.setAttribute(circleEntries, "data-tq-decoration-dot", "true");
                 Markup.setAttribute(circleEntries, "fill", dotColor);
-                Markup.setAttribute(circleEntries, "r", "" + (dot.dotDiameter / 2));
+                Markup.setAttribute(circleEntries, "r", Markup.geometryNumber(dot.dotDiameter / 2));
                 Markup.setAttribute(circleEntries, "style", "--tq-decoration-color:" + dotColor);
-                svg.children.push(Markup.renderedElement("circle", circleEntries, null, false));
+                svg.appendChild(Markup.renderedElement("circle", circleEntries, null, false));
                 j += 1;
             }
             nodes.push(svg);
@@ -212,11 +209,11 @@ class Evidence {
         Markup.setAttribute(entries, "stroke", "currentColor");
         Markup.setAttribute(entries, "style", style);
         Markup.setAttribute(entries, "stroke-linecap", "butt");
-        Markup.setAttribute(entries, "stroke-width", "" + strokeWidth);
-        Markup.setAttribute(entries, "x1", "" + left);
-        Markup.setAttribute(entries, "x2", "" + right);
-        Markup.setAttribute(entries, "y1", "" + top);
-        Markup.setAttribute(entries, "y2", "" + top);
+        Markup.setAttribute(entries, "stroke-width", Markup.geometryNumber(strokeWidth));
+        Markup.setAttribute(entries, "x1", Markup.geometryNumber(left));
+        Markup.setAttribute(entries, "x2", Markup.geometryNumber(right));
+        Markup.setAttribute(entries, "y1", Markup.geometryNumber(top));
+        Markup.setAttribute(entries, "y2", Markup.geometryNumber(top));
         return Markup.renderedElement("line", entries, null, false);
     }
 
@@ -230,7 +227,7 @@ class Evidence {
         Markup.setAttribute(entries, "style", style);
         Markup.setAttribute(entries, "stroke-linecap", "butt");
         Markup.setAttribute(entries, "stroke-linejoin", "round");
-        Markup.setAttribute(entries, "stroke-width", "" + strokeWidth);
+        Markup.setAttribute(entries, "stroke-width", Markup.geometryNumber(strokeWidth));
         return Markup.renderedElement("path", entries, null, false);
     }
 
@@ -290,14 +287,16 @@ class Evidence {
     private static function wavyLinePath(left:Float, right:Float, y:Float, fontSize:Float):String {
         final halfWave = Math.max(fontSize * WAVY_HALF_WAVE_EM, 1);
         final amplitude = fontSize * WAVY_AMPLITUDE_EM;
-        var out = "M " + left + " " + y;
+        final yValue = Markup.geometryNumber(y);
+        var out = "M " + Markup.geometryNumber(left) + " " + yValue;
         var x = left;
         var up = true;
         while (x < right - WAVY_ENDPOINT_EPSILON_PX) {
             final rawNextX = x + halfWave;
             final nextX = rawNextX >= right - WAVY_ENDPOINT_EPSILON_PX ? right : rawNextX;
             final controlY = up ? y - amplitude * 2 : y + amplitude * 2;
-            out += " Q " + ((x + nextX) / 2) + " " + controlY + " " + nextX + " " + y;
+            out += " Q " + Markup.geometryNumber((x + nextX) / 2) + " " + Markup.geometryNumber(controlY) + " "
+                + Markup.geometryNumber(nextX) + " " + yValue;
             x = nextX;
             up = !up;
         }

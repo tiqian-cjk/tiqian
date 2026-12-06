@@ -15,6 +15,7 @@ import org.tiqian.core.BreakOpportunityDecisionInfo;
 import org.tiqian.core.EmergencyTrackingEligibilityDecisionInfo;
 import org.tiqian.layout.ProgressiveBreakDecisions.ProgressiveBreakOpportunity;
 import org.tiqian.core.ShapingDecisionInfo;
+import org.tiqian.core.SpacingCarrierAdvanceDecisionInfo;
 import org.tiqian.core.AutoSpaceDecisionInfo;
 import org.tiqian.core.Cluster;
 import org.tiqian.core.InlineObjectSpan;
@@ -138,6 +139,7 @@ class ParagraphLayoutPrep {
     public final shrinkOpportunities:Array<ShrinkOpportunity>;
     /** The annotation's memo when this prep uses the base shaping stage; a memo of its own when it was shaped for this measure. */
     public final layoutMemo:WidthIndependentLayoutMemo;
+    public final spacingCarrierAdvanceDecisions:Array<SpacingCarrierAdvanceDecisionInfo>;
 
     public function new(input:LayoutInput, rejectedTechnicalTiersBySpan:std.SortedMap<TextRange, std.SortedSet<Int>>, text:String, fontSize:Float,
             styleAt:Int->TextStyle, fontSizeAt:Int->Float, bopomofoFontWeightAt:Int->Int, rubyFontSize:Float, rubyStackGap:Float, rubyFontWeight:Int,
@@ -163,7 +165,7 @@ class ParagraphLayoutPrep {
             attachedPunctuationBoundary:AttachedInlinePunctuationBoundaryResult, baseGeometry:PunctuationGeometryLedger,
             attachedPunctuationTrailingGlueByCluster:std.SortedMap<Int, Float>, clusters:Array<Cluster>, adjustmentStyle:AdjustmentStylePolicy,
             atomClassByRange:std.SortedMap<TextRange, PunctuationClass>, shrinkOpportunities:Array<ShrinkOpportunity>,
-            layoutMemo:WidthIndependentLayoutMemo) {
+            layoutMemo:WidthIndependentLayoutMemo, ?spacingCarrierAdvanceDecisions:Array<SpacingCarrierAdvanceDecisionInfo>) {
         this.input = input;
         this.rejectedTechnicalTiersBySpan = rejectedTechnicalTiersBySpan;
         this.text = text;
@@ -226,6 +228,7 @@ class ParagraphLayoutPrep {
         this.atomClassByRange = atomClassByRange;
         this.shrinkOpportunities = shrinkOpportunities;
         this.layoutMemo = layoutMemo;
+        this.spacingCarrierAdvanceDecisions = spacingCarrierAdvanceDecisions == null ? [] : spacingCarrierAdvanceDecisions;
     }
 }
 

@@ -16,11 +16,28 @@ use std::sync::{Arc, Condvar, Mutex, OnceLock};
 
 use tiqian::NamedError;
 
+use crate::cache::CacheRecord;
+
 /// Queue depth backpressure: submissions wait once this many jobs are queued.
 /// Waiting submitters hold no locks, so workers keep draining.
 const QUEUE_MAX_DEPTH: usize = 1024;
 
-type Task = Box<dyn FnOnce() -> Result<(), NamedError> + Send>;
+type Task<T> = Box<dyn FnOnce() -> Result<T, NamedError> + Send>;
+type RenderedArtifact = Option<Arc<CacheRecord>>;
+
+enum QueuedTask {
+    Unit(Task<()>),
+    Artifact(Task<Arc<CacheRecord>>),
+}
+
+impl QueuedTask {
+    fn run(self) -> Result<RenderedArtifact, NamedError> {
+        match self {
+            Self::Unit(task) => task().map(|()| None),
+            Self::Artifact(task) => task().map(Some),
+        }
+    }
+}
 
 /// The dedup identity of a job: the submitting precomputer's owner id plus the
 /// store key. Two precomputers over the same context derive equal store keys
@@ -31,7 +48,7 @@ pub type JobKey = (u64, [u8; 32]);
 struct QueuedJob {
     job: Arc<RenderJob>,
     key: Option<JobKey>,
-    task: Task,
+    task: QueuedTask,
 }
 
 struct PoolState {
@@ -44,7 +61,7 @@ struct PoolState {
 enum JobState {
     Queued,
     Running,
-    Done,
+    Done(RenderedArtifact),
     Failed(NamedError),
     Panicked(Box<dyn Any + Send>),
     PanicConsumed,
@@ -110,17 +127,21 @@ pub fn global_pool() -> &'static BatchPool {
 }
 
 fn pool_worker_loop() {
+    let pool = global_pool();
     loop {
         let queued = {
-            let mut state = crate::parallel::recover(global_pool().state.lock());
+            let mut state = crate::parallel::recover(pool.state.lock());
             loop {
+                let was_full = state.queue.len() == QUEUE_MAX_DEPTH;
                 match state.queue.pop_front() {
                     Some(queued) => {
-                        global_pool().space.notify_all();
+                        if was_full {
+                            pool.space.notify_all();
+                        }
                         break queued;
                     }
                     None => {
-                        state = crate::parallel::recover(global_pool().ready.wait(state));
+                        state = crate::parallel::recover(pool.ready.wait(state));
                     }
                 }
             }
@@ -132,8 +153,8 @@ fn pool_worker_loop() {
                 *state = JobState::Running;
             }
         }
-        let outcome = match std::panic::catch_unwind(std::panic::AssertUnwindSafe(task)) {
-            Ok(Ok(())) => JobState::Done,
+        let outcome = match std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| task.run())) {
+            Ok(Ok(artifact)) => JobState::Done(artifact),
             Ok(Err(error)) => JobState::Failed(error),
             Err(payload) => JobState::Panicked(payload),
         };
@@ -147,7 +168,7 @@ fn pool_worker_loop() {
         // attach; a dedup attach racing the removal reads the outcome and
         // moves on without parking.
         if let Some(key) = key {
-            let mut state = crate::parallel::recover(global_pool().state.lock());
+            let mut state = crate::parallel::recover(pool.state.lock());
             if state
                 .keyed
                 .get(&key)
@@ -157,7 +178,7 @@ fn pool_worker_loop() {
             }
         }
         job.signal.notify_all();
-        global_pool().completed.fetch_add(1, Ordering::Relaxed);
+        pool.completed.fetch_add(1, Ordering::Relaxed);
     }
 }
 
@@ -178,21 +199,40 @@ impl BatchPool {
         &self,
         key: Option<JobKey>,
         position: QueuePosition,
-        task: Task,
+        task: Task<()>,
+    ) -> Result<Arc<RenderJob>, NamedError> {
+        self.enqueue_task(key, position, QueuedTask::Unit(task))
+    }
+
+    /// Retains the submitted record until all waiters have its result.
+    pub(crate) fn enqueue_artifact(
+        &self,
+        key: JobKey,
+        position: QueuePosition,
+        task: Task<Arc<CacheRecord>>,
+    ) -> Result<Arc<RenderJob>, NamedError> {
+        self.enqueue_task(Some(key), position, QueuedTask::Artifact(task))
+    }
+
+    fn enqueue_task(
+        &self,
+        key: Option<JobKey>,
+        position: QueuePosition,
+        task: QueuedTask,
     ) -> Result<Arc<RenderJob>, NamedError> {
         let mut state = crate::parallel::recover(self.state.lock());
-        if let Some(key) = key {
-            if let Some(existing) = state.keyed.get(&key) {
-                let existing = existing.clone();
-                drop(state);
-                return Ok(existing);
+        // Waiting for capacity can let another submitter enqueue this key.
+        loop {
+            if let Some(existing) = key.and_then(|key| state.keyed.get(&key)) {
+                return Ok(Arc::clone(existing));
             }
-        }
-        // Backpressure: wait while the queue is at depth. The condvar wait
-        // releases the lock, so workers keep draining.
-        while state.queue.len() >= QUEUE_MAX_DEPTH {
+            if state.queue.len() < QUEUE_MAX_DEPTH {
+                break;
+            }
             state = crate::parallel::recover(self.space.wait(state));
         }
+
+        // Exactly one worker is needed for each additional queued job.
         let job = Arc::new(RenderJob::new());
         let queued = QueuedJob {
             job: job.clone(),
@@ -207,7 +247,7 @@ impl BatchPool {
             state.keyed.insert(key, job.clone());
         }
         drop(state);
-        self.ready.notify_all();
+        self.ready.notify_one();
         Ok(job)
     }
 
@@ -228,13 +268,18 @@ impl BatchPool {
 /// panicked job resumes the panic in the first waiter and reports the same
 /// named issue to any later waiter.
 pub fn wait_job(job: &RenderJob) -> Result<(), NamedError> {
+    wait_for_artifact(job).map(drop)
+}
+
+/// Waits for a job and retains its output independently of cache eviction.
+pub(crate) fn wait_for_artifact(job: &RenderJob) -> Result<RenderedArtifact, NamedError> {
     let mut state = crate::parallel::recover(job.state.lock());
     loop {
         match &mut *state {
             JobState::Queued | JobState::Running => {
                 state = crate::parallel::recover(job.signal.wait(state));
             }
-            JobState::Done => return Ok(()),
+            JobState::Done(artifact) => return Ok(artifact.clone()),
             JobState::Failed(error) => {
                 let error = error.clone();
                 return Err(error);

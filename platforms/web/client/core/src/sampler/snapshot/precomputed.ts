@@ -1505,10 +1505,15 @@ function computedTypographyIssue(
   if (!new Set(["", "1", "normal"]).has(String(style.zoom || "1"))) return "zoom";
   if ((style.textTransform || "none") !== "none") return "textTransform";
   if ((style.textRendering || "auto") !== "auto") return "textRendering";
-  if (!new Set(["start", "left"]).has(style.textAlign || "start")) return "textAlign";
+  // Native justification changes line spacing without changing the advances
+  // Tiqian measures. The rendered marker switches alignment at paragraph commit.
+  const textAlign = style.textAlign || "start";
+  if (textAlign !== "start" && textAlign !== "left" && (
+    textAlign !== "justify" || canonicalPreparedFlow || paragraph.getAttribute("data-tq-rendered") === "true"
+  )) return "textAlign";
   if (!new Set(["auto", "start"]).has(style.textAlignLast || "auto")) return "textAlignLast";
   // Prepared flow can explicitly disable justification. The default also
-  // leaves it inactive because the paragraph already requires start alignment.
+  // leaves it inactive under the rendered start alignment.
   const textJustify = style.textJustify || "auto";
   if (textJustify !== "auto" && !(canonicalPreparedFlow && textJustify === "none")) return "textJustify";
   if ((style.direction || "ltr") !== "ltr") return "direction";

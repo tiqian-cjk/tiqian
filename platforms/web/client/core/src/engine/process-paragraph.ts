@@ -1,5 +1,4 @@
 import { globalServices } from "../services/global-services.js";
-import type { MetricsJsonFn, ShapeJsonFn } from "../measurement/browser-font-replay.js";
 // processParagraph (TsHost runtime port, Slice 4d-1). Ports the paragraph
 // processing orchestration from WebEnhancerParagraphPipeline.kt
 // (processParagraph, lines 89-227, and layoutParagraph, lines 229-264).
@@ -31,11 +30,10 @@ import {
   stabilizeContentSizedItemInlineSize,
 } from "./lifecycle.js";
 import {
-  classifyFontRole,
-  classifyFontRoles,
-  firstDivergentInlineShapingProperty,
-  unsupportedInlineShapingProperties,
-} from "@tiqian/ffi";
+  classifyRole as classifyFontRole,
+  classifyRoles as classifyFontRoles,
+} from "./font-role.js";
+import { InlineShapingStylePolicy } from "@tiqian/engine/org/tiqian/font/InlineShapingStylePolicy";
 import type { EnhancedElementContext } from "./context/enhance-context.js";
 import type { DiagnosisIssueRecord } from "./context/diagnosis-manager.js";
 import type { TrackedParagraph } from "./enhance/context-state.js";
@@ -112,10 +110,10 @@ interface ProcessInlineShapingDecisionResult {
       classifyRole: classifyFontRole,
       classifyRoles: classifyFontRoles,
       inlineShapingDecision: function (tag: string, elementValues: string[], paragraphValues: string[]): ProcessInlineShapingDecisionResult | null {
-        const property = firstDivergentInlineShapingProperty(elementValues, paragraphValues);
+        const property = InlineShapingStylePolicy.firstDivergentProperty(elementValues, paragraphValues);
         return property == null ? null : { name: 'UnsupportedInlineShapingStyle', detail: tag + ':' + property };
       },
-      inlineShapingProperties: unsupportedInlineShapingProperties(),
+      inlineShapingProperties: InlineShapingStylePolicy.unsupportedInlineShapingProperties.slice(),
     };
   }
 

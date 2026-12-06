@@ -4,7 +4,7 @@
 //!
 //! The constants are single-sourced in the generated crate (boring cutover
 //! Stage1-P4): every declaration below re-exports the associated constant
-//! of the `Revision` type of `tiqian-protocol-gen`, so the Haxe source
+//! of the `Revision` type of `tiqian-protocol`, so the Haxe source
 //! (engine-haxe/src/org/tiqian/protocol/Revision.hx) is the one place the
 //! family is written.
 
@@ -14,7 +14,7 @@ use crate::js_compat::{cmp_utf16, js_number_string};
 use crate::json::{json_string, Json};
 // The single-sourced revision family (generated crate); the constants below
 // and the C ABI mirrors re-export its associated constants.
-pub use tiqian_protocol_gen::org::tiqian::protocol::revision::Revision as RevisionFamily;
+pub use tiqian_protocol::org::tiqian::protocol::revision::Revision as RevisionFamily;
 
 /// `SNAPSHOT_SCHEMA` of every snapshot this revision understands.
 pub const SNAPSHOT_SCHEMA: i64 = RevisionFamily::REVISION_SNAPSHOT_SCHEMA as i64;
@@ -91,7 +91,7 @@ mod tests {
         assert_eq!(SNAPSHOT_SCHEMA, 1);
         assert_eq!(SNAPSHOT_TABLES_SCHEMA, 2);
         assert_eq!(LAYOUT_REVISION.as_str(), "tiqian-layout-v2");
-        assert_eq!(RENDER_REVISION.as_str(), "prebroken-dom-v16");
+        assert_eq!(RENDER_REVISION.as_str(), "prebroken-dom-v18");
         assert_eq!(FONT_SOURCE_POLICY.as_str(), "host-compatible-stylesheet-v1");
         assert_eq!(FONT_BACKEND_REVISION.as_str(), "tiqian-shared-harfbuzz-v5");
         assert_eq!(

@@ -8,7 +8,7 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
     boring = {
-      url = "github:Losses/boring/4a87c173783ba6f012392ee08c822f68a14fb221";
+      url = "github:Losses/boring/bb39d055f39c28aa02ccee730134f9afe67475bc";
       inputs.nixpkgs.follows = "nixpkgs";
       inputs.rust-overlay.follows = "rust-overlay";
     };
@@ -128,8 +128,8 @@
             shellHook = ''
               # HAXELIB_PATH and the boring dev checkout belong to the flake
               # root: boring.json states the `.haxelib/boring/git/...` classpaths
-              # relative to it, and CI runs `nix develop` from
-              # platforms/web/client/engine-runtime. Resolve the root from the
+              # relative to it, and CI runs `nix develop` from the repository
+              # root. Resolve the root from the
               # invocation directory so a subdirectory invocation still stages
               # the haxelib tree those classpaths point at.
               tq_flake_root="$PWD"

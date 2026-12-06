@@ -30,9 +30,11 @@ import type {
 } from "./types.js";
 
 const webDemoDir: string = fileURLToPath(new URL("..", import.meta.url));
+import { browserTreePrefix, browserTreeDirectory, buildBrowserTrees, rewriteWorkerEngineSpecifiers } from "./browser-engine.js";
 const repoRoot: string = fileURLToPath(new URL("../../../", import.meta.url));
+
+buildBrowserTrees(repoRoot);
 const devPkgDir: string = join(repoRoot, "platforms/web/client/web-component");
-const ffiRuntimeDir: string = join(repoRoot, "platforms/web/client/engine-runtime/runtime");
 
 // The published release and the working tree are served through the same
 // static server and import map, so the only variable between the two pages is
@@ -248,11 +250,26 @@ function startDemoServer(port: number, pkgDir: string): Promise<DemoServerHandle
   const notFound: string[] = [];
   const server: Server = createServer(async (req: IncomingMessage, res: ServerResponse) => {
     const path: string = decodeURIComponent(new URL(req.url!, "http://x").pathname);
+    const generatedTree = browserTreePrefix(path);
+    if (generatedTree !== null) {
+      const rest: string = path.slice(generatedTree.prefix.length);
+      const file: string = join(browserTreeDirectory(repoRoot, generatedTree.tree), rest);
+      const data: Buffer | null = await readFile(file).catch(() => null);
+      if (data === null) {
+        res.statusCode = 404;
+        res.end("not found");
+        return;
+      }
+      res.setHeader("content-type", "text/javascript");
+      res.end(data);
+      return;
+    }
+
     try {
       if (path === "/") {
         const html: string = (await readFile(join(webDemoDir, "index.html"), "utf8")).replace(
           "</head>",
-          `<script type="importmap">{"imports":{"@tiqian/web-component/element":"/platforms/web/client/web-component/element.js","@tiqian/web-component/auto":"/platforms/web/client/web-component/auto.js","@tiqian/web-component/":"/platforms/web/client/web-component/","@tiqian/web-component":"/platforms/web/client/web-component/element.js","@tiqian/core/":"/platforms/web/client/core/","@tiqian/ffi":"/engine-runtime/Tiqian-tiqian-ffi-js.mjs"}}</script></head>`,
+          `<script type="importmap">{"imports":{"@tiqian/web-component/element":"/platforms/web/client/web-component/element.js","@tiqian/web-component/auto":"/platforms/web/client/web-component/auto.js","@tiqian/web-component/":"/platforms/web/client/web-component/","@tiqian/web-component":"/platforms/web/client/web-component/element.js","@tiqian/core/":"/platforms/web/client/core/","@tiqian/engine/":"/engine/","@tiqian/protocol/":"/protocol/","@tiqian/shared/":"/shared/"}}</script></head>`,
         );
         res.setHeader("content-type", "text/html; charset=utf-8");
         res.end(html);
@@ -263,15 +280,6 @@ function startDemoServer(port: number, pkgDir: string): Promise<DemoServerHandle
       if (path === "/main.js" || path === "/index.css") {
         file = join(webDemoDir, path.slice(1));
         if (path.endsWith(".css")) type = "text/css";
-      } else if (path.startsWith("/engine-runtime/")) {
-        // Module workers do not see the document import map, so the dev-tree
-        // layout worker in core gets its bare "@tiqian/ffi" import
-        // rewritten below to this absolute URL. The document-context import
-        // in ts-runtime.js resolves through the import map instead. The
-        // published side predates the dependency and keeps its relative
-        // precompute-runtime import.
-        const rest: string = path.slice("/engine-runtime/".length);
-        file = join(ffiRuntimeDir, rest);
       } else if (path.startsWith("/platforms/web/client/web-component/")) {
         const rest: string = path.slice("/platforms/web/client/web-component/".length);
         file = join(pkgDir, rest);
@@ -284,14 +292,9 @@ function startDemoServer(port: number, pkgDir: string): Promise<DemoServerHandle
       const data: Buffer | null = file ? await readFile(file).catch(() => null) : null;
       if (data) {
         if (path === "/platforms/web/client/core/layout-worker.js") {
-          const source: string = data.toString("utf8");
-          const occurrences: number = source.split('from "@tiqian/ffi"').length - 1;
-          if (occurrences > 1) throw new Error(`unexpected engine import count ${occurrences}`);
-          if (occurrences === 1) {
-            res.setHeader("content-type", type);
-            res.end(source.replace('from "@tiqian/ffi"', 'from "/engine-runtime/Tiqian-tiqian-ffi-js.mjs"'));
-            return;
-          }
+          res.setHeader("content-type", type);
+          res.end(rewriteWorkerEngineSpecifiers(data.toString("utf8")));
+          return;
         }
         res.setHeader("content-type", type);
         res.end(data);

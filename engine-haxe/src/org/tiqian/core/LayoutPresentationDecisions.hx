@@ -15,7 +15,8 @@ import std.ReadOnlyArray;
  *
  * The constructor takes the lists in the order `LayoutDebugInfo` declares its leading
  * parameters (metric, geometry, auto-space, ruby, bopomofo, font, shaping, punctuation), then
- * the decoration, zero-width break and line spacing records.
+ * the decoration, zero-width break and line spacing records, then the spacing carrier advances that
+ * `PlanLowering` copies into the Web plan.
  */
 @:dataClass
 class LayoutPresentationDecisions {
@@ -31,6 +32,7 @@ class LayoutPresentationDecisions {
     public final decorationSegments:ReadOnlyArray<DecorationSegmentInfo>;
     public final zeroWidthBreakDecisions:ReadOnlyArray<ZeroWidthBreakDecisionInfo>;
     public final lineSpacingDecision:Null<LineSpacingDecisionInfo>;
+    public final spacingCarrierAdvanceDecisions:ReadOnlyArray<SpacingCarrierAdvanceDecisionInfo>;
 
     /** The published no-argument default, used by LayoutResult's presentation parameter. */
     public static final Default:LayoutPresentationDecisions = new LayoutPresentationDecisions();
@@ -39,7 +41,8 @@ class LayoutPresentationDecisions {
             ?autoSpaceDecisions:Array<AutoSpaceDecisionInfo>, ?rubyDecisions:Array<RubyDecisionInfo>, ?bopomofoDecisions:Array<BopomofoDecisionInfo>,
             ?fontDecisions:Array<FontDecisionInfo>, ?shapingDecisions:Array<ShapingDecisionInfo>, ?punctuationDecisions:Array<PunctuationDecisionInfo>,
             ?decorationDecisions:Array<DecorationDecisionInfo>, ?decorationSegments:Array<DecorationSegmentInfo>,
-            ?zeroWidthBreakDecisions:Array<ZeroWidthBreakDecisionInfo>, ?lineSpacingDecision:Null<LineSpacingDecisionInfo>) {
+            ?zeroWidthBreakDecisions:Array<ZeroWidthBreakDecisionInfo>, ?lineSpacingDecision:Null<LineSpacingDecisionInfo>,
+            ?spacingCarrierAdvanceDecisions:Array<SpacingCarrierAdvanceDecisionInfo>) {
         this.metricDecisions = metricDecisions == null ? [] : metricDecisions;
         this.geometryDecisions = geometryDecisions == null ? [] : geometryDecisions;
         this.autoSpaceDecisions = autoSpaceDecisions == null ? [] : autoSpaceDecisions;
@@ -52,5 +55,6 @@ class LayoutPresentationDecisions {
         this.decorationSegments = decorationSegments == null ? [] : decorationSegments;
         this.zeroWidthBreakDecisions = zeroWidthBreakDecisions == null ? [] : zeroWidthBreakDecisions;
         this.lineSpacingDecision = lineSpacingDecision;
+        this.spacingCarrierAdvanceDecisions = spacingCarrierAdvanceDecisions == null ? [] : spacingCarrierAdvanceDecisions;
     }
 }

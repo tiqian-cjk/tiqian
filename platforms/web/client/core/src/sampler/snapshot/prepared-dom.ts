@@ -20,7 +20,7 @@ import type {
   LiveSemanticSpan,
   SnapshotSemanticSpan,
 } from "./snapshot-source.js";
-import type { PlanCell, PlanEmphasisRange, PlanLine } from "@tiqian/ffi/engine-gen/org/tiqian/protocol/Plan.js";
+import type { PlanCell, PlanEmphasisRange, PlanLine } from "@tiqian/protocol/org/tiqian/protocol/Plan";
 import { EvidenceDecorationKind } from "@tiqian/shared/org/tiqian/shared/prepared_dom/EvidenceDecorationKind";
 import { PreparedArtifact } from "@tiqian/shared/org/tiqian/shared/prepared_dom/PreparedArtifact";
 import { PreparedDom as GeneratedPreparedDom } from "@tiqian/shared/org/tiqian/shared/prepared_dom/PreparedDom";
@@ -39,6 +39,19 @@ import type { PreparedSemanticSpan as GeneratedPreparedSemanticSpan } from "@tiq
 import type { RubyAnnotation as GeneratedRubyAnnotation } from "@tiqian/shared/org/tiqian/shared/prepared_dom/RubyAnnotation";
 import type { StyleDelta as GeneratedStyleDelta } from "@tiqian/shared/org/tiqian/shared/prepared_dom/StyleDelta";
 import type { EnhancedElementContext } from "../../engine/context/enhance-context.js";
+import {
+  preparedStyleState,
+  registerRuntimePreparedValueStyle,
+  removePreparedStyleState,
+  syncPreparedValueStyles,
+} from "./prepared-value-styles.js";
+export {
+  installPreparedValueStyles,
+  releasePreparedParagraphStyles,
+  releasePreparedStyleState,
+  releasePreparedValueStyleRoot,
+} from "./prepared-value-styles.js";
+export type { PreparedStyleState } from "./prepared-value-styles.js";
 
 // --- Internal types ---
 
@@ -94,7 +107,6 @@ interface EvidenceEmphasisDot {
 
 
 /** Style owner key: either a host Element or the snapshot sentinel marker. */
-type StyleOwner = Element | typeof SNAPSHOT_STYLE_OWNER;
 
 /** Style delta from the prepared layout plan cell. */
 interface StyleDelta {
@@ -113,7 +125,7 @@ interface InlineEdgeEntry {
 /** QuerySelectorAll function signature. */
 type QuerySelectorAllFn = (sel: string) => NodeListOf<Element>;
 
-/** Host element shape for renderPreparedParagraphInto. */
+/** Host element shape for applying prepared markup. */
 interface PreparedParagraphHost extends Element {
   innerHTML: string;
   querySelectorAll: QuerySelectorAllFn;
@@ -144,18 +156,6 @@ type EmphasisDotColorFn = (offset: number) => string | null;
 /** Overlay options carried by the options bag (wire shape). */
 interface EvidenceOverlayOptions {
   emphasisDotColor?: EmphasisDotColorFn | null;
-}
-
-/** Prepared style scope state held per root element. */
-export interface PreparedStyleState {
-  root: Element;
-  scope: string;
-  styleElement: HTMLStyleElement;
-  originalScope: string | null;
-  declarations: string[];
-  indexes: Map<string, number>;
-  owners: Map<StyleOwner, Set<number>>;
-  dirty: boolean;
 }
 
 export {};
@@ -217,6 +217,13 @@ interface PlanBopomofoZone extends BopomofoZone {
   baseRangeEnd: number;
 }
 
+/** U+00A0 spacing carrier advance for the cells inside one shaped segment range. */
+interface PlanSpacingCarrierAdvance {
+  rangeStart: number;
+  rangeEnd: number;
+  advance: number;
+}
+
 /** The plan properties consumed by the prepared DOM renderer. */
 interface PreparedLayoutPlan {
   schema: number;
@@ -229,6 +236,7 @@ interface PreparedLayoutPlan {
   inlineEdges?: InlineEdgeEntry[];
   decorationSegments?: EvidenceDecorationSegment[];
   emphasisDots?: EvidenceEmphasisDot[];
+  spacingCarrierAdvances?: PlanSpacingCarrierAdvance[];
   fontSize?: number;
   overlayWidth?: number;
 }
@@ -329,10 +337,7 @@ interface InlineObjectOptionEntry {
 const DEFAULT_LOCALE = GeneratedPreparedDom.DEFAULT_LOCALE;
 const LINE_MARKER_SELECTOR = GeneratedPreparedDom.LINE_MARKER_SELECTOR;
 const ROOT_SELECTOR = GeneratedPreparedDom.ROOT_SELECTOR;
-const VALUE_STYLE_SCOPE_ATTRIBUTE = GeneratedPreparedDom.VALUE_STYLE_SCOPE_ATTRIBUTE;
-const VALUE_STYLE_ELEMENT_ATTRIBUTE = GeneratedPreparedDom.VALUE_STYLE_ELEMENT_ATTRIBUTE;
 const LIVE_SEMANTIC_INDEX_ATTRIBUTE = GeneratedPreparedDom.LIVE_SEMANTIC_INDEX_ATTRIBUTE;
-const SNAPSHOT_STYLE_OWNER = GeneratedPreparedDom.SNAPSHOT_STYLE_OWNER;
 
 // A single Latin letter or digit can lack a shaping boundary in a compact plan.
 const SINGLE_LATIN_CELL = /^[\p{Script=Latin}0-9]$/u;
@@ -346,169 +351,6 @@ function preparedPlan(value: string | PreparedLayoutPlan): PreparedLayoutPlan {
 function preparedLocale(value: string | Record<string, unknown>): string {
   if (typeof value === "string") return value;
   return String(value?.locale ?? DEFAULT_LOCALE);
-}
-
-// RuntimeValueStyleContentAddressing: runtime lowering must mint the same
-// class name for the same declaration in every session, so a fresh one-shot
-// enhance over a root reproduces the coordinated DOM byte for byte even
-// though the coordinated registry still holds declarations from earlier
-// widths. The snapshot namespace (tqv-) stays index based because frozen
-// snapshot tables persist those indexes across builds. Two independent
-// FNV-1a hashes make the name a pure function of the declaration string with
-// collision odds far below any realistic declaration count, so no probe or
-// registry state participates in naming.
-function runtimeValueStyleKey(declaration: string) {
-  let a = 0x811c9dc5;
-  let b = 0x01000193;
-  for (let i = 0; i < declaration.length; i++) {
-    const code = declaration.charCodeAt(i);
-    a ^= code;
-    a = Math.imul(a, 0x01000193);
-    b ^= code + i;
-    b = Math.imul(b, 0x811c9dc5);
-  }
-  a >>>= 0;
-  b >>>= 0;
-  return `${a.toString(36)}${b.toString(36)}`;
-}
-
-function runtimeValueStyleClass(key: string): string {
-  return GeneratedPreparedDom.runtimeValueStyleClass(key);
-}
-
-function createPreparedStyleState(root: Element, context: EnhancedElementContext) {
-  const documentObject = root?.ownerDocument ?? globalThis.document;
-  const parent = documentObject?.head ?? documentObject?.documentElement ?? documentObject?.body;
-  if (!documentObject?.createElement || !parent?.appendChild || !root?.setAttribute) return null;
-  const styleElement = documentObject.createElement("style");
-  const scope = context.scope;
-  styleElement.setAttribute(VALUE_STYLE_ELEMENT_ATTRIBUTE, scope);
-  const originalScope = root.getAttribute(VALUE_STYLE_SCOPE_ATTRIBUTE);
-  root.setAttribute(VALUE_STYLE_SCOPE_ATTRIBUTE, scope);
-  parent.appendChild(styleElement);
-  const state = {
-    root,
-    scope,
-    styleElement,
-    originalScope,
-    declarations: [],
-    indexes: new Map(),
-    owners: new Map(),
-    dirty: false,
-  };
-  context.preparedStyle = state;
-  return state;
-}
-
-function preparedStyleState(root: Element, context: EnhancedElementContext) {
-  if (context.preparedStyle) return context.preparedStyle;
-  return createPreparedStyleState(root, context);
-}
-
-function registerPreparedValueStyle(state: PreparedStyleState, declaration: string) {
-  const existing = state.indexes.get(declaration);
-  if (existing != null) return existing;
-  const index = state.declarations.length;
-  state.declarations.push(declaration);
-  state.indexes.set(declaration, index);
-  state.dirty = true;
-  return index;
-}
-
-// Preserve existing CSS rules across paragraph commits to avoid invalidating
-// every previously rendered paragraph when only new declarations are added.
-const syncedPreparedRules = new WeakMap<PreparedStyleState, string[]>();
-
-function syncPreparedValueStyles(state: PreparedStyleState) {
-  if (!state.dirty) return;
-  const rootScope = `[${VALUE_STYLE_SCOPE_ATTRIBUTE}="${state.scope}"]`;
-  const snapshotValuesActive = state.owners.has(SNAPSHOT_STYLE_OWNER);
-  const runtimeValuesActive = Array.from(state.owners.keys()).some((owner) =>
-    owner !== SNAPSHOT_STYLE_OWNER);
-  const rules = state.declarations.flatMap((declaration: string, index: number) => {
-    // PreparedValueNamespaceIsolation: build-time snapshot CSS remains live in
-    // the document so it can restore exact first-paint nodes. Runtime lowering
-    // must use a distinct class namespace; otherwise the same compact index can
-    // combine unrelated important properties (for example snapshot
-    // letter-spacing plus runtime margin-right) even when the scoped runtime
-    // rule has higher specificity.
-    const snapshotRule = snapshotValuesActive
-      ? `${rootScope} [data-tq-rendered="true"] .${GeneratedPreparedDom.snapshotValueStyleClass(index)}{${declaration}}`
-      : "";
-    const runtimeRule = runtimeValuesActive
-      ? `${rootScope}[${VALUE_STYLE_SCOPE_ATTRIBUTE}] [data-tq-rendered="true"] .${runtimeValueStyleClass(runtimeValueStyleKey(declaration))}{${declaration}}`
-      : "";
-    return [snapshotRule, runtimeRule].filter(Boolean);
-  });
-
-  // Owner changes may remove a namespace; replace only the differing suffix.
-  // Detached/non-browser style elements retain the text-based fallback.
-  const sheet = state.styleElement.sheet;
-  const previous = syncedPreparedRules.get(state) ?? [];
-  if (sheet) {
-    let shared = 0;
-    while (shared < previous.length && previous[shared] === rules[shared]) shared++;
-    while (sheet.cssRules.length > shared) sheet.deleteRule(shared);
-    for (let index = shared; index < rules.length; index++) sheet.insertRule(rules[index], index);
-  } else {
-    state.styleElement.textContent = rules.join("");
-  }
-  syncedPreparedRules.set(state, rules);
-  state.dirty = false;
-}
-
-function removePreparedStyleState(state: PreparedStyleState, context: EnhancedElementContext) {
-  context.preparedStyle = null;
-  state.styleElement.remove?.();
-  if (state.styleElement.parentNode) state.styleElement.parentNode.removeChild(state.styleElement);
-  if (state.originalScope == null) state.root.removeAttribute(VALUE_STYLE_SCOPE_ATTRIBUTE);
-  else state.root.setAttribute(VALUE_STYLE_SCOPE_ATTRIBUTE, state.originalScope);
-}
-
-/** Installs the compact snapshot's dynamic declarations before DOM adoption. */
-export function installPreparedValueStyles(root: Element, context: EnhancedElementContext, declarations: string[], renderFontFamilies: string[] = []) {
-  if (!Array.isArray(declarations)) throw new Error("InvalidPreparedValueStyles");
-  if (!Array.isArray(renderFontFamilies) || renderFontFamilies.some((family) =>
-    typeof family !== "string" || !family.trim())) throw new Error("InvalidPreparedRenderFontFamilies");
-  releasePreparedValueStyleRoot(root, context);
-  if (declarations.length === 0) return false;
-  const state = preparedStyleState(root, context);
-  if (!state) throw new Error("PreparedValueStyleHostUnavailable");
-  try {
-    const indexes = declarations.map((declaration, expectedIndex) => {
-      if (typeof declaration !== "string" || !declaration) {
-        throw new Error("InvalidPreparedValueStyleDeclaration");
-      }
-      const index = registerPreparedValueStyle(state, declaration);
-      if (index !== expectedIndex) throw new Error("DuplicatePreparedValueStyleDeclaration");
-      return index;
-    });
-    state.owners.set(SNAPSHOT_STYLE_OWNER, new Set(indexes));
-    syncPreparedValueStyles(state);
-    return true;
-  } catch (error) {
-    removePreparedStyleState(state, context);
-    throw error;
-  }
-}
-
-export function releasePreparedParagraphStyles(host: Element, context: EnhancedElementContext) {
-  const state = context.preparedStyle;
-  if (!state) return false;
-  state.owners.delete(host);
-  if (state.owners.size === 0) removePreparedStyleState(state, context);
-  return true;
-}
-
-export function releasePreparedValueStyleRoot(root: Element, context: EnhancedElementContext) {
-  const state = context.preparedStyle;
-  if (!state) return false;
-  removePreparedStyleState(state, context);
-  return true;
-}
-
-export function releasePreparedStyleState(state: PreparedStyleState, context: EnhancedElementContext): void {
-  removePreparedStyleState(state, context);
 }
 
 // --- Wire mapping into the generated lowering ---
@@ -679,6 +521,13 @@ function toTypedPlan(plan: PreparedLayoutPlan): GeneratedPreparedPlan {
     emphasisDots: plan.emphasisDots == null
       ? null
       : Array.from(plan.emphasisDots, toTypedEmphasisDot),
+    spacingCarrierAdvances: plan.spacingCarrierAdvances == null
+      ? null
+      : Array.from(plan.spacingCarrierAdvances, (entry) => ({
+        rangeStart: Number(entry.rangeStart),
+        rangeEnd: Number(entry.rangeEnd),
+        advance: Number(entry.advance),
+      })),
     fontSize: Number(plan.fontSize),
     overlayWidth: Number(plan.overlayWidth),
   };
@@ -731,15 +580,11 @@ function artifactToWire(artifact: GeneratedMarkupArtifact): PreparedWireArtifact
   ] as const;
 }
 
-/**
- * Lowers the canonical prepared-layout wire format to the sparse DOM wire used
- * by both build-time snapshots and browser runtime rendering.
- */
-export function renderPreparedParagraphArtifact(
+function lowerPreparedParagraph(
   planOrJson: string | PreparedLayoutPlan,
-  typographyOrLocale: string | Record<string, unknown> = DEFAULT_LOCALE,
-  options: PreparedParagraphRenderOptions = {},
-): PreparedParagraphArtifactResult {
+  typographyOrLocale: string | Record<string, unknown>,
+  options: PreparedParagraphRenderOptions,
+): GeneratedPreparedArtifactResult {
   const plan = preparedPlan(planOrJson);
   const locale = preparedLocale(typographyOrLocale);
   const styleClassFor = typeof options.styleClassFor === "function" ? options.styleClassFor : null;
@@ -750,7 +595,9 @@ export function renderPreparedParagraphArtifact(
   if (!Number.isFinite(paragraphHeight) || paragraphHeight < 0 || !Array.isArray(plan.lines)) {
     throw new Error("InvalidPreparedParagraphGeometry");
   }
-  const sourceText = plan.lines.flatMap((line) => line.cells).map((cell) => cell.source).join("");
+  // Runtime commits already have the source of the paragraph.
+  const sourceText = options.sourceText ??
+    plan.lines.flatMap((line) => line.cells).map((cell) => cell.source).join("");
   const semanticReplay = options.semanticReplay ?? "snapshot-safe";
   if (semanticReplay !== "snapshot-safe" && semanticReplay !== "live-source") {
     throw new Error("UnsupportedPreparedSemanticReplay:" + semanticReplay);
@@ -758,10 +605,10 @@ export function renderPreparedParagraphArtifact(
   const liveSource = semanticReplay === "live-source";
   const liveSemanticElements = Array.from(options.liveSemanticElements ?? []);
   const liveSemantics = liveSource
-    ? normalizeLiveSemantics(options.sourceText ?? sourceText, options.semantics ?? [])
+    ? normalizeLiveSemantics(sourceText, options.semantics ?? [])
     : null;
   const semantics = liveSemantics ??
-    normalizeSnapshotSemantics(options.sourceText ?? sourceText, options.semantics ?? []);
+    normalizeSnapshotSemantics(sourceText, options.semantics ?? []);
   if (liveSemantics) {
     const seenSourceIndices = new Set<number>();
     for (const semantic of liveSemantics) {
@@ -785,7 +632,7 @@ export function renderPreparedParagraphArtifact(
       .map((family) => family.trim())
       .filter(Boolean);
     if (!Number.isSafeInteger(start) || !Number.isSafeInteger(end) || start < 0 || end <= start ||
-        end > (options.sourceText ?? sourceText).length || fontFamilies.length === 0) {
+        end > sourceText.length || fontFamilies.length === 0) {
       throw new Error("InvalidPreparedRenderTextSpan");
     }
     return { start, end, fontFamilies };
@@ -824,14 +671,23 @@ export function renderPreparedParagraphArtifact(
           },
         },
   };
-  let lowered: GeneratedPreparedArtifactResult;
+  // Keep the plain Error contract of the browser and artifact entry points.
   try {
-    lowered = PreparedArtifact.renderPreparedParagraphArtifact(toTypedPlan(plan), locale, typedOptions);
+    return PreparedArtifact.renderPreparedParagraphArtifact(toTypedPlan(plan), locale, typedOptions);
   } catch (error) {
     // D3: the generated core throws its enum-carrying exception; the API keeps
     // the plain Error contract callers already handle.
     throw error instanceof Error ? new Error(error.message) : error;
   }
+}
+
+/** Returns both the canonical HTML and the nested wire artifact. */
+export function renderPreparedParagraphArtifact(
+  planOrJson: string | PreparedLayoutPlan,
+  typographyOrLocale: string | Record<string, unknown> = DEFAULT_LOCALE,
+  options: PreparedParagraphRenderOptions = {},
+): PreparedParagraphArtifactResult {
+  const lowered = lowerPreparedParagraph(planOrJson, typographyOrLocale, options);
   return Object.freeze({
     html: lowered.html,
     artifact: lowered.artifact.map(artifactToWire),
@@ -842,7 +698,7 @@ export function renderPreparedParagraphArtifact(
 }
 
 export function renderPreparedParagraph(planOrJson: string | PreparedLayoutPlan, typographyOrLocale: string | Record<string, unknown> = DEFAULT_LOCALE) {
-  return renderPreparedParagraphArtifact(planOrJson, typographyOrLocale).html;
+  return lowerPreparedParagraph(planOrJson, typographyOrLocale, {}).html;
 }
 
 /**
@@ -938,24 +794,66 @@ function swapInlineObjectClones(host: Element, inlineObjects: InlineObjectOption
   return placeholders.length;
 }
 
+function appendPlainPreparedNodes(
+  document: Document,
+  parent: Element | DocumentFragment,
+  artifacts: GeneratedMarkupArtifact[],
+): boolean {
+  for (const artifact of artifacts) {
+    // Match the parser's text-node merging. Leave input preprocessing to the
+    // parser when the text contains carriage returns or null characters.
+    if (artifact.kind === "Text") {
+      if (/[\r\0]/u.test(artifact.text)) return false;
+      const previous = parent.lastChild;
+      if (previous?.nodeType === 3) (previous as Text).appendData(artifact.text);
+      else if (artifact.text !== "") parent.appendChild(document.createTextNode(artifact.text));
+      continue;
+    }
+
+    // Plain layout contributes span and break elements in the HTML namespace.
+    const { tag, entries, children } = artifact;
+    if (tag !== "span" && tag !== "br" && tag !== "wbr") return false;
+    if (tag !== "span" && children.length > 0) return false;
+    const node = document.createElement(tag);
+    for (const { name, value } of entries) {
+      if (/[\r\0]/u.test(value)) return false;
+      node.setAttribute(name, value);
+    }
+    if (!appendPlainPreparedNodes(document, node, children)) return false;
+    parent.appendChild(node);
+  }
+  return true;
+}
+
+function applyPlainPreparedNodes(host: Element, artifacts: GeneratedMarkupArtifact[]): boolean {
+  // Use a fragment so an unexpected node can fall back without touching the host.
+  const document = host.ownerDocument;
+  if (document?.contentType !== "text/html" || host.namespaceURI !== "http://www.w3.org/1999/xhtml" ||
+      (host.localName !== "p" && host.localName !== "li") ||
+      host.getAttribute("data-tq-canonical-plain") !== "true" ||
+      typeof host.replaceChildren !== "function") return false;
+  const fragment = document.createDocumentFragment();
+  if (!appendPlainPreparedNodes(document, fragment, artifacts)) return false;
+  host.replaceChildren(fragment);
+  return true;
+}
+
 /**
- * Replays the canonical markup in a browser host. `innerHTML` deliberately uses
- * the browser HTML parser, matching the DOM produced when the same string is
- * delivered inside an SSR snapshot template.
+ * Replays prepared markup in a browser host. The HTML parser handles markup
+ * outside the plain-paragraph subset, as it does for SSR snapshot templates.
  */
-export function renderPreparedParagraphInto(
+export function applyPreparedParagraphInto(
   host: PreparedParagraphHost,
   planOrJson: string | PreparedLayoutPlan,
   typographyOrLocale: string | Record<string, unknown> = DEFAULT_LOCALE,
   options: PreparedParagraphRenderOptions = {},
   context: EnhancedElementContext,
-): PreparedParagraphIntoResult {
+) {
   if (host == null || !("innerHTML" in Object(host)) || typeof host.querySelectorAll !== "function") {
     throw new Error("InvalidPreparedParagraphHost");
   }
   const root = host.closest?.(ROOT_SELECTOR) ?? host;
   const state = preparedStyleState(root, context);
-  const usedStyles = new Set<number>();
   const emphasisDotColor = options.emphasisDotColor ?? (
     options.semantics && options.liveSemanticElements && typeof globalThis.getComputedStyle === "function"
       ? (offset) => {
@@ -987,27 +885,26 @@ export function renderPreparedParagraphInto(
   );
   let lowered;
   try {
-    lowered = renderPreparedParagraphArtifact(planOrJson, typographyOrLocale, {
+    lowered = lowerPreparedParagraph(planOrJson, typographyOrLocale, {
       ...options,
       emphasisDotColor,
       styleClassFor: state
-        ? (declaration: string) => {
-          const index = registerPreparedValueStyle(state, declaration);
-          usedStyles.add(index);
-          return runtimeValueStyleClass(runtimeValueStyleKey(declaration));
-        }
+        ? (declaration: string) => registerRuntimePreparedValueStyle(state, declaration)
         : null,
     });
   } catch (error) {
     if (state?.owners.size === 0) removePreparedStyleState(state, context);
     throw error;
   }
+  // Install the rules before exposing the parsed markup in the paragraph.
   if (state) {
-    state.owners.set(host, usedStyles);
-    state.dirty = true;
+    state.owners.add(host);
     syncPreparedValueStyles(state);
   }
-  host.innerHTML = lowered.html;
+  if (lowered.liveSemanticCount > 0 || lowered.inlineObjectCount > 0 ||
+      options.semantics?.length || !applyPlainPreparedNodes(host, lowered.artifact)) {
+    host.innerHTML = lowered.html;
+  }
   if (lowered.liveSemanticCount > 0) {
     restoreLiveSemanticElements(
       host,
@@ -1017,21 +914,37 @@ export function renderPreparedParagraphInto(
       Array.from(options.cjkStrongSemantics ?? []),
     );
   }
-  const swappedInlineObjects = swapInlineObjectClones(
-    host,
-    Array.from(options.inlineObjects ?? []),
-  );
-  const markers = Array.from(host.querySelectorAll(LINE_MARKER_SELECTOR));
+  // A plan without inline objects cannot produce pending inline-object nodes.
+  const swappedInlineObjects = lowered.inlineObjectCount > 0
+    ? swapInlineObjectClones(host, Array.from(options.inlineObjects ?? []))
+    : 0;
+  const markers = host.querySelectorAll(LINE_MARKER_SELECTOR);
   if (markers.length !== lowered.markerCount) {
     throw new Error(
       `PreparedDomMarkerCountMismatch:expected=${lowered.markerCount};actual=${markers.length}`,
     );
   }
-  return Object.freeze({
-    html: lowered.liveSemanticCount > 0 || swappedInlineObjects > 0
-      ? host.innerHTML
-      : lowered.html,
+  return {
+    html: lowered.html,
     markers,
+    replacedPlaceholders: lowered.liveSemanticCount > 0 || swappedInlineObjects > 0,
+  };
+}
+
+/** Returns the committed markup and markers to callers that need them. */
+export function renderPreparedParagraphInto(
+  host: PreparedParagraphHost,
+  planOrJson: string | PreparedLayoutPlan,
+  typographyOrLocale: string | Record<string, unknown> = DEFAULT_LOCALE,
+  options: PreparedParagraphRenderOptions = {},
+  context: EnhancedElementContext,
+): PreparedParagraphIntoResult {
+  const { html, markers, replacedPlaceholders } = applyPreparedParagraphInto(
+    host, planOrJson, typographyOrLocale, options, context,
+  );
+  return Object.freeze({
+    html: replacedPlaceholders ? host.innerHTML : html,
+    markers: Array.from(markers),
   });
 }
 

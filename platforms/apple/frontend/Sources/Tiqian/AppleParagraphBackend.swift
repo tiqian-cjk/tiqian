@@ -77,10 +77,11 @@ final class AppleParagraphEngines {
     }
 
     // boring's Swift backend emits unlabeled parameters, so replacing the eleventh argument
-    // (textShaper) and the fourteenth (recordsDebugInfo) requires spelling out the ones before them.
+    // (textShaper) and the fifteenth (recordsDebugInfo) requires spelling out the ones before them.
     // Every argument other than the metrics resolver, the line breaker, the shaper and
     // recordsDebugInfo is the default-constructed value that
-    // engine-haxe/src/org/tiqian/layout/ParagraphLayoutEngine.hx substitutes for null.
+    // engine-haxe/src/org/tiqian/layout/ParagraphLayoutEngine.hx substitutes for null; the
+    // fourteenth (measureSpacingCarrierAdvance) is false because only the Web spacing carrier reads it.
     private static func makeEngine(metrics: FontMetricsResolver, shaper: TextShaper, recordsDebugInfo: Bool) -> ParagraphLayoutEngine {
         EngineInvariant.call("ExplainableStubParagraphLayoutEngine.init") {
             try ExplainableStubParagraphLayoutEngine(
@@ -97,6 +98,7 @@ final class AppleParagraphEngines {
                 shaper,
                 DefaultHyphenator.defaultHyphenator(),
                 LruWidthIndependentAnnotationCache(),
+                false,
                 recordsDebugInfo,
             )
         }

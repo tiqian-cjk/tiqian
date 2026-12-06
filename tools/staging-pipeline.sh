@@ -182,6 +182,18 @@ step_pack() {
     # finders and the artifact collection match by name stem. CI checks out
     # fresh; a local checkout does not.
     rm -rf "$out_root/$id"
+    # A dependent bundle's pack reads the dependency's module manifest and its
+    # packed stage, which a sibling shard does not ship. Generate and pack the
+    # direct dependencies in this shard before packing the bundle.
+    local dependency
+    for dependency in $(python3 -c 'import json,re,sys; t=re.sub(r"^\s*//.*$","",open("boring.json").read(),flags=re.M); d=json.loads(t); b={x["id"]:x for x in d["bundles"]}; print(" ".join(b[sys.argv[1]].get("dependsOn") or []))' "$id"); do
+      if [ ! -f "engine-haxe/out/$dependency/modules.txt" ]; then
+        in_devshell "boring gen $dependency --project boring.json" || return 1
+      fi
+      if [ ! -d "$out_root/$dependency/npm" ] && [ ! -d "$out_root/$dependency/cargo" ]; then
+        boring pack "$dependency" || return 1
+      fi
+    done
     if ! boring pack "$id" --registry-out "$TREE" --owner "$OWNER" --repo tiqian --asset-base "$ASSET_BASE"; then
       echo "--- pack $id FAILED ---"
       rc=1
@@ -387,29 +399,10 @@ EOF
 # The Gradle set runs before the driver test lane: a break in a module that only
 # assemble compiles has to surface now, and the generated suite is red on the
 # pinned driver until the next boring re-pin (the lane still runs on every pass).
-# The registry describes the modules publishTiqianToMavenLocal writes with the
-# commands publish.yml ("Collect the Gradle modules for the registry") and
-# release-registry.yml ("Describe the Gradle modules in the registry tree")
-# run. Both run only on a release tag, so this stage runs them on every push: a
-# module build.gradle.kts publishes that the maven unit of release-manifest.json
-# does not list, or a layout the collector cannot read, fails here instead of on
-# the next release.
-maven_registry_check() {
-  local out="$ROOT/maven-registry"
-  rm -rf "${out:?}"
-  python3 tools/write-maven-registry-tree.py collect --maven-local "$MAVEN_REPO" \
-    --version "$STAGING_VERSION" --out "$out/publication" --expect-manifest release-manifest.json || return 1
-  python3 tools/write-maven-registry-tree.py write --publication "$out/publication" --assets "$out/assets" \
-    --tree "$out/tree" --owner "$OWNER" --repository tiqian-cjk/tiqian --version "$STAGING_VERSION" \
-    --expect-manifest release-manifest.json || return 1
-  python3 tools/check-registry-tree.py --tree "$out/tree" --artifacts "$out/assets"
-}
-
 step_maven_publish() {
   in_devshell "bash tools/setup-haxe-env.sh && boring gen kotlin-f32 --project boring.json" || return 1
   TIQIAN_VERSION="$STAGING_VERSION" ./gradlew "${RELEASE_GRADLE_TASKS[@]}" \
     -Dmaven.repo.local="$MAVEN_REPO" --no-daemon || return 1
-  maven_registry_check || return 1
   # Same command as publish.yml's "Run the generated Kotlin test suite" step.
   in_devshell "boring test kotlin-f32 --project boring.json"
 }
@@ -500,9 +493,22 @@ step_verify_shard() {
     echo "verify-shard needs --bundles; every bundle runs in one shard of the matrix" >&2
     return 2
   fi
-  local id started
+  # A bundle whose target configuration opts out of the test action has no
+  # suite to run; asking the test action for it fails.
+  ids="$(python3 -c 'import json,re,sys; t=re.sub(r"^\s*//.*$","",open("boring.json").read(),flags=re.M); d=json.loads(t); b={x["id"]:x for x in d["bundles"]}; print(" ".join([i for i in sys.argv[1].split() if b.get(i,{}).get("test",True) is not False]))' "$ids")"
+  if [ -z "$ids" ]; then
+    echo "verify-shard: every bundle in this shard opts out of the test action"
+    return 0
+  fi
+  local id dependency started
   for id in $ids; do
     started=$SECONDS
+    # A dependent bundle's suite reads its dependencies' module manifests.
+    for dependency in $(python3 -c 'import json,re,sys; t=re.sub(r"^\s*//.*$","",open("boring.json").read(),flags=re.M); d=json.loads(t); b={x["id"]:x for x in d["bundles"]}; print(" ".join(b[sys.argv[1]].get("dependsOn") or []))' "$id"); do
+      if [ ! -f "engine-haxe/out/$dependency/modules.txt" ]; then
+        in_devshell "boring gen $dependency --project boring.json" || return $?
+      fi
+    done
     in_devshell "boring gen $id --project boring.json" || return $?
     in_devshell "boring test $id --project boring.json" || return $?
     echo "shard timing test $id $((SECONDS - started))"

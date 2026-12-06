@@ -30,7 +30,9 @@ class PreparedArtifact {
         final renderTextSpans = options.renderTextSpans;
         final emphasisRanges = plan.emphasisRanges;
         final inlineBoxes = inlineBoxesFor(plan.inlineEdges, options.inlineBoxes);
-        final state = newArtifactState(options.cjkStrongSemantics, options.liveSource);
+        final spacingCarrierAdvances:Array<PreparedSpacingCarrierAdvance> = plan.spacingCarrierAdvances == null ? [] : plan.spacingCarrierAdvances;
+        final root = Markup.renderedContainer("", []);
+        final openSemantics:Array<OpenSemanticContainer> = [];
         final styleClassFor = options.styleClassFor;
         var inlineObjectCount = 0;
         var dustEpsilon = PreparedDom.SPACING_DUST_EPSILON;
@@ -67,6 +69,9 @@ class PreparedArtifact {
                         : Math.max(naturalAdvance - cell.naturalWidth - trailingInlineEdge, 0.0);
                 final trailingGap = hasBopomofo ? 0.0 : layoutTrailingGap;
                 final styleItalic = cell.style != null && cell.style.italic == true;
+                final carrierAdvance = inlineCarrierEligible(next != null, cell.renderFontFamily != null)
+                    ? spacingCarrierAdvanceFor(spacingCarrierAdvances, cell.rangeStart, cell.rangeEnd)
+                    : null;
                 final run:PreparedRunTyped = {
                     rangeStart: cell.rangeStart,
                     rangeEnd: cell.rangeEnd,
@@ -89,6 +94,7 @@ class PreparedArtifact {
                     shapingEvidence: cell.shapingEvidence,
                     punctuationInkFloor: cell.punctuationInkFloor,
                     punctuationBodyWidth: cell.punctuationBodyWidth,
+                    spacingCarrierAdvance: carrierAdvance,
                     evidenceRenderFontFamily: cell.renderFontFamily,
                     inlineObjectAdvance: cell.inlineObject,
                     bopomofoAdvanceWidth: bopomofoAdvanceWidth,
@@ -118,12 +124,50 @@ class PreparedArtifact {
                     childIndex += 1;
                     continue;
                 }
-                if (pending != null && PreparedDom.canMergePreparedRun(pending, cell)) {
-                    PreparedDom.mergePreparedRun(pending, cell);
-                } else {
-                    if (pending != null) {
+                if (pending != null) {
+                                    final pendingSignature:PreparedRunSignature = {
+                    rangeStart: pending.rangeStart,
+                    rangeEnd: pending.rangeEnd,
+                    source: pending.source,
+                    display: pending.display,
+                    naturalWidth: pending.naturalWidth,
+                    trailingGap: pending.trailingGap,
+                    shapingBoundary: pending.shapingBoundary,
+                    openTypeFeatures: pending.openTypeFeatures == null ? null : pending.openTypeFeatures.copy(),
+                    renderFontFamilies: pending.renderFontFamilies.copy(),
+                    spacing: pending.spacing,
+                    italicEffect: pending.italicEffect,
+                    dashStrategy: pending.dashStrategy,
+                    evidenceRenderFontFamily: pending.evidenceRenderFontFamily,
+                    styleSignature: pending.styleSignature,
+                    punctuationSignature: pending.punctuationSignature,
+                    semanticSignature: pending.semanticSignature
+                };
+                                    final cellSignature:PreparedRunSignature = {
+                    rangeStart: cell.rangeStart,
+                    rangeEnd: cell.rangeEnd,
+                    source: cell.source,
+                    display: cell.display,
+                    naturalWidth: cell.naturalWidth,
+                    trailingGap: cell.trailingGap,
+                    shapingBoundary: cell.shapingBoundary,
+                    openTypeFeatures: cell.openTypeFeatures == null ? null : cell.openTypeFeatures.copy(),
+                    renderFontFamilies: cell.renderFontFamilies.copy(),
+                    spacing: cell.spacing,
+                    italicEffect: cell.italicEffect,
+                    dashStrategy: cell.dashStrategy,
+                    evidenceRenderFontFamily: cell.evidenceRenderFontFamily,
+                    styleSignature: cell.styleSignature,
+                    punctuationSignature: cell.punctuationSignature,
+                    semanticSignature: cell.semanticSignature
+                };
+                    if (PreparedDom.canMergePreparedRun(pendingSignature, cellSignature)) {
+                        pending = mergeRunInto(pending, cellSignature);
+                    } else {
                         children.push(runChild(pending));
+                        pending = cell;
                     }
+                } else {
                     pending = cell;
                 }
                 final rubyAtEnd = rubyAt(plan.rubyDecisions, cell.rangeEnd);
@@ -201,38 +245,81 @@ class PreparedArtifact {
             Markup.setAttribute(markerAttributes, "data-tq-geometry", "true");
             Markup.setAttribute(markerAttributes, "data-tq-line-empty", "" + (line.cells.length == 0));
             Markup.setAttribute(markerAttributes, "data-tq-line-end", line.endReason);
-            Markup.setAttribute(markerAttributes, "data-tq-line-top", "" + line.top);
-            Markup.setAttribute(markerAttributes, "data-tq-line-bottom", "" + line.bottom);
-            Markup.setAttribute(markerAttributes, "data-tq-line-baseline", "" + line.baseline);
-            Markup.setAttribute(markerAttributes, "data-tq-line-flow-width", "" + expectedFlowWidth);
+            Markup.setAttribute(markerAttributes, "data-tq-line-top", Markup.geometryNumber(line.top));
+            Markup.setAttribute(markerAttributes, "data-tq-line-bottom", Markup.geometryNumber(line.bottom));
+            Markup.setAttribute(markerAttributes, "data-tq-line-baseline", Markup.geometryNumber(line.baseline));
+            Markup.setAttribute(markerAttributes, "data-tq-line-flow-width", Markup.geometryNumber(expectedFlowWidth));
             Markup.setAttribute(markerAttributes, "data-tq-line-index", "" + lineIndex);
             Markup.setAttribute(markerAttributes, "data-tq-line-range", "" + line.rangeStart + "-" + line.rangeEnd);
             if (Math.abs(flowStart) >= PreparedDom.SPACING_EPSILON) {
                 Markup.setAttribute(markerAttributes, "data-tq-line-shift", "true");
             }
-            Markup.setAttribute(markerAttributes, "data-tq-line-width", "" + coreLineWidth);
-            Markup.setAttribute(markerAttributes, "data-tq-paragraph-height", "" + plan.height);
+            Markup.setAttribute(markerAttributes, "data-tq-line-width", Markup.geometryNumber(coreLineWidth));
+            Markup.setAttribute(markerAttributes, "data-tq-paragraph-height", Markup.geometryNumber(plan.height));
             Markup.applyDynamicStyles(markerAttributes, markerStyles, styleClassFor);
-            semanticContainerFor(state, state.activeSemantics).push(Markup.renderedElement("span", markerAttributes, null, false));
+            currentContainer(root, openSemantics).appendChild(Markup.renderedElement("span", markerAttributes, null, false));
 
             var renderIndex = 0;
             while (renderIndex < children.length) {
                 final child = children[renderIndex];
-                final container = semanticContainerFor(state, child.semanticPath);
+                final container = semanticContainerFor(root, openSemantics, child.semanticPath, options.cjkStrongSemantics, options.liveSource);
                 if (child.kind == "run") {
                     final run:PreparedRunTyped = child.run;
-                    final spacingBoundary = run.spacing.px > 0 ? markSpacingEnds(state, run) : "";
-                    container.push(PreparedDom.renderRun(run, styleClassFor, spacingBoundary));
+                    final spacingBoundary = run.spacing.px > 0 ? markSpacingEnds(openSemantics, run.rangeEnd, run.spacing.px) : "";
+                    final renderInput:PreparedRunRenderInput = {
+                        source: run.source,
+                        display: run.display,
+                        drawX: run.drawX,
+                        naturalWidth: run.naturalWidth,
+                        shapingBoundary: run.shapingBoundary,
+                        openTypeFeatures: run.openTypeFeatures,
+                        renderFontFamilies: run.renderFontFamilies,
+                        trailingGap: run.trailingGap,
+                        spacing: run.spacing,
+                        styleDelta: run.styleDelta,
+                        italicEffect: run.italicEffect,
+                        dashStrategy: run.dashStrategy,
+                        shapingLanguage: run.shapingLanguage,
+                        resolvedFace: run.resolvedFace,
+                        glyphIds: run.glyphIds,
+                        shapingEvidence: run.shapingEvidence,
+                        punctuationInkFloor: run.punctuationInkFloor,
+                        punctuationBodyWidth: run.punctuationBodyWidth,
+                        spacingCarrierAdvance: run.spacingCarrierAdvance,
+                        evidenceRenderFontFamily: run.evidenceRenderFontFamily
+                    };
+                    container.appendChild(PreparedDom.renderRun(renderInput, styleClassFor, spacingBoundary));
                 } else if (child.kind == "inlineObject") {
                     final cell:PreparedRunTyped = child.cell;
-                    container.push(Evidence.inlineObjectPlaceholder(cell, child.carrierMargin, styleClassFor));
+                    final placeholder:InlineObjectPlaceholderCell = {
+                        naturalWidth: cell.naturalWidth,
+                        rangeStart: cell.rangeStart,
+                        rangeEnd: cell.rangeEnd,
+                        drawX: cell.drawX
+                    };
+                    container.appendChild(Evidence.inlineObjectPlaceholder(placeholder, child.carrierMargin, styleClassFor));
                     inlineObjectCount += 1;
                 } else if (child.kind == "ruby") {
                     final ruby:PlanRubyAnnotation = child.ruby;
-                    container.push(Evidence.rubyAnnotationSpan(ruby, child.lineTop, styleClassFor));
+                    final annotation:RubyAnnotation = {
+                        fontSize: ruby.fontSize,
+                        ascent: ruby.ascent,
+                        fontFamilies: ruby.fontFamilies,
+                        text: ruby.text,
+                        fontWeight: ruby.fontWeight,
+                        centerX: ruby.centerX,
+                        baselineY: ruby.baselineY
+                    };
+                    container.appendChild(Evidence.rubyAnnotationSpan(annotation, child.lineTop, styleClassFor));
                 } else {
                     final zone:PlanBopomofoZone = child.zone;
-                    container.push(Evidence.bopomofoAnnotationSpan(zone, child.width, child.lineTop, child.lineHeight, styleClassFor));
+                    final zoneInput:BopomofoZone = {
+                        text: zone.text,
+                        fontWeight: zone.fontWeight,
+                        fontFamilies: zone.fontFamilies,
+                        placements: zone.placements
+                    };
+                    container.appendChild(Evidence.bopomofoAnnotationSpan(zoneInput, child.width, child.lineTop, child.lineHeight, styleClassFor));
                 }
                 renderIndex += 1;
             }
@@ -240,32 +327,33 @@ class PreparedArtifact {
             if (line.hyphenAdvance > 0) {
                 final hyphenAttributes:Array<AttributeEntry> = [];
                 Markup.setAttribute(hyphenAttributes, "aria-hidden", "true");
-                Markup.setAttribute(hyphenAttributes, "data-tq-advance", "" + line.hyphenAdvance);
+                Markup.setAttribute(hyphenAttributes, "data-tq-advance", Markup.geometryNumber(line.hyphenAdvance));
                 Markup.setAttribute(hyphenAttributes, "data-tq-copy-ignore", "true");
                 Markup.setAttribute(hyphenAttributes, "data-tq-engine-hyphen", "true");
                 Markup.setAttribute(hyphenAttributes, "data-tq-geometry", "true");
-                Markup.setAttribute(hyphenAttributes, "data-tq-x", "" + (line.indent + line.visualWidth));
+                Markup.setAttribute(hyphenAttributes, "data-tq-x", Markup.geometryNumber(line.indent + line.visualWidth));
                 Markup.setAttribute(hyphenAttributes, "lang", locale);
                 final hyphenStyles:Array<String> = [];
                 if (Math.abs(hyphenLeadingGap) >= PreparedDom.SPACING_EPSILON) {
                     hyphenStyles.push("margin-left:" + Markup.px(hyphenLeadingGap) + "!important");
                 }
                 Markup.applyDynamicStyles(hyphenAttributes, hyphenStyles, styleClassFor);
-                semanticContainerFor(state, state.activeSemantics).push(Markup.renderedElement("span", hyphenAttributes, "-", false));
+                currentContainer(root, openSemantics).appendChild(Markup.renderedElement("span", hyphenAttributes, "-", false));
             }
-            final boundaryContainer = semanticContainerFor(state, crossingSpans(semantics, line.rangeEnd));
+            final crossing = crossingSpans(semantics, line.rangeEnd);
+            final boundaryContainer = semanticContainerFor(root, openSemantics, crossing, options.cjkStrongSemantics, options.liveSource);
             final sentinelAttributes:Array<AttributeEntry> = [];
             Markup.setAttribute(sentinelAttributes, "aria-hidden", "true");
             Markup.setAttribute(sentinelAttributes, "data-tq-copy-ignore", "true");
             Markup.setAttribute(sentinelAttributes, "data-tq-geometry", "true");
             Markup.setAttribute(sentinelAttributes, "data-tq-line-end-sentinel", "" + lineIndex);
-            boundaryContainer.push(Markup.renderedElement("span", sentinelAttributes, null, false));
+            boundaryContainer.appendChild(Markup.renderedElement("span", sentinelAttributes, null, false));
             if (line.endReason == "MandatoryBreak") {
                 final hardBreakAttributes:Array<AttributeEntry> = [];
                 Markup.setAttribute(hardBreakAttributes, "data-tq-geometry", "true");
                 Markup.setAttribute(hardBreakAttributes, "data-tq-hard-break", "true");
                 Markup.setAttribute(hardBreakAttributes, "data-tq-src", "\n");
-                boundaryContainer.push(Markup.renderedElement("span", hardBreakAttributes, null, false));
+                boundaryContainer.appendChild(Markup.renderedElement("span", hardBreakAttributes, null, false));
             }
             if (lineIndex < plan.lines.length - 1) {
                 final breakAttributes:Array<AttributeEntry> = [];
@@ -274,17 +362,18 @@ class PreparedArtifact {
                     Markup.setAttribute(breakAttributes, "aria-hidden", "true");
                     Markup.setAttribute(breakAttributes, "data-tq-copy-ignore", "true");
                 }
-                boundaryContainer.push(Markup.renderedElement("br", breakAttributes, null, true));
+                boundaryContainer.appendChild(Markup.renderedElement("br", breakAttributes, null, true));
             }
             lineIndex += 1;
         }
-        semanticContainerFor(state, []);
+        closeContainers(root, openSemantics, 0);
+        final nodes = root.children;
         if (plan.lines.length > 0) {
             final endAttributes:Array<AttributeEntry> = [];
             Markup.setAttribute(endAttributes, "aria-hidden", "true");
             Markup.setAttribute(endAttributes, "data-tq-copy-ignore", "true");
             Markup.setAttribute(endAttributes, "data-tq-selection-end", "true");
-            state.nodes.push(Markup.renderedElement("span", endAttributes, "\u200B", false));
+            nodes.push(Markup.renderedElement("span", endAttributes, "\u200B", false));
         }
         final overlayPlan:EvidenceOverlayPlan = {
             decorationSegments: plan.decorationSegments,
@@ -294,13 +383,14 @@ class PreparedArtifact {
             height: plan.height
         };
         final overlayOptions:EvidenceOverlayOptions = { emphasisDotColor: options.emphasisDotColor };
-        Evidence.appendEvidenceOverlays(state.nodes, overlayPlan, overlayOptions);
+        Evidence.appendEvidenceOverlays(nodes, overlayPlan, overlayOptions);
         final artifacts:Array<MarkupArtifact> = [];
         var htmlOut = "";
         var nodeIndex = 0;
-        while (nodeIndex < state.nodes.length) {
-            htmlOut += state.nodes[nodeIndex].html;
-            artifacts.push(state.nodes[nodeIndex].artifact);
+        while (nodeIndex < nodes.length) {
+            final node = nodes[nodeIndex];
+            htmlOut += node.html;
+            artifacts.push(node.artifact);
             nodeIndex += 1;
         }
         return {
@@ -312,54 +402,40 @@ class PreparedArtifact {
         };
     }
 
-    /** Creates the traversal state with explicit element types for the emitter. */
-    private static function newArtifactState(cjkStrong:Array<PreparedCjkStrongSemantic>, liveSource:Bool):PreparedArtifactState {
-        return {
-            nodes: [],
-            activeSemantics: [],
-            activeContainers: [],
-            cjkStrong: cjkStrong,
-            liveSource: liveSource
-        };
+    private static function currentContainer(root:RenderedMarkupContainer, open:Array<OpenSemanticContainer>):RenderedMarkupContainer {
+        return open.length == 0 ? root : open[open.length - 1].node;
+    }
+
+    /** Attach closed elements inside out, after the last run has set their boundary attributes. */
+    private static function closeContainers(root:RenderedMarkupContainer, open:Array<OpenSemanticContainer>, depth:Int):Void {
+        while (open.length > depth) {
+            final node = open[open.length - 1].node;
+            open.pop();
+            currentContainer(root, open).appendChild(node);
+        }
     }
 
     /**
-     * Opens the containers for one semantic path and returns the node list new
-     * children go into (prepared-dom.ts:745). Paths are matched by span index,
-     * which is the identity comparison the oracle performs on span objects.
+     * Keeps the common prefix of the semantic path open across runs and lines.
+     * Span indices are the identities assigned during semantic normalization.
      */
-    private static function semanticContainerFor(state:PreparedArtifactState, path:Array<PreparedSemanticSpan>):Array<MarkupNode> {
-        final active = state.activeSemantics;
-        final limit = active.length < path.length ? active.length : path.length;
+    private static function semanticContainerFor(root:RenderedMarkupContainer, open:Array<OpenSemanticContainer>,
+        path:Array<PreparedSemanticSpan>, cjkStrong:Array<PreparedCjkStrongSemantic>, liveSource:Bool):RenderedMarkupContainer {
+        final limit = open.length < path.length ? open.length : path.length;
         var common = 0;
-        while (common < limit && active[common].index == path[common].index) {
+        while (common < limit && open[common].spanIndex == path[common].index) {
             common += 1;
         }
-        final nextActive:Array<PreparedSemanticSpan> = [];
-        var keepIndex = 0;
-        while (keepIndex < common) {
-            nextActive.push(active[keepIndex]);
-            keepIndex += 1;
-        }
-        state.activeSemantics = nextActive;
-        final nextContainers:Array<RenderedMarkupContainer> = [];
-        var keepContainer = 0;
-        while (keepContainer < common) {
-            nextContainers.push(state.activeContainers[keepContainer]);
-            keepContainer += 1;
-        }
-        state.activeContainers = nextContainers;
-        var container:Array<MarkupNode> = state.nodes;
-        if (state.activeContainers.length > 0) {
-            container = state.activeContainers[state.activeContainers.length - 1].children;
-        }
+        closeContainers(root, open, common);
+
+        // Build attributes only for newly opened elements.
         var pathIndex = common;
         while (pathIndex < path.length) {
             final semantic = path[pathIndex];
             var cjkWeight:Null<Float> = null;
             var strongIndex = 0;
-            while (strongIndex < state.cjkStrong.length) {
-                final strong = state.cjkStrong[strongIndex];
+            while (strongIndex < cjkStrong.length) {
+                final strong = cjkStrong[strongIndex];
                 if (strong.start == semantic.start && strong.end == semantic.end) {
                     cjkWeight = strong.weight;
                     break;
@@ -368,7 +444,7 @@ class PreparedArtifact {
             }
             final attributes:Array<AttributeEntry> = [];
             var wrapper:RenderedMarkupContainer;
-            if (state.liveSource) {
+            if (liveSource) {
                 Markup.setAttribute(attributes, PreparedDom.LIVE_SEMANTIC_INDEX_ATTRIBUTE, "" + semantic.sourceIndex);
                 wrapper = Markup.renderedContainer("span", attributes);
             } else {
@@ -385,13 +461,10 @@ class PreparedArtifact {
                 }
                 wrapper = Markup.renderedContainer(semantic.tagName, attributes);
             }
-            container.push(wrapper);
-            state.activeSemantics.push(semantic);
-            state.activeContainers.push(wrapper);
-            container = wrapper.children;
+            open.push({ spanIndex: semantic.index, end: semantic.end, tagName: semantic.tagName, node: wrapper });
             pathIndex += 1;
         }
-        return container;
+        return currentContainer(root, open);
     }
 
     /** Plan inline edges win over caller boxes (prepared-dom.ts:708). */
@@ -414,6 +487,19 @@ class PreparedArtifact {
             index += 1;
         }
         return entries;
+    }
+
+    /** InlineCarrierEligibility: a line-end cell and a cell drawn in its evidence face keep the block carrier. */
+    private static function inlineCarrierEligible(hasNextCell:Bool, drawnInEvidenceFace:Bool):Bool {
+        return hasNextCell && !drawnInEvidenceFace;
+    }
+
+    /** U+00A0 advance of the shaped segment that contains the cell range, or null when no segment does. */
+    private static function spacingCarrierAdvanceFor(advances:Array<PreparedSpacingCarrierAdvance>, start:Float, end:Float):Null<Float> {
+        for (entry in advances) {
+            if (entry.rangeStart <= start && end <= entry.rangeEnd) return entry.advance;
+        }
+        return null;
     }
 
     /** Summed inline-start width at one offset (prepared-dom.ts:721). */
@@ -482,13 +568,13 @@ class PreparedArtifact {
     }
 
     /** Mark both sides of a semantic boundary while keeping the run advance intact. */
-    private static function markSpacingEnds(state:PreparedArtifactState, run:PreparedRunTyped):String {
+    private static function markSpacingEnds(open:Array<OpenSemanticContainer>, rangeEnd:Float, gap:Float):String {
         final tags:Array<String> = [];
-        for (index in 0...run.semanticPath.length) {
-            final span = run.semanticPath[index];
-            if (span.end != run.rangeEnd) continue;
-            tags.push(span.tagName);
-            state.activeContainers[index].setAttribute("data-tq-spacing-end", Markup.px(run.spacing.px));
+        for (index in 0...open.length) {
+            final frame = open[index];
+            if (frame.end != rangeEnd) continue;
+            tags.push(frame.tagName);
+            frame.node.setAttribute("data-tq-spacing-end", Markup.px(gap));
         }
         return tags.join(" ");
     }
@@ -558,7 +644,18 @@ class PreparedArtifact {
         return out + "]";
     }
 
+    private static function mergeRunInto(run:PreparedRunTyped, cell:PreparedRunSignature):PreparedRunTyped {
+        final merged:PreparedRunTyped = run;
+        merged.rangeEnd = cell.rangeEnd;
+        merged.source += cell.source;
+        merged.display += cell.display;
+        merged.naturalWidth += cell.naturalWidth;
+        merged.trailingGap += cell.trailingGap;
+        return merged;
+    }
+
     private static function runChild(run:PreparedRunTyped):PreparedLineChild {
+        final semanticPath = run.semanticPath.copy();
         return {
             kind: "run",
             run: run,
@@ -569,22 +666,24 @@ class PreparedArtifact {
             width: 0.0,
             lineTop: 0.0,
             lineHeight: 0.0,
-            semanticPath: run.semanticPath
+            semanticPath: semanticPath
         };
     }
 
     private static function inlineObjectChild(cell:PreparedRunTyped):PreparedLineChild {
+        final semanticPath = cell.semanticPath.copy();
+        final carrierMargin = cell.trailingGap;
         return {
             kind: "inlineObject",
             run: null,
             cell: cell,
-            carrierMargin: cell.trailingGap,
+            carrierMargin: carrierMargin,
             ruby: null,
             zone: null,
             width: 0.0,
             lineTop: 0.0,
             lineHeight: 0.0,
-            semanticPath: cell.semanticPath
+            semanticPath: semanticPath
         };
     }
 
@@ -599,7 +698,7 @@ class PreparedArtifact {
             width: 0.0,
             lineTop: lineTop,
             lineHeight: 0.0,
-            semanticPath: semanticPath
+            semanticPath: semanticPath.copy()
         };
     }
 
@@ -614,7 +713,7 @@ class PreparedArtifact {
             width: width,
             lineTop: lineTop,
             lineHeight: lineHeight,
-            semanticPath: semanticPath
+            semanticPath: semanticPath.copy()
         };
     }
 }

@@ -6,8 +6,7 @@
 // shared ffi wire, runs the snapshot-session or browser-metric layout call, and
 // re-checks the plan envelope facts into three named capability verdicts.
 //
-// Stateless module: prepareParagraphLayout() is exported directly and reads
-// the installed prepared-DOM renderer from globalThis inside the body.
+// A tracked paragraph retains recent browser plans for its lowered source.
 //
 // Corrective wave 5 (#106): the wire format is now declared DTO objects instead
 // of separator-joined strings. The ffi boundary exports WorkerLayoutRequest
@@ -16,8 +15,9 @@
 // Ambient global declarations pulled in via import type from owner modules.
 import type { LoweredParagraph } from "./lowered-paragraph.js";
 import { LAYOUT_REVISION, SNAPSHOT_SCHEMA } from "../sampler/snapshot/snapshot-schema.js";
-import { precomputeParagraphWithDiagnostics } from "@tiqian/ffi";
-import type { PlanWithDiagnostics, PrepareParagraphRequest } from "@tiqian/ffi";
+import { preparedParagraphWithDiagnostics } from "./prepared-paragraph.js";
+import type { EngineCallbacks, PlanWithDiagnostics } from "./prepared-paragraph.js";
+import type { PrepareParagraphRequest } from "./wire-types.js";
 import {
   decorationWires,
   inlineBoxWires,
@@ -70,24 +70,29 @@ export type PrepareLayoutResult =
   | PrepareUnsupportedResult
   | PrepareReadyResult;
 
-type BrowserBridgeShapeJsonFn = (input: string) => string;
-type BrowserBridgeMetricsJsonFn = (input: string) => string;
-
-interface BrowserBridgeDescriptor {
-  shapeJson: BrowserBridgeShapeJsonFn;
-  metricsJson: BrowserBridgeMetricsJsonFn;
-}
+type BrowserBridgeDescriptor = EngineCallbacks;
 
 interface PrepareParagraphTarget {
   source: Element;
   lowered: LoweredParagraph;
   lastMeasure: number | null;
+  browserPlanCache?: BrowserPlanCache;
 }
 
-interface PrepareSnapshotSessionDescriptor {
-  shapeJson: BrowserBridgeShapeJsonFn;
-  metricsJson: BrowserBridgeMetricsJsonFn;
+type BrowserPlanConstraints = Pick<PrepareParagraphRequest,
+  "maxWidthPx" | "firstLineIndentIc" | "emphasisDotGapEm" | "renderEvidenceOverride">;
+
+interface BrowserPlanCache {
+  lowered: LoweredParagraph;
+  bridge: BrowserBridgeDescriptor;
+  generation: object;
+  entries: { constraints: BrowserPlanConstraints; plan: PlanWithDiagnostics }[];
 }
+
+// Keep the two previous measures available when the viewport alternates.
+const BROWSER_PLAN_MEASURE_LIMIT = 2;
+
+type PrepareSnapshotSessionDescriptor = EngineCallbacks;
 
 interface PrepareParagraphLayoutInvocation {
   paragraph: PrepareParagraphTarget;
@@ -123,8 +128,8 @@ export function wireArguments(lowered: LoweredParagraph): PrepareParagraphReques
     return {
       start: span.start,
       end: span.end,
-      fontFamilies: span.style.fontFamilies,
-      fontSize: span.style.fontSize,
+      families: span.style.fontFamilies,
+      fontSizePx: span.style.fontSize,
       fontWeight: span.style.fontWeight,
       italic: span.style.italic,
       baselineShift: span.style.baselineShift,
@@ -296,7 +301,6 @@ export function wireArguments(lowered: LoweredParagraph): PrepareParagraphReques
       };
     }
 
-    let wire = wireArguments(lowered);
     const firstLineIndentIc = element.tagName.toUpperCase() === 'LI'
       ? 0
       : (options.firstLineIndentIc as number);
@@ -306,18 +310,20 @@ export function wireArguments(lowered: LoweredParagraph): PrepareParagraphReques
     const emphasisDotGapEm: number | null = options.emphasisDotGapEm == null
       ? null
       : (options.emphasisDotGapEm as number);
-    const renderEvidenceOverride = hasRenderEvidence(lowered);
-
-    // Update the DTO with the computed values
-    wire = {
-      ...wire,
+    const constraints = {
       maxWidthPx: measure,
       firstLineIndentIc: firstLineIndentIc,
-      lineLengthGridEnabled: lineLengthGridEnabled,
       emphasisDotGapEm: emphasisDotGapEm,
-      renderEvidenceOverride: renderEvidenceOverride,
+      renderEvidenceOverride: hasRenderEvidence(lowered),
     };
 
+    // Construct the request only on an engine call, and reuse it for a retry.
+    let wire: PrepareParagraphRequest | undefined;
+    const request = () => wire ??= {
+      ...wireArguments(lowered),
+      ...constraints,
+      lineLengthGridEnabled,
+    };
     let snapshotFontSessionUsed = browserFallback != null;
 
     let rawEnvelope: PlanWithDiagnostics;
@@ -325,11 +331,10 @@ export function wireArguments(lowered: LoweredParagraph): PrepareParagraphReques
       try {
         // SnapshotSessionSemanticLayout: one font session serves the canonical
         // plain paragraph and the semantic DOM, so no engine pair exists.
-        rawEnvelope = precomputeParagraphWithDiagnostics(
-          wire,
+        rawEnvelope = preparedParagraphWithDiagnostics(
+          request(),
           ZERO_ADVANCE_EPSILON,
-          snapshotSession.shapeJson,
-          snapshotSession.metricsJson,
+          snapshotSession,
         );
       } catch (error) {
         if (!isSnapshotSessionCapabilityFailure(error)) throw error;
@@ -338,14 +343,14 @@ export function wireArguments(lowered: LoweredParagraph): PrepareParagraphReques
         // SnapshotSessionBrowserFallback* wrappers are deliberately not ported
         // (Slice 4a note); the whole paragraph re-runs instead.
         snapshotFontSessionUsed = false;
-        rawEnvelope = layoutWithBrowserMetrics(wire, browserFallback!.bridge as BrowserBridgeDescriptor);
+        rawEnvelope = layoutWithBrowserMetrics(paragraph, browserFallback!.bridge as BrowserBridgeDescriptor, constraints, request);
       }
     } else {
       if (browserFallback == null) {
         throw new Error('missing browserFallback descriptor for browser-metric layout');
       }
       snapshotFontSessionUsed = false;
-      rawEnvelope = layoutWithBrowserMetrics(wire, browserFallback.bridge as BrowserBridgeDescriptor);
+      rawEnvelope = layoutWithBrowserMetrics(paragraph, browserFallback.bridge as BrowserBridgeDescriptor, constraints, request);
     }
 
     const { plan: planJson, diagnostics } = rawEnvelope;
@@ -388,17 +393,18 @@ export function wireArguments(lowered: LoweredParagraph): PrepareParagraphReques
     let clonedDecoration = null;
     for (let d = 0; d < lowered.sourceSpans.length; d += 1) {
       const sourceSpan = lowered.sourceSpans[d];
+      // Only a clone with measurable inline edges can block a wrapped span.
+      if (sourceSpan.inlineBoxStyle.boxDecorationBreak !== 'clone' ||
+          !(Math.abs(sourceSpan.inlineBoxStyle.inlineStart) >= INLINE_EDGE_EPSILON ||
+            Math.abs(sourceSpan.inlineBoxStyle.inlineEnd) >= INLINE_EDGE_EPSILON)) continue;
       let crossing = 0;
       for (let l = 0; l < plan.lines.length; l += 1) {
         const line = plan.lines[l];
         if (line.rangeStart < sourceSpan.end && line.rangeEnd > sourceSpan.start) {
-          crossing += 1;
+          if (++crossing === 2) break;
         }
       }
-      if (sourceSpan.inlineBoxStyle.boxDecorationBreak === 'clone' &&
-          (Math.abs(sourceSpan.inlineBoxStyle.inlineStart) >= INLINE_EDGE_EPSILON ||
-            Math.abs(sourceSpan.inlineBoxStyle.inlineEnd) >= INLINE_EDGE_EPSILON) &&
-          crossing > 1) {
+      if (crossing > 1) {
         clonedDecoration = sourceSpan;
         break;
       }
@@ -415,7 +421,9 @@ export function wireArguments(lowered: LoweredParagraph): PrepareParagraphReques
     return {
       kind: 'ready',
       rawEnvelope: rawEnvelope,
-      planJson: planJson,
+      // The plan is the engine's typed object; the render entry narrows it to
+      // the plan-object parameter it already accepts.
+      planJson: planJson as unknown as string | Record<string, unknown>,
       plan: plan,
       diagnostics: diagnostics,
       width: width,
@@ -424,8 +432,36 @@ export function wireArguments(lowered: LoweredParagraph): PrepareParagraphReques
     };
   }
 
-// Canvas callbacks are closures created once per bridge, so width-only
-// relayouts reuse the same annotation cache as the replay-session path.
-function layoutWithBrowserMetrics(wire: PrepareParagraphRequest, bridge: BrowserBridgeDescriptor): PlanWithDiagnostics {
-  return precomputeParagraphWithDiagnostics(wire, ZERO_ADVANCE_EPSILON, bridge.shapeJson, bridge.metricsJson);
+function layoutWithBrowserMetrics(
+  paragraph: PrepareParagraphTarget,
+  bridge: BrowserBridgeDescriptor,
+  constraints: BrowserPlanConstraints,
+  request: () => PrepareParagraphRequest,
+): PlanWithDiagnostics {
+  const generation = bridge.fontMeasurementGeneration?.();
+  if (generation === undefined) return preparedParagraphWithDiagnostics(request(), ZERO_ADVANCE_EPSILON, bridge);
+
+  // Source replacement, a different bridge, or a new font load invalidates every plan.
+  let cache = paragraph.browserPlanCache;
+  if (cache?.lowered !== paragraph.lowered || cache.bridge !== bridge || cache.generation !== generation) {
+    cache = { lowered: paragraph.lowered, bridge, generation, entries: [] };
+    paragraph.browserPlanCache = cache;
+  }
+
+  // A hit bypasses request assembly, shaping, line layout, and plan conversion.
+  const index = cache.entries.findIndex(({ constraints: previous }) =>
+    previous.maxWidthPx === constraints.maxWidthPx &&
+    previous.firstLineIndentIc === constraints.firstLineIndentIc &&
+    previous.emphasisDotGapEm === constraints.emphasisDotGapEm &&
+    previous.renderEvidenceOverride === constraints.renderEvidenceOverride);
+  if (index !== -1) {
+    const [entry] = cache.entries.splice(index, 1);
+    cache.entries.push(entry);
+    return entry.plan;
+  }
+
+  const plan = preparedParagraphWithDiagnostics(request(), ZERO_ADVANCE_EPSILON, bridge);
+  cache.entries.push({ constraints, plan });
+  if (cache.entries.length > BROWSER_PLAN_MEASURE_LIMIT) cache.entries.shift();
+  return plan;
 }

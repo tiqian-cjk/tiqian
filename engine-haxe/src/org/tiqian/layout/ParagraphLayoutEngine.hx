@@ -59,6 +59,8 @@ class ExplainableStubParagraphLayoutEngine implements ParagraphLayoutEngine {
     public final textShaper:TextShaper;
     public final hyphenator:Hyphenator;
     public final annotationCache:WidthIndependentAnnotationCache;
+    /** Shapes U+00A0 per font segment for the Web spacing carrier (SpacingCarrierAdvance). */
+    public final measureSpacingCarrierAdvance:Bool;
 
     /**
      * `recordsDebugInfo`: whether each `LayoutResult` carries the full explanation record
@@ -73,7 +75,8 @@ class ExplainableStubParagraphLayoutEngine implements ParagraphLayoutEngine {
     public function new(?fontRoleClassifier:FontRoleClassifier, ?fallbackResolver:FallbackResolver, ?clreqProfileResolver:ClreqProfileResolver,
             ?fontMetricsResolver:FontMetricsResolver, ?fontMetricsNormalizer:FontMetricsNormalizer, ?punctuationAtomBuilder:PunctuationAtomBuilder,
             ?punctuationSpacingCompressor:PunctuationSpacingCompressor, ?quotePairAnalyzer:QuotePairAnalyzer, ?lineBreaker:LineBreaker, ?justifier:Justifier,
-            ?textShaper:TextShaper, ?hyphenator:Hyphenator, ?annotationCache:WidthIndependentAnnotationCache, ?recordsDebugInfo:Null<Bool>) {
+            ?textShaper:TextShaper, ?hyphenator:Hyphenator, ?annotationCache:WidthIndependentAnnotationCache,
+            ?measureSpacingCarrierAdvance:Null<Bool>, ?recordsDebugInfo:Null<Bool>) {
         this.fontRoleClassifier = fontRoleClassifier == null ? new CjkFontRoleClassifier() : fontRoleClassifier;
         this.fallbackResolver = fallbackResolver == null ? new ParagraphLayoutFallbackResolver() : fallbackResolver;
         this.clreqProfileResolver = clreqProfileResolver == null ? new BuiltInClreqProfileResolver() : clreqProfileResolver;
@@ -87,6 +90,7 @@ class ExplainableStubParagraphLayoutEngine implements ParagraphLayoutEngine {
         this.textShaper = textShaper == null ? new ExplainableStubTextShaper() : textShaper;
         this.hyphenator = hyphenator == null ? DefaultHyphenator.defaultHyphenator() : hyphenator;
         this.annotationCache = annotationCache == null ? new LruWidthIndependentAnnotationCache() : annotationCache;
+        this.measureSpacingCarrierAdvance = measureSpacingCarrierAdvance == null ? false : measureSpacingCarrierAdvance;
         this.recordsDebugInfo = recordsDebugInfo == null ? true : recordsDebugInfo;
     }
 

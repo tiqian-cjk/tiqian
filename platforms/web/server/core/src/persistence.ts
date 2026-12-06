@@ -20,7 +20,7 @@ import type {
   PreparedEntry,
   SnapshotParagraphInput,
 } from "./precompute.js";
-import type { CacheBridge, CacheRecord, SubmissionItem } from "./cache.js";
+import type { CacheBridge, CacheRecord, SubmissionItem, SubmissionOutcome } from "./cache.js";
 import { packRecords, submissionItem, unpackRecords } from "./cache.js";
 import { KIND_CONTRACT, KIND_SNAPSHOT, type CanonicalKind } from "./canonical.js";
 import { backfillRenderFields } from "./precompute.js";
@@ -232,8 +232,32 @@ export function createPersistentCache(
   store: PersistentCacheStore,
 ): PersistentCache {
   const bridge: CacheBridge = host.cache;
+  const context = bridge.context();
   const address = (contentHash: Uint8Array): string =>
-    `${bridge.context()}:${Buffer.from(contentHash).toString("hex")}`;
+    `${context}:${Buffer.from(contentHash).toString("hex")}`;
+  let pendingWrites: CacheRecord[] = [];
+  let flushTail: Promise<unknown> = Promise.resolve();
+
+  const writePending = async (): Promise<number> => {
+    if (pendingWrites.length === 0) return 0;
+    const entries = pendingWrites.map(
+      (record) => [address(record.contentHash), packStoredRecord(record)] as const,
+    );
+    await store.write(entries);
+    pendingWrites = [];
+    return entries.length;
+  };
+
+  const flush = (): Promise<number> => {
+    // Retry a failed write before draining more records from the bounded queue.
+    const current = flushTail.then(async () => {
+      const retried = pendingWrites.length > 0 ? await writePending() : 0;
+      pendingWrites = bridge.drainWrites();
+      return retried + await writePending();
+    });
+    flushTail = current.catch(() => undefined);
+    return current;
+  };
 
   /** The Article layer rides the store, not the bridge: hosts without an
    * article-capable store keep their own index and the API reports by name. */
@@ -254,7 +278,7 @@ export function createPersistentCache(
   const readIndexedRecord = async (
     hex: string,
   ): Promise<CacheRecord | null> => {
-    const recordAddress = `${bridge.context()}:${hex}`;
+    const recordAddress = `${context}:${hex}`;
     const blobs = await store.read([recordAddress]);
     const blob = blobs.get(recordAddress);
     if (blob === undefined) return null;
@@ -297,6 +321,22 @@ export function createPersistentCache(
     const found = await readStored(items);
     if (found.size === 0) return 0;
     return bridge.prefetch([...found.values()]);
+  };
+
+  const submit = async (items: readonly SubmissionItem[]): Promise<SubmissionOutcome[]> => {
+    try {
+      return bridge.submitContents(items);
+    } catch (error) {
+      if (!(error instanceof Error) || error.message !== "CacheWriteBufferFull") throw error;
+      await flush();
+      if (items.length <= 1) return bridge.submitContents(items);
+
+      // Keep completed records in the native cache and split the remaining pressure.
+      const middle = Math.floor(items.length / 2);
+      const left = await submit(items.slice(0, middle));
+      const right = await submit(items.slice(middle));
+      return left.concat(right);
+    }
   };
 
   const renderLane = async (
@@ -347,7 +387,7 @@ export function createPersistentCache(
         }
         resend.push(item);
       }
-      const outcomes = bridge.submitContents(resend);
+      const outcomes = await submit(resend);
       const retry: number[] = [];
       for (const [slot, outcome] of outcomes.entries()) {
         const index = queue[slot];
@@ -376,7 +416,7 @@ export function createPersistentCache(
 
   return {
     context(): string {
-      return bridge.context();
+      return context;
     },
     async warmSnapshots(inputs: readonly SnapshotParagraphInput[]): Promise<number> {
       return warmLane(inputs.map((input) => submissionItem(input, KIND_SNAPSHOT)));
@@ -416,17 +456,17 @@ export function createPersistentCache(
         );
       }
       const contentHashes = [...hashes];
-      await articleStore().recordArticles(bridge.context(), [
+      await articleStore().recordArticles(context, [
         { articleKey, bucket, contentHashes },
       ]);
       return contentHashes;
     },
     async articleHashes(articleKey: string): Promise<readonly string[] | null> {
-      const rows = await articleStore().readArticles(bridge.context());
+      const rows = await articleStore().readArticles(context);
       return rows.find((row) => row.articleKey === articleKey)?.contentHashes ?? null;
     },
     async warmArticle(articleKey: string): Promise<number> {
-      const rows = await articleStore().readArticles(bridge.context());
+      const rows = await articleStore().readArticles(context);
       const row = rows.find((candidate) => candidate.articleKey === articleKey);
       if (row === undefined) return 0;
       const records: CacheRecord[] = [];
@@ -446,7 +486,6 @@ export function createPersistentCache(
       if (store.prune == null) {
         throw new Error("EntryPruneUnavailable");
       }
-      const context = bridge.context();
       const dropped = new Set(dropArticles ?? []);
       if (dropped.size > 0) {
         await articles.deleteArticles(context, [...dropped]);
@@ -468,16 +507,8 @@ export function createPersistentCache(
       if (store.pruneBucket == null) {
         throw new Error("BucketPruneUnavailable");
       }
-      return store.pruneBucket(bridge.context(), bucket, keep);
+      return store.pruneBucket(context, bucket, keep);
     },
-    async flush(): Promise<number> {
-      const records = bridge.drainWrites();
-      if (records.length === 0) return 0;
-      const entries = records.map(
-        (record) => [address(record.contentHash), packStoredRecord(record)] as const,
-      );
-      await store.write(entries);
-      return records.length;
-    },
+    flush,
   };
 }
