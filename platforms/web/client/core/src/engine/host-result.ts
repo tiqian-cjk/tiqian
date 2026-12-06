@@ -6,6 +6,7 @@
 import { TextRange } from "@tiqian/engine/org/tiqian/core/TextRange";
 import { Cluster } from "@tiqian/engine/org/tiqian/core/Cluster";
 import { Glyph } from "@tiqian/engine/org/tiqian/core/Glyph";
+import { Rect } from "@tiqian/engine/org/tiqian/core/Rect";
 import { GlyphRun } from "@tiqian/engine/org/tiqian/core/GlyphRun";
 import { ShapingDecisionInfo } from "@tiqian/engine/org/tiqian/core/ShapingDecisionInfo";
 import { ShapingResult } from "@tiqian/engine/org/tiqian/shaping/TextShaper";
@@ -34,6 +35,18 @@ function optionalNumberMember(raw: Record<string, unknown>, name: string): numbe
   const value = raw[name];
   if (value === undefined || value === null) return 0.0;
   return typeof value === "number" ? value : Number.NaN;
+}
+
+// Glyph ink bounds as WireJson.kt parseBounds read them: a missing or
+// non-object member is null, and a missing side reads as 0. The punctuation
+// geometry stage needs them to pick the compressed body frame (ADR 0014
+// InkBoundsFittedBodyCompression); without them every punctuation atom falls
+// back to ProfileGlueFallbackWithoutFontGeometry and trims the trailing side.
+function boundsMember(raw: Record<string, unknown> | null): Rect | null {
+  const value = raw === null ? null : raw["bounds"];
+  if (!isRecord(value)) return null;
+  const side = (name: string): number => (typeof value[name] === "number" ? value[name] as number : 0);
+  return new Rect(side("left"), side("top"), side("right"), side("bottom"));
 }
 
 function stringListMember(raw: Record<string, unknown>, name: string): string[] {
@@ -99,6 +112,8 @@ export function toEngineShapingResult(raw: unknown): ShapingResult {
       numberMember(glyph, "advance"),
       numberMember(glyph, "x"),
       numberMember(glyph, "y"),
+      null,
+      boundsMember(glyph),
     )),
     numberMember(run, "advance"),
     stringListMember(run ?? {}, "openTypeFeatures"),

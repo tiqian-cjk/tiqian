@@ -465,3 +465,51 @@ test("Dash capability passthrough", () => {
     `Expected reason to contain '; status=partial; probe-detail', got: ${issue.reason}`,
   );
 });
+
+test("Host shaping results pass glyph ink bounds to punctuation geometry", () => {
+  // A 14px full-width comma whose ink sits in the middle of the em box, as in
+  // MiSans TC (canvas measureText on Chrome reads x 6.03..7.71). The other
+  // characters are plain 14px ideographs. Eight ideographs, the comma and two
+  // more ideographs need 154px; the 147px line forces the engine to take the
+  // comma's 7px of compressible space.
+  const centeredCommaInk = { left: 6.03, top: -6.79, right: 7.71, bottom: -3.22 };
+  const ideographInk = { left: 1, top: -12, right: 13, bottom: 2 };
+  const shape = (input: ShapingInput) => {
+    const range = { start: input.range.start, end: input.range.end };
+    const text = input.displayText;
+    const advance = 14 * (range.end - range.start);
+    const bounds = text === "，" ? centeredCommaInk : ideographInk;
+    return toEngineShapingResult({
+      clusters: [{ range, text, displayText: text, fontKey: "font", advance, baselineShift: 0 }],
+      glyphRuns: [{
+        range,
+        fontKey: "font",
+        glyphs: [{ id: 1, clusterRange: range, advance, x: 0, y: 0, bounds }],
+        advance,
+        openTypeFeatures: [],
+      }],
+      decisions: [],
+    });
+  };
+  const resolve = () => toEngineFontMetrics({ ascent: 0.8, descent: -0.2, leading: 0, source: "RawTables" });
+
+  const request = buildTestRequest({
+    text: "一二三四五六七八，九十一二三四五六七八九十",
+    maxWidthPx: 147,
+    fontFamilies: ["Test"],
+    fontSizePx: 14,
+    lineHeightPx: 22,
+    lineLengthGridEnabled: false,
+  });
+  const { plan } = preparedParagraphWithDiagnostics(request, 0.05, { shape, resolve });
+  const cells = (plan as unknown as { lines: Array<{ cells: Array<{ display: string; drawX: number }> }> }).lines[0]!.cells;
+  const comma = cells.findIndex((cell) => cell.display === "，");
+  assert.ok(comma > 0, "the comma stays on the first line");
+  // InkBoundsFittedBodyCompression picks the centered half-width frame, so the
+  // engine trims 3.5px on each side. Without the bounds the engine takes
+  // ProfileGlueFallbackWithoutFontGeometry and trims all 7px from the trailing
+  // side (the comma's drawX stays at 112).
+  assert.equal(cells[comma - 1]!.drawX, 98);
+  assert.equal(cells[comma]!.drawX, 108.5);
+  assert.equal(cells[comma + 1]!.drawX, 119);
+});
