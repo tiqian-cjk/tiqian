@@ -27,6 +27,17 @@ class EnglishHyphenationTest {
         TracedAssertions.assertEqualsIntArray([], EnglishHyphenation.enUs().hyphenate("present"));
     }
 
+    @:test public static function sharedTableMatchesAFreshlyBuiltTable():Void {
+        new TestTraceRecorder("EnglishHyphenationTest").section("sharedTableMatchesAFreshlyBuiltTable");
+        final fresh = EnglishHyphenationPatterns.table();
+        final shared = SharedEnglishHyphenationTable.value;
+        TracedAssertions.assertEqualsInt(fresh.patternCount(), shared.patternCount());
+        TracedAssertions.assertEqualsInt(fresh.exceptionCount(), shared.exceptionCount());
+        final reference = new PackedLiangHyphenator(fresh, 2, 3);
+        for (word in ["hyphenation", "international", "uncopyrightable", "present", "table"])
+            TracedAssertions.assertEqualsIntArray(reference.hyphenate(word), EnglishHyphenation.enUs().hyphenate(word), word);
+    }
+
     @:test public static function packedTableMatchesTheParsedTex():Void {
         new TestTraceRecorder("EnglishHyphenationTest").section("packedTableMatchesTheParsedTex");
         final parsed = ParseTexHyphenationPatterns.parse(EnglishHyphenationTexSource.load());

@@ -5,10 +5,11 @@ import org.tiqian.linebreak.LazyHyphenator.HyphenatorSource;
 class EnglishHyphenation {
     /**
      * The en-US hyphenator over the compile-time packed table, left margin 2, right margin 3.
-     * Construction reads the static table fields and parses nothing.
+     * Every hyphenator reads the one `SharedEnglishHyphenationTable`, so construction parses and
+     * scans nothing after the first.
      */
     public static function enUs():Hyphenator
-        return new PackedLiangHyphenator(EnglishHyphenationPatterns.table(), 2, 3);
+        return new PackedLiangHyphenator(SharedEnglishHyphenationTable.value, 2, 3);
 }
 
 /** The `HyphenatorSource` of the bundled en-US patterns. */
