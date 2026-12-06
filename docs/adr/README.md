@@ -22,6 +22,7 @@ ADR 记录已经做出的架构与排版决定。它们按编号保留当时的 
 - [0011 PunctuationGeometryLedger](0011-punctuation-geometry-ledger.md)
 - [0012 CarryPrevious 溢出验证](0012-carry-previous-overflow-validation.md)
 - [0065 呈现决策记录与可选调试信息](0065-presentation-decisions-and-optional-debug-info.md)
+- [0067 文字分类改用 Unicode 属性](0067-unicode-property-text-classification.md)（Proposed）
 
 ## 平台 shaping 与绘制
 
