@@ -184,6 +184,28 @@ final class CJKMacViewTests: XCTestCase {
         XCTAssertEqual(canvas.selectedClipboardText, source)
     }
 
+    /// `SelectionDocumentExtent`: a selection inside the laid-out prefix reads the prefix and leaves
+    /// the new session to its slices.
+    func testSelectionInsideTheLaidOutPrefixDoesNotFinishTheSession() throws {
+        let scrollView = CJKTextView(Self.longBlocks, fontSize: 20)
+        scrollView.frame = NSRect(x: 0, y: 0, width: 400, height: 300)
+        scrollView.layoutSubtreeIfNeeded()
+        let canvas = try XCTUnwrap(scrollView.documentView as? CJKCanvas)
+        canvas.setAccessibilitySelectedTextRange(NSRange(location: 0, length: 2))
+        let wide = canvas.frame.height
+        XCTAssertNotEqual(
+            wide,
+            Self.exactCanvasHeight(Self.longBlocks, fontSize: 20, columnWidth: 300 - 28 * 2),
+        )
+
+        scrollView.setFrameSize(NSSize(width: 300, height: 300))
+        scrollView.layoutSubtreeIfNeeded()
+        XCTAssertEqual(canvas.frame.height, wide)
+        XCTAssertEqual(canvas.selectedSourceText, "第1")
+        XCTAssertEqual(canvas.selectedClipboardText, "第1")
+        XCTAssertEqual(canvas.frame.height, wide, "a selection inside the prefix must not finish the session")
+    }
+
     /// A column narrower than one character keeps one grid column, as the iOS canvas does; the engine
     /// rejects a zero `maxWidth`.
     func testColumnNarrowerThanOneCharacterKeepsOneGridColumn() throws {
