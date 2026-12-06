@@ -9,7 +9,7 @@ class EnglishHyphenation {
      * scans nothing after the first.
      */
     public static function enUs():Hyphenator
-        return new PackedLiangHyphenator(SharedEnglishHyphenationTable.value, 2, 3);
+        return new PackedLiangHyphenator(SharedEnglishHyphenationTable.instance.table, 2, 3);
 }
 
 /** The `HyphenatorSource` of the bundled en-US patterns. */

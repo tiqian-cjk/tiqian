@@ -30,7 +30,7 @@ class EnglishHyphenationTest {
     @:test public static function sharedTableMatchesAFreshlyBuiltTable():Void {
         new TestTraceRecorder("EnglishHyphenationTest").section("sharedTableMatchesAFreshlyBuiltTable");
         final fresh = EnglishHyphenationPatterns.table();
-        final shared = SharedEnglishHyphenationTable.value;
+        final shared = SharedEnglishHyphenationTable.instance.table;
         TracedAssertions.assertEqualsInt(fresh.patternCount(), shared.patternCount());
         TracedAssertions.assertEqualsInt(fresh.exceptionCount(), shared.exceptionCount());
         final reference = new PackedLiangHyphenator(fresh, 2, 3);
