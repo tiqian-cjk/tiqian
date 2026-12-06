@@ -76,6 +76,9 @@ class ParagraphDpReferenceExperiment {
             hardBreakAfterClusters: SortedSetTable<Int>?,
             nonRenderingControlClusters: SortedSetTable<Int>?,
             progressiveBreakOpportunities: SortedMapTable<Int, ProgressiveBreakOpportunity>?,
+            lineGapBoundaries: SortedSetTable<Int>?,
+            naturalClusterAdvances: MutableList<Float>?,
+            adjustedClusterAdvances: MutableList<Float>?,
         ): LineSolution {
             val ranges = unbreakableRanges ?: UnbreakableRanges.Empty
             val maxStretch = maxCjkStretchPerGap ?: Float.POSITIVE_INFINITY
@@ -92,6 +95,7 @@ class ParagraphDpReferenceExperiment {
                 cjk, maxStretch, sino,
                 sinoWesternStretchCap, lineAdjustmentPushIn, lineAdjustmentCompressBias,
                 hard, controls, progressiveBreakOpportunities,
+                lineGapBoundaries, naturalClusterAdvances, adjustedClusterAdvances,
             )
             recorded = RecordedInputs(
                 naturalClusters, adjustedClusters, maxWidth, ranges,
@@ -198,6 +202,10 @@ class ParagraphDpReferenceExperiment {
     ): List<LineCandidate>? {
         data class Edge(val start: Int, val end: Int, val line: LineCandidate, val d: Float)
 
+        val adjustedClusters = inputs.adjustedClusters.toMutableList()
+        val naturalAdvances = LineBreakerLines.advancesOf(inputs.naturalClusters.toMutableList())
+        val adjustedAdvances = LineBreakerLines.advancesOf(adjustedClusters)
+
         fun buildLine(start: Int, end: Int): LineCandidate {
             val isParagraphEnd = end == inputs.adjustedClusters.size
             val reason = when {
@@ -207,8 +215,9 @@ class ParagraphDpReferenceExperiment {
             }
             return LineBreakerLines.rebuildLine(
                 org.tiqian.core.IntRange(start, end - 1),
-                inputs.naturalClusters.toMutableList(),
-                inputs.adjustedClusters.toMutableList(),
+                adjustedClusters,
+                naturalAdvances,
+                adjustedAdvances,
                 reason,
             )
         }
