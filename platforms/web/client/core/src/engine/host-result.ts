@@ -110,8 +110,10 @@ export function toEngineShapingResult(raw: unknown): ShapingResult {
       integerMember(glyph ?? {}, "id"),
       rangeOf(glyph?.["clusterRange"]),
       numberMember(glyph, "advance"),
-      numberMember(glyph, "x"),
-      numberMember(glyph, "y"),
+      // The canvas shaper omits y (and the engine adds it to the ink bounds),
+      // so an absent offset is 0 like Glyph's own optional default.
+      optionalNumberMember(glyph ?? {}, "x"),
+      optionalNumberMember(glyph ?? {}, "y"),
       null,
       boundsMember(glyph),
     )),

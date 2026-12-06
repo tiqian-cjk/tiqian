@@ -484,7 +484,9 @@ test("Host shaping results pass glyph ink bounds to punctuation geometry", () =>
       glyphRuns: [{
         range,
         fontKey: "font",
-        glyphs: [{ id: 1, clusterRange: range, advance, x: 0, y: 0, bounds }],
+        // No y, as the canvas shaper reports it: an absent offset must not
+        // turn the vertical ink bounds into NaN.
+        glyphs: [{ id: 1, clusterRange: range, advance, x: 0, bounds }],
         advance,
         openTypeFeatures: [],
       }],
@@ -512,4 +514,12 @@ test("Host shaping results pass glyph ink bounds to punctuation geometry", () =>
   assert.equal(cells[comma - 1]!.drawX, 98);
   assert.equal(cells[comma]!.drawX, 108.5);
   assert.equal(cells[comma + 1]!.drawX, 119);
+
+  const glyph = shape({
+    text: "，",
+    range: { start: 0, end: 1 },
+    displayText: "，",
+  } as unknown as ShapingInput).glyphRuns[0]!.glyphs[0]!;
+  assert.equal(glyph.y, 0);
+  assert.equal(glyph.bounds!.top, centeredCommaInk.top);
 });
