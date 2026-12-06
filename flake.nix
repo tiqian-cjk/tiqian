@@ -126,6 +126,24 @@
             # Unicode 17.0.0 data files staged by tools/setup-haxe-env.sh.
             BORING_SOURCE = "${boring.outPath}";
             shellHook = ''
+              ${pkgs.lib.optionalString pkgs.stdenv.hostPlatform.isDarwin ''
+                # darwin Swift toolchain env, same as boring's devShell.
+                unset DEVELOPER_DIR
+                export CC=/usr/bin/clang
+                if [ -x /usr/bin/xcrun ]; then
+                  export SDKROOT="$(/usr/bin/xcrun --sdk macosx --show-sdk-path)"
+                fi
+                if [ -f "$BORING_SWIFT_SYSTEM_PACKAGE/swift-toolchain.txt" ]; then
+                  recorded_stamp="$(sed -n 's/^stamp=//p' "$BORING_SWIFT_SYSTEM_PACKAGE/swift-toolchain.txt")"
+                  host_stamp="$(/usr/bin/swift --version 2>&1 | head -n 1)"
+                  if [ "$recorded_stamp" != "$host_stamp" ]; then
+                    echo "tiqian devShell: the Swift system package was built by a different toolchain" >&2
+                    echo "  built by: $recorded_stamp" >&2
+                    echo "  host:     $host_stamp" >&2
+                    echo "  re-enter with BORING_DARWIN_SWIFT_STAMP set to the host value and --impure so the toolchain change reaches the derivation" >&2
+                  fi
+                fi
+              ''}
               # HAXELIB_PATH and the boring dev checkout belong to the flake
               # root: boring.json states the `.haxelib/boring/git/...` classpaths
               # relative to it, and CI runs `nix develop` from the repository
