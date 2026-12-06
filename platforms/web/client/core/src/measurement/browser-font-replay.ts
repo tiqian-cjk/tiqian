@@ -218,6 +218,7 @@ function createShapeCallback(registry: ReplayRegistry, sessionId: string): Shape
           advance: g.advance,
           x: g.x,
           y: g.y,
+          bounds: g.bounds ? { left: g.bounds[0], top: g.bounds[1], right: g.bounds[2], bottom: g.bounds[3] } : null,
         })),
         advance: glyphs.advance,
         openTypeFeatures: glyphs.features,
