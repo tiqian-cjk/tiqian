@@ -165,6 +165,25 @@ final class CJKMacViewTests: XCTestCase {
         )
     }
 
+    /// A width change after select all starts a new session that covers only the visible region;
+    /// copy and accessibility still read the whole selection.
+    func testSelectionTextAfterWidthChangeCoversTheWholeDocument() throws {
+        let scrollView = CJKTextView(Self.longBlocks, fontSize: 20)
+        scrollView.frame = NSRect(x: 0, y: 0, width: 400, height: 300)
+        scrollView.layoutSubtreeIfNeeded()
+        let canvas = try XCTUnwrap(scrollView.documentView as? CJKCanvas)
+        canvas.selectAll(nil)
+        let source = Self.longBlocks.map { block -> String in
+            guard case let .paragraph(text, _) = block.kind else { return "" }
+            return String(text.characters)
+        }.joined(separator: "\n")
+
+        scrollView.setFrameSize(NSSize(width: 300, height: 300))
+        scrollView.layoutSubtreeIfNeeded()
+        XCTAssertEqual(canvas.accessibilitySelectedText(), source)
+        XCTAssertEqual(canvas.selectedClipboardText, source)
+    }
+
     /// A column narrower than one character keeps one grid column, as the iOS canvas does; the engine
     /// rejects a zero `maxWidth`.
     func testColumnNarrowerThanOneCharacterKeepsOneGridColumn() throws {

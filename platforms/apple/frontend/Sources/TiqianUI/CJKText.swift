@@ -313,8 +313,10 @@ final class CJKCanvas: NSView, NSUserInterfaceValidations {
         return false
     }
 
+    // The selection can reach past the laid-out prefix (select all, then a width change starts a new
+    // session), so copy and accessibility read the whole document, as the iOS canvas does.
     var selectedSourceText: String? {
-        guard selectionRange.length > 0, let document else { return nil }
+        guard selectionRange.length > 0, let document = completeDocument else { return nil }
         return document.textInRange(
             start: selectionRange.location,
             end: NSMaxRange(selectionRange)
@@ -322,7 +324,7 @@ final class CJKCanvas: NSView, NSUserInterfaceValidations {
     }
 
     var selectedClipboardText: String? {
-        guard selectionRange.length > 0, let document else { return nil }
+        guard selectionRange.length > 0, let document = completeDocument else { return nil }
         return document.clipboardTextInRange(
             start: selectionRange.location,
             end: NSMaxRange(selectionRange)
