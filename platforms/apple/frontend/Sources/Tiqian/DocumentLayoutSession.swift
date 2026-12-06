@@ -36,8 +36,12 @@ public final class DocumentLayoutSession {
 
     /// The laid-out prefix as a drawable document. Its height is `laidOutHeight`, so a host reads the
     /// final content height from it only when `isComplete` is true.
+    /// A batch of sections only moves `cursorY` without placing a block, so the cached document is
+    /// current only when both its block count and its height match the laid-out prefix.
     public var document: Document {
-        if let cachedDocument, cachedDocument.blockCount == placed.count { return cachedDocument }
+        if let cachedDocument, cachedDocument.blockCount == placed.count, cachedDocument.height == Double(cursorY) {
+            return cachedDocument
+        }
         if let cachedDocument {
             let resolved = cachedDocument.resolvedDisplayListPrefix
             if resolved.count > displayLists.count { displayLists = resolved }

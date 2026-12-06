@@ -53,6 +53,30 @@ final class DocumentLayoutSessionTests: XCTestCase {
         XCTAssertTrue(document.text.hasPrefix(prefix.text))
         XCTAssertEqual(DocBuilderLayoutReference.height(builder, width: width), document.height)
     }
+
+    /// A last batch that holds only a section places no block; the session's document must still
+    /// report the height that includes the section gap.
+    func testSectionOnlyBatchUpdatesTheDocumentHeight() throws {
+        let typesetter = Typesetter(fontSize: 18)
+        let builder = typesetter.documentBuilder()
+        for index in 0..<typesetter.engines.engines.count {
+            builder.paragraph(ParagraphContent().text("第\(index + 1)段正文。"))
+        }
+        builder.section()
+        let width: Float = 18 * 20
+        let whole = try DocumentLayout(typesetter: typesetter, width: width).layout(builder.blocks[...], startY: 0)
+
+        let session = builder.layoutSession(width: width)
+        session.layoutNextBatch()
+        XCTAssertFalse(session.isComplete)
+        let prefix = session.document
+        session.layoutNextBatch()
+        XCTAssertTrue(session.isComplete)
+
+        XCTAssertEqual(session.document.blockCount, prefix.blockCount)
+        XCTAssertEqual(session.document.height, Double(whole.endY))
+        XCTAssertGreaterThan(session.document.height, prefix.height)
+    }
 }
 
 /// The public whole-document entry point, which completes one session.
