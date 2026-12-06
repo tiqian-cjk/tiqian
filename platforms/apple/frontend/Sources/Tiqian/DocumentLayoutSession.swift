@@ -20,7 +20,12 @@ public final class DocumentLayoutSession {
     private var placed: [PlacedBlock] = []
     private var cursorY: Float = 0
     private var displayLists: [CoreTextDisplayList] = []
+    /// The number of batches laid out so far; `layoutNextBatch` increments it for every batch,
+    /// including a batch of sections that places no block.
+    private var laidOutBatches = 0
     private var cachedDocument: Document?
+    /// `laidOutBatches` when `cachedDocument` was built.
+    private var cachedDocumentBatches = -1
 
     init(layout: DocumentLayout, blocks: [AuthoredBlock]) {
         self.layout = layout
@@ -36,12 +41,10 @@ public final class DocumentLayoutSession {
 
     /// The laid-out prefix as a drawable document. Its height is `laidOutHeight`, so a host reads the
     /// final content height from it only when `isComplete` is true.
-    /// A batch of sections only moves `cursorY` without placing a block, so the cached document is
-    /// current only when both its block count and its height match the laid-out prefix.
+    /// The cached document is current while no batch has been laid out since it was built; a batch
+    /// of sections moves `cursorY` without placing a block, so the block count alone cannot tell.
     public var document: Document {
-        if let cachedDocument, cachedDocument.blockCount == placed.count, cachedDocument.height == Double(cursorY) {
-            return cachedDocument
-        }
+        if let cachedDocument, cachedDocumentBatches == laidOutBatches { return cachedDocument }
         if let cachedDocument {
             let resolved = cachedDocument.resolvedDisplayListPrefix
             if resolved.count > displayLists.count { displayLists = resolved }
@@ -54,6 +57,7 @@ public final class DocumentLayoutSession {
             displayLists: displayLists,
         )
         cachedDocument = document
+        cachedDocumentBatches = laidOutBatches
         return document
     }
 
@@ -75,6 +79,7 @@ public final class DocumentLayoutSession {
         placed += batch
         cursorY = endY
         nextBlock = end
+        laidOutBatches += 1
     }
 
     /// Lays out every remaining block.
