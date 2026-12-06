@@ -514,10 +514,10 @@ pub(crate) fn precompute_paragraph_with_numeric_spans(
     // The prepared-paragraph form keeps the emitter's default of no render
     // evidence (PreparedParagraph.toPreparedParagraphJson default): the
     // oracle plan carries no renderEvidence-only fields and the entry's
-    // render artifact is produced by this lane's own lowering.
+    // render artifact is produced by this lane's own lowering. The emitter
+    // reads only the result's presentation records and cannot fail.
     let json =
-        PreparedParagraphFns::prepared_paragraph_fns_to_prepared_paragraph_json(result, false)
-            .map_err(|fault| format!("{fault:?}"))?;
+        PreparedParagraphFns::prepared_paragraph_fns_to_prepared_paragraph_json(result, false);
     // The emitter returns the JSON as a Haxe string; the plan reader
     // takes the UTF-8 `&str` form.
     crate::plan::Plan::from_json_str(&json.to_utf8_lossy()).map_err(|error| error.0)
