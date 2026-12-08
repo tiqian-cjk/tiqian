@@ -7,6 +7,7 @@
 use crate::font_record::FontRecord;
 use crate::js_compat::{js_int_to_number, js_number_string, kotlin_to_float, round_sat_i32};
 use crate::policy::shaping_policy_for_role;
+use crate::shaping_cache::{InstanceKey, PlanKey};
 use crate::NamedError;
 use read_fonts::TableProvider;
 use skrifa::instance::{Location, LocationRef, Size};
@@ -51,6 +52,8 @@ pub struct FontEngine<'a> {
     font: skrifa::FontRef<'a>,
     /// Normalized variation coordinates; empty for static faces.
     location: Location,
+    /// The `FaceShapingCache` key of `location`.
+    instance: InstanceKey,
     outlines: OutlineGlyphCollection<'a>,
     charmap: skrifa::charmap::Charmap<'a>,
     glyph_count: u32,
@@ -72,7 +75,8 @@ impl<'a> FontEngine<'a> {
     ) -> Result<FontEngine<'a>, NamedError> {
         let font =
             skrifa::FontRef::new(&record.sfnt).map_err(|_| NamedError("SfntDecode".to_string()))?;
-        let location = match variation_weight(record, requested_weight) {
+        let weight = variation_weight(record, requested_weight);
+        let location = match weight {
             Some(weight) => font.axes().location([("wght", weight)]),
             None => font.axes().location(Vec::<(&str, f32)>::new()),
         };
@@ -93,6 +97,7 @@ impl<'a> FontEngine<'a> {
             record,
             font,
             location,
+            instance: weight.map(f32::to_bits),
             outlines,
             charmap,
             glyph_count,
@@ -112,8 +117,9 @@ impl<'a> FontEngine<'a> {
     /// `font.glyphExtents(gid)` in HB convention: `[xBearing, yBearing,
     /// width, height]`, `height` negative. Static TrueType glyphs read the
     /// `glyf` header box; CFF outlines and varied coordinates draw the
-    /// control bounds. A valid glyph with no outline reports `[0; 4]`; a gid
-    /// outside the font reports `None`.
+    /// control bounds, once per glyph and instance (`FaceShapingCache`). A
+    /// valid glyph with no outline reports `[0; 4]`; a gid outside the font
+    /// reports `None`.
     pub fn glyph_extents(&self, gid: u32) -> Option<[i32; 4]> {
         if self.location.coords().is_empty() {
             if let Some((glyf, loca)) = &self.glyf {
@@ -129,6 +135,12 @@ impl<'a> FontEngine<'a> {
                 };
             }
         }
+        self.record
+            .shaping_cache
+            .outline_extents(gid, self.instance, || self.outline_extents(gid))
+    }
+
+    fn outline_extents(&self, gid: u32) -> Option<[i32; 4]> {
         let glyph = match self.outlines.get(skrifa::GlyphId::new(gid)) {
             Some(glyph) => glyph,
             None => {
@@ -190,17 +202,11 @@ impl<'a> FontEngine<'a> {
 
         let font = harfrust::FontRef::new(&self.record.sfnt)
             .map_err(|_| NamedError("SfntDecode".to_string()))?;
-        let data = harfrust::ShaperData::new(&font);
-        let instance = variation_weight(self.record, font_weight).map(|weight| {
-            harfrust::ShaperInstance::from_variations(
-                &font,
-                [harfrust::Variation {
-                    tag: harfrust::Tag::new(b"wght"),
-                    value: weight,
-                }],
-            )
-        });
-        let shaper = data.shaper(&font).instance(instance.as_ref()).build();
+        let cache = &self.record.shaping_cache;
+        let data = cache.shaper_data(&font);
+        let weight = variation_weight(self.record, font_weight);
+        let instance = weight.map(|weight| cache.instance(&font, weight));
+        let shaper = data.shaper(&font).instance(instance.as_deref()).build();
 
         let mut buffer = harfrust::UnicodeBuffer::new();
         buffer.push_str(display_text);
@@ -212,15 +218,38 @@ impl<'a> FontEngine<'a> {
             // "c" never fails to parse; the guard exists for the Result type.
             buffer.set_language(fallback);
         }
-        buffer.set_script(
-            harfrust::Script::from_iso15924_tag(harfrust::Tag::new(&tag_bytes(script)))
-                .unwrap_or(harfrust::script::UNKNOWN),
-        );
+        let script_tag = tag_bytes(script);
+        let hb_script = harfrust::Script::from_iso15924_tag(harfrust::Tag::new(&script_tag))
+            .unwrap_or(harfrust::script::UNKNOWN);
+        buffer.set_script(hb_script);
         let features: Vec<harfrust::Feature> = applied
             .iter()
             .map(|tag| harfrust::Feature::new(harfrust::Tag::new(&tag_bytes(tag)), 1, ..))
             .collect();
-        let out = shaper.shape(buffer, harfrust::ShapeOptions::new().features(&features));
+        // The plan carries exactly the buffer properties set above, the ones
+        // `Shaper::shape` would compile a plan from.
+        let plan_key = PlanKey {
+            instance: weight.map(f32::to_bits),
+            script: script_tag,
+            locale: locale.to_string(),
+            features: applied.clone(),
+        };
+        let language = buffer.language();
+        let plan = cache.plan(&plan_key, || {
+            harfrust::ShapePlan::new(
+                &shaper,
+                harfrust::Direction::LeftToRight,
+                Some(hb_script),
+                language.as_ref(),
+                &features,
+            )
+        });
+        let out = shaper.shape(
+            buffer,
+            harfrust::ShapeOptions::new()
+                .plan(Some(&plan))
+                .features(&features),
+        );
 
         let infos = out.glyph_infos();
         let positions = out.glyph_positions();
@@ -400,6 +429,7 @@ mod tests {
                 base_has_variation_index: false,
             },
             face_id: "F".into(),
+            shaping_cache: Default::default(),
         };
         assert_eq!(variation_weight(&record, 350.0), Some(350.0));
         assert_eq!(variation_weight(&record, 50.0), Some(100.0));

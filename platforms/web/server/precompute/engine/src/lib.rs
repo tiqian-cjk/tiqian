@@ -41,6 +41,7 @@ pub mod shared_render;
 pub mod session;
 pub mod sfnt;
 pub mod shaping;
+pub mod shaping_cache;
 pub mod snapshot_bundle;
 pub mod snapshot_manifest;
 pub mod snapshot_source;

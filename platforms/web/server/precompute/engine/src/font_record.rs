@@ -133,6 +133,9 @@ pub struct FontRecord {
     pub local_names: Vec<String>,
     pub table_metrics: TableMetrics,
     pub face_id: String,
+    /// Shaping state derived from `sfnt`, built on first use
+    /// (`FaceShapingCache`).
+    pub shaping_cache: crate::shaping_cache::FaceShapingCache,
 }
 
 impl FontRecord {
@@ -226,6 +229,7 @@ pub fn load_record(spec: &FontFaceSpec) -> Result<FontRecord, LoadRecordError> {
         local_names: names,
         table_metrics: metrics,
         face_id,
+        shaping_cache: Default::default(),
     })
 }
 

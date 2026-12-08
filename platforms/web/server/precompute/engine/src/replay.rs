@@ -188,6 +188,7 @@ mod tests {
                 base_has_variation_index: false,
             },
             face_id: "F".into(),
+            shaping_cache: Default::default(),
         };
         assert_eq!(instance_id(&record, 700.0), "bb:0:default");
         record.axis_infos.push(crate::sfnt::AxisInfo {
