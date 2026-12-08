@@ -633,8 +633,11 @@ class WidthIndependentAnnotationCacheFns {
                 break;
             }
         }
+        // `MeasureComparisonCeiling`: the base pass ran at `1e9`, so it is this layout's pass too
+        // when every advance it compared with the measure fits this measure. A paragraph without a
+        // progressive span keeps the over-measure token test alone.
         final needsDynamicShaping = (rejectedTechnicalTiersBySpan != null && rejectedTechnicalTiersBySpan.size() > 0)
-            || hasProgSpan
+            || (hasProgSpan && annotation.baseShapingStage.measureComparisonCeiling > measure)
             || hasOverMeasureToken;
 
         // `WidthIndependentLayoutMemo`: values derived from the base shaping stage are computed once

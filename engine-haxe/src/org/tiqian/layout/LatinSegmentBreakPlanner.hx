@@ -43,14 +43,13 @@ class LatinSegmentBreakPlanner {
     final hyphenator:Hyphenator;
     final input:LayoutInput;
     final text:String;
-    final measure:Float;
 
-    public function new(session:ParagraphShapingSession, hyphenator:Hyphenator, input:LayoutInput, text:String, measure:Float) {
+    /** The planner reads the measure only through `session.fitsMeasure` and `session.exceedsMeasure` (`MeasureComparisonCeiling`). */
+    public function new(session:ParagraphShapingSession, hyphenator:Hyphenator, input:LayoutInput, text:String) {
         this.session = session;
         this.hyphenator = hyphenator;
         this.input = input;
         this.text = text;
-        this.measure = measure;
     }
 
 
@@ -62,7 +61,6 @@ class LatinSegmentBreakPlanner {
         final hyphenator = this.hyphenator;
         final input = this.input;
         final text = this.text;
-        final measure = this.measure;
         final isLatin = decision.role == FontRole.LatinText && segmentRange.length > 0;
         final w = isLatin ? text.substring(segmentRange.start, segmentRange.end) : "";
 
@@ -311,11 +309,12 @@ class LatinSegmentBreakPlanner {
                     pieceTerms.push(pieceShaped.clusters[clIdx].advance);
                 }
                 final pieceAdvance = AccurateSum.of(pieceTerms);
-                if (!exposedForCurrentLine
-                    && pieceAdvance <= measure
-                    && session.progressiveSpanAdvance(progressiveSpan.range) <= measure) {
-                    // nothing
-                } else {
+                var keepsPiece = !exposedForCurrentLine && session.fitsMeasure(pieceAdvance);
+                if (keepsPiece) {
+                    final spanAdvance = session.progressiveSpanAdvance(progressiveSpan.range);
+                    keepsPiece = session.fitsMeasure(spanAdvance);
+                }
+                if (!keepsPiece) {
                     final graphemes = SourceInteractionBoundaries.sourceGraphemeBoundaries(text, pieceRange);
                     for (g in 0...graphemes.length) {
                         final pt = graphemes[g];
@@ -475,7 +474,7 @@ class LatinSegmentBreakPlanner {
         if (progressiveSpan == null
             && isLatin
             && (!allLetters || isLongUnhyphenatedLetterToken)
-            && (tokenAdvance > measure || isLongOpaqueLatinToken)) {
+            && (session.exceedsMeasure(tokenAdvance) || isLongOpaqueLatinToken)) {
             opaqueHardCuts = latinOpaqueHardCuts(decision, segmentRange, cleanCuts, isLongOpaqueLatinToken);
         }
 
@@ -549,7 +548,6 @@ class LatinSegmentBreakPlanner {
         // boring Rust: a statement that mutates a field of `this` holds `this.borrow_mut()`, so the
         // read-only fields it reads are copied to locals first (see the class comment).
         final session = this.session;
-        final measure = this.measure;
         final cuts = new Array<Int>();
         for (i in 0...syllable.length) {
             cuts.push(wordRange.start + syllable[i]);
@@ -583,7 +581,7 @@ class LatinSegmentBreakPlanner {
             final b = relBounds[i + 1];
             final pieceShaped = session.shapeSegment(decision, new TextRange(wordRange.start + a, wordRange.start + b));
             final pieceAdvance = pieceShaped.clusters.length == 1 ? pieceShaped.clusters[0].advance : 0.0;
-            if (pieceAdvance <= measure)
+            if (session.fitsMeasure(pieceAdvance))
                 continue;
             final lo = a + ParagraphShapingStage.HYPHEN_MIN_LEFT;
             final hi = b - ParagraphShapingStage.HYPHEN_MIN_RIGHT;
@@ -612,7 +610,6 @@ class LatinSegmentBreakPlanner {
         // read-only fields it reads are copied to locals first (see the class comment).
         final session = this.session;
         final text = this.text;
-        final measure = this.measure;
         final token = text.substring(tokenRange.start, tokenRange.end);
         final urlLike = ParagraphShapingStage.isUrlLikeLatinToken(token);
         var opaque = false;
@@ -624,7 +621,7 @@ class LatinSegmentBreakPlanner {
         }
         final structuralSolidus = ParagraphShapingStage.hasBreakableLatinSolidus(token);
         final bibliographicLocatorCuts = ParagraphShapingStage.bibliographicNumericLocatorBreakOffsets(token);
-        final opaqueSeparatorMode = urlLike || (opaque && (tokenAdvance > measure || forceOpaqueBreaks));
+        final opaqueSeparatorMode = urlLike || (opaque && (session.exceedsMeasure(tokenAdvance) || forceOpaqueBreaks));
         if (!structuralSolidus && !opaqueSeparatorMode && bibliographicLocatorCuts.length == 0) {
             return [];
         }
@@ -637,7 +634,7 @@ class LatinSegmentBreakPlanner {
         }
         for (i in 0...(token.length - 1)) {
             final breakAfter = (structuralSolidus && !urlLike && token.charCodeAt(i) == 47)
-                || (opaqueSeparatorMode && ParagraphShapingStage.isLatinTokenBreakAfter(token, i, tokenAdvance <= measure));
+                || (opaqueSeparatorMode && ParagraphShapingStage.isLatinTokenBreakAfter(token, i, session.fitsMeasure(tokenAdvance)));
             if (breakAfter) {
                 cuts.push(tokenRange.start + i + 1);
             }
@@ -650,7 +647,6 @@ class LatinSegmentBreakPlanner {
         // read-only fields it reads are copied to locals first (see the class comment).
         final session = this.session;
         final text = this.text;
-        final measure = this.measure;
         final relBounds = [0];
         for (i in 0...cleanCuts.length) {
             final rel = cleanCuts[i] - tokenRange.start;
@@ -684,7 +680,7 @@ class LatinSegmentBreakPlanner {
             final pieceRange = new TextRange(tokenRange.start + a, tokenRange.start + b);
             final pieceShaped = session.shapeSegment(decision, pieceRange);
             final pieceAdvance = pieceShaped.clusters.length == 1 ? pieceShaped.clusters[0].advance : 0.0;
-            if (pieceAdvance <= measure && !(forceOpaqueBreaks && (b - a) >= ParagraphShapingStage.LATIN_OPAQUE_TOKEN_MIN_LENGTH)) {
+            if (session.fitsMeasure(pieceAdvance) && !(forceOpaqueBreaks && (b - a) >= ParagraphShapingStage.LATIN_OPAQUE_TOKEN_MIN_LENGTH)) {
                 continue;
             }
             final graphemes = SourceInteractionBoundaries.sourceGraphemeBoundaries(text, pieceRange);

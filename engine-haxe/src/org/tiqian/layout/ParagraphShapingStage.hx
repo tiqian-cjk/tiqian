@@ -35,11 +35,21 @@ import std.SortedMap;
     public final emergencyTrackingEligibilityDecisions:Array<EmergencyTrackingEligibilityDecisionInfo>;
     public final progressiveBreakOffsets:SortedMap<Int, ProgressiveBreakOpportunity>;
     public final segmentShapingCache:SortedMap<TextRange, ShapingResult>;
+    /**
+     * `MeasureComparisonCeiling`: the largest advance this pass compared with its measure. Every
+     * break decision of the pass that reads the measure compares an advance with it, so a pass
+     * at any measure at least this value takes the same decisions as this pass, as long as this
+     * pass ran at a measure at least this value too (the width-independent base pass runs at
+     * `1e9`). `WidthIndependentAnnotationCache.buildParagraphLayoutPrep` reuses the base pass
+     * for such measures.
+     */
+    public final measureComparisonCeiling:Float;
 
     public function new(shapingResults:Array<ShapingResult>, hyphenOffsets:SortedSet<Int>, hyphenAdvance:Float, hyphenGlyphs:Array<Glyph>,
             substitutionRollbacks:SortedMap<TextRange, String>, breakOpportunityDecisions:Array<BreakOpportunityDecisionInfo>,
             emergencyTrackingEligibilityDecisions:Array<EmergencyTrackingEligibilityDecisionInfo>,
-            progressiveBreakOffsets:SortedMap<Int, ProgressiveBreakOpportunity>, ?segmentShapingCache:SortedMap<TextRange, ShapingResult>) {
+            progressiveBreakOffsets:SortedMap<Int, ProgressiveBreakOpportunity>, measureComparisonCeiling:Float,
+            ?segmentShapingCache:SortedMap<TextRange, ShapingResult>) {
         this.shapingResults = shapingResults;
         this.hyphenOffsets = hyphenOffsets;
         this.hyphenAdvance = hyphenAdvance;
@@ -48,6 +58,7 @@ import std.SortedMap;
         this.breakOpportunityDecisions = breakOpportunityDecisions;
         this.emergencyTrackingEligibilityDecisions = emergencyTrackingEligibilityDecisions;
         this.progressiveBreakOffsets = progressiveBreakOffsets;
+        this.measureComparisonCeiling = measureComparisonCeiling;
         this.segmentShapingCache = segmentShapingCache == null ? SortedMap.builder().build() : segmentShapingCache;
     }
 }
@@ -472,6 +483,6 @@ class ParagraphShapingStage {
         final session = new ParagraphShapingSession(engine.textShaper, engine.fallbackResolver, input, text, fontSize, measure, clusterRanges,
             fontDecisionByRange, inlineObjectByRange, punctuationGlyphSubstitutor, styleAt, emphasisItalicAt, rejectedTechnicalTiersBySpan,
             cachedSegmentShaping, cachedSubstitutionRollbacks);
-        return session.run(new LatinSegmentBreakPlanner(session, engine.hyphenator, input, text, measure));
+        return session.run(new LatinSegmentBreakPlanner(session, engine.hyphenator, input, text));
     }
 }

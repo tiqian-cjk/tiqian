@@ -76,6 +76,8 @@ class ParagraphShapingSession {
     final spanAdvanceCacheKeys:Array<TextRange>;
     final spanAdvanceCacheValues:Array<Float>;
     final shapingResults:Array<ShapingResult>;
+    /** `MeasureComparisonCeiling`: the largest advance `fitsMeasure` or `exceedsMeasure` received. */
+    var measureComparisonCeiling:Float;
 
     public function new(textShaper:TextShaper, fallbackResolver:FallbackResolver, input:LayoutInput, text:String, fontSize:Float, measure:Float,
             clusterRanges:Array<ResolvedClusterRange>, fontDecisionByRange:SortedMap<TextRange, FontDecision>,
@@ -128,6 +130,28 @@ class ParagraphShapingSession {
         this.spanAdvanceCacheKeys = new Array<TextRange>();
         this.spanAdvanceCacheValues = new Array<Float>();
         this.shapingResults = new Array<ShapingResult>();
+        this.measureComparisonCeiling = 0.0;
+    }
+
+    /**
+     * `advance <= measure`. Every break decision of a shaping pass that reads the measure goes
+     * through this function or `exceedsMeasure`, which record the advance into
+     * `MeasureComparisonCeiling`.
+     */
+    public function fitsMeasure(advance:Float):Bool {
+        noteMeasureComparison(advance);
+        return advance <= measure;
+    }
+
+    /** `advance > measure`, recorded like `fitsMeasure`. */
+    public function exceedsMeasure(advance:Float):Bool {
+        noteMeasureComparison(advance);
+        return advance > measure;
+    }
+
+    function noteMeasureComparison(advance:Float):Void {
+        if (advance > measureComparisonCeiling)
+            measureComparisonCeiling = advance;
     }
 
     /** Records one break-opportunity decision; `LatinSegmentBreakPlanner` reports through it. */
@@ -516,6 +540,6 @@ class ParagraphShapingSession {
         final segmentCacheMap = segmentCacheBuilder.build();
 
         return new ParagraphShapingStageResult(shapingResults, hyphenOffsetsSet, hyphenAdvance, hyphenGlyphs, rollbacksMap, breakOpportunityDecisions,
-            emergencyTrackingEligibilityDecisions, progOffsetsMap, segmentCacheMap);
+            emergencyTrackingEligibilityDecisions, progOffsetsMap, measureComparisonCeiling, segmentCacheMap);
     }
 }
