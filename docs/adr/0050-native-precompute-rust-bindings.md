@@ -681,3 +681,25 @@ corrective-2 保留的 `tiqian_layout_paragraph_json` dump 入口经确认业务
 （`render_prepared_paragraph_artifact`），`Plan::to_json_value` 服务快照写入
 （`precomputer`）与 binding 返回，`tiqian_precompute::json` 为 crate 共享模块。既往
 修订中 dump 与 parity 的记载按历史正文不改写原则保留。
+
+## Amendment (2026-12-08)：PlanNumberCanonicalForm 改用整数数组运算（ExactShortDecimal）
+
+本修订不改变 `PlanNumberCanonicalForm` 的输出，只替换 `org.tiqian.protocol.PlanJsonNumber` 的实现。
+修订前，最短往返数字、精确展开与舍入都在十进制字符串上逐位计算，每一位都新建字符串；2026-12-08 采样
+Rust 预计算的 `precompute_paragraph`，其中约 78% 的时间花在 `PlanJsonNumber.ecmaJsonNumber`。
+
+修订后，binary32 值 `m × 2^e` 的精确十进制展开用以 10000 为基的 `Int` 数组计算（`e < 0` 时乘以 `5^(-e)`，
+每步乘数不超过 131072，乘积保持在 2^31 以内，因此 f32 目标不经过 `Float` 运算）。`ExactShortDecimal`：
+精确展开的有效数字不超过 15 位时直接作为结果。理由是任何更短的十进制数与该值相差至少一个末位单位，
+即不小于值的 1e-15 倍，而 double 的半个 ulp 小于值的 1.12e-16 倍，所以更短的数不会落在往返区间内。
+有效数字达到 16 位时，按原算法在 double 往返区间内搜索最短数字，区间端点同样用整数数组展开，
+比较与舍入直接按下标读取字符，不再补零拼接。`#if tiqian_ts` 的原生路径不变。
+
+验证：把修订前后两份实现以标准 Haxe 编译到 JavaScript，在 255 个指数各 2008 个尾数（512038 个值）
+与全部正 binary32 位模式中每隔 1021 取一个（2095098 个值，正负各一次）上逐字符串比较，没有差异。
+`swift-f32` 生成代码与 JavaScript 版在每隔 9973 取一个的 214489 个值上逐行相同。Rust 预计算以
+`STHEITI.ttf` 对 600 段 `docs/adr` 段落、3 种宽度排版，计划与回放证据逐字节相同，进程退休指令数从
+1424878 M 条降到 375935 M 条（-73.6%）。测试 `PreparedParagraphJsonNumberTest.exactShortDecimalBoundaryPrintsExactTokens`
+按字符串检查 15 位与 16 位以上两条路径的输出。`boring verify` 中 kotlin-f32、kotlin-f64、ts 各 1353 项通过，
+engine-rust 1334 项通过、19 项不适用，预计算工作区 224 项通过；swift 三个 bundle 因本机 Nix shell 缺少 `swiftc`
+未运行，由上述 `swift-f32` 逐行比较与 `platforms/apple/frontend` 的 52 项 `swift test` 代替。
