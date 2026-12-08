@@ -864,3 +864,31 @@ Firefox 的对称字距模型（`layout.css.letter-spacing.model`）把字距平
 的塑造段宽度与 `data-tq-advance` 的偏差不超过 0.01px。Firefox 中一个纯空格塑造段偏差 0.44px，
 测量显示其间距元素与引擎前进量只差 0.009px，偏差来自空格字形本身的宽度差。被排除的写法与实测数值记录在
 [Web 间距元素保留宿主下划线的修改规格](../web-spacing-carrier-decoration-spec.md)。
+
+## Amendment (2026-12-08): 渐进技术断行段落复用基础塑造（MeasureComparisonCeiling）
+
+本修订补充 `ReflowByRebreak` + `WidthIndependentAnnotationCache` 一节。修订前，
+`WidthIndependentAnnotationCacheFns.buildParagraphLayoutPrep` 只要发现段落含有
+`ProgressiveTechnical` 断行跨度（Web 端每段行内代码都会生成一个），每次排版都按当前行宽重新塑造整段，
+并给这次排版新建一份 `WidthIndependentLayoutMemo`。注记里与宽度无关的基础塑造结果、`shapedBase`、
+禁则相关部分、度量决策与断行规划集合因此在每次 resize 时全部重算。
+
+修订后，塑造阶段读取行宽的地方全部改为经过 `ParagraphShapingSession.fitsMeasure`（`advance <= measure`）
+与 `ParagraphShapingSession.exceedsMeasure`（`advance > measure`）。两个函数在比较前把参与比较的前进量记入
+`MeasureComparisonCeiling`，即这一趟塑造与行宽比较过的最大前进量，结果写入
+`ParagraphShapingStageResult.measureComparisonCeiling`。`LatinSegmentBreakPlanner` 不再持有行宽字段，
+新增的比较只能经过这两个函数。基础塑造按 `1e9` 的行宽运行；当前行宽不小于这个上限时，每一次比较都与
+基础塑造得到相同的结果，控制流相同，塑造结果也相同。含渐进跨度的段落据此只在以下任一条件成立时重新塑造：
+存在被拒绝的技术断行层级，`measureComparisonCeiling` 大于当前行宽，或者有单个基础塑造结果的宽度超过当前行宽。
+不含渐进跨度的段落保留原有判断（被拒绝层级或超宽塑造结果）。对这类段落同样套用上限会使 300 段普通 ADR 段落的
+重排指令数增加 3.1%，输出不变，所以不采用。
+
+2026-12-08 在 Apple M6 上用 Swift 引擎（`swift-f32`）测量：取 `docs/adr` 中含反引号行内代码的段落 300 段（505 个
+渐进跨度），每段先按 30 字宽排一次，再在 20 至 40 字宽之间各重排一次，统计进程退休指令数。单次重排从
+12.94 M 条降到 5.11 M 条（-60.5%），首次排版从 6852 M 条降到 5748 M 条（-16.1%），6300 次排版的行范围、
+簇范围、调整宽度、可见宽度与基线逐项相等。同条件下 300 段不含行内代码的段落重排为 1.014 M 条与 1.013 M 条，
+输出相等。Rust 预计算以 `STHEITI.ttf` 对同一语料的 600 段、3 种宽度排版，计划与回放证据逐字节相等。
+单元测试 `WidthIndependentLayoutMemoTest.progressiveSpanReusesTheBasePassUpToTheCeiling` 检查：窄于上限的行宽
+使用新的缓存对象，不窄于上限的行宽写入注记自身的缓存对象。`boring verify` 中 kotlin-f32、kotlin-f64、ts 各 1352 项
+通过，engine-rust 1333 项通过、19 项不适用；swift-f32 与 swift-f64 在本机 Nix shell 中找不到 `swiftc`，改由
+`platforms/apple/shaping`（19 项）与 `platforms/apple/frontend`（52 项）的 `swift test` 通过作为 Swift 结论。

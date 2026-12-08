@@ -164,3 +164,16 @@ session 按文档顺序逐批排版创作块。一个块的位置只依赖它前
   `TiqianUITests` 8），`swift test --sanitize=thread` 同样 48/48 通过且无 ThreadSanitizer 告警。iOS
   `xcodebuild test`（scheme `TiqianUI`，`iPhone 18 Pro` 模拟器）49/49 通过（`TiqianTests` 40，
   `CJKIOSViewTests` 9）。`demo/apple` 的 `TiqianDemo` 与 `TiqianDemo-iOS` 均 `BUILD SUCCEEDED`。
+
+## Amendment (2026-12-08): 塑造缓存按字符簇范围取键（ShapingCacheKey）
+
+`CachingTextShaper` 原以整个 `ShapingInput` 为键。生成的 `ShapingInput.hash(into:)` 与 `==` 都读取整段
+`text`，而引擎每个汉字调用一次塑造器，所以一段 n 字的段落每次排版要哈希并比较约 n² 个 UTF-16 单元。
+修订后键改为 `ShapingCacheKey`，只含 `CoreTextShaper` 读取的字段：`range`、`range` 内的源文字、
+`displayText`、`style`、`fontDecision` 与 `openTypeFeatures`。`CachingTextShaper` 的初始化文档写明委托方只能读取
+`range` 内的 `text`。
+
+2026-12-08 用 `docs/adr` 段落每 5 段拼成 1 段（约 380 字）的 300 段语料，在 20 至 40 字宽之间测量：首次排版的进程
+退休指令数从 19054 M 条降到 16985 M 条（-10.9%），重排不变（重排不调用塑造器），6300 次重排的行范围、簇范围、
+宽度与基线逐项相等。普通长度段落的首次排版减少 1.5%。测试 `ShapingCachesTests.testKeyReadsTheRangeNotTheWholeParagraph`
+检查：两段在同一范围内文字相同的段落共用一条缓存，范围内文字或范围不同时各自塑造。
