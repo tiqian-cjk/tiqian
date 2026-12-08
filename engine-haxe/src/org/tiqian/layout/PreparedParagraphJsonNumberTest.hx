@@ -1,6 +1,7 @@
 package org.tiqian.layout;
 
 import org.tiqian.layout.PreparedParagraph.PreparedParagraphFns;
+import org.tiqian.protocol.PlanJsonNumber;
 import org.tiqian.test.TestHelpers;
 import org.tiqian.test.trace.TestTraceRecorder;
 import org.tiqian.test.trace.TracedAssertions;
@@ -88,6 +89,23 @@ class PreparedParagraphJsonNumberTest {
         PreparedParagraphJsonNumberTestSupport.rec("subnormalExpansionsSerialize");
         PreparedParagraphJsonNumberTestSupport.eq("1.401298464324817e-45", TestHelpers.f32Bits(1));
         PreparedParagraphJsonNumberTestSupport.eq("4.203895392974451e-45", TestHelpers.f32Bits(3));
+    }
+
+    /**
+     * `ExactShortDecimal`: an exact expansion of at most 15 digits prints as itself; 16 or more
+     * digits run the shortest search. The tokens compare as strings.
+     */
+    @:test public static function exactShortDecimalBoundaryPrintsExactTokens():Void {
+        PreparedParagraphJsonNumberTestSupport.rec("exactShortDecimalBoundaryPrintsExactTokens");
+        TracedAssertions.assertEqualsString("999999986991104", PlanJsonNumber.ecmaJsonNumber(TestHelpers.f32Literal(1.0e15)));
+        TracedAssertions.assertEqualsString("10000000272564224", PlanJsonNumber.ecmaJsonNumber(TestHelpers.f32Literal(1.0e16)));
+        TracedAssertions.assertEqualsString("0.5", PlanJsonNumber.ecmaJsonNumber(TestHelpers.f32Literal(0.5)));
+        TracedAssertions.assertEqualsString("4.5", PlanJsonNumber.ecmaJsonNumber(TestHelpers.f32Literal(4.5)));
+        TracedAssertions.assertEqualsString("16.200000762939453", PlanJsonNumber.ecmaJsonNumber(TestHelpers.f32Literal(16.2)));
+        TracedAssertions.assertEqualsString("5.039999961853027", PlanJsonNumber.ecmaJsonNumber(TestHelpers.f32Literal(5.04)));
+        TracedAssertions.assertEqualsString("0.10000000149011612", PlanJsonNumber.ecmaJsonNumber(TestHelpers.f32Literal(.1)));
+        TracedAssertions.assertEqualsString("1.401298464324817e-45", PlanJsonNumber.ecmaJsonNumber(TestHelpers.f32Bits(1)));
+        TracedAssertions.assertEqualsString("-1.5", PlanJsonNumber.ecmaJsonNumber(TestHelpers.f32Literal(-1.5)));
     }
 
     public static function flushTestTrace():Void {

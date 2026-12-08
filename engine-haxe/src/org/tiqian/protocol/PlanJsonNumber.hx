@@ -6,17 +6,26 @@ package org.tiqian.protocol;
  * Replaces three hand-written copies (research 5.3): the Kotlin commonMain
  * ecmaJsonNumber (PreparedParagraph.kt:418-550), the Rust js_compat.rs
  * js_number_string, and the engine Haxe PreparedParagraphFns.ecmaJsonNumber.
+ *
+ * The value is first rounded to binary32 and then printed the way JavaScript
+ * prints that binary32 value widened to a double: the shortest decimal that
+ * reads back as the same double, the closest one among equally short ones.
+ *
+ * `ExactShortDecimal`: the binary32 value is a finite decimal. When it has at
+ * most 15 significant digits it is the answer: a decimal with fewer digits
+ * lies at least one unit of the value's last digit away, more than half a
+ * double ulp (below 1.12e-16 of the value). Longer values run the shortest
+ * search over the double interval. All arithmetic is exact, on base-10000
+ * limbs in `Int` arrays, so no target reads `Float` precision here.
  */
 
 typedef PlanJsonDigitsAndExponent = {digits:String, exponent:Int};
-typedef PlanJsonDecomposed = {mantissa:String, exp2:Int};
 typedef PlanJsonF32Decomposed = {mant24:Int, exp2:Int};
 
 class PlanJsonNumber {
-    // Rust has no representation for a nullable container static, so the caches
-    // start empty and are filled lazily; an empty array means "not built yet".
-    private static var fivePowers:Array<String> = [];
-    private static var twoPowers:Array<String> = [];
+    /** `ExactShortDecimal`: the longest exact expansion that is its own shortest round-trip form. */
+    static inline final EXACT_SHORT_DECIMAL_DIGITS:Int = 15;
+    static inline final LIMB:Int = 10000;
 
     public static function ecmaJsonNumber(floatValue:Float):String {
         #if tiqian_ts
@@ -30,10 +39,16 @@ class PlanJsonNumber {
             return "0";
         final negative = floatValue < 0;
         final magnitudeValue = negative ? -floatValue : floatValue;
-        final shortest = shortestRoundTripDigits(magnitudeValue);
-        final digits = canonicalFloatDigits(magnitudeValue, shortest.digits);
+        final f = decomposeF32(magnitudeValue);
+        final exact = exactDecimal(f.mant24, f.exp2);
+        var digits = exact.digits;
+        var n = exact.exponent;
+        if (exact.digits.length > EXACT_SHORT_DECIMAL_DIGITS) {
+            final shortest = shortestDigits(f, exact);
+            digits = canonicalFloatDigits(exact.digits, shortest.digits);
+            n = shortest.exponent;
+        }
         final k = digits.length;
-        final n = shortest.exponent;
         final sign = negative ? "-" : "";
         if (k <= n && n <= 21)
             return sign + digits + zeros(n - k);
@@ -75,34 +90,37 @@ class PlanJsonNumber {
         out.push("\"");
     }
 
+    /** The shortest round-trip digits of the binary32 `magnitude` widened to a double. */
     public static function shortestRoundTripDigits(magnitude:Float):PlanJsonDigitsAndExponent {
-        final d = decompose(magnitude);
-        final f = d.exp2;
-        final expansion = dyadicDecimal(d.mantissa, f);
-        final exact = trimZeros(expansion.digits);
-        final n = expansion.exponent;
-        final base = d.mantissa;
-        final doubled = timesSmall(base, 2);
-        final hi = dyadicDecimalString(addDecimal(doubled, "1"), d.exp2 - 1);
-        var lo:PlanJsonDigitsAndExponent;
-        if (base == "4503599627370496") {
-            lo = dyadicDecimalString(decrementDecimal(timesSmall(base, 4)), d.exp2 - 2);
-        } else {
-            lo = dyadicDecimalString(decrementDecimal(doubled), d.exp2 - 1);
-        }
-        final inclusive = (base.charCodeAt(base.length - 1) - 48) % 2 == 0;
+        final f = decomposeF32(magnitude);
+        return shortestDigits(f, exactDecimal(f.mant24, f.exp2));
+    }
+
+    /**
+     * The shortest digits inside the rounding interval of the double `mant24 * 2^exp2`. The double
+     * mantissa is `mant24 * 2^shift` with 53 bits; the interval reaches half a double ulp to each
+     * side, a quarter ulp below a power of two, and includes its ends for an even mantissa.
+     */
+    static function shortestDigits(f:PlanJsonF32Decomposed, exact:PlanJsonDigitsAndExponent):PlanJsonDigitsAndExponent {
+        final shift = 53 - bitLength(f.mant24);
+        final exp2 = f.exp2 - shift;
+        final hi = dyadicDecimal(f.mant24, shift + 1, 1, exp2 - 1);
+        final powerOfTwo = f.mant24 == (1 << (bitLength(f.mant24) - 1));
+        final lo = powerOfTwo ? dyadicDecimal(f.mant24, shift + 2, -1, exp2 - 2) : dyadicDecimal(f.mant24, shift + 1, -1, exp2 - 1);
+        final inclusive = shift > 0 || f.mant24 % 2 == 0;
+        final n = exact.exponent;
         var length = 1;
         while (length <= 17) {
-            final keep = exact.substr(0, length);
+            final keep = exact.digits.substr(0, length);
             final up = incrementDecimal(keep);
-            final upN = n + up.length - length;
+            final upN = n + up.length - keep.length;
             if (inInterval(keep, n, lo, hi, inclusive) || inInterval(up, upN, lo, hi, inclusive)) {
-                final rounded = roundToSignificant(exact, length);
+                final rounded = roundToSignificant(exact.digits, length);
                 return {digits: rounded.digits, exponent: n + rounded.exponent};
             }
             length += 1;
         }
-        return {digits: exact, exponent: n};
+        return exact;
     }
 
     private static function inInterval(digits:String, n:Int, lo:PlanJsonDigitsAndExponent, hi:PlanJsonDigitsAndExponent,
@@ -112,166 +130,188 @@ class PlanJsonNumber {
         return (low > 0 || (low == 0 && inclusive)) && (high < 0 || (high == 0 && inclusive));
     }
 
-    private static function canonicalFloatDigits(magnitude:Float, doubleDigits:String):String {
-        final d = decomposeF32(magnitude);
-        final exact = d.mant24 == 0 ? "0" : (d.exp2 >= 0 ? timesLong(twoToThe(d.exp2), d.mant24) : timesLong(fiveToThe(-d.exp2), d.mant24));
-        final stripped = trimZeros(exact);
-        if (stripped.length <= doubleDigits.length)
+    /** The binary32 digits that JavaScript prints when the exact expansion rounds to the double digits' length. */
+    private static function canonicalFloatDigits(exactDigits:String, doubleDigits:String):String {
+        if (exactDigits.length <= doubleDigits.length)
             return doubleDigits;
-        final rounded = roundToSignificant(stripped, doubleDigits.length);
+        final rounded = roundToSignificant(exactDigits, doubleDigits.length);
         return rounded.digits.length == doubleDigits.length ? rounded.digits : doubleDigits;
     }
 
-    private static function dyadicDecimal(p:String, f:Int):PlanJsonDigitsAndExponent {
-        return dyadicDecimalString(p, f);
-    }
-
-    private static function dyadicDecimalString(p:String, f:Int):PlanJsonDigitsAndExponent {
-        final digits = f < 0 ? multiplyDecimal(fiveToThe(-f), p) : multiplyDecimal(twoToThe(f), p);
-        return {digits: digits, exponent: f < 0 ? digits.length + f : digits.length};
-    }
-
-    private static function multiplyDecimal(a:String, b:String):String {
-        var result = "0";
-        var shift = 0;
-        var i = b.length - 1;
-        while (i >= 0) {
-            final digit = b.charCodeAt(i) - 48;
-            if (digit != 0) {
-                var part = timesSmall(a, digit);
-                if (shift > 0)
-                    part += zeros(shift);
-                result = addDecimal(result, part);
-            }
-            shift++;
-            i--;
+    /** The exact decimal expansion of `mant24 * 2^exp2`, `mant24 > 0`: trimmed digits and the exponent `n` of `0.digits * 10^n`. */
+    static function exactDecimal(mant24:Int, exp2:Int):PlanJsonDigitsAndExponent {
+        var m = mant24;
+        var e = exp2;
+        while (e < 0 && m % 2 == 0) {
+            m = Std.int(m / 2);
+            e++;
         }
-        return result;
+        final limbs = limbsOf(m);
+        var scale = 0;
+        if (e >= 0) {
+            multiplyByPowerOfTwo(limbs, e);
+        } else {
+            multiplyByPowerOfFive(limbs, -e);
+            scale = -e;
+        }
+        final all = limbDigits(limbs);
+        return {digits: trimZeros(all), exponent: all.length - scale};
     }
 
-
-    // The Rust target guards each static access with its own lock instead of
-    // holding one lock across a fill, so the former append-as-you-grow loops
-    // let two threads interleave appends: the entries stopped matching their
-    // indices, and every number formatted afterwards took the wrong power and
-    // shifted its decimal point (a plan width of 144 serialized as 0.009216
-    // once a concurrent fill had raced). Each table is now built to a fixed
-    // length and published in one assignment, so a reader sees either the old
-    // complete table or the new complete table, and the length never changes
-    // between the length check and the index read. The size covers every
-    // reachable exponent: the f32 decomposition bottoms out at exp2 = -149 and
-    // the 16-digit extension lowers that by at most 29 more.
-    private static inline var POWER_CACHE_ENTRIES:Int = 200;
-
-    private static function fiveToThe(k:Int):String {
-        if (fivePowers.length == 0)
-            fivePowers = powerTable(5, POWER_CACHE_ENTRIES);
-        if (k < fivePowers.length)
-            return fivePowers[k];
-        return powerTable(5, k + 1)[k];
+    /** The decimal expansion of `(mant24 * 2^shift + delta) * 2^exp2`, `delta` one of -1 and 1. */
+    static function dyadicDecimal(mant24:Int, shift:Int, delta:Int, exp2:Int):PlanJsonDigitsAndExponent {
+        final limbs = limbsOf(mant24);
+        multiplyByPowerOfTwo(limbs, shift);
+        if (delta > 0)
+            addOne(limbs);
+        else
+            subtractOne(limbs);
+        var scale = 0;
+        if (exp2 >= 0) {
+            multiplyByPowerOfTwo(limbs, exp2);
+        } else {
+            multiplyByPowerOfFive(limbs, -exp2);
+            scale = -exp2;
+        }
+        final all = limbDigits(limbs);
+        return {digits: all, exponent: all.length - scale};
     }
 
-    private static function twoToThe(k:Int):String {
-        if (twoPowers.length == 0)
-            twoPowers = powerTable(2, POWER_CACHE_ENTRIES);
-        if (k < twoPowers.length)
-            return twoPowers[k];
-        return powerTable(2, k + 1)[k];
+    /** Little-endian base-`LIMB` digits of `value >= 0`. */
+    static function limbsOf(value:Int):Array<Int> {
+        final limbs:Array<Int> = [];
+        var rest = value;
+        while (rest > 0) {
+            limbs.push(rest % LIMB);
+            rest = Std.int(rest / LIMB);
+        }
+        if (limbs.length == 0)
+            limbs.push(0);
+        return limbs;
     }
 
-    private static function powerTable(base:Int, entries:Int):Array<String> {
-        final table = ["1"];
-        var digits = "1";
-        var i = 1;
-        while (i < entries) {
-            digits = timesSmall(digits, base);
-            table.push(digits);
+    /** `limbs *= factor` for `factor <= 131072`, so every product stays below 2^31. */
+    static function multiplySmall(limbs:Array<Int>, factor:Int):Void {
+        var carry = 0;
+        for (i in 0...limbs.length) {
+            final product = limbs[i] * factor + carry;
+            limbs[i] = product % LIMB;
+            carry = Std.int(product / LIMB);
+        }
+        while (carry > 0) {
+            limbs.push(carry % LIMB);
+            carry = Std.int(carry / LIMB);
+        }
+    }
+
+    static function multiplyByPowerOfTwo(limbs:Array<Int>, k:Int):Void {
+        var rest = k;
+        while (rest >= 16) {
+            multiplySmall(limbs, 65536);
+            rest -= 16;
+        }
+        if (rest > 0)
+            multiplySmall(limbs, 1 << rest);
+    }
+
+    static function multiplyByPowerOfFive(limbs:Array<Int>, k:Int):Void {
+        var rest = k;
+        while (rest >= 7) {
+            multiplySmall(limbs, 78125);
+            rest -= 7;
+        }
+        var factor = 1;
+        while (rest > 0) {
+            factor *= 5;
+            rest--;
+        }
+        if (factor > 1)
+            multiplySmall(limbs, factor);
+    }
+
+    static function addOne(limbs:Array<Int>):Void {
+        var i = 0;
+        while (i < limbs.length && limbs[i] == LIMB - 1) {
+            limbs[i] = 0;
             i++;
         }
-        return table;
+        if (i == limbs.length)
+            limbs.push(1);
+        else
+            limbs[i] = limbs[i] + 1;
     }
 
-
-        private static function timesLong(digits:String, factor:Int):String {
-        if (factor == 0)
-            return "0";
-        var result:String = null;
-        var shift = 0;
-        var remaining = factor;
-        while (remaining > 0) {
-            final chunk = remaining % 100000000;
-            remaining = Std.int(remaining / 100000000);
-            if (chunk != 0) {
-                var part = timesSmall(digits, chunk);
-                if (shift > 0)
-                    part += zeros(shift);
-                result = result == null ? part : addDecimal(result, part);
-            }
-            shift += 8;
+    /** `limbs -= 1` for a positive value. */
+    static function subtractOne(limbs:Array<Int>):Void {
+        var i = 0;
+        while (limbs[i] == 0) {
+            limbs[i] = LIMB - 1;
+            i++;
         }
-        return result == null ? "0" : result;
+        limbs[i] = limbs[i] - 1;
+        while (limbs.length > 1 && limbs[limbs.length - 1] == 0)
+            limbs.pop();
     }
 
-    private static function addDecimal(a:String, b:String):String {
-        final out:Array<String> = [];
-        var i = a.length - 1;
-        var j = b.length - 1;
-        var carry = 0;
-        while (i >= 0 || j >= 0 || carry > 0) {
-            final sum = (i >= 0 ? a.charCodeAt(i) - 48 : 0) + (j >= 0 ? b.charCodeAt(j) - 48 : 0) + carry;
-            out.push(String.fromCharCode(48 + sum % 10));
-            carry = Std.int(sum / 10);
+    /** The decimal digits of positive `limbs`, without leading zeros. */
+    static function limbDigits(limbs:Array<Int>):String {
+        final buf = new StringBuf();
+        var i = limbs.length - 1;
+        buf.add(Std.string(limbs[i]));
+        i--;
+        while (i >= 0) {
+            final limb = limbs[i];
+            buf.addChar(48 + Std.int(limb / 1000));
+            buf.addChar(48 + Std.int(limb / 100) % 10);
+            buf.addChar(48 + Std.int(limb / 10) % 10);
+            buf.addChar(48 + limb % 10);
             i--;
-            j--;
         }
-        final text = out.join("");
-        return reverse(text);
+        return buf.toString();
+    }
+
+    static function bitLength(value:Int):Int {
+        var length = 0;
+        var rest = value;
+        while (rest > 0) {
+            rest = rest >>> 1;
+            length++;
+        }
+        return length;
     }
 
     private static function roundToSignificant(exact:String, length:Int):PlanJsonDigitsAndExponent {
         if (length >= exact.length)
             return {digits: exact, exponent: 0};
         final keep = exact.substr(0, length);
-        final rem = exact.substr(length);
+        final next = exact.charCodeAt(length);
         var up = false;
-        if (rem.charCodeAt(0) > 53)
+        if (next > 53)
             up = true;
-        else if (rem.charCodeAt(0) == 53) {
-            var tail = 1;
-            while (tail < rem.length && rem.charCodeAt(tail) == 48)
+        else if (next == 53) {
+            var tail = length + 1;
+            while (tail < exact.length && exact.charCodeAt(tail) == 48)
                 tail++;
-            up = tail < rem.length || ((keep.charCodeAt(keep.length - 1) - 48) % 2 != 0);
+            up = tail < exact.length || ((keep.charCodeAt(keep.length - 1) - 48) % 2 != 0);
         }
         final rounded = up ? incrementDecimal(keep) : keep;
         return {digits: trimZeros(rounded), exponent: rounded.length - length};
     }
 
+    /** Compares `0.a * 10^nA` with `0.b * 10^nB` for digit strings without leading zeros. */
     private static function compareDecimal(a:String, nA:Int, b:String, nB:Int):Int {
-        final eA = nA - a.length;
-        final eB = nB - b.length;
-        final aa = eA >= eB ? a + zeros(eA - eB) : a;
-        final bb = eB >= eA ? b + zeros(eB - eA) : b;
-        if (aa.length != bb.length)
-            return aa.length - bb.length;
-        return compareDigitStrings(aa, bb);
-    }
-
-    private static function timesSmall(digits:String, factor:Int):String {
-        final out:Array<String> = [];
-        var carry = 0;
-        var i = digits.length - 1;
-        while (i >= 0) {
-            final product = (digits.charCodeAt(i) - 48) * factor + carry;
-            out.push(String.fromCharCode(48 + product % 10));
-            carry = Std.int(product / 10);
-            i--;
+        if (nA != nB)
+            return nA - nB;
+        final length = a.length > b.length ? a.length : b.length;
+        var i = 0;
+        while (i < length) {
+            final da = i < a.length ? a.charCodeAt(i) : 48;
+            final db = i < b.length ? b.charCodeAt(i) : 48;
+            if (da != db)
+                return da - db;
+            i++;
         }
-        while (carry > 0) {
-            out.push(String.fromCharCode(48 + carry % 10));
-            carry = Std.int(carry / 10);
-        }
-        final text = out.join("");
-        return reverse(text);
+        return 0;
     }
 
     private static function incrementDecimal(digits:String):String {
@@ -289,37 +329,6 @@ class PlanJsonNumber {
         }
     }
 
-    private static function decrementDecimal(digits:String):String {
-        var a = digits.split("");
-        var i = a.length - 1;
-        while (i >= 0 && a[i] == "0") {
-            a[i] = "9";
-            i--;
-        }
-        if (i >= 0)
-            a[i] = String.fromCharCode(a[i].charCodeAt(0) - 1);
-        var out = a.join("");
-        var start = 0;
-        while (start < out.length - 1 && out.charCodeAt(start) == 48)
-            start++;
-        return out.substr(start);
-    }
-
-    private static function decompose(v:Float):PlanJsonDecomposed {
-        final f = decomposeF32(v);
-        var mantissa = Std.string(f.mant24);
-        var exponent = f.exp2;
-        if (f.mant24 >= 0x800000) {
-            mantissa = timesLong(mantissa, 536870912);
-            exponent -= 29;
-        }
-        while (mantissa.length < 16 || (mantissa.length == 16 && compareDigitStrings(mantissa, "4503599627370496") < 0)) {
-            mantissa = timesSmall(mantissa, 2);
-            exponent--;
-        }
-        return {mantissa: mantissa, exp2: exponent};
-    }
-
     private static function decomposeF32(v:Float):PlanJsonF32Decomposed {
         final bits = haxe.io.FPHelper.floatToI32(v);
         final rawExponent = (bits >>> 23) & 0xff;
@@ -327,20 +336,6 @@ class PlanJsonNumber {
         if (rawExponent == 0)
             return {mant24: rawMantissa, exp2: -149};
         return {mant24: rawMantissa | 0x800000, exp2: rawExponent - 150};
-    }
-
-    private static function compareDigitStrings(a:String, b:String):Int {
-        if (a.length != b.length)
-            return a.length - b.length;
-        var i = 0;
-        while (i < a.length) {
-            final da = a.charCodeAt(i);
-            final db = b.charCodeAt(i);
-            if (da != db)
-                return da - db;
-            i++;
-        }
-        return 0;
     }
 
     private static function zeros(n:Int):String {
@@ -358,15 +353,5 @@ class PlanJsonNumber {
         while (e > 1 && s.charCodeAt(e - 1) == 48)
             e--;
         return s.substr(0, e);
-    }
-
-    private static function reverse(s:String):String {
-        final buf = new StringBuf();
-        var i = s.length - 1;
-        while (i >= 0) {
-            buf.addChar(s.charCodeAt(i));
-            i--;
-        }
-        return buf.toString();
     }
 }
