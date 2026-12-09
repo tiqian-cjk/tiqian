@@ -34,9 +34,9 @@
    解析器把 `Unknown` 映射到 `symbol-fallback` 字体请求。
 2. **簇与断点。** `ClusterRoleResolution.clusterRoleRanges`（`layout/ClusterRoleResolution.hx`
    第 93–118 行）只把连续的 `LatinText` 码点合并为一个 run，其他角色每个码点（连同后随组合符号）
-   各成一簇。`ParagraphShapingStage.shapingSegments`（`layout/ParagraphShapingStage.hx` 第 439 行）
+   各成一簇。`ParagraphShapingStage.shapingSegments`（`layout/ParagraphShapingStage.hx` 第 431 行）
    只对 `LatinText` 按 U+0020 切出词与空格。断行器在相邻簇之间枚举断点，再由
-   `LineBreakPlanningStage`（第 819–827 行）汇总的 `UnbreakableRanges` 关闭其中一部分。因此一个码点
+   `LineBreakPlanningStage`（第 929–942 行）汇总的 `UnbreakableRanges` 关闭其中一部分。因此一个码点
    是否成簇，直接决定词内能否断行。
 3. **UAX #14 只实现了标点子集。** ADR 0026 的 2026-08-11 修订只接入 LineBreak.txt 中 13 个标点类
    （`engine-haxe/data/punctuation-line-break-ranges.txt`），由 `Uax14WesternPunctuationBoundary`
@@ -47,7 +47,7 @@
    （GB9b）与印度系文字连写（GB9c）规则，`engine-haxe/src` 中也没有 `GraphemeBreakTest` 一致性测试。
    这个函数同时服务 `LayoutQueries`（选取与点击定位）、`UnicodeEastAsianSpacing`、
    `ClusterRoleResolution` 与 `ParagraphShapingStage`。
-5. **选取粒度。** `LayoutQueries.isHanIdeograph`（`core/LayoutQueries.hx` 第 1141 行）另有一份汉字
+5. **选取粒度。** `LayoutQueries.isHanIdeograph`（`core/LayoutQueries.hx` 第 845 行）另有一份汉字
    范围，上限为 U+323AF，用于决定双击选取按字还是按词。这份范围与第 1 项的上限 U+3134F 不同。
 
 中西间距已经按 UTR #59 查表（ADR 0009 的 2026-07-28 修订），不读取以上任何范围。
@@ -116,7 +116,7 @@ SHA-256，输出写入 `engine-haxe/data/`，Haxe 宏 `DataTables.rangesField` �
 | `line-break-class-ranges.txt` | `LineBreak.txt` | 全部断行类别；第三阶段完成后取代 `punctuation-line-break-ranges.txt` | 三 |
 | `line-break-test.txt` | `LineBreakTest.txt` | 去掉注释，保留码点序列与断开位置 | 三 |
 
-东亚文字集合 `EAST_ASIAN_SCRIPTS`（生成器第 99 行，当前为 Bopomofo、Han、Hangul、Hiragana、
+东亚文字集合 `EAST_ASIAN_SCRIPTS`（生成器第 149 行，原为 Bopomofo、Han、Hangul、Hiragana、
 Katakana）加入 Tangut、Nushu、Khitan_Small_Script，以及 18.0.0 新增的 Jurchen 与 Seal。
 `unicode-script-evidence-ranges.txt` 读取同一个集合，所以弯引号与破折号的强文本证据也会把这五种文字
 计为东亚文字。
@@ -158,8 +158,8 @@ Katakana）加入 Tangut、Nushu、Khitan_Small_Script，以及 18.0.0 新增的
   ASCII 数字与 ASCII 标点；不含从右到左书写的文字与 Line_Break=SA 的文字；与
   `ParagraphShapingStage.isLetter` 的字母判定（不含数字与标点）范围不同。
 - `engine-haxe/src` 中的引用：`FontRole.LatinText` 写法 268 处（含测试），全部 `LatinText` 单词 347 处。
-- 平台代码中的 111 处引用，包括 `platforms/web/client/core/src/engine/canvas-fonts.ts` 第 144、151、153 行的
-  字符串比较 `role === "LatinText"`。
+- 平台代码中的 105 处引用（不含 `platforms/web/server`），包括
+  `platforms/web/client/core/src/engine/canvas-fonts.ts` 第 144、151、153 行的字符串比较 `role === "LatinText"`。
 - 协议与语料：角色名以字符串写入 `protocol/PlanJson.hx` 第 343 行的 `"role"` 字段与
   `protocol/ReplayKey.hx` 第 43、53 行的塑造与度量回放键，调试原因字符串也带角色名，例如
   `ScriptAwareFontMetricsNormalizer:LatinText:roman-raw`。改名后重新生成预计算段落语料与 Rust 预计算
@@ -187,7 +187,7 @@ HarfBuzz 按缓冲区的 Script 选择塑造规则与字体中启用的 OpenType
 改动：
 
 - `shaping/TextShaper.hx` 中的 `ShapingInput`（第 17 行）新增 `script` 字段，取 ISO 15924 四字母代码。
-- `layout/ParagraphShapingStage.hx` 构造 `ShapingInput`（第 602、628 行）时按以下规则取值：`CjkText`
+- `layout/ParagraphShapingSession.hx` 构造 `ShapingInput`（第 254、280 行）时按以下规则取值：`CjkText`
   与 `CjkPunctuation` 为 `Hani`；`WesternText` 取段内第一个 Script 不是 Common、Inherited 的码点的
   Script（查 `script-ranges.txt`），段内全是 Common 字符时（例如 `50%`）为 `Latn`；其他角色不设值，
   由平台推断。第一步之后的现有输入在 Android 上得到与现在相同的 Script。
@@ -206,15 +206,20 @@ HarfBuzz 按缓冲区的 Script 选择塑造规则与字体中启用的 OpenType
    Scripts.txt 中为 Latin）、全角数字（U+FF10 为 Common）与谚文音节按此条归为东亚文字。
 2. Script 属于东亚文字集合：值 1。
 3. Script 为 Common 或 Inherited，General_Category 为 L、M、N，且 Script_Extensions 与东亚文字集合有
-   交集：值 1。U+30FC 与 U+309B 在 Scripts.txt 中为 Common，它们的 Script_Extensions 在生成时读取。
+   交集：值 1。U+FF70（半角长音符）在 Scripts.txt 中为 Common，East_Asian_Width 为 H，Script_Extensions
+   为 Hira、Kana，按此条取值 1。按 18.0.0 数据，此条命中 U+02C7、U+02C9–U+02CB、U+0305、U+0323、U+FF70、
+   U+FF9E、U+FF9F 共 9 个码点。U+30FC 的 East_Asian_Width 为 W，由规则 1 命中；U+309B 的
+   General_Category 为 Sk，不写入表。
 4. Script 为 Latin，General_Category 为 L、M、N：值 2。
 5. Script 属于从右到左文字集合，General_Category 为 L、M、N：值 4。
 6. Script 不属于东亚文字集合与从右到左文字集合，也不是 Common、Inherited、Unknown，General_Category
    为 L、M、N，且 Line_Break 不是 SA：值 3。
 7. 其余码点不写入表，沿用现有规则。
 
-从右到左文字集合在生成时计算：含有 General_Category 为 L、且 Bidi_Class 为 R 或 AL 的码点的 Script
-都属于这个集合，例如阿拉伯文、希伯来文、叙利亚文、它拿文与 N'Ko 文，生成器不手写清单。规则 5 按
+从右到左文字集合在生成时计算：Script 不是 Common、Inherited、Unknown，并且含有 General_Category 为 L、
+Bidi_Class 为 R 或 AL 的码点，这样的 Script 属于这个集合，例如阿拉伯文、希伯来文、叙利亚文、它拿文与
+N'Ko 文，生成器不手写清单。U+0640 ARABIC TATWEEL 的 Script 为 Common，General_Category 为 Lm，
+Bidi_Class 为 AL；不排除 Common 时，规则 5 会把 ASCII 数字等 Common 码点判为值 4。规则 5 按
 Script 划分，阿拉伯-印度数字（U+0660–U+0669，Bidi_Class 为 AN）与阿拉伯文附加符号随所属文字取值 4，
 这些文字的处理与现在完全一致。规则 5 的依据见「从右到左书写的文字在实现双向重排之前保持现状」一节。
 
@@ -248,11 +253,11 @@ ASCII 数字与 ASCII 标点继续与字母同属 `WesternText`，不单独设�
 - `ClusterRoleResolution` 第 93–118 行的合并逻辑不改代码。分类值 2、3 都得到 `WesternText` 后，西里尔、
   希腊、越南语、IPA 与天城文词合并为一个 run，再由 `shapingSegments` 切成词簇，词内不再出现断点，
   塑造脚本按第二步取值。从右到左书写的文字与 SA 文字仍逐码点成簇。
-- 西文断词：`ParagraphShapingStage` 第 927 行的 `isLatin` 与第 941 行的 `allLetters` 只检查字体角色
-  与 General_Category，第三步之后西里尔词也会送入 en-US 断词模式。改为同时要求词内字母的分类值
-  全部为 2。
-- `LayoutQueries.isHanIdeograph`（第 1141 行）改为查 `ideographic-ranges.txt`。汉字、西夏文、女书、
-  契丹小字按字选取；假名与谚文的判定（第 1107 行按 `Word` 处理）保持不变。
+- 西文断词：`LatinSegmentBreakPlanner`（`layout/LatinSegmentBreakPlanner.hx`）第 66 行的 `isLatin` 与
+  第 80 行的 `allLetters` 只检查字体角色与 General_Category，第三步之后西里尔词也会送入 en-US 断词模式。
+  改为同时要求词内字母的分类值全部为 2。
+- `LayoutQueries.isHanIdeograph`（第 845 行）改为查 `ideographic-ranges.txt`。汉字、西夏文、女书、
+  契丹小字按字选取；假名与谚文的判定（第 811 行按 `Word` 处理）保持不变。
 
 新增测试：探针表中的字体请求与断行结果改为断言；全角字母 `Ａ` 判为 `CjkText`；西里尔词不产生断词点；
 天城文词整段塑造，`ShapingInput.script` 为 `Deva`；阿拉伯文、希伯来文的字体请求、簇划分与
@@ -266,7 +271,7 @@ ASCII 数字与 ASCII 标点继续与字母同属 `WesternText`，不单独设�
 - LB1 的类别解析：AI 在中文语境下解析为 ID；SA、SG、XX 解析为 AL；CJ 在 `KinsokuLevel.Strict` 下
   解析为 NS，其他档位解析为 ID。项目不实现词典分词，SA 文字只在空格处断开，项目文档不声明支持
   泰文等文字的断行。
-- `LineBreakPlanningStage` 第 819–827 行新增一组 `Uax14BaseBoundary` 不可断区间：UAX #14 判为不可断
+- `LineBreakPlanningStage` 第 929–942 行新增一组 `Uax14BaseBoundary` 不可断区间：UAX #14 判为不可断
   的簇边界一律关闭。之后，`Unknown` 簇逐码点成簇不再产生断点，第二阶段第三步规则 6 对 SA 的排除可以取消。
 - `UnicodePunctuationBoundaryResolver` 中的 `Uax14WesternPunctuationBoundary` 子集并入新分析器。
   `QuotePairAnalyzer` 的成对引号绑定保留，作为 LB15a、LB15b、LB19 的具名调整。
@@ -317,10 +322,10 @@ HarfBuzz 不做双向重排：手册「What HarfBuzz doesn't do」一节要求�
    `BidiCharacterTest.txt` 数据；
 2. 按嵌入层级切段，`ShapingInput` 增加方向字段，平台适配器处理按显示顺序输出、簇编号递减的
    从右到左塑造结果；
-3. `core/LayoutQueries.hx` 第 615–640 行按逻辑顺序累加的坐标，以及光标与点击定位，改为按每行的显示
+3. `core/LayoutQueries.hx` 第 512–537 行按逻辑顺序累加的坐标，以及光标与点击定位，改为按每行的显示
    顺序计算；
 4. 中西间距与行首行尾规则改为在显示边缘判定：间距目前记在西文簇的 leading 或 trailing 一侧，
-   `layout/LineAdjustmentStage.hx` 第 530、532 行用逻辑首尾簇作为行边；CSS Text 4 第 8.4.2 节规定
+   `layout/LineAdjustmentStage.hx` 第 486、488 行用逻辑首尾簇作为行边；CSS Text 4 第 8.4.2 节规定
    中西间距在双向重排之后插入；
 5. 调试转储、协议、预计算语料与各平台实测。
 
@@ -335,8 +340,9 @@ UTR #59 的数据与算法不变，结果只因第一阶段的字素分段修正
 
 1. **从右到左书写的文字是否新增字体角色。** 本方案让分类值 4 判为 `Unknown`，在 `FontDecision.reason`
    中写明规则名，平台代码不改。另一种做法是新增一个表示暂不支持的角色：显示结果与 `Unknown` 相同，
-   但 `SkiaFontMetricsResolver.kt` 第 46–50 行与 `CoreTextFontMetricsResolver.kt` 第 113 行的穷举
-   `when` 需要增加分支，Android 的三个字体目录需要为它指定字体池，双向重排实施后再删除。文字方向由
+   但 `SkiaFontMetricsResolver.kt` 第 46–50 行的穷举 `when` 需要增加分支（Apple 前端的
+   `CoreTextFontMetricsResolver.swift` 第 32 行调用 `FontRole.usesLatinFace`，新角色在那里取 `cjkFamily`，
+   不需要改动），Android 的三个字体目录需要为它指定字体池，双向重排实施后再删除。文字方向由
    双向算法的嵌入层级决定，RLO、LRO 控制符可以改变同一批字符的方向（UAX #9 规则 X4、X5），所以这个
    角色不按方向命名。
 2. **谚文是否判为 `CjkText`。** 谚文音节的 East_Asian_Width 为 W，Script 为 Hangul，按本方案的
@@ -380,7 +386,7 @@ nix develop -c boring verify --project boring.json
 ## Alternatives considered
 
 - **继续扩充手工范围（#22 原帖的方向）。** 引擎中已有两份手工汉字范围上限不一致
-  （`CjkFontRoleClassifier.hx` 第 18 行到 U+3134F，`LayoutQueries.hx` 第 1145 行到 U+323AF），
+  （`CjkFontRoleClassifier.hx` 第 18 行到 U+3134F，`LayoutQueries.hx` 第 849 行到 U+323AF），
   扩充会增加需要同步的位置，每次 Unicode 新增区块都要人工跟进。
 - **沿用 Rust 版的 `Script::Bopomofo | Script::Han`。** 只读 Script 值时，Script 为 Common 而
   Script_Extensions 属于东亚文字的字符（U+30FC）与 Script 为 Latin 的全角字母（U+FF21）都会判错。
