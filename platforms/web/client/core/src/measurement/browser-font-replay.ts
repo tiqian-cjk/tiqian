@@ -159,88 +159,99 @@ function replayIndex<T extends { key: string }>(items: T[], kind: string): Map<s
   return index;
 }
 
+// Only server records can supply glyph evidence to a browser-measured run.
+export function recordedShape(sessionId: string, input: ShapingInput): ShapingResult | null {
+  const session = replayRegistry().sessions.get(sessionId);
+  if (!session || session.probe) return null;
+  return replayShape(session, input, true);
+}
+
 function createShapeCallback(registry: ReplayRegistry, sessionId: string): ShapeFn {
-  return (input: ShapingInput): ShapingResult => {
+  return (input) => {
     const session = registry.sessions.get(sessionId);
     if (!session) throw new Error(`UnknownFontSession:${sessionId}`);
-
-    // Match the server's key for display substitutions by using the source range.
-    const sourceText = input.text.substring(input.range.start, input.range.end);
-    const displayText = input.displayText;
-    const serializedFamilies = input.style.fontFamilies.join("\u001f");
-    const fontSize = input.style.fontSize;
-    const fontWeight = input.style.fontWeight;
-    const italic = input.style.italic;
-    const locale = input.style.locale;
-    const role = input.fontDecision.role.kind;
-
-    const key = shapeReplayKey(
-      displayText,
-      serializedFamilies,
-      fontWeight,
-      italic,
-      locale,
-      role,
-      sourceText,
-    );
-    let item = session.shapes.get(key);
-    if (!item && session.probe) {
-      const probedResult = probeShapeReplayResult(
-        { displayText, serializedFamilies, fontSize, fontWeight, italic },
-        session.probe.measure,
-      );
-      if (probedResult) {
-        item = { key, result: probedResult };
-        session.shapes.set(key, item);
-      }
-    }
-    if (!item) throw new Error(`MissingServerShapingReplay:shape:${key}`);
-    const handle = registry.nextResultId++;
-    registry.shapeResults.set(handle, scaleShapeReplayItem(item, fontSize));
-    const glyphs = registry.shapeResults.get(handle)!;
-
-    const range = { start: input.range.start, end: input.range.end };
-    const fontKey = input.fontDecision.candidate.key;
-    return toEngineShapingResult({
-      clusters: [{
-        range,
-        text: sourceText,
-        displayText,
-        fontKey,
-        advance: glyphs.advance,
-      }],
-      glyphRuns: [{
-        range,
-        fontKey,
-        glyphs: glyphs.glyphs.map((g) => ({
-          id: g.id,
-          clusterRange: range,
-          advance: g.advance,
-          x: g.x,
-          y: g.y,
-          bounds: g.bounds ? { left: g.bounds[0], top: g.bounds[1], right: g.bounds[2], bottom: g.bounds[3] } : null,
-        })),
-        advance: glyphs.advance,
-        openTypeFeatures: glyphs.features,
-      }],
-      decisions: [{
-        range,
-        sourceText,
-        displayText,
-        fontKey,
-        glyphCount: glyphs.glyphs.length,
-        advance: glyphs.advance,
-        source: "HarfBuzz",
-        reason: `SharedHarfBuzzSession:face=${glyphs.faceId}; instance=${glyphs.fontInstanceId}; current-segment-context; features=${glyphs.features.join(",").replace(/^$/, "default")}; unsafeToBreakGlyphs=${glyphs.unsafeBreakCount}`,
-        glyphsWithoutInkBounds: glyphs.glyphs.filter((g) => g.bounds === null).length,
-        missingGlyphs: glyphs.glyphs.filter((g) => g.id === 0).length,
-        resolvedFace: glyphs.faceId,
-        script: glyphs.script,
-        language: input.style.locale,
-        featureEvidence: glyphs.features.length > 0 ? glyphs.features.join(",") : null,
-      }],
-    });
+    return replayShape(session, input, false);
   };
+}
+
+function replayShape(session: ReplaySession, input: ShapingInput, recordedOnly: false): ShapingResult;
+function replayShape(session: ReplaySession, input: ShapingInput, recordedOnly: boolean): ShapingResult | null;
+function replayShape(session: ReplaySession, input: ShapingInput, recordedOnly: boolean): ShapingResult | null {
+  // Match the server's key for display substitutions by using the source range.
+  const sourceText = input.text.substring(input.range.start, input.range.end);
+  const displayText = input.displayText;
+  const serializedFamilies = input.style.fontFamilies.join("\u001f");
+  const fontSize = input.style.fontSize;
+  const fontWeight = input.style.fontWeight;
+  const italic = input.style.italic;
+  const locale = input.style.locale;
+  const role = input.fontDecision.role.kind;
+
+  const key = shapeReplayKey(
+    displayText,
+    serializedFamilies,
+    fontWeight,
+    italic,
+    locale,
+    role,
+    sourceText,
+  );
+  let item = session.shapes.get(key);
+  if (!item && recordedOnly) return null;
+  if (!item && session.probe) {
+    const probedResult = probeShapeReplayResult(
+      { displayText, serializedFamilies, fontSize, fontWeight, italic },
+      session.probe.measure,
+    );
+    if (probedResult) {
+      item = { key, result: probedResult };
+      session.shapes.set(key, item);
+    }
+  }
+  if (!item) throw new Error(`MissingServerShapingReplay:shape:${key}`);
+  const glyphs = scaleShapeReplayItem(item, fontSize);
+
+  const range = { start: input.range.start, end: input.range.end };
+  const fontKey = input.fontDecision.candidate.key;
+  return toEngineShapingResult({
+    clusters: [{
+      range,
+      text: sourceText,
+      displayText,
+      fontKey,
+      advance: glyphs.advance,
+    }],
+    glyphRuns: [{
+      range,
+      fontKey,
+      glyphs: glyphs.glyphs.map((g) => ({
+        id: g.id,
+        clusterRange: range,
+        advance: g.advance,
+        x: g.x,
+        y: g.y,
+        bounds: g.bounds ? { left: g.bounds[0], top: g.bounds[1], right: g.bounds[2], bottom: g.bounds[3] } : null,
+      })),
+      advance: glyphs.advance,
+      openTypeFeatures: glyphs.features,
+    }],
+    decisions: [{
+      range,
+      sourceText,
+      displayText,
+      fontKey,
+      glyphCount: glyphs.glyphs.length,
+      advance: glyphs.advance,
+      source: "HarfBuzz",
+      reason: `SharedHarfBuzzSession:face=${glyphs.faceId}; instance=${glyphs.fontInstanceId}; current-segment-context; features=${glyphs.features.join(",").replace(/^$/, "default")}; unsafeToBreakGlyphs=${glyphs.unsafeBreakCount}`,
+      glyphsWithoutInkBounds: glyphs.glyphs.filter((g) => g.bounds === null).length,
+      missingGlyphs: glyphs.glyphs.filter((g) => g.id === 0).length,
+      resolvedFace: glyphs.faceId,
+      script: glyphs.script,
+      language: input.style.locale,
+      featureEvidence: glyphs.features.length > 0 ? glyphs.features.join(",") : null,
+    }],
+  });
 }
 
 function createMetricsCallback(registry: ReplayRegistry, sessionId: string): MetricsFn {

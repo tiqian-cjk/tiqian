@@ -17,8 +17,10 @@ import { toEngineFontMetrics, toEngineShapingResult } from "./host-result.js";
 import type { EngineCallbacks } from "./prepared-paragraph.js";
 import { globalServices } from "../services/global-services.js";
 import type { ShapingInput } from "@tiqian/engine/org/tiqian/shaping/TextShaper";
+import { recordedShape } from "../measurement/browser-font-replay.js";
 
 export interface BrowserMetricsBridgeOptions {
+  snapshotSessionId?: string | null;
   fonts: WebFontFamiliesInstance;
   cjkDashCapability?: CjkDashCapability | null;
   env: CanvasShapingEnv;
@@ -45,6 +47,13 @@ export function createBrowserMetricsBridge(options: BrowserMetricsBridgeOptions)
     fontMeasurementGeneration,
     shape(input: ShapingInput) {
       const fontDecision = input.fontDecision;
+      // Dash evidence is keyed by the shaping input, independent of line width.
+      if (options.snapshotSessionId && fontDecision.role.kind === "CjkPunctuation" &&
+          (input.displayText === "\u2e3a" || input.displayText === "\u2014\u2014")) {
+        const replay = recordedShape(options.snapshotSessionId, input);
+        if (replay) return replay;
+      }
+
       const result = shaper.shape({
         text: input.text,
         range: { start: input.range.start, end: input.range.end },

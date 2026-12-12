@@ -558,7 +558,18 @@ impl FontSession {
         )
         .render();
         let replay_entry = build_shape_replay(input, &result, record);
-        let key = usage_key(record, input, &result);
+        let mut key = usage_key(record, input, &result);
+        // Preserve the exact dash advance as a separate DOM probe even when
+        // another character already claimed this face at the same weight.
+        if input.role == Some("CjkPunctuation")
+            && matches!(source_text, "\u{2014}\u{2014}" | "\u{2e3a}")
+        {
+            key.push_str(&format!(
+                "|dash:{}:{}:{}",
+                input.display_text, input.font_size, input.locale
+            ));
+        }
+
         let usage = FaceUsage {
             family: record.family.clone(),
             style: record.style,

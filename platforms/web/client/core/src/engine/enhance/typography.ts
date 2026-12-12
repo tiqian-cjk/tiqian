@@ -97,7 +97,7 @@ function browserMetricsEnv(): CanvasShapingEnv {
 // The {bridge} descriptor every TS layout path consumes. The inner bridge
 // adapts the canvas shaper and metrics resolver to the two JSON callbacks
 // of precomputeParagraphWithDiagnostics. Built once per root.
-function buildBrowserFallbackDescriptor(resolved: ResolvedEnhanceOptions): BrowserFallbackDescriptor {
+function buildBrowserFallbackDescriptor(resolved: ResolvedEnhanceOptions, snapshotSessionId: string | null): BrowserFallbackDescriptor {
   const fontFamilies = resolved.fontFamilies;
   // buildFontFamiliesConfigJs renames the resolved monospace family to the
   // latinMonospace key that canvas-fonts.js reads for the LatinText role.
@@ -110,6 +110,7 @@ function buildBrowserFallbackDescriptor(resolved: ResolvedEnhanceOptions): Brows
   });
   const bridge: BrowserMetricsBridgeInstance = createBrowserMetricsBridge({
     fonts: fonts,
+    snapshotSessionId,
     cjkDashCapability: resolved.cjkDashCapability,
     env: browserMetricsEnv(),
   });
@@ -159,7 +160,7 @@ function createTypographyManager(
     cjkDashCapability = computeCjkDashOutcome(runtimeRoot, {
       snapshotFontSession: resolved.snapshotFontSession,
     });
-    browserFallback = buildBrowserFallbackDescriptor(resolved);
+    browserFallback = buildBrowserFallbackDescriptor(resolved, snapshotAdoption.snapshotFontSessionId());
   }
 
   function clearRuntime(): void {
@@ -178,7 +179,7 @@ function createTypographyManager(
       ...options,
       cjkDashCapability: outcome,
     };
-    browserFallback = buildBrowserFallbackDescriptor(updatedResolved);
+    browserFallback = buildBrowserFallbackDescriptor(updatedResolved, snapshotAdoption.snapshotFontSessionId());
     return updatedResolved;
   }
 
