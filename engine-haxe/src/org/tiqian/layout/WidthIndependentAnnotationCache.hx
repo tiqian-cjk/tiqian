@@ -493,8 +493,9 @@ class WidthIndependentAnnotationCacheFns {
         final fontDecisionByRangeBuilder = SortedMap.builder();
         for (i in 0...shapeableRanges.length) {
             final resolvedRange = shapeableRanges[i];
-            final decision = engine.fallbackResolver.resolve(text, resolvedRange.range,
+            final resolved = engine.fallbackResolver.resolve(text, resolvedRange.range,
                 new FontRequest(input.textStyle.fontFamilies, input.textStyle.locale, resolvedRange.role));
+            final decision = org.tiqian.font.UnicodeFontScriptClass.withClassificationReason(text, resolved);
             fontDecisions.push(decision);
             fontDecisionByRangeBuilder.put(resolvedRange.range, decision);
         }

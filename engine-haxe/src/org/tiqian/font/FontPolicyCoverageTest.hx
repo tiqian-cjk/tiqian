@@ -27,7 +27,7 @@ class FontPolicyCoverageTest {
         TracedAssertions.assertEqualsFontRole(CjkText, classifier.classify(FontPolicyCoverageTestSupport.surrogateText([0xD86D, 0xDF40]), new TextRange(0, 2)));
         TracedAssertions.assertEqualsFontRole(CjkText, classifier.classify(FontPolicyCoverageTestSupport.surrogateText([0xD86E, 0xDC20]), new TextRange(0, 2)));
         TracedAssertions.assertEqualsFontRole(CjkText, classifier.classify(FontPolicyCoverageTestSupport.surrogateText([0xD880, 0xDC00]), new TextRange(0, 2)));
-        TracedAssertions.assertEqualsFontRole(Unknown, classifier.classify(FontPolicyCoverageTestSupport.surrogateText([0xD888, 0xDC00]), new TextRange(0, 2)));
+        TracedAssertions.assertEqualsFontRole(CjkText, classifier.classify(FontPolicyCoverageTestSupport.surrogateText([0xD888, 0xDC00]), new TextRange(0, 2)));
         final punct = [
             "\u3000", "\u2014", "\u2013", "\u203C", "\u2047", "\u2026", "\u2027", "\u22EF", "\u30FB", "\u2E3A", "\u00B7", "\u2022", "\uFF01", "\uFF1F",
             "\uFF0C", "\uFF0E", "\uFF0F", "\uFF1A", "\uFF1B", "\uFF08", "\uFF09", "\uFF5E"
@@ -55,7 +55,7 @@ class FontPolicyCoverageTest {
         TracedAssertions.assertEqualsFontRole(CjkPunctuation,
             classifier.classify(FontPolicyCoverageTestSupport.surrogateText(['a'.code, 0x2019, 0xD83D, 0xDE00]), new TextRange(1, 2)));
         TracedAssertions.assertEqualsFontRole(Unknown, classifier.classify("\uE000", new TextRange(0, 1)));
-        TracedAssertions.assertEqualsFontRole(Unknown, classifier.classify(FontPolicyCoverageTestSupport.surrogateText([0xD804, 0xDC00]), new TextRange(0, 2)));
+        TracedAssertions.assertEqualsFontRole(WesternText, classifier.classify(FontPolicyCoverageTestSupport.surrogateText([0xD804, 0xDC00]), new TextRange(0, 2)));
         TracedAssertions.assertEqualsFontRole(WesternText, classifier.classify("A", new TextRange(0, 1)));
         TracedAssertions.assertEqualsFontRole(WesternText, classifier.classify("z", new TextRange(0, 1)));
         TracedAssertions.assertEqualsFontRole(WesternText, classifier.classify("0", new TextRange(0, 1)));

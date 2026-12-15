@@ -45,6 +45,29 @@ class GraphemeClusterLayoutTest {
         TracedAssertions.assertEqualsRendered(new TextRange(0, 3).toString(), r.clusters[0].range.toString());
     }
 
+    @:test public static function unicodeWordsKeepTheirFontAndGraphemes():Void {
+        new TestTraceRecorder("GraphemeClusterLayoutTest").section("unicodeWordsKeepTheirFontAndGraphemes");
+        final words = ["Việt", "мир", "κόσμος", "नमस्ते"];
+        for (i in 0...words.length) {
+            final r = AutoSpaceSingleGapTestSupport.layout(words[i], []);
+            TracedAssertions.assertEqualsInt(1, r.clusters.length);
+            TracedAssertions.assertEqualsRendered("latin-primary", r.debug.fontDecisions[0].fontKey);
+            TracedAssertions.assertEqualsRendered(words[i], r.clusters[0].text);
+        }
+        final east = AutoSpaceSingleGapTestSupport.layout("𗀀𛅰𘬀𬺰𱍐丽あＡ", []);
+        TracedAssertions.assertEqualsInt(8, east.clusters.length);
+        for (i in 0...east.debug.fontDecisions.length)
+            TracedAssertions.assertEqualsRendered("cjk-primary", east.debug.fontDecisions[i].fontKey);
+        TracedAssertions.assertEqualsRendered(new TextRange(0, 2).toString(), LayoutQueries.getSelectionWordBoundary(east, 0).toString());
+        final rtl = AutoSpaceSingleGapTestSupport.layout("عبאב", []);
+        TracedAssertions.assertEqualsInt(4, rtl.clusters.length);
+        for (i in 0...rtl.debug.fontDecisions.length) {
+            final d = rtl.debug.fontDecisions[i];
+            TracedAssertions.assertEqualsRendered("symbol-fallback", d.fontKey);
+            TracedAssertions.assertTrue(d.reason.indexOf("RightToLeftScriptPendingBidi") >= 0);
+        }
+    }
+
     public static function flushTestTrace():Void {
         TestTraceRecorder.flushClass("GraphemeClusterLayoutTest");
     }

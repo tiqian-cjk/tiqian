@@ -444,6 +444,7 @@ class Main {
             org.tiqian.layout.GraphemeClusterLayoutTest.astralCombiningMarkStaysWithItsHanBaseWithoutAutospace);
         run("selectionAndHitTestingNeverSplitAnAstralCombiningMark",
             org.tiqian.layout.GraphemeClusterLayoutTest.selectionAndHitTestingNeverSplitAnAstralCombiningMark);
+        run("unicodeWordsKeepTheirFontAndGraphemes", org.tiqian.layout.GraphemeClusterLayoutTest.unicodeWordsKeepTheirFontAndGraphemes);
         run("conjoiningJamoSequenceFormsOneCluster", org.tiqian.layout.GraphemeClusterLayoutTest.conjoiningJamoSequenceFormsOneCluster);
         TestTraceRecorder.flushClass("GraphemeClusterLayoutTest");
         run("chineseLanguageContextUsesPinnedMacrolanguageRegistry", EastAsianSpacingTest.chineseLanguageContextUsesPinnedMacrolanguageRegistry);
@@ -527,6 +528,7 @@ class Main {
             CjkDashCapabilityPolicyTest.nonConformingStatusWithDetailNamesMissingGlyphAndAppendsEvidence);
         run("nonConformingStatusWithBlankDetailKeepsOnlyStatusPrefix", CjkDashCapabilityPolicyTest.nonConformingStatusWithBlankDetailKeepsOnlyStatusPrefix);
         TestTraceRecorder.flushClass("CjkDashCapabilityPolicyTest");
+        run("classifiesUnicodeScriptsByFontPolicy", CjkFontRoleClassifierTest.classifiesUnicodeScriptsByFontPolicy);
         run("classifiesAsciiBracketsAsLatin", CjkFontRoleClassifierTest.classifiesAsciiBracketsAsLatin);
         run("classifiesAsciiHyphenSlashTildeAsLatinRegardlessOfContext", CjkFontRoleClassifierTest.classifiesAsciiHyphenSlashTildeAsLatinRegardlessOfContext);
         run("classifiesAsciiSymbolsAndPunctuationAsLatin", CjkFontRoleClassifierTest.classifiesAsciiSymbolsAndPunctuationAsLatin);

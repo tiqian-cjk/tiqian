@@ -60,6 +60,21 @@ class CjkFontRoleClassifierTest {
         }
     }
 
+    @:test public static function classifiesUnicodeScriptsByFontPolicy():Void {
+        new TestTraceRecorder("CjkFontRoleClassifierTest").section("classifiesUnicodeScriptsByFontPolicy");
+        final east = ["𬺰", "𱍐", "丽", "𗀀", "𛅰", "𘬀", "あ", "Ａ", "９", "한", "ｰ"];
+        for (i in 0...east.length) {
+            final x = east[i];
+            TracedAssertions.assertEqualsRendered("CjkText", Std.string(CjkFontRoleClassifierTestSupport.c(x, 0, x.length)), x);
+        }
+        final west = ["ệ", "ɐ", "Ω", "я", "न"];
+        for (i in 0...west.length) {
+            final x = west[i];
+            TracedAssertions.assertEqualsRendered("WesternText", Std.string(CjkFontRoleClassifierTestSupport.c(x, 0, x.length)), x);
+        }
+        TracedAssertions.assertEqualsRendered("WesternText", Std.string(CjkFontRoleClassifierTestSupport.c("я’Ω", 1, 2)));
+    }
+
     @:test public static function classifiesCjkText():Void {
         new TestTraceRecorder("CjkFontRoleClassifierTest").section("classifiesCjkText");
         TracedAssertions.assertEqualsRendered("CjkText", Std.string(CjkFontRoleClassifierTestSupport.c("提", 0, 1)));

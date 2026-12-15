@@ -10,6 +10,7 @@ import org.tiqian.core.LineBreakPolicy;
 import org.tiqian.core.SourceInteractionBoundaries;
 import org.tiqian.font.FontPolicy.FontDecision;
 import org.tiqian.font.FontRole;
+import org.tiqian.font.UnicodeFontScriptClass;
 import org.tiqian.linebreak.Hyphenator;
 import org.tiqian.shaping.TextShaper.ShapingResult;
 import org.tiqian.layout.ProgressiveBreakDecisions.ProgressiveBreakOpportunity;
@@ -80,7 +81,7 @@ class LatinSegmentBreakPlanner {
         var allLetters = isLatin && w.length > 0;
         if (isLatin) {
             for (cIdx in 0...w.length) {
-                if (!ParagraphShapingStage.isLetter(w.charCodeAt(cIdx))) {
+                if (!ParagraphShapingStage.isLetter(w.charCodeAt(cIdx)) || UnicodeFontScriptClass.of(w.charCodeAt(cIdx)) != UnicodeFontScriptClass.LATIN) {
                     allLetters = false;
                     break;
                 }
