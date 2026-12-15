@@ -2,7 +2,6 @@ package org.tiqian.shaping;
 
 import org.tiqian.core.SourceInteractionBoundaries;
 import org.tiqian.core.TextRange;
-import org.tiqian.core.UnicodeRangeLookup;
 import org.tiqian.font.FontRole;
 import org.tiqian.core.TextStyle;
 import org.tiqian.font.FontPolicy.FontDecision;
@@ -20,6 +19,23 @@ class UnicodeShapingScript {
         return new ShapingInput(text, range, style, decision, displayText, features, forRange(text, range, decision.role));
     }
 
+    // Index the static table in place. Passing it as Array<Int> copies it on the Web.
+    private static function scriptTag(cp:Int):Int {
+        var low = 0;
+        var high = Std.int(RANGES.length / 3) - 1;
+        while (low <= high) {
+            final middle = (low + high) >> 1;
+            final base = middle * 3;
+            if (cp < RANGES[base])
+                high = middle - 1;
+            else if (cp > RANGES[base + 1])
+                low = middle + 1;
+            else
+                return RANGES[base + 2];
+        }
+        return 0;
+    }
+
     public static function forRange(text:String, range:TextRange, role:FontRole):Null<String> {
         if (role == FontRole.CjkText || role == FontRole.CjkPunctuation)
             return "Hani";
@@ -28,7 +44,7 @@ class UnicodeShapingScript {
         var index = range.start;
         while (index < range.end) {
             final cp = SourceInteractionBoundaries.codePointAtCompat(text, index, range.end);
-            final tag = UnicodeRangeLookup.value(RANGES, cp, 0);
+            final tag = scriptTag(cp);
             if (tag == LATIN)
                 return "Latn";
             if (tag != 0 && tag != COMMON && tag != INHERITED)
