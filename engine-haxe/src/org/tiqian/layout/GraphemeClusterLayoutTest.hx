@@ -54,6 +54,10 @@ class GraphemeClusterLayoutTest {
             TracedAssertions.assertEqualsRendered("latin-primary", r.debug.fontDecisions[0].fontKey);
             TracedAssertions.assertEqualsRendered(words[i], r.clusters[0].text);
         }
+        final russian = LineBreakRepairEngineTestSupport.layout("中文мир дома中文", 112);
+        TracedAssertions.assertEqualsInt(2, russian.lines.length);
+        TracedAssertions.assertTrue(LineBreakRepairEngineTestSupport.lineText(russian, 0).indexOf("мир") >= 0);
+        TracedAssertions.assertTrue(LineBreakRepairEngineTestSupport.lineText(russian, 1).indexOf("дома") >= 0);
         final east = AutoSpaceSingleGapTestSupport.layout("𗀀𛅰𘬀𬺰𱍐丽あＡ", []);
         TracedAssertions.assertEqualsInt(8, east.clusters.length);
         for (i in 0...east.debug.fontDecisions.length)

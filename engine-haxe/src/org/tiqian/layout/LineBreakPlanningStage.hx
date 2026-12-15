@@ -260,6 +260,7 @@ class ParagraphLayoutPrep {
     public final emergencyTrackingBoundaryAfterClusters:std.SortedMap<Int, String>;
     public final progressiveBreakOpportunities:std.SortedMap<Int, ProgressiveBreakOpportunity>;
     public final lineSolution:LineSolution;
+    public final breakOpportunityDecisions:Array<BreakOpportunityDecisionInfo>;
 
     public function new(metricDecisions:Array<ClusterMetricDecision>, metricDecisionByRange:std.SortedMap<TextRange, ClusterMetricDecision>, baseAscent:Float,
             baseDescent:Float, baseBoxDescent:Float, baseFaceHeight:Float, existingInterlineSpace:Float, rubyExtent:Float,
@@ -270,7 +271,8 @@ class ParagraphLayoutPrep {
             attachedInlineVirtualBoundaryAfterClusters:std.SortedMap<Int, Int>, attachedInlineVirtualSinoWesternBoundaryAfterClusters:std.SortedSet<Int>,
             noStretchBoundaryClusters:std.SortedSet<Int>, noStretchBoundaryAfterClusters:std.SortedSet<Int>,
             technicalBoundaryAfterClusters:std.SortedMap<Int, ProgressiveBreakTier>, emergencyTrackingBoundaryAfterClusters:std.SortedMap<Int, String>,
-            progressiveBreakOpportunities:std.SortedMap<Int, ProgressiveBreakOpportunity>, lineSolution:LineSolution) {
+            progressiveBreakOpportunities:std.SortedMap<Int, ProgressiveBreakOpportunity>, lineSolution:LineSolution,
+            breakOpportunityDecisions:Array<BreakOpportunityDecisionInfo>) {
         this.metricDecisions = metricDecisions;
         this.metricDecisionByRange = metricDecisionByRange;
         this.baseAscent = baseAscent;
@@ -298,6 +300,7 @@ class ParagraphLayoutPrep {
         this.emergencyTrackingBoundaryAfterClusters = emergencyTrackingBoundaryAfterClusters;
         this.progressiveBreakOpportunities = progressiveBreakOpportunities;
         this.lineSolution = lineSolution;
+        this.breakOpportunityDecisions = breakOpportunityDecisions;
     }
 }
 
@@ -939,7 +942,9 @@ class LineBreakPlanningStage {
             allUnbreakables.push(inlineObjectKinsoku.unbreakableRanges[i]);
         for (i in 0...prep.inlineObjectBoundaryUnbreakableRanges.length)
             allUnbreakables.push(prep.inlineObjectBoundaryUnbreakableRanges[i]);
-        final unbreakableRanges = new UnbreakableRanges(allUnbreakables);
+        final projectRangeCount = allUnbreakables.length;
+        final breakDecisions = Uax14BaseBoundary.append(prep, allUnbreakables, engine.recordsDebugInfo);
+        final unbreakableRanges = new UnbreakableRanges(allUnbreakables, projectRangeCount);
 
         final combinedExtendableHangRanges = new Array<IntRange>();
         for (i in 0...asciiPointMarkKinsoku.extendableHangRanges.length)
@@ -979,6 +984,6 @@ class LineBreakPlanningStage {
             asciiPointMarkKinsoku, inlineObjectKinsoku, unicodePunctuationBoundaries, westernBracketCjkInterCharBoundaryAfterClusters,
             attachedInlinePhysicalBoundaryAfterClusters, attachedInlineVirtualBoundaryAfterClusters, attachedInlineVirtualSinoWesternBoundaryAfterClusters,
             noStretchBoundaryClusters, noStretchBoundaryAfterClusters, technicalBoundaryAfterClusters, emergencyTrackingBoundaryAfterClusters,
-            progressiveBreakOpportunities, lineSolution);
+            progressiveBreakOpportunities, lineSolution, breakDecisions);
     }
 }

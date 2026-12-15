@@ -543,6 +543,8 @@ class LatinSegmentBreakPlanner {
                 allCuts.push(pt);
         }
         ParagraphShapingStage.sortInts(allCuts);
+        if (progressiveSpan == null && allCuts.length > 0)
+            session.recordBreakOpportunity(new BreakOpportunityDecisionInfo(segmentRange, w, ParagraphShapingStage.copyInts(allCuts), "WesternSegmentBreak"));
         return new LatinSegmentCuts(allCuts, hyphenCuts);
     }
 

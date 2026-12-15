@@ -308,7 +308,8 @@ class KinsokuAndCohesionRepairEngineTest {
             final token = tokens[i];
             final result = new ExplainableStubParagraphLayoutEngine().layout(new LayoutInput(new TiqianTextContent("中文" + token), null,
                 new ParagraphStyle(null, null, null, Ic.Zero, null, null, new LineLengthGrid(false)), new LayoutConstraints(320)));
-            TracedAssertions.assertTrue(result.debug.breakOpportunityDecisions.length == 0,
+            for (i in 0...result.debug.breakOpportunityDecisions.length)
+                TracedAssertions.assertTrue(StringTools.startsWith(result.debug.breakOpportunityDecisions[i].reason, "Uax14BaseBoundary:"),
                 token + " must keep its existing numeric/token policy: " + LineBreakRepairEngineTestSupport.renderList(result.debug.breakOpportunityDecisions));
         }
     }

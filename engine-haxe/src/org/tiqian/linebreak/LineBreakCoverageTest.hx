@@ -2,7 +2,7 @@ package org.tiqian.linebreak;
 
 import org.tiqian.core.TextRange;
 import org.tiqian.test.trace.TestTraceRecorder;
-import org.tiqian.linebreak.LineBreakAnalyzer.SimpleCharacterLineBreakAnalyzer;
+import org.tiqian.linebreak.Uax14LineBreakAnalyzer;
 import org.tiqian.linebreak.UnicodePunctuationLineBreak.UnicodePunctuationLineBreakClass;
 import org.tiqian.linebreak.BreakOpportunity.ForbiddenBreak;
 import org.tiqian.linebreak.Hyphenator.NoHyphenator;
@@ -65,46 +65,46 @@ class LineBreakCoverageTest {
         TracedAssertions.assertFalse(LineBreakFns.isZeroWidthSpaceCodePoint(32));
     }
 
-    @:test public static function testSimpleCharacterLineBreakAnalyzer():Void {
-        new TestTraceRecorder("LineBreakCoverageTest").section("testSimpleCharacterLineBreakAnalyzer");
-        final a = new SimpleCharacterLineBreakAnalyzer();
+    @:test public static function testUax14LineBreakAnalyzer():Void {
+        new TestTraceRecorder("LineBreakCoverageTest").section("testUax14LineBreakAnalyzer");
+        final a = new Uax14LineBreakAnalyzer(false, true);
         final e = a.analyze("");
         TracedAssertions.assertEqualsRendered("[]", LineBreakCoverageTestHelpers.renderBreaks(e));
         final s = a.analyze("A");
         TracedAssertions.assertEqualsInt(1, s.length);
         TracedAssertions.assertEqualsInt(1, s[0].index);
         TracedAssertions.assertEqualsRendered("Required", Std.string(s[0].kind));
-        TracedAssertions.assertEqualsString("SimpleCharacterLineBreakAnalyzer", s[0].reason);
+        TracedAssertions.assertEqualsString("LB3", s[0].reason);
         final m = a.analyze("abc");
         TracedAssertions.assertEqualsInt(3, m.length);
-        TracedAssertions.assertEqualsRendered("Allowed", Std.string(m[0].kind));
-        TracedAssertions.assertEqualsRendered("Allowed", Std.string(m[1].kind));
+        TracedAssertions.assertEqualsRendered("Forbidden", Std.string(m[0].kind));
+        TracedAssertions.assertEqualsRendered("Forbidden", Std.string(m[1].kind));
         TracedAssertions.assertEqualsRendered("Required", Std.string(m[2].kind));
         final l = a.analyze("a\nb");
         TracedAssertions.assertEqualsInt(3, l.length);
-        TracedAssertions.assertEqualsRendered("Allowed", Std.string(l[0].kind));
+        TracedAssertions.assertEqualsRendered("Forbidden", Std.string(l[0].kind));
         TracedAssertions.assertEqualsRendered("Required", Std.string(l[1].kind));
-        TracedAssertions.assertEqualsString("MandatoryBreak", l[1].reason);
+        TracedAssertions.assertEqualsString("LB5", l[1].reason);
         TracedAssertions.assertEqualsRendered("Required", Std.string(l[2].kind));
         final cr = a.analyze("a\r\nb");
         TracedAssertions.assertEqualsInt(4, cr.length);
-        TracedAssertions.assertEqualsRendered("Allowed", Std.string(cr[0].kind));
-        TracedAssertions.assertEqualsRendered("Allowed", Std.string(cr[1].kind));
-        TracedAssertions.assertEqualsString("SimpleCharacterLineBreakAnalyzer", cr[1].reason);
+        TracedAssertions.assertEqualsRendered("Forbidden", Std.string(cr[0].kind));
+        TracedAssertions.assertEqualsRendered("Forbidden", Std.string(cr[1].kind));
+        TracedAssertions.assertEqualsString("LB5", cr[1].reason);
         TracedAssertions.assertEqualsRendered("Required", Std.string(cr[2].kind));
-        TracedAssertions.assertEqualsString("MandatoryBreak", cr[2].reason);
+        TracedAssertions.assertEqualsString("LB5", cr[2].reason);
         TracedAssertions.assertEqualsRendered("Required", Std.string(cr[3].kind));
         final co = a.analyze("a\rb");
         TracedAssertions.assertEqualsInt(3, co.length);
-        TracedAssertions.assertEqualsRendered("Allowed", Std.string(co[0].kind));
+        TracedAssertions.assertEqualsRendered("Forbidden", Std.string(co[0].kind));
         TracedAssertions.assertEqualsRendered("Required", Std.string(co[1].kind));
-        TracedAssertions.assertEqualsString("MandatoryBreak", co[1].reason);
+        TracedAssertions.assertEqualsString("LB5", co[1].reason);
         TracedAssertions.assertEqualsRendered("Required", Std.string(co[2].kind));
         final ce = a.analyze("a\r");
         TracedAssertions.assertEqualsInt(2, ce.length);
-        TracedAssertions.assertEqualsRendered("Allowed", Std.string(ce[0].kind));
+        TracedAssertions.assertEqualsRendered("Forbidden", Std.string(ce[0].kind));
         TracedAssertions.assertEqualsRendered("Required", Std.string(ce[1].kind));
-        TracedAssertions.assertEqualsString("MandatoryBreak", ce[1].reason);
+        TracedAssertions.assertEqualsString("LB3", ce[1].reason);
     }
 
     @:test public static function testHyphenationComponents():Void {

@@ -229,7 +229,7 @@ class Main {
         run("testBundledHyphenationResource", LineBreakCoverageTest.testBundledHyphenationResource);
         run("testLineBreakModelsAndEnums", LineBreakCoverageTest.testLineBreakModelsAndEnums);
         run("testMandatoryBreakAndZeroWidthSpaceCodePoints", LineBreakCoverageTest.testMandatoryBreakAndZeroWidthSpaceCodePoints);
-        run("testSimpleCharacterLineBreakAnalyzer", LineBreakCoverageTest.testSimpleCharacterLineBreakAnalyzer);
+        run("testUax14LineBreakAnalyzer", LineBreakCoverageTest.testUax14LineBreakAnalyzer);
         run("testHyphenationComponents", LineBreakCoverageTest.testHyphenationComponents);
         run("testUnicodePunctuationLineBreak", LineBreakCoverageTest.testUnicodePunctuationLineBreak);
         TestTraceRecorder.flushClass("LineBreakCoverageTest");

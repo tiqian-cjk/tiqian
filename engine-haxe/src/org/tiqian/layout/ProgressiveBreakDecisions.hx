@@ -275,7 +275,7 @@ class ProgressiveBreakDecisions {
             if (containing == null)
                 return candidate;
             if (containing.start <= lineStart)
-                return breakAt;
+                return unbreakableRanges.emergencyBoundary(breakAt, lineStart);
             candidate = containing.start;
         }
     }
@@ -312,7 +312,11 @@ class UnbreakableRanges {
     private final startsSorted:Array<Int>;
     private final prefixMaxLast:Array<Int>;
 
-    public function new(ranges:Array<org.tiqian.core.IntRange>) {
+    private final projectRangeCount:Int;
+
+    public function new(ranges:Array<org.tiqian.core.IntRange>, ?projectCount:Null<Int>) {
+        final total = ranges.length;
+        projectRangeCount = projectCount == null ? total : projectCount;
         this.ranges = ranges;
         byStart = ranges.copy();
         var s0 = 1;
@@ -340,6 +344,25 @@ class UnbreakableRanges {
             prefixMaxLast.push(running);
             sj++;
         }
+    }
+
+    /** When a whole word exceeds the line, relax only the Unicode base prohibitions.
+     * Keep punctuation pairs, annotations and inline objects together where possible. */
+    public function emergencyBoundary(breakAt:Int, lineStart:Int):Int {
+        if (projectRangeCount == ranges.length)
+            return breakAt;
+        var candidate = breakAt;
+        while (candidate > lineStart) {
+            final prior = candidate;
+            for (i in 0...projectRangeCount) {
+                final r = ranges[i];
+                if (candidate > r.start && candidate <= r.end)
+                    candidate = r.start;
+            }
+            if (prior == candidate)
+                return candidate;
+        }
+        return breakAt;
     }
 
     public function containsBoundary(candidate:Int):Bool {
