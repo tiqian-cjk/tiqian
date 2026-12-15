@@ -92,6 +92,16 @@ class TextShaperCoverageTest {
         TracedAssertions.assertEqualsFloat(32.0, invalid.clusters[0].advance);
     }
 
+    @:test public static function shapingScriptUsesFirstSpecificSourceScript():Void {
+        new TestTraceRecorder("TextShaperCoverageTest").section("shapingScriptUsesFirstSpecificSourceScript");
+        TracedAssertions.assertEqualsRendered("Cyrl", TextShaperCoverageTestSupport.input("50%Привет").script);
+        TracedAssertions.assertEqualsRendered("Deva", TextShaperCoverageTestSupport.input("नमस्ते").script);
+        TracedAssertions.assertEqualsRendered("Grek", TextShaperCoverageTestSupport.input("\u0301Ω").script);
+        TracedAssertions.assertEqualsRendered("Latn", TextShaperCoverageTestSupport.input("50%").script);
+        TracedAssertions.assertEqualsRendered("Hani", TextShaperCoverageTestSupport.input("Ａ", FontRole.CjkText).script);
+        TracedAssertions.assertTrue(TextShaperCoverageTestSupport.input("ع", FontRole.Unknown).script == null);
+    }
+
     @:test public static function shapingInputWithFeaturesAndConstants():Void {
         new TestTraceRecorder("TextShaperCoverageTest").section("shapingInputWithFeaturesAndConstants");
         var inputValue = TextShaperCoverageTestSupport.input("Test", null, null, ["fwid=1", "vert=1"]);

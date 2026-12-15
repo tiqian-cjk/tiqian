@@ -179,8 +179,10 @@ impl<'a> FontEngine<'a> {
         locale: &str,
         role: Option<&str>,
         base_features: &[String],
+        requested_script: Option<&str>,
     ) -> Result<ShapeRecordResult, NamedError> {
         let (script, policy_features) = shaping_policy_for_role(role, display_text);
+        let script = requested_script.unwrap_or(script);
         let mut applied: Vec<String> = base_features.to_vec();
         for tag in &policy_features {
             if !applied.iter().any(|base| base == tag) {

@@ -486,7 +486,7 @@ impl FontSession {
         evidence: &mut CaptureEvidence,
         input: &ShapeInput,
     ) -> Result<ShapeRecordResult, String> {
-        self.shape_with_numeric_into(evidence, input, None)
+        self.shape_with_numeric_into(evidence, input, None, None)
     }
 
     /// Shape a span with its complete numeric override instead of session defaults.
@@ -495,6 +495,7 @@ impl FontSession {
         evidence: &mut CaptureEvidence,
         input: &ShapeInput,
         numeric: Option<&[String]>,
+        script: Option<&str>,
     ) -> Result<ShapeRecordResult, String> {
         let families = input.font_families;
         let display_chars: Vec<char> = input.display_text.chars().collect();
@@ -517,6 +518,7 @@ impl FontSession {
                 input.locale,
                 input.role,
                 numeric.unwrap_or(&self.base_features),
+                script,
             )
             .map_err(|error| error.0)?;
         // The plan records span overrides so the browser paints the same glyphs.

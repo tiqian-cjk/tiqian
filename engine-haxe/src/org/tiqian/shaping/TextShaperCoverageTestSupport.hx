@@ -11,7 +11,7 @@ class TextShaperCoverageTestSupport {
     public static function input(text:String, ?role:Null<FontRole>, ?displayText:Null<String>, ?features:Array<String>):ShapingInput {
         var actualRole = role == null ? FontRole.WesternText : role;
         var range = new TextRange(0, text.length);
-        return new ShapingInput(text, range, new TextStyle(null, 16.0),
+        return UnicodeShapingScript.input(text, range, new TextStyle(null, 16.0),
             new FontDecision(range, new FontCandidate("test-font", "test-font", actualRole), actualRole, "coverage-test"),
             displayText == null ? text : displayText, features == null ? [] : features);
     }

@@ -60,7 +60,7 @@ class SkiaTextShaper(
             val options = input.openTypeFeatures.fold(ShapingOptions.DEFAULT) { current, feature ->
                 current.withFeatures(feature)
             }
-            runShaper(displayText, font, language, options, collector)
+            runShaper(displayText, font, language, input.script ?: "Hani", options, collector)
         }
         val glyphIds = collector.glyphIds.toShortArray()
         val xPositions = collector.xPositions
@@ -80,7 +80,7 @@ class SkiaTextShaper(
             glyphCount == 1
         ) {
             GlyphCollectingRunHandler().also {
-                runShaper(displayText, font, language, ShapingOptions.DEFAULT.withFeatures("halt=1"), it)
+                runShaper(displayText, font, language, input.script ?: "Hani", ShapingOptions.DEFAULT.withFeatures("halt=1"), it)
             }
         } else {
             null
@@ -140,6 +140,7 @@ class SkiaTextShaper(
         text: String,
         font: Font,
         language: String,
+        script: String,
         options: ShapingOptions,
         handler: RunHandler,
     ) {
@@ -147,7 +148,7 @@ class SkiaTextShaper(
             text,
             TrivialFontRunIterator(text, font),
             TrivialBidiRunIterator(text, 0),
-            TrivialScriptRunIterator(text, "Hani"),
+            TrivialScriptRunIterator(text, script),
             TrivialLanguageRunIterator(text, language),
             options,
             Float.MAX_VALUE,

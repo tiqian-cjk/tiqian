@@ -22,7 +22,7 @@ import org.tiqian.font.FontRoleContext;
 import org.tiqian.font.FontRoleContext.FontRoleClassifier;
 import org.tiqian.core.RoleOverrideInfo;
 import org.tiqian.shaping.TextShaper.ShapingResult;
-import org.tiqian.shaping.TextShaper.ShapingInput;
+import org.tiqian.shaping.UnicodeShapingScript;
 import org.tiqian.core.SpacingCarrierAdvanceDecisionInfo;
 import org.tiqian.layout.QuotePairAnalyzer.QuotePair;
 import org.tiqian.layout.QuotePairAnalyzer.QuoteRoleDecision;
@@ -520,7 +520,7 @@ class WidthIndependentAnnotationCacheFns {
             final declaredDescent = raw.typoDescent != null ? raw.typoDescent : raw.descent;
             var shaped:Null<ShapingResult> = null;
             if (ruby.text.length > 0) {
-                shaped = engine.textShaper.shape(new ShapingInput(ruby.text, new TextRange(0, ruby.text.length),
+                shaped = engine.textShaper.shape(UnicodeShapingScript.input(ruby.text, new TextRange(0, ruby.text.length),
                     new TextStyle(copyFontFamilies(ruby.fontFamilies), rubyFontSize, rubyLocale, rubyFontWeight, input.textStyle.italic,
                         input.textStyle.baselineShift, input.textStyle.inlineAttachment),
                     decision, ruby.text));

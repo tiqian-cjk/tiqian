@@ -29,7 +29,7 @@ internal object NativeFontBridge {
         text: String,
         fontSize: Float,
         locale: String,
-        scriptCode: Int,
+        scriptCode: String?,
         featuresCsv: String,
     ): Long
 
@@ -93,7 +93,7 @@ internal class NativeFontFace(
         text: String,
         fontSize: Float,
         locale: String,
-        scriptCode: Int,
+        scriptCode: String?,
         features: List<String>,
     ): NativeShapeResult {
         val featuresCsv = features.joinToString(",")
@@ -165,7 +165,7 @@ internal class NativeFontFace(
         val text: String,
         val fontSizeBits: Int,
         val locale: String,
-        val scriptCode: Int,
+        val scriptCode: String?,
         val featuresCsv: String,
     )
 

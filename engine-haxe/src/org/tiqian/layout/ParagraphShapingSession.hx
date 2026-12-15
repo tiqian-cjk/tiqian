@@ -15,7 +15,7 @@ import org.tiqian.font.FontPolicy.FontDecision;
 import org.tiqian.font.FontPolicy.FontRequest;
 import org.tiqian.font.FontRole;
 import org.tiqian.shaping.TextShaper;
-import org.tiqian.shaping.TextShaper.ShapingInput;
+import org.tiqian.shaping.UnicodeShapingScript;
 import org.tiqian.shaping.TextShaper.ShapingIssue;
 import org.tiqian.shaping.TextShaper.ShapingResult;
 import org.tiqian.clreq.ClreqPunctuationPolicies;
@@ -251,7 +251,7 @@ class ParagraphShapingSession {
             segmentStyle = new TextStyle(ParagraphShapingStage.copyFontFamilies(baseSegmentStyle.fontFamilies), baseSegmentStyle.fontSize, baseSegmentStyle.locale,
                 baseSegmentStyle.fontWeight, true, baseSegmentStyle.baselineShift, baseSegmentStyle.inlineAttachment);
         }
-        final shaped = textShaper.shape(new ShapingInput(text, segmentRange, segmentStyle, decision, substitution.displayText,
+        final shaped = textShaper.shape(UnicodeShapingScript.input(text, segmentRange, segmentStyle, decision, substitution.displayText,
             ParagraphShapingStage.cjkPunctuationFullWidthFeatures(decision.role, substitution.displayText)));
         var rollbackCause:Null<String> = null;
         if (substitution.displayText != sourceText) {
@@ -277,7 +277,7 @@ class ParagraphShapingSession {
         var result:ShapingResult = shaped;
         if (rollbackCause != null) {
             putSubstitutionRollback(segmentRange, rollbackCause);
-            result = textShaper.shape(new ShapingInput(text, segmentRange, segmentStyle, decision, sourceText,
+            result = textShaper.shape(UnicodeShapingScript.input(text, segmentRange, segmentStyle, decision, sourceText,
                 ParagraphShapingStage.cjkPunctuationFullWidthFeatures(decision.role, sourceText)));
         }
         putCachedSegmentShaping(segmentRange, result);
@@ -467,7 +467,7 @@ class ParagraphShapingSession {
                                 hyphenOffsets.push(cut);
                         }
                         if (hyphenAdvanceOrNull == null) {
-                            final hyphenShaped = textShaper.shape(new ShapingInput("-", new TextRange(0, 1), input.textStyle, decision, "-"));
+                            final hyphenShaped = textShaper.shape(UnicodeShapingScript.input("-", new TextRange(0, 1), input.textStyle, decision, "-"));
                             hyphenAdvanceOrNull = hyphenShaped.clusters.length == 1 ? hyphenShaped.clusters[0].advance : (0.5 * fontSize);
                             hyphenGlyphs = new Array<Glyph>();
                             for (r in 0...hyphenShaped.glyphRuns.length) {

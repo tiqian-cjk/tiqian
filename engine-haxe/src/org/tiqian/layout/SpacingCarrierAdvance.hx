@@ -8,7 +8,7 @@ import org.tiqian.core.TextStyle;
 import org.tiqian.font.FontPolicy.FontDecision;
 import org.tiqian.font.FontRole;
 import org.tiqian.shaping.TextShaper;
-import org.tiqian.shaping.TextShaper.ShapingInput;
+import org.tiqian.shaping.UnicodeShapingScript;
 import org.tiqian.shaping.TextShaper.ShapingResult;
 
 /** Shapes U+00A0 once per distinct font decision and style of the shaped segments; a segment whose faces lack U+00A0 gets no record. */
@@ -99,7 +99,7 @@ class SpacingCarrierAdvance {
     static function shapeCarrier(textShaper:TextShaper, decision:FontDecision, style:TextStyle):Null<Float> {
         var shaped:Null<ShapingResult> = null;
         try {
-            shaped = textShaper.shape(new ShapingInput(CARRIER_TEXT, new TextRange(0, CARRIER_UTF16_LENGTH), style, decision, CARRIER_TEXT));
+            shaped = textShaper.shape(UnicodeShapingScript.input(CARRIER_TEXT, new TextRange(0, CARRIER_UTF16_LENGTH), style, decision, CARRIER_TEXT));
         } catch (error:IllegalStateException) {
             return null;
         }

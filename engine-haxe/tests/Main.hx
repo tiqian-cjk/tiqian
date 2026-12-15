@@ -570,6 +570,7 @@ class Main {
         run("unimplementedTextShaperThrowsOnShape", TextShaperCoverageTest.unimplementedTextShaperThrowsOnShape);
         run("explainableStubNominalAdvanceBranches", TextShaperCoverageTest.explainableStubNominalAdvanceBranches);
         run("surrogatePairHandlingInCodePointCount", TextShaperCoverageTest.surrogatePairHandlingInCodePointCount);
+        run("shapingScriptUsesFirstSpecificSourceScript", TextShaperCoverageTest.shapingScriptUsesFirstSpecificSourceScript);
         run("shapingInputWithFeaturesAndConstants", TextShaperCoverageTest.shapingInputWithFeaturesAndConstants);
         TestTraceRecorder.flushClass("TextShaperCoverageTest");
         run("shapesSingleCjkClusterWithOneEmAdvance", ExplainableStubTextShaperTest.shapesSingleCjkClusterWithOneEmAdvance);
