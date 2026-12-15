@@ -120,12 +120,12 @@ class ClusterRoleResolution {
                 while (index < text.length && !spanBoundaries.has(index) && ClusterRoleResolution.codePoint(text, index) == cp)
                     index += cp > 0xFFFF ? 2 : 1;
             }
-            while (index < text.length && !spanBoundaries.has(index)) {
-                final e = ClusterRoleResolution.codePoint(text, index);
-                if (!ClusterRoleResolution.isCombining(e) && !isVariation(e))
-                    break;
-                index += e > 0xFFFF ? 2 : 1;
-            }
+            var graphemeIndex = gi;
+            while (graphemeIndex < graphemes.length - 1 && graphemes[graphemeIndex] < index)
+                graphemeIndex++;
+            final graphemeEnd = graphemes[graphemeIndex];
+            while (index < graphemeEnd && !spanBoundaries.has(index))
+                index += ClusterRoleResolution.codePoint(text, index) > 0xFFFF ? 2 : 1;
             final r = new TextRange(start, index);
             var roleInfo:Null<RoleOverrideInfo> = null;
             if (role == FontRole.Emoji && classified != FontRole.Emoji)

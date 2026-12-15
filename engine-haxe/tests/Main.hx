@@ -430,13 +430,22 @@ class Main {
         run("precomposedHangulSyllablesAbsorbJamo", SourceInteractionBoundariesCoverageTest.precomposedHangulSyllablesAbsorbJamo);
         run("extendersAttachToThePrecedingUnit", SourceInteractionBoundariesCoverageTest.extendersAttachToThePrecedingUnit);
         run("bandEdgesAndGapsExerciseEveryRangeArm", SourceInteractionBoundariesCoverageTest.bandEdgesAndGapsExerciseEveryRangeArm);
-        run("emojiModifiersOnlyAttachToBases", SourceInteractionBoundariesCoverageTest.emojiModifiersOnlyAttachToBases);
+        run("emojiModifiersExtendAnyPrecedingUnit", SourceInteractionBoundariesCoverageTest.emojiModifiersExtendAnyPrecedingUnit);
         run("zwjChainsJoinOnlyExtendedPictographic", SourceInteractionBoundariesCoverageTest.zwjChainsJoinOnlyExtendedPictographic);
         run("unpairedSurrogatesFallBackToSingleUnits", SourceInteractionBoundariesCoverageTest.unpairedSurrogatesFallBackToSingleUnits);
         run("codePointAtCompatCoversEverySurrogateCase", SourceInteractionBoundariesCoverageTest.codePointAtCompatCoversEverySurrogateCase);
         run("rangeBoundariesRespectTheRequestedWindow", SourceInteractionBoundariesCoverageTest.rangeBoundariesRespectTheRequestedWindow);
         run("coercionHonoursEveryBiasAndEdgeCase", SourceInteractionBoundariesCoverageTest.coercionHonoursEveryBiasAndEdgeCase);
         TestTraceRecorder.flushClass("SourceInteractionBoundariesCoverageTest");
+        run("sourceBoundariesMatchEveryGraphemeBreakTestCase",
+            org.tiqian.core.UnicodeGraphemeBreakConformanceTest.sourceBoundariesMatchEveryGraphemeBreakTestCase);
+        TestTraceRecorder.flushClass("UnicodeGraphemeBreakConformanceTest");
+        run("astralCombiningMarkStaysWithItsHanBaseWithoutAutospace",
+            org.tiqian.layout.GraphemeClusterLayoutTest.astralCombiningMarkStaysWithItsHanBaseWithoutAutospace);
+        run("selectionAndHitTestingNeverSplitAnAstralCombiningMark",
+            org.tiqian.layout.GraphemeClusterLayoutTest.selectionAndHitTestingNeverSplitAnAstralCombiningMark);
+        run("conjoiningJamoSequenceFormsOneCluster", org.tiqian.layout.GraphemeClusterLayoutTest.conjoiningJamoSequenceFormsOneCluster);
+        TestTraceRecorder.flushClass("GraphemeClusterLayoutTest");
         run("chineseLanguageContextUsesPinnedMacrolanguageRegistry", EastAsianSpacingTest.chineseLanguageContextUsesPinnedMacrolanguageRegistry);
         run("usesPinnedUnicodeDraftDataAcrossScripts", EastAsianSpacingTest.usesPinnedUnicodeDraftDataAcrossScripts);
         run("resolvesConditionalValuesFromChineseLanguageContext", EastAsianSpacingTest.resolvesConditionalValuesFromChineseLanguageContext);
