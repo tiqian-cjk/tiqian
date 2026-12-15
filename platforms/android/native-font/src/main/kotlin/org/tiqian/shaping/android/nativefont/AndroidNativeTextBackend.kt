@@ -279,7 +279,7 @@ private fun FontRole.nativeScriptCode(): Int = when (this) {
     FontRole.CjkPunctuation,
     -> SCRIPT_HANI
 
-    FontRole.LatinText -> SCRIPT_LATIN
+    FontRole.WesternText -> SCRIPT_LATIN
     else -> SCRIPT_GUESS
 }
 

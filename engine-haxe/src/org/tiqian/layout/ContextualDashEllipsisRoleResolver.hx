@@ -124,7 +124,7 @@ class ContextualDashEllipsisRoleResolver {
     }
 
     private function paragraphLanguageResolution(context:FontRoleContext, reason:String):Resolution {
-        final role = UnicodeEastAsianSpacing.isChineseLanguageContext(context.locale) ? FontRole.CjkPunctuation : FontRole.LatinText;
+        final role = UnicodeEastAsianSpacing.isChineseLanguageContext(context.locale) ? FontRole.CjkPunctuation : FontRole.WesternText;
         return new Resolution(role, "ParagraphLanguageDashEllipsisContext", reason + "; paragraph-language=" + context.locale);
     }
 
@@ -285,7 +285,7 @@ private class StrongScriptContextIndex {
         final evidence = UnicodeScriptEvidenceClassifier.classify(codePoint);
         return switch (evidence) {
             case UnicodeScriptEvidence.EastAsian: FontRole.CjkPunctuation;
-            case UnicodeScriptEvidence.Other: FontRole.LatinText;
+            case UnicodeScriptEvidence.Other: FontRole.WesternText;
             case UnicodeScriptEvidence.Neutral: currentRole;
         };
     }

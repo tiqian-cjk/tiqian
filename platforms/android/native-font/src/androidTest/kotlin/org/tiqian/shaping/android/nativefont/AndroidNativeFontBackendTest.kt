@@ -211,7 +211,7 @@ class AndroidNativeFontBackendTest {
         if (Build.VERSION.SDK_INT < 35) return
         TiqianAndroidFontBackend.resetDefaultCatalogForTesting(context)
         val request = org.tiqian.shaping.ReplayableFontFaceRequest(
-            role = FontRole.LatinText,
+            role = FontRole.WesternText,
             preferredFamilies = mutableListOf(),
             fontSize = 32f,
             weight = 700,
@@ -230,7 +230,7 @@ class AndroidNativeFontBackendTest {
         assertTrue(checkNotNull(AndroidNativeGlyphReplay.platformFont(resolved.descriptor.id.value)).fakeBold)
 
         val shaped = AndroidNativeTextShaper(context).shape(
-            input("\\aleph_0", FontRole.LatinText, 32f, fontWeight = 700),
+            input("\\aleph_0", FontRole.WesternText, 32f, fontWeight = 700),
         )
         val glyphs = shaped.glyphRuns.single().glyphs
         assertTrue(AndroidNativeGlyphReplay.requiresPlatformSyntheticBold(glyphs))
@@ -414,7 +414,7 @@ class AndroidNativeFontBackendTest {
         }
 
         val latinRegular = catalog.faceSpecs
-            .filter { FontRole.LatinText in it.roles && !it.italic }
+            .filter { FontRole.WesternText in it.roles && !it.italic }
             .minByOrNull { abs(it.weight - 400) }
             ?: return
         if (latinRegular.familyAliases.any { "roboto" in it }) {
@@ -559,7 +559,7 @@ class AndroidNativeFontBackendTest {
             }
             val native = AndroidNativeTextShaper(context)
             val platform = AndroidPaintTextShaper(typefaceResolver = resolver)
-            for ((text, role) in listOf("中文" to FontRole.CjkText, "English" to FontRole.LatinText, "。" to FontRole.CjkPunctuation)) {
+            for ((text, role) in listOf("中文" to FontRole.CjkText, "English" to FontRole.WesternText, "。" to FontRole.CjkPunctuation)) {
                 val input = input(text, role, 32f)
                 val nativeResult = native.shape(input)
                 val platformResult = platform.shape(input)

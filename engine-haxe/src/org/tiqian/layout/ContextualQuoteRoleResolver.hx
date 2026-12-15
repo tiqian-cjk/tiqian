@@ -94,10 +94,10 @@ class ContextualQuoteRoleResolver {
             && isAsciiSpaceOrTab(charAt(pair.openIndex - 1))
             && contentEvidence.hasWestern
             && !contentEvidence.hasCjk) {
-            return new Resolution(FontRole.LatinText, "DelimitedWesternQuotationRun", "whitespace-delimited-wholly-western-quotation");
+            return new Resolution(FontRole.WesternText, "DelimitedWesternQuotationRun", "whitespace-delimited-wholly-western-quotation");
         }
         if (isNonCjkWordInternalQuotePair(pair)) {
-            return new Resolution(FontRole.LatinText, "NonCjkWordInternalQuotePair", "non-cjk-word-internal-quotation");
+            return new Resolution(FontRole.WesternText, "NonCjkWordInternalQuotePair", "non-cjk-word-internal-quotation");
         }
         final outerRole:Null<FontRole> = outerEvidence.unambiguousRole();
         if (outerRole != null) {
@@ -118,13 +118,13 @@ class ContextualQuoteRoleResolver {
 
     private function resolveUnmatched(index:Int):Resolution {
         if (text.charCodeAt(index) == 0x2019 && isNonCjkInWordApostrophe(index))
-            return new Resolution(FontRole.LatinText, "NonCjkInWordApostrophe", "non-cjk-in-word-apostrophe");
+            return new Resolution(FontRole.WesternText, "NonCjkInWordApostrophe", "non-cjk-in-word-apostrophe");
         if (isDigitBoundClosingQuote(index))
-            return new Resolution(FontRole.LatinText, "NumericPrimeUnmatchedQuote", "digit-bound-unmatched-quote-as-prime");
+            return new Resolution(FontRole.WesternText, "NumericPrimeUnmatchedQuote", "digit-bound-unmatched-quote-as-prime");
         final leftRole:Null<FontRole> = nearestStrongScriptRole(index - 1, -1);
         final rightRole:Null<FontRole> = nearestStrongScriptRole(index + 1, 1);
-        if (isAsciiSpaceOrTab(charAt(index - 1)) && rightRole == FontRole.LatinText)
-            return new Resolution(FontRole.LatinText, "DelimitedUnmatchedWesternQuote", "whitespace-delimited-unmatched-western-quote");
+        if (isAsciiSpaceOrTab(charAt(index - 1)) && rightRole == FontRole.WesternText)
+            return new Resolution(FontRole.WesternText, "DelimitedUnmatchedWesternQuote", "whitespace-delimited-unmatched-western-quote");
         if (leftRole != null && (rightRole == null || rightRole == leftRole))
             return new Resolution(leftRole, "UnmatchedQuoteSurroundingScriptContext", "unmatched-quote-surrounding-script");
         if (rightRole != null && leftRole == null)
@@ -163,7 +163,7 @@ class ContextualQuoteRoleResolver {
     }
 
     private function paragraphLanguageResolution(reason:String):Resolution {
-        final role:FontRole = UnicodeEastAsianSpacing.isChineseLanguageContext(context.locale) ? FontRole.CjkPunctuation : FontRole.LatinText;
+        final role:FontRole = UnicodeEastAsianSpacing.isChineseLanguageContext(context.locale) ? FontRole.CjkPunctuation : FontRole.WesternText;
         return new Resolution(role, "ParagraphLanguageQuoteContext", reason + "; paragraph-language=" + context.locale);
     }
 
@@ -186,7 +186,7 @@ class ContextualQuoteRoleResolver {
         final evidence = UnicodeScriptEvidenceClassifier.classify(codePointAt(index, index + length));
         return switch (evidence) {
             case UnicodeScriptEvidence.EastAsian: FontRole.CjkPunctuation;
-            case UnicodeScriptEvidence.Other: FontRole.LatinText;
+            case UnicodeScriptEvidence.Other: FontRole.WesternText;
             case UnicodeScriptEvidence.Neutral: null;
         };
     }
@@ -303,14 +303,14 @@ private class ScriptEvidence {
             final role:Null<FontRole> = resolver.strongScriptRole(index, length);
             if (role == FontRole.CjkPunctuation)
                 hasCjk = true;
-            else if (role == FontRole.LatinText)
+            else if (role == FontRole.WesternText)
                 hasWestern = true;
             index += length;
         }
     }
 
     public function unambiguousRole():Null<FontRole>
-        return hasCjk && !hasWestern ? FontRole.CjkPunctuation : hasWestern && !hasCjk ? FontRole.LatinText : null;
+        return hasCjk && !hasWestern ? FontRole.CjkPunctuation : hasWestern && !hasCjk ? FontRole.WesternText : null;
 }
 
 private class Resolution {

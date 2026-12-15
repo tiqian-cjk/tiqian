@@ -83,7 +83,7 @@ class UnicodePunctuationBoundaryTestSupport {
     public static function roles(text:String, ?latin:Bool):Array<FontRole> {
         final a:Array<FontRole> = [];
         for (i in 0...text.length)
-            a.push(latin == true ? FontRole.LatinText : FontRole.CjkText);
+            a.push(latin == true ? FontRole.WesternText : FontRole.CjkText);
         return a;
     }
 }

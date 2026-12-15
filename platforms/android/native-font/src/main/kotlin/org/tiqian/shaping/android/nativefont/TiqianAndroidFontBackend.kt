@@ -552,7 +552,7 @@ object TiqianAndroidFontBackend {
             }
         }
         val roles = familiesByRole.filterValues(List<LoadedFamily>::isNotEmpty).keys
-        val requiredRoles = setOf(FontRole.CjkText, FontRole.CjkPunctuation, FontRole.LatinText)
+        val requiredRoles = setOf(FontRole.CjkText, FontRole.CjkPunctuation, FontRole.WesternText)
         val missingRoles = requiredRoles - roles
         if (missingRoles.isNotEmpty()) {
             issues += FontBackendCapabilityIssue(
@@ -768,7 +768,7 @@ private fun wellKnownSystemPathCatalog(): AndroidFontCatalog {
         FontRole.Unknown,
     )
     val latinFallbackRoles = setOf(
-        FontRole.LatinText,
+        FontRole.WesternText,
         FontRole.CjkPunctuation,
         FontRole.Symbol,
         FontRole.Unknown,

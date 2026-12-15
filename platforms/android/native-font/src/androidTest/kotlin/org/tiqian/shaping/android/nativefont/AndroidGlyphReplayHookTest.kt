@@ -135,7 +135,7 @@ class AndroidGlyphReplayHookTest {
         val catalog = AndroidFontCatalog.system(context)
         assertTrue(catalog.faceSpecs.isNotEmpty(), "system catalog must declare faces")
         assertTrue(catalog.fallbackChains.containsKey(FontRole.CjkText), "system catalog must chain CjkText")
-        assertTrue(catalog.fallbackChains.containsKey(FontRole.LatinText), "system catalog must chain LatinText")
+        assertTrue(catalog.fallbackChains.containsKey(FontRole.WesternText), "system catalog must chain WesternText")
         assertTrue(catalog.sourceKind.isNotBlank(), "system catalog must name its source kind")
         assertEquals(
             revisionBefore,
@@ -160,7 +160,7 @@ class AndroidGlyphReplayHookTest {
                             source = AndroidFontSource.file(flex),
                             familyKey = "flex",
                             familyAliases = setOf("roboto flex"),
-                            roles = setOf(FontRole.LatinText),
+                            roles = setOf(FontRole.WesternText),
                             opticalSize = AndroidOpticalSizeRule(pointsPerPixel = 1f),
                         ),
                     ),
@@ -227,14 +227,14 @@ class AndroidGlyphReplayHookTest {
                             source = AndroidFontSource.file(latin),
                             familyKey = "latin",
                             familyAliases = setOf("roboto"),
-                            roles = setOf(FontRole.CjkText, FontRole.CjkPunctuation, FontRole.LatinText),
+                            roles = setOf(FontRole.CjkText, FontRole.CjkPunctuation, FontRole.WesternText),
                         ),
                         cjkSpec(cjk!!),
                     ),
                     fallbackChains = mapOf(
                         FontRole.CjkText to listOf("latin", "cjk"),
                         FontRole.CjkPunctuation to listOf("latin", "cjk"),
-                        FontRole.LatinText to listOf("cjk", "latin"),
+                        FontRole.WesternText to listOf("cjk", "latin"),
                         FontRole.Symbol to listOf("cjk"),
                         FontRole.Unknown to listOf("cjk"),
                     ),
@@ -275,13 +275,13 @@ class AndroidGlyphReplayHookTest {
                             source = AndroidFontSource.file(upright!!),
                             familyKey = "latin",
                             familyAliases = setOf("serif"),
-                            roles = setOf(FontRole.LatinText),
+                            roles = setOf(FontRole.WesternText),
                         ),
                         AndroidFontFaceSpec(
                             source = AndroidFontSource.file(italic!!),
                             familyKey = "latin",
                             familyAliases = setOf("serif"),
-                            roles = setOf(FontRole.LatinText),
+                            roles = setOf(FontRole.WesternText),
                             italic = true,
                         ),
                     ),
@@ -320,7 +320,7 @@ class AndroidGlyphReplayHookTest {
             )
             assertTrue(AndroidNativeGlyphReplay.ownsGlyphs(han.glyphs), "system CJK glyphs must be replayable")
 
-            val latin = shaper.shape(input("A", FontRole.LatinText, 32f)).glyphRuns.single()
+            val latin = shaper.shape(input("A", FontRole.WesternText, 32f)).glyphRuns.single()
             val latinKey = checkNotNull(latin.glyphs.first().renderFontKey)
             assertTrue(
                 checkNotNull(TiqianAndroidFontBackend.replayFaceDescriptor(latinKey)).sourceLabel.endsWith("Roboto-Regular.ttf"),
@@ -451,14 +451,14 @@ class AndroidGlyphReplayHookTest {
                     source = AndroidFontSource.file(roboto),
                     familyKey = "host-latin",
                     familyAliases = setOf("host-latin", "roboto"),
-                    roles = setOf(FontRole.LatinText, FontRole.Symbol, FontRole.Unknown),
+                    roles = setOf(FontRole.WesternText, FontRole.Symbol, FontRole.Unknown),
                     weight = 400,
                 ),
             ),
             fallbackChains = mapOf(
                 FontRole.CjkText to listOf(marker),
                 FontRole.CjkPunctuation to listOf(marker),
-                FontRole.LatinText to listOf("host-latin", marker),
+                FontRole.WesternText to listOf("host-latin", marker),
                 FontRole.Symbol to listOf(marker, "host-latin"),
                 FontRole.Emoji to listOf(marker),
                 FontRole.Unknown to listOf(marker, "host-latin"),
@@ -479,7 +479,7 @@ class AndroidGlyphReplayHookTest {
             .id.value
 
     private fun resolveLatin(fontSize: Float): ResolvedNativeFontFace =
-        TiqianAndroidFontBackend.resolveFace(context, request(FontRole.LatinText, listOf("roboto flex"), fontSize, "Hamburg"))
+        TiqianAndroidFontBackend.resolveFace(context, request(FontRole.WesternText, listOf("roboto flex"), fontSize, "Hamburg"))
 
     private fun request(
         role: FontRole,
@@ -508,8 +508,8 @@ class AndroidGlyphReplayHookTest {
             style = TextStyle(fontFamilies = listOf(family), fontSize = fontSize, locale = "en", italic = italic),
             fontDecision = FontDecision(
                 range = TextRange(0, text.length),
-                candidate = FontCandidate("test-latin", "roboto flex", FontRole.LatinText),
-                role = FontRole.LatinText,
+                candidate = FontCandidate("test-latin", "roboto flex", FontRole.WesternText),
+                role = FontRole.WesternText,
                 reason = "NativeInstrumentationFixture",
             ),
         )
@@ -538,7 +538,7 @@ class AndroidGlyphReplayHookTest {
         collectionIndex = if (file.name.endsWith(".ttc")) 2 else 0,
         familyKey = "cjk",
         familyAliases = setOf("sans-serif", "noto sans cjk sc"),
-        roles = setOf(FontRole.CjkText, FontRole.CjkPunctuation, FontRole.LatinText, FontRole.Symbol, FontRole.Unknown),
+        roles = setOf(FontRole.CjkText, FontRole.CjkPunctuation, FontRole.WesternText, FontRole.Symbol, FontRole.Unknown),
     )
 
     private fun inkPixels(bitmap: Bitmap): Int {

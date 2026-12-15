@@ -31,9 +31,9 @@ class ScriptAwareFontMetricsNormalizerTest {
         TracedAssertions.assertEqualsRendered("Raw", Std.string(l.policy));
     }
 
-    @:test public static function latinTextKeepsRomanRawMetrics():Void {
-        new TestTraceRecorder("ScriptAwareFontMetricsNormalizerTest").section("latinTextKeepsRomanRawMetrics");
-        var r = ScriptAwareFontMetricsNormalizerTestSupport.req("latin-primary", LatinText);
+    @:test public static function westernTextKeepsRomanRawMetrics():Void {
+        new TestTraceRecorder("ScriptAwareFontMetricsNormalizerTest").section("westernTextKeepsRomanRawMetrics");
+        var r = ScriptAwareFontMetricsNormalizerTestSupport.req("latin-primary", WesternText);
         var raw = new StubFontMetricsResolver().resolve(r);
         var l = new ScriptAwareFontMetricsNormalizer().normalize(new FontMetricsNormalizationInput(r, raw));
         TracedAssertions.assertEqualsFloat(raw.ascent, l.ascent);

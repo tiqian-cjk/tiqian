@@ -77,7 +77,7 @@ class AndroidPaintTextShaperTest {
 
     @Test
     fun latinWordGlyphsExposePerGlyphInkBounds() {
-        val glyphs = shaper.shape(input("Page", FontRole.LatinText))
+        val glyphs = shaper.shape(input("Page", FontRole.WesternText))
             .glyphRuns.single().glyphs
 
         assertTrue(glyphs.size > 1, "expected a multi-glyph Latin word")

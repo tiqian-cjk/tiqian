@@ -45,7 +45,7 @@ class SkiaFontMetricsResolver(
         }
         val defaultTypeface = when (request.role) {
             FontRole.CjkText, FontRole.CjkPunctuation -> cjkTypeface
-            FontRole.LatinText -> latinTypeface ?: cjkTypeface
+            FontRole.WesternText -> latinTypeface ?: cjkTypeface
             FontRole.Symbol, FontRole.Emoji, FontRole.Unknown -> cjkTypeface ?: latinTypeface
         }
         val styledDefaultTypeface = defaultTypeface?.let { base ->
@@ -93,7 +93,7 @@ class SkiaFontMetricsResolver(
             typoAscent = request.fontSize * 0.88f,
             typoDescent = request.fontSize * 0.12f,
         )
-        FontRole.LatinText -> RawFontMetrics(request.fontSize * 0.8f, request.fontSize * 0.2f)
+        FontRole.WesternText -> RawFontMetrics(request.fontSize * 0.8f, request.fontSize * 0.2f)
         else -> RawFontMetrics(request.fontSize * 0.9f, request.fontSize * 0.25f)
     }
 

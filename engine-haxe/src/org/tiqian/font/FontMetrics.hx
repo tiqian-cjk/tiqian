@@ -35,7 +35,7 @@ class StubFontMetricsResolver implements FontMetricsResolver {
         switch (r.role) {
             case CjkText | CjkPunctuation:
                 result = new RawFontMetrics(r.fontSize * 1.16, r.fontSize * 0.288, 0, RawTables, r.fontSize * 0.88, r.fontSize * 0.12);
-            case LatinText:
+            case WesternText:
                 result = new RawFontMetrics(r.fontSize * 0.8, r.fontSize * 0.2);
             case Symbol | Emoji | Unknown:
                 result = new RawFontMetrics(r.fontSize * 0.9, r.fontSize * 0.25);
@@ -66,7 +66,7 @@ class ScriptAwareFontMetricsNormalizer implements FontMetricsNormalizer {
         switch (i.request.role) {
             case CjkText | CjkPunctuation:
                 result = normalizeCjk(i);
-            case LatinText:
+            case WesternText:
                 result = normalizeRaw(i, "roman-raw");
             case Symbol | Emoji | Unknown:
                 result = normalizeRaw(i, "fallback-raw");

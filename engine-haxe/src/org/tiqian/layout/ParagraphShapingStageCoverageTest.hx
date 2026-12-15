@@ -79,12 +79,12 @@ class ParagraphShapingStageCoverageTest {
         var e = ParagraphShapingStageCoverageTestSupport.engine(new ParagraphEmptyClusterShaper(),
             new ParagraphDirectShapeHyphenator());
         var i = ParagraphShapingStageCoverageTestSupport.input(text, 1, [new LineBreakSpan(new TextRange(0, 10), LineBreakPolicy.ProgressiveTechnical)]);
-        var p1 = ParagraphShapingStageCoverageTestSupport.paragraph(e, i, text, 1, FontRole.LatinText, true);
+        var p1 = ParagraphShapingStageCoverageTestSupport.paragraph(e, i, text, 1, FontRole.WesternText, true);
         TracedAssertions.recordRenderedNotNull(TestTraceRender.cap(p1 == null ? "null" : Std.string(p1)));
         var p2 = ParagraphShapingStageCoverageTestSupport.paragraph(e, i, text, 40, FontRole.CjkText);
         TracedAssertions.recordRenderedNotNull(TestTraceRender.cap(p2 == null ? "null" : Std.string(p2)));
         var si = ParagraphShapingStageCoverageTestSupport.input(" ", 100);
-        var p3 = ParagraphShapingStageCoverageTestSupport.paragraph(e, si, " ", 100, FontRole.LatinText);
+        var p3 = ParagraphShapingStageCoverageTestSupport.paragraph(e, si, " ", 100, FontRole.WesternText);
         TracedAssertions.recordRenderedNotNull(TestTraceRender.cap(p3 == null ? "null" : Std.string(p3)));
     }
 
@@ -130,7 +130,7 @@ class ParagraphShapingStageCoverageTest {
         for (t in ["//example.com/a", "12(3):45\u201367", "12(3):45\u201467"]) {
             var i = ParagraphShapingStageCoverageTestSupport.input(t, 500);
             for (m in [500.0, 8.0]) {
-                var p = ParagraphShapingStageCoverageTestSupport.paragraph(e, i, t, m, FontRole.LatinText);
+                var p = ParagraphShapingStageCoverageTestSupport.paragraph(e, i, t, m, FontRole.WesternText);
                 TracedAssertions.recordRenderedNotNull(TestTraceRender.cap(p == null ? "null" : Std.string(p)));
             }
         }
@@ -213,9 +213,9 @@ class ParagraphShapingStageCoverageTest {
             ]);
             var p = ParagraphShapingStageCoverageTestSupport.paragraphRangesWithRejectedTiers(ParagraphShapingStageCoverageTestSupport.engine(null,
                 new ParagraphTierPriorityHyphenator()), input, t, 10, [
-                    new ResolvedClusterRange(new TextRange(0, 7), FontRole.LatinText, false, false),
-                    new ResolvedClusterRange(new TextRange(2, 7), FontRole.LatinText, false, false),
-                    new ResolvedClusterRange(new TextRange(0, 0), FontRole.LatinText, false, false)
+                    new ResolvedClusterRange(new TextRange(0, 7), FontRole.WesternText, false, false),
+                    new ResolvedClusterRange(new TextRange(2, 7), FontRole.WesternText, false, false),
+                    new ResolvedClusterRange(new TextRange(0, 0), FontRole.WesternText, false, false)
                 ], [new TextRange(0, 7), new TextRange(2, 7), new TextRange(0, 0)], [progSpan],
                 [[ProgressiveBreakTier.Structural.priority(), ProgressiveBreakTier.Syllable.priority()]]);
             TracedAssertions.recordRenderedNotNull(TestTraceRender.cap(p == null ? "null" : Std.string(p)));
@@ -230,8 +230,8 @@ class ParagraphShapingStageCoverageTest {
                 ParagraphShapingStageCoverageTestSupport.input("abcdef/", 4, [
                     new LineBreakSpan(new TextRange(0, 7), LineBreakPolicy.ProgressiveTechnical)
                 ]), "abcdef/", 4, [
-                    new ResolvedClusterRange(new TextRange(0, 7), FontRole.LatinText, false, false),
-                    new ResolvedClusterRange(new TextRange(2, 7), FontRole.LatinText, false, false)
+                    new ResolvedClusterRange(new TextRange(0, 7), FontRole.WesternText, false, false),
+                    new ResolvedClusterRange(new TextRange(2, 7), FontRole.WesternText, false, false)
                 ], [new TextRange(0, 7), new TextRange(2, 7)]);
             TracedAssertions.recordRenderedNotNull(TestTraceRender.cap(p == null ? "null" : Std.string(p)));
         }

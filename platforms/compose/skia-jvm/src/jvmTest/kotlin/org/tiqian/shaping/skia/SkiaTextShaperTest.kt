@@ -17,7 +17,7 @@ class SkiaTextShaperTest {
 
     @Test
     fun shapesLatinRunWithRealAdvanceInsteadOfNominalOneEmPerCharacter() {
-        val result = shaper.shape(input(text = "Tiqian", role = FontRole.LatinText))
+        val result = shaper.shape(input(text = "Tiqian", role = FontRole.WesternText))
 
         assertEquals(1, result.clusters.size)
         assertEquals("Tiqian", result.clusters.single().displayText)
@@ -56,7 +56,7 @@ class SkiaTextShaperTest {
 
     @Test
     fun reportsGlyphsWithoutInkBoundsForBlankGlyphs() {
-        val result = shaper.shape(input(text = "a b", role = FontRole.LatinText))
+        val result = shaper.shape(input(text = "a b", role = FontRole.WesternText))
 
         val glyphs = result.glyphRuns.single().glyphs
         val boundless = glyphs.count { it.bounds == null }

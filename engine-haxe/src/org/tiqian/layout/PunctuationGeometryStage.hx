@@ -80,7 +80,7 @@ class PunctuationGeometryStage {
             final mark = c[markIndex];
             final role = markIndex < clusterRoles.length ? clusterRoles[markIndex] : null;
             final isCjkForbidden = isCjkKinsokuRole(role) && kinsokuRule.forbiddenAtLineStart(mark);
-            final isAttachedAsciiPointMark = role == FontRole.LatinText && isAsciiPointMarkChar(firstChar(mark.text));
+            final isAttachedAsciiPointMark = role == FontRole.WesternText && isAsciiPointMarkChar(firstChar(mark.text));
             if (!isCjkForbidden && !isAttachedAsciiPointMark) {
                 markIndex++;
                 continue;
@@ -175,7 +175,7 @@ class PunctuationGeometryStage {
         while (index < c.length) {
             final cluster = c[index];
             final previous = c[index - 1];
-            final startsAttachedPointMarkRun = (index < clusterRoles.length ? clusterRoles[index] : null) == FontRole.LatinText
+            final startsAttachedPointMarkRun = (index < clusterRoles.length ? clusterRoles[index] : null) == FontRole.WesternText
                 && isAsciiPointMarkChar(firstChar(cluster.text))
                 && previous.displayText.length > 0
                 && previous.text.length > 0
@@ -189,7 +189,7 @@ class PunctuationGeometryStage {
             var runEnd = index;
             while (runEnd + 1 < c.length) {
                 final next = c[runEnd + 1];
-                final continuesRun = (runEnd + 1 < clusterRoles.length ? clusterRoles[runEnd + 1] : null) == FontRole.LatinText
+                final continuesRun = (runEnd + 1 < clusterRoles.length ? clusterRoles[runEnd + 1] : null) == FontRole.WesternText
                     && isAsciiPointMarkChar(firstChar(next.text))
                     && c[runEnd].range.end == next.range.start;
                 if (!continuesRun)

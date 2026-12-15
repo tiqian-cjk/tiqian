@@ -32,7 +32,7 @@ internal inline fun LayoutResult.forEachAndroidPositionedCluster(
         val line = lines[positioned.lineIndex]
         val cluster = clusters[positioned.clusterIndex]
         val role = replayIndex.fontRoleByClusterRange[cluster.range].toFontRole()
-        val isLatin = role == FontRole.LatinText
+        val isLatin = role == FontRole.WesternText
         val spanStyle = spans.lastOrNull {
             cluster.range.start >= it.range.start && cluster.range.start < it.range.end
         }?.style

@@ -78,7 +78,7 @@ class SpacingCarrierAdvance {
 
     /** Mirrors the segment style ParagraphShapingStage.shapeSegment shapes with. */
     static function segmentStyle(decision:FontDecision, base:TextStyle, emphasisItalic:Bool):TextStyle {
-        if (decision.role == FontRole.LatinText && emphasisItalic) {
+        if (decision.role == FontRole.WesternText && emphasisItalic) {
             final families:Array<String> = [];
             for (i in 0...base.fontFamilies.length)
                 families.push(base.fontFamilies[i]);

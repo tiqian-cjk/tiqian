@@ -63,7 +63,7 @@ class LatinSegmentBreakPlanner {
         final input = this.input;
         final text = this.text;
         final measure = this.measure;
-        final isLatin = decision.role == FontRole.LatinText && segmentRange.length > 0;
+        final isLatin = decision.role == FontRole.WesternText && segmentRange.length > 0;
         final w = isLatin ? text.substring(segmentRange.start, segmentRange.end) : "";
 
         var progressiveSpan:Null<org.tiqian.core.LineBreakSpan> = null;

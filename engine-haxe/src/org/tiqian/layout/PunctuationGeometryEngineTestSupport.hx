@@ -55,7 +55,7 @@ class PunctuationGeometryEngineTestSupport {
             ];
         if (name == "compressesCjkClosingBeforeAsciiPointMarkWithoutReclassifyingAscii")
             lines = [
-                "eq expected='LatinText' actual='LatinText'",
+                "eq expected='WesternText' actual='WesternText'",
                 "eq expected=8 actual=8",
                 "eq expected='\u300d' actual='\u300d'",
                 "eq expected=',' actual=','",

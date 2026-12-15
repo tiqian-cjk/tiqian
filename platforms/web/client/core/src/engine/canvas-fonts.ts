@@ -3,7 +3,7 @@
 // WebCanvasTextShaper.kt.
 //
 // Role values on this layer are the Kotlin FontRole enum NAMES:
-// "CjkText", "CjkPunctuation", "LatinText", "Symbol", "Emoji", "Unknown".
+// "CjkText", "CjkPunctuation", "WesternText", "Symbol", "Emoji", "Unknown".
 // They are NOT the markdown-lowering role strings ("cjk-text" etc.) — that is
 // a different layer mapped through classifyFontRole.
 //
@@ -18,7 +18,7 @@
 export type FontRoleName =
   | "CjkText"
   | "CjkPunctuation"
-  | "LatinText"
+  | "WesternText"
   | "Symbol"
   | "Emoji"
   | "Unknown";
@@ -141,16 +141,16 @@ export function createFontFamilies(config?: WebFontFamiliesConfig): WebFontFamil
     if (Object.prototype.hasOwnProperty.call(roleFamilyCache, key)) {
       return roleFamilyCache[key];
     }
-    const defaultFamily = (role === "LatinText") ? latin : cjk;
+    const defaultFamily = (role === "WesternText") ? latin : cjk;
     let resolved: string;
     if (families.length === 0) {
       resolved = defaultFamily;
     } else if (families.length === 1) {
       const single = families[0].toLowerCase();
       if (single === "monospace") {
-        resolved = (role === "LatinText") ? latinMonospace : cjk;
+        resolved = (role === "WesternText") ? latinMonospace : cjk;
       } else if (single === "serif") {
-        resolved = (role === "LatinText") ? latinSerif : cjkSerif;
+        resolved = (role === "WesternText") ? latinSerif : cjkSerif;
       } else if (single === "sans-serif" || single === "sansserif") {
         resolved = defaultFamily;
       } else {
@@ -204,7 +204,7 @@ export function createFontFamilies(config?: WebFontFamiliesConfig): WebFontFamil
   }
 
   function forRuby(preferredFamilies?: string[]): string {
-    return forRole("LatinText", preferredFamilies);
+    return forRole("WesternText", preferredFamilies);
   }
 
   function forBopomofo(preferredFamilies?: string[]): string {
@@ -216,7 +216,7 @@ export function createFontFamilies(config?: WebFontFamiliesConfig): WebFontFamil
   }
 
   function forRoleName(name?: string | null, preferredFamilies?: string[]): string {
-    const role = (name === "LatinText") ? "LatinText" : "CjkText";
+    const role = (name === "WesternText") ? "WesternText" : "CjkText";
     return forRole(role, preferredFamilies);
   }
 

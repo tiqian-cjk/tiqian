@@ -98,7 +98,7 @@ import std.SortedMap;
 
     @:test public static function metricListWithoutIdeographicEmBoxFallsBackToAllClusters():Void {
         LineGeometryDirectTailSupport.start("metricListWithoutIdeographicEmBoxFallsBackToAllClusters");
-        var q = new FontMetricsRequest("latin", 16, FontRole.LatinText, "zh-Hans");
+        var q = new FontMetricsRequest("latin", 16, FontRole.WesternText, "zh-Hans");
         var d = new ClusterMetricDecision(new TextRange(0, 1), "a", q, new RawFontMetrics(14, 4),
             new LayoutFontMetrics(14, 4, 0, FontMetricsPolicy.Raw, BaselinePolicy.Alphabetic));
         var r = LineGeometryStageFns.lineMetrics([d], null, 24, 0);

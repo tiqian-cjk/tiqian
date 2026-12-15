@@ -247,7 +247,7 @@ class ParagraphShapingSession {
         final substitution = ContextualPunctuationDisplaySubstitutionFns.substituteForRole(punctuationGlyphSubstitutor, sourceText, decision.role);
         final baseSegmentStyle = styleAt(segmentRange.start);
         var segmentStyle = baseSegmentStyle;
-        if (decision.role == FontRole.LatinText && emphasisItalicAt(segmentRange.start)) {
+        if (decision.role == FontRole.WesternText && emphasisItalicAt(segmentRange.start)) {
             segmentStyle = new TextStyle(ParagraphShapingStage.copyFontFamilies(baseSegmentStyle.fontFamilies), baseSegmentStyle.fontSize, baseSegmentStyle.locale,
                 baseSegmentStyle.fontWeight, true, baseSegmentStyle.baselineShift, baseSegmentStyle.inlineAttachment);
         }

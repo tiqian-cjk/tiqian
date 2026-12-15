@@ -78,7 +78,7 @@ internal object AndroidPlatformFontOracle {
                 addAll(request.preferredFamilies.filter(String::isNotBlank))
                 font.file?.nameWithoutExtension?.takeIf(String::isNotBlank)?.let(::add)
                 when (request.role) {
-                    FontRole.LatinText, FontRole.CjkText, FontRole.CjkPunctuation -> {
+                    FontRole.WesternText, FontRole.CjkText, FontRole.CjkPunctuation -> {
                         add("sans")
                         add("sans-serif")
                     }
@@ -93,7 +93,7 @@ internal object AndroidPlatformFontOracle {
         val probes = listOf(
             FontRole.CjkText to "中",
             FontRole.CjkPunctuation to "。",
-            FontRole.LatinText to "A",
+            FontRole.WesternText to "A",
         )
         val selections = probes.map { (role, text) ->
             role to select(
@@ -133,7 +133,7 @@ internal object AndroidPlatformFontOracle {
     /** Import actual platform instances for a host family without disguising synthetic styles as real faces. */
     fun styleCatalogOrNull(): AndroidFontCatalog? = runCatching {
         val weightRanges = mutableMapOf<Pair<String, Int>, ClosedFloatingPointRange<Float>?>()
-        val specs = listOf(FontRole.CjkText to "中", FontRole.LatinText to "A").flatMap { (role, probe) ->
+        val specs = listOf(FontRole.CjkText to "中", FontRole.WesternText to "A").flatMap { (role, probe) ->
             (100..900 step 100).flatMap { weight ->
                 listOf(false, true).mapNotNull { italic ->
                     val selection = select(ReplayableFontFaceRequest(
@@ -159,7 +159,7 @@ internal object AndroidPlatformFontOracle {
                 }
             }
         }.distinctBy { listOf(it.familyKey, it.source.label, it.collectionIndex, it.weight, it.italic, it.variationAxes) }
-        check(specs.any { FontRole.CjkText in it.roles } && specs.any { FontRole.LatinText in it.roles })
+        check(specs.any { FontRole.CjkText in it.roles } && specs.any { FontRole.WesternText in it.roles })
         AndroidFontCatalog(faceSpecs = specs, sourceKind = "AndroidPlatformStyleInstancesApi31")
     }.getOrNull()
 
@@ -209,7 +209,7 @@ internal fun platformFaceProbeText(request: ReplayableFontFaceRequest): String =
         else -> request.selectionText.ifEmpty {
             when (request.role) {
                 FontRole.CjkText -> "中"
-                FontRole.LatinText -> "A"
+                FontRole.WesternText -> "A"
                 FontRole.Symbol -> "∑"
                 FontRole.Emoji -> "😀"
                 FontRole.Unknown -> "�"

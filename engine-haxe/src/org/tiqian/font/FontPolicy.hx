@@ -52,7 +52,7 @@ class FontRoleFns {
      */
     @:extension
     public static function usesLatinFace(role:FontRole):Bool
-        return role == LatinText;
+        return role == WesternText;
 
     /** Overload for callers that only hold the serialized role name (LayoutResult dumps). */
     @:topLevel

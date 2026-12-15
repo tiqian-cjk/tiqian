@@ -20,7 +20,7 @@ class ContextualDashEllipsisLayoutTest {
         var r = ContextualDashEllipsisRoleResolverTestSupport.layout(s);
         for (i in 0...r.debug.fontDecisions.length) {
             var d = r.debug.fontDecisions[i];
-            if (d.role != "LatinText" || d.sourceText != d.displayText)
+            if (d.role != "WesternText" || d.sourceText != d.displayText)
                 ContextualDashEllipsisRoleResolverTestSupport.fail("western layout");
         }
     }
@@ -53,7 +53,7 @@ class ContextualDashEllipsisLayoutTest {
     @:test public static function standaloneWesternEllipsisCannotBeRewrittenByTheSubstitutor():Void {
         var r = ContextualDashEllipsisRoleResolverTestSupport.layout("\u2026", "en-US");
         var d = r.debug.fontDecisions[0];
-        if (d.role != "LatinText" || d.sourceText != "\u2026" || d.displayText != "\u2026")
+        if (d.role != "WesternText" || d.sourceText != "\u2026" || d.displayText != "\u2026")
             ContextualDashEllipsisRoleResolverTestSupport.fail("standalone ellipsis");
     }
 }

@@ -175,7 +175,7 @@ class PlanLowering {
                     final fdSrc = result.presentation.fontDecisions;
                     for (fi in 0...fdSrc.length) {
                         final fd = fdSrc[fi];
-                        if (c.range.start >= fd.range.start && c.range.end <= fd.range.end && fd.role == Type.enumConstructor(FontRole.LatinText))
+                        if (c.range.start >= fd.range.start && c.range.end <= fd.range.end && fd.role == Type.enumConstructor(FontRole.WesternText))
                             latin = true;
                     }
                     final cs = styleAt(result, c.range.start);

@@ -429,7 +429,7 @@ class ParagraphShapingStage {
     }
 
     public static function shapingSegments(decision:FontDecision, text:String):Array<TextRange> {
-        if (decision.role != FontRole.LatinText)
+        if (decision.role != FontRole.WesternText)
             return [decision.range];
         final segments = new Array<TextRange>();
         var segStart = decision.range.start;

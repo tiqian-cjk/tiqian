@@ -84,7 +84,7 @@ internal object DeclaredSystemFontConfigCatalog {
         // CjkPunctuation chain below.
         val latinRoles = setOf(
             FontRole.CjkPunctuation,
-            FontRole.LatinText,
+            FontRole.WesternText,
             FontRole.Symbol,
             FontRole.Unknown,
         )
@@ -140,7 +140,7 @@ internal object DeclaredSystemFontConfigCatalog {
             fallbackChains = buildMap {
                 put(FontRole.CjkText, cjk)
                 put(FontRole.CjkPunctuation, (cjk + latin).distinct())
-                put(FontRole.LatinText, latin)
+                put(FontRole.WesternText, latin)
                 put(FontRole.Symbol, (latin + cjk + neutral + emoji).distinct())
                 if (emoji.isNotEmpty()) put(FontRole.Emoji, (emoji + neutral).distinct())
                 put(FontRole.Unknown, (latin + cjk + neutral + emoji).distinct())

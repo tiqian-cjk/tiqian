@@ -513,8 +513,8 @@ class WidthIndependentAnnotationCacheFns {
             final range = new TextRange(0, metricText.length);
             final preferredFamilies = ruby.fontFamilies;
             final rubyLocale = ruby.locale != null ? ruby.locale : input.textStyle.locale;
-            final decision = engine.fallbackResolver.resolve(metricText, range, new FontRequest(preferredFamilies, rubyLocale, FontRole.LatinText));
-            final raw = engine.fontMetricsResolver.resolve(new FontMetricsRequest(decision.candidate.key, rubyFontSize, FontRole.LatinText, rubyLocale,
+            final decision = engine.fallbackResolver.resolve(metricText, range, new FontRequest(preferredFamilies, rubyLocale, FontRole.WesternText));
+            final raw = engine.fontMetricsResolver.resolve(new FontMetricsRequest(decision.candidate.key, rubyFontSize, FontRole.WesternText, rubyLocale,
                 copyFontFamilies(preferredFamilies), rubyFontWeight, input.textStyle.italic, metricText));
             final declaredAscent = raw.typoAscent != null ? raw.typoAscent : raw.ascent;
             final declaredDescent = raw.typoDescent != null ? raw.typoDescent : raw.descent;

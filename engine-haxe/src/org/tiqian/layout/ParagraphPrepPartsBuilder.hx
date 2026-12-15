@@ -500,7 +500,7 @@ class ParagraphPrepPartsBuilder {
 
         final punctuationAtoms = new Array<PunctuationAtom>();
         for (idx in 0...naturalClusters.length) {
-            if (clusterRoles[idx] == FontRole.LatinText)
+            if (clusterRoles[idx] == FontRole.WesternText)
                 continue;
             final cluster = naturalClusters[idx];
             final shapedGlyphsEntry = shapedGlyphsByClusterRange.get(cluster.range);

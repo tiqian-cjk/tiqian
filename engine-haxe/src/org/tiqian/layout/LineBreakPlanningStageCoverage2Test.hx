@@ -33,7 +33,7 @@ class LineBreakPlanningStageCoverage2Test {
         t.section("testClusterCrossesFontDecisionThrows");
         final p = LineBreakPlanningStageCoverage2TestSupport.prep("abcdef");
         final c = new Cluster(new TextRange(0, 5), "abcde", "test", 50);
-        final d = new FontDecision(new TextRange(0, 3), new FontCandidate("test", "test", FontRole.LatinText), FontRole.LatinText, "test");
+        final d = new FontDecision(new TextRange(0, 3), new FontCandidate("test", "test", FontRole.WesternText), FontRole.WesternText, "test");
         final e = TracedAssertions.assertFailsWith(null,
             () -> LineBreakPlanningStageCoverage2TestSupport.plan(LineBreakPlanningStageCoverage2TestSupport.withPrep(p, [c], [c], [d])));
         TracedAssertions.assertTrue(e.message.indexOf("crosses font decision") >= 0, e.message);
@@ -73,7 +73,7 @@ class LineBreakPlanningStageCoverage2Test {
         final t = new TestTraceRecorder("LineBreakPlanningStageCoverage2Test");
         t.section("testFontDecisionWithNoMatchingClustersUsesTextSubstring");
         final p = LineBreakPlanningStageCoverage2TestSupport.prep("abcdef");
-        final d = new FontDecision(new TextRange(4, 6), new FontCandidate("test", "test", FontRole.LatinText), FontRole.LatinText, "test");
+        final d = new FontDecision(new TextRange(4, 6), new FontCandidate("test", "test", FontRole.WesternText), FontRole.WesternText, "test");
         final c = new Cluster(new TextRange(0, 2), "ab", "test", 20);
         final r = LineBreakPlanningStageCoverage2TestSupport.plan(LineBreakPlanningStageCoverage2TestSupport.withPrep(p, [c], [c], [d]));
         TracedAssertions.assertEquals(1, r.metricDecisions.length);

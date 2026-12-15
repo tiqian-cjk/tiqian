@@ -186,7 +186,7 @@ class ExplainableStubParagraphLayoutEngineTest {
         TracedAssertions.assertTrue(a);
         a = false;
         for (d in r.debug.fontDecisions)
-            if (d.sourceText == "English" && d.role == "LatinText" && d.fontKey == "latin-primary")
+            if (d.sourceText == "English" && d.role == "WesternText" && d.fontKey == "latin-primary")
                 a = true;
         TracedAssertions.assertTrue(a);
         var c:Cluster = null;
@@ -295,7 +295,7 @@ class ExplainableStubParagraphLayoutEngineTest {
                 a.push("'" + d.sourceText + "'");
                 b.push("'" + d.originalRole + "'");
             }
-        TracedAssertions.assertEqualsRendered("[('❤️', 'Symbol'), ('1️⃣', 'LatinText')]", ExplainableStubParagraphLayoutEngineTestSupport.renderPairs(a, b));
+        TracedAssertions.assertEqualsRendered("[('❤️', 'Symbol'), ('1️⃣', 'WesternText')]", ExplainableStubParagraphLayoutEngineTestSupport.renderPairs(a, b));
         var ok = true;
         for (d in r.debug.roleOverrides)
             if (d.source == "UnicodeEmojiSequenceRolePromotion"

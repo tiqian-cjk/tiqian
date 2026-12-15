@@ -25,7 +25,7 @@ class FontInstanceMetricsRequestTest {
             final r = FontInstanceMetricsRequestTestSupport.recorded[i];
             if (r.role == FontRole.CjkText && r.fontWeight == 400 && !r.italic && r.faceSelectionText == "中")
                 cjk = true;
-            if (r.role == FontRole.LatinText && r.fontWeight == 700 && r.italic && r.faceSelectionText == "A")
+            if (r.role == FontRole.WesternText && r.fontWeight == 700 && r.italic && r.faceSelectionText == "A")
                 latin = true;
             i++;
         }
@@ -59,7 +59,7 @@ class FontInstanceMetricsRequestTest {
         var i = 0;
         while (i < FontInstanceMetricsRequestTestSupport.recorded.length) {
             final r = FontInstanceMetricsRequestTestSupport.recorded[i];
-            if (r.role == FontRole.LatinText && r.faceSelectionText == "zhōng" && r.italic)
+            if (r.role == FontRole.WesternText && r.faceSelectionText == "zhōng" && r.italic)
                 found = true;
             i++;
         }

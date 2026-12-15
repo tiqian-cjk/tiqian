@@ -42,7 +42,7 @@ export function roleFromName(name: string): FontRoleValue {
   switch (name) {
     case "CjkText": return FontRole.CjkText;
     case "CjkPunctuation": return FontRole.CjkPunctuation;
-    case "LatinText": return FontRole.LatinText;
+    case "WesternText": return FontRole.WesternText;
     case "Symbol": return FontRole.Symbol;
     case "Emoji": return FontRole.Emoji;
     default: return FontRole.Unknown;

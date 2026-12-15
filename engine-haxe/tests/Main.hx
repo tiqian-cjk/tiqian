@@ -140,7 +140,7 @@ class Main {
         run("classifiesPairAsLatinWhenOuterContextIsLatin", QuotePairAnalyzerTest.classifiesPairAsLatinWhenOuterContextIsLatin);
         run("classifiesBothQuotesAsCjkForCjkQuotedLatinContent", QuotePairAnalyzerTest.classifiesBothQuotesAsCjkForCjkQuotedLatinContent);
         run("whitespaceDelimitedLatinQuotePairOverridesCjkOuterContext", QuotePairAnalyzerTest.whitespaceDelimitedLatinQuotePairOverridesCjkOuterContext);
-        run("unspacedCjkQuotationOfLatinTextRemainsCjk", QuotePairAnalyzerTest.unspacedCjkQuotationOfLatinTextRemainsCjk);
+        run("unspacedCjkQuotationOfWesternTextRemainsCjk", QuotePairAnalyzerTest.unspacedCjkQuotationOfWesternTextRemainsCjk);
         run("adjacentQuotedListItemsDoNotUsePreviousItemContentAsOuterContext",
             QuotePairAnalyzerTest.adjacentQuotedListItemsDoNotUsePreviousItemContentAsOuterContext);
         run("spacedCjkQuotedContentRemainsCjk", QuotePairAnalyzerTest.spacedCjkQuotedContentRemainsCjk);
@@ -536,7 +536,7 @@ class Main {
         run("classifiesCurlyQuotesAsCjkInMixedContext", CjkFontRoleClassifierTest.classifiesCurlyQuotesAsCjkInMixedContext);
         run("classifiesCurlyQuotesAsCjkWhenSurroundedByCjk", CjkFontRoleClassifierTest.classifiesCurlyQuotesAsCjkWhenSurroundedByCjk);
         run("classifiesCurlyQuotesAsLatinWhenSurroundedByLatin", CjkFontRoleClassifierTest.classifiesCurlyQuotesAsLatinWhenSurroundedByLatin);
-        run("classifiesLatinText", CjkFontRoleClassifierTest.classifiesLatinText);
+        run("classifiesWesternText", CjkFontRoleClassifierTest.classifiesWesternText);
         run("classifiesUnicodeEmojiPresentationWithoutReclassifyingPlainKeycapBases",
             CjkFontRoleClassifierTest.classifiesUnicodeEmojiPresentationWithoutReclassifyingPlainKeycapBases);
         TestTraceRecorder.flushClass("CjkFontRoleClassifierTest");
@@ -561,9 +561,9 @@ class Main {
         run("cjkTextUsesFontDeclaredTypoBoxInsteadOfSynthesizedSquare",
             ScriptAwareFontMetricsNormalizerTest.cjkTextUsesFontDeclaredTypoBoxInsteadOfSynthesizedSquare);
         run("cjkTextFallsBackToHheaWhenFontHasNoTypoMetrics", ScriptAwareFontMetricsNormalizerTest.cjkTextFallsBackToHheaWhenFontHasNoTypoMetrics);
-        run("latinTextKeepsRomanRawMetrics", ScriptAwareFontMetricsNormalizerTest.latinTextKeepsRomanRawMetrics);
+        run("westernTextKeepsRomanRawMetrics", ScriptAwareFontMetricsNormalizerTest.westernTextKeepsRomanRawMetrics);
         TestTraceRecorder.flushClass("ScriptAwareFontMetricsNormalizerTest");
-        run("onlyLatinTextUsesLatinFace", UsesLatinFaceTest.onlyLatinTextUsesLatinFace);
+        run("onlyWesternTextUsesLatinFace", UsesLatinFaceTest.onlyWesternTextUsesLatinFace);
         run("nameOverloadAgreesWithEnum", UsesLatinFaceTest.nameOverloadAgreesWithEnum);
         TestTraceRecorder.flushClass("UsesLatinFaceTest");
         run("coversAllShapingSourceEnumEntries", TextShaperCoverageTest.coversAllShapingSourceEnumEntries);
@@ -724,8 +724,8 @@ class Main {
             ContextualQuoteRoleResolverNestedAndSurrogateTest.spaceBeforeAMixedContentPairReportsMixedContent);
         run("mixedEnclosingLevelFallsBackToParagraphLanguage",
             ContextualQuoteRoleResolverNestedAndSurrogateTest.mixedEnclosingLevelFallsBackToParagraphLanguage);
-        run("nonChineseLocaleResolvesNeutralContextToLatinText",
-            ContextualQuoteRoleResolverNestedAndSurrogateTest.nonChineseLocaleResolvesNeutralContextToLatinText);
+        run("nonChineseLocaleResolvesNeutralContextToWesternText",
+            ContextualQuoteRoleResolverNestedAndSurrogateTest.nonChineseLocaleResolvesNeutralContextToWesternText);
         run("privateUseCharBeforeAQuoteFailsTheLowSurrogateRangeAbove",
             ContextualQuoteRoleResolverNestedAndSurrogateTest.privateUseCharBeforeAQuoteFailsTheLowSurrogateRangeAbove);
         run("highSurrogateAtTheContentEndHasNoRoomAndThrows", ContextualQuoteRoleResolverNestedAndSurrogateTest.highSurrogateAtTheContentEndHasNoRoomAndThrows);
@@ -1459,7 +1459,7 @@ class Main {
             org.tiqian.layout.AsciiPointMarkKinsokuTest.impossibleMeasureHangsThePointMarkInsteadOfLeavingItAtLineStart);
         run("kinsokuNoneDisablesClreqButKeepsTheUax14AsciiPointMarkBoundary",
             org.tiqian.layout.AsciiPointMarkKinsokuTest.kinsokuNoneDisablesClreqButKeepsTheUax14AsciiPointMarkBoundary);
-        run("leadingPointMarkRunIsSplitFromFollowingLatinText", org.tiqian.layout.AsciiPointMarkKinsokuTest.leadingPointMarkRunIsSplitFromFollowingLatinText);
+        run("leadingPointMarkRunIsSplitFromFollowingWesternText", org.tiqian.layout.AsciiPointMarkKinsokuTest.leadingPointMarkRunIsSplitFromFollowingWesternText);
         run("lineBreakGeometryIncludesBopomofoSpreadWhenChoosingTheFallback",
             org.tiqian.layout.AsciiPointMarkKinsokuTest.lineBreakGeometryIncludesBopomofoSpreadWhenChoosingTheFallback);
         run("mandatoryBreakControlAfterAHungPointMarkStaysInTheTrailingSuffix",
@@ -1474,8 +1474,8 @@ class Main {
             org.tiqian.layout.AsciiPointMarkKinsokuTest.styledPointMarkRunCanExtendOneImpossibleMeasureHang);
         TestTraceRecorder.flushClass("AsciiPointMarkKinsokuTest");
         run("attachedReferenceAtParagraphEndHasNoAutospaceGap", org.tiqian.layout.AutoSpaceSingleGapTest.attachedReferenceAtParagraphEndHasNoAutospaceGap);
-        run("attachedReferenceBeforeLatinTextGetsTheVirtualCjkLatinGap",
-            org.tiqian.layout.AutoSpaceSingleGapTest.attachedReferenceBeforeLatinTextGetsTheVirtualCjkLatinGap);
+        run("attachedReferenceBeforeWesternTextGetsTheVirtualCjkLatinGap",
+            org.tiqian.layout.AutoSpaceSingleGapTest.attachedReferenceBeforeWesternTextGetsTheVirtualCjkLatinGap);
         run("attachedReferenceBetweenCjkTextDoesNotInventAnAutospaceGap",
             org.tiqian.layout.AutoSpaceSingleGapTest.attachedReferenceBetweenCjkTextDoesNotInventAnAutospaceGap);
         run("autospaceDistinguishesLetterFromDigitAtBoundary", org.tiqian.layout.AutoSpaceSingleGapTest.autospaceDistinguishesLetterFromDigitAtBoundary);

@@ -16,14 +16,14 @@ class AndroidFontCatalogContractTest {
             listOf(
                 face("cjk", weight = 400, FontRole.CjkText, FontRole.CjkPunctuation),
                 face("cjk", weight = 700, FontRole.CjkText, FontRole.CjkPunctuation),
-                face("latin", weight = 400, FontRole.CjkPunctuation, FontRole.LatinText),
-                face("latin", weight = 700, FontRole.CjkPunctuation, FontRole.LatinText),
+                face("latin", weight = 400, FontRole.CjkPunctuation, FontRole.WesternText),
+                face("latin", weight = 700, FontRole.CjkPunctuation, FontRole.WesternText),
             ),
         )
 
         assertEquals(listOf("cjk"), catalog.fallbackChains.getValue(FontRole.CjkText))
         assertEquals(listOf("cjk", "latin"), catalog.fallbackChains.getValue(FontRole.CjkPunctuation))
-        assertEquals(listOf("latin"), catalog.fallbackChains.getValue(FontRole.LatinText))
+        assertEquals(listOf("latin"), catalog.fallbackChains.getValue(FontRole.WesternText))
     }
 
     @Test
@@ -154,22 +154,22 @@ class AndroidFontCatalogContractTest {
     fun platformDefaultMarkerIsAllowedInChainsButNotAsAFamily() {
         val marker = AndroidFontCatalog.PLATFORM_DEFAULT_FAMILY
         val catalog = AndroidFontCatalog(
-            faceSpecs = listOf(face("latin", weight = 400, FontRole.LatinText)),
+            faceSpecs = listOf(face("latin", weight = 400, FontRole.WesternText)),
             fallbackChains = mapOf(
                 FontRole.CjkText to listOf(marker),
-                FontRole.LatinText to listOf("latin", marker),
+                FontRole.WesternText to listOf("latin", marker),
             ),
         )
         assertTrue(catalog.referencesPlatformDefault)
 
         assertFailsWith<IllegalArgumentException> {
             AndroidFontCatalog(
-                faceSpecs = listOf(face(marker, weight = 400, FontRole.LatinText)),
-                fallbackChains = mapOf(FontRole.LatinText to listOf(marker)),
+                faceSpecs = listOf(face(marker, weight = 400, FontRole.WesternText)),
+                fallbackChains = mapOf(FontRole.WesternText to listOf(marker)),
             )
         }
 
-        val withoutMarker = AndroidFontCatalog.host(listOf(face("latin", weight = 400, FontRole.LatinText)))
+        val withoutMarker = AndroidFontCatalog.host(listOf(face("latin", weight = 400, FontRole.WesternText)))
         assertFalse(withoutMarker.referencesPlatformDefault)
     }
 
@@ -177,11 +177,11 @@ class AndroidFontCatalogContractTest {
     fun expandPlatformDefaultSplicesSystemFamiliesAndNarrowsRoles() {
         val marker = AndroidFontCatalog.PLATFORM_DEFAULT_FAMILY
         val host = AndroidFontCatalog(
-            faceSpecs = listOf(face("latin", weight = 400, FontRole.LatinText, FontRole.Symbol)),
+            faceSpecs = listOf(face("latin", weight = 400, FontRole.WesternText, FontRole.Symbol)),
             fallbackChains = mapOf(
                 FontRole.CjkText to listOf(marker),
                 FontRole.CjkPunctuation to listOf(marker),
-                FontRole.LatinText to listOf("latin", marker),
+                FontRole.WesternText to listOf("latin", marker),
                 FontRole.Symbol to listOf("latin"),
                 FontRole.Emoji to listOf(marker),
             ),
@@ -189,12 +189,12 @@ class AndroidFontCatalogContractTest {
         val system = AndroidFontCatalog(
             faceSpecs = listOf(
                 face("cjk", weight = 400, FontRole.CjkText, FontRole.CjkPunctuation, FontRole.Symbol),
-                face("sans", weight = 400, FontRole.CjkPunctuation, FontRole.LatinText, FontRole.Symbol),
+                face("sans", weight = 400, FontRole.CjkPunctuation, FontRole.WesternText, FontRole.Symbol),
             ),
             fallbackChains = mapOf(
                 FontRole.CjkText to listOf("cjk"),
                 FontRole.CjkPunctuation to listOf("cjk", "sans"),
-                FontRole.LatinText to listOf("sans"),
+                FontRole.WesternText to listOf("sans"),
                 FontRole.Symbol to listOf("sans", "cjk"),
             ),
             sourceKind = "sys",
@@ -208,7 +208,7 @@ class AndroidFontCatalogContractTest {
             listOf("platform-default:cjk", "platform-default:sans"),
             expanded.fallbackChains.getValue(FontRole.CjkPunctuation),
         )
-        assertEquals(listOf("latin", "platform-default:sans"), expanded.fallbackChains.getValue(FontRole.LatinText))
+        assertEquals(listOf("latin", "platform-default:sans"), expanded.fallbackChains.getValue(FontRole.WesternText))
         assertEquals(listOf("latin"), expanded.fallbackChains.getValue(FontRole.Symbol))
         assertFalse(expanded.fallbackChains.containsKey(FontRole.Emoji), "system had no Emoji chain")
 
@@ -217,7 +217,7 @@ class AndroidFontCatalogContractTest {
             expanded.faceSpecs.first { it.familyKey == "platform-default:cjk" }.roles,
         )
         assertEquals(
-            setOf(FontRole.CjkPunctuation, FontRole.LatinText),
+            setOf(FontRole.CjkPunctuation, FontRole.WesternText),
             expanded.faceSpecs.first { it.familyKey == "platform-default:sans" }.roles,
         )
         assertTrue(expanded.sourceKind.contains(host.sourceKind), expanded.sourceKind)
@@ -230,7 +230,7 @@ class AndroidFontCatalogContractTest {
         val marker = AndroidFontCatalog.PLATFORM_DEFAULT_FAMILY
         val catalog = AndroidFontCatalog.host(
             faceSpecs = emptyList(),
-            fallbackChains = mapOf(FontRole.CjkText to listOf(marker), FontRole.LatinText to listOf(marker)),
+            fallbackChains = mapOf(FontRole.CjkText to listOf(marker), FontRole.WesternText to listOf(marker)),
         )
         assertTrue(catalog.referencesPlatformDefault)
         assertTrue(catalog.faceSpecs.isEmpty())

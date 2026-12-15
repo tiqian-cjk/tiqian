@@ -109,11 +109,11 @@ class ContextualQuoteRoleResolverNestedAndSurrogateTest {
         TracedAssertions.assertTrue(x.reason.indexOf("mixed-enclosing-level-script") >= 0, x.reason);
     }
 
-    @:test public static function nonChineseLocaleResolvesNeutralContextToLatinText():Void {
-        ContextualQuoteRoleResolverNestedAndSurrogateSupport.start("nonChineseLocaleResolvesNeutralContextToLatinText");
+    @:test public static function nonChineseLocaleResolvesNeutralContextToWesternText():Void {
+        ContextualQuoteRoleResolverNestedAndSurrogateSupport.start("nonChineseLocaleResolvesNeutralContextToWesternText");
         final d = ContextualQuoteRoleResolverNestedAndSurrogateSupport.decisions("\u2019", "en-US");
         final x = d[0];
-        TracedAssertions.assertEqualsFontRole(FontRole.LatinText, x.role);
+        TracedAssertions.assertEqualsFontRole(FontRole.WesternText, x.role);
         TracedAssertions.assertTrue(x.reason.indexOf("paragraph-language=en-US") >= 0);
     }
 

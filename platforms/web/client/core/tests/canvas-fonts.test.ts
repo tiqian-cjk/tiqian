@@ -88,8 +88,8 @@ test("forRole selects role defaults when preferredFamilies is empty", () => {
     latin: '"DefaultLatin", sans-serif',
   });
 
-  assert.equal(fonts.forRole("LatinText"), '"DefaultLatin", sans-serif');
-  assert.equal(fonts.forRole("LatinText", []), '"DefaultLatin", sans-serif');
+  assert.equal(fonts.forRole("WesternText"), '"DefaultLatin", sans-serif');
+  assert.equal(fonts.forRole("WesternText", []), '"DefaultLatin", sans-serif');
   assert.equal(fonts.forRole("CjkText"), '"DefaultCJK", sans-serif');
   assert.equal(fonts.forRole("CjkText", []), '"DefaultCJK", sans-serif');
   assert.equal(fonts.forRole("CjkPunctuation"), '"DefaultCJK", sans-serif');
@@ -104,22 +104,22 @@ test("forRole resolves single-keyword generic aliases per role", () => {
     latin: '"DefaultLatin", sans-serif',
   });
 
-  assert.equal(fonts.forRole("LatinText", ["monospace"]), EXPECTED_LATIN_MONOSPACE);
-  assert.equal(fonts.forRole("LatinText", ["MonoSpace"]), EXPECTED_LATIN_MONOSPACE);
+  assert.equal(fonts.forRole("WesternText", ["monospace"]), EXPECTED_LATIN_MONOSPACE);
+  assert.equal(fonts.forRole("WesternText", ["MonoSpace"]), EXPECTED_LATIN_MONOSPACE);
   assert.equal(fonts.forRole("CjkText", ["monospace"]), '"DefaultCJK", sans-serif');
   assert.equal(fonts.forRole("CjkPunctuation", ["monospace"]), '"DefaultCJK", sans-serif');
 
-  assert.equal(fonts.forRole("LatinText", ["serif"]), EXPECTED_LATIN_SERIF);
-  assert.equal(fonts.forRole("LatinText", ["SERIF"]), EXPECTED_LATIN_SERIF);
+  assert.equal(fonts.forRole("WesternText", ["serif"]), EXPECTED_LATIN_SERIF);
+  assert.equal(fonts.forRole("WesternText", ["SERIF"]), EXPECTED_LATIN_SERIF);
   assert.equal(fonts.forRole("CjkText", ["serif"]), EXPECTED_CJK_SERIF);
   assert.equal(fonts.forRole("CjkPunctuation", ["serif"]), EXPECTED_CJK_SERIF);
 
-  assert.equal(fonts.forRole("LatinText", ["sans-serif"]), '"DefaultLatin", sans-serif');
-  assert.equal(fonts.forRole("LatinText", ["sansserif"]), '"DefaultLatin", sans-serif');
+  assert.equal(fonts.forRole("WesternText", ["sans-serif"]), '"DefaultLatin", sans-serif');
+  assert.equal(fonts.forRole("WesternText", ["sansserif"]), '"DefaultLatin", sans-serif');
   assert.equal(fonts.forRole("CjkText", ["sans-serif"]), '"DefaultCJK", sans-serif');
   assert.equal(fonts.forRole("CjkText", ["sansserif"]), '"DefaultCJK", sans-serif');
 
-  assert.equal(fonts.forRole("LatinText", ["CustomFont"]), '"CustomFont"');
+  assert.equal(fonts.forRole("WesternText", ["CustomFont"]), '"CustomFont"');
   assert.equal(fonts.forRole("CjkText", ['"AlreadyQuoted"']), '"AlreadyQuoted"');
 });
 
@@ -144,9 +144,9 @@ test("fallbackStacks generates single stack for 0 or 1 preferred family", () => 
     latin: '"DefaultLatin", sans-serif',
   });
 
-  assert.deepEqual(fonts.fallbackStacks("LatinText"), ['"DefaultLatin", sans-serif']);
-  assert.deepEqual(fonts.fallbackStacks("LatinText", []), ['"DefaultLatin", sans-serif']);
-  assert.deepEqual(fonts.fallbackStacks("LatinText", ["monospace"]), [EXPECTED_LATIN_MONOSPACE]);
+  assert.deepEqual(fonts.fallbackStacks("WesternText"), ['"DefaultLatin", sans-serif']);
+  assert.deepEqual(fonts.fallbackStacks("WesternText", []), ['"DefaultLatin", sans-serif']);
+  assert.deepEqual(fonts.fallbackStacks("WesternText", ["monospace"]), [EXPECTED_LATIN_MONOSPACE]);
   assert.deepEqual(fonts.fallbackStacks("CjkText", ["CustomFont"]), ['"CustomFont"']);
 });
 
@@ -173,7 +173,7 @@ test("fallbackStacks generates suffix sublists and collapses duplicate suffix st
   ]);
 });
 
-test("forRuby delegates to forRole with LatinText", () => {
+test("forRuby delegates to forRole with WesternText", () => {
   const fonts: WebFontFamiliesInstance = createFontFamilies({
     cjk: '"DefaultCJK", sans-serif',
     latin: '"DefaultLatin", sans-serif',
@@ -197,14 +197,14 @@ test("forBopomofo returns default stack or prepends explicit families", () => {
   assert.equal(custom, '"RubySpanFont", sans-serif, ' + EXPECTED_BOPOMOFO);
 });
 
-test("forRoleName maps LatinText to LatinText and anything else to CjkText", () => {
+test("forRoleName maps WesternText to WesternText and anything else to CjkText", () => {
   const fonts: WebFontFamiliesInstance = createFontFamilies({
     cjk: '"DefaultCJK", sans-serif',
     latin: '"DefaultLatin", sans-serif',
   });
 
-  assert.equal(fonts.forRoleName("LatinText"), '"DefaultLatin", sans-serif');
-  assert.equal(fonts.forRoleName("LatinText", ["serif"]), EXPECTED_LATIN_SERIF);
+  assert.equal(fonts.forRoleName("WesternText"), '"DefaultLatin", sans-serif');
+  assert.equal(fonts.forRoleName("WesternText", ["serif"]), EXPECTED_LATIN_SERIF);
 
   assert.equal(fonts.forRoleName("CjkText"), '"DefaultCJK", sans-serif');
   assert.equal(fonts.forRoleName("CjkText", ["serif"]), EXPECTED_CJK_SERIF);

@@ -34,7 +34,7 @@ class ContextualDashEllipsisClusterCoverageTest {
         t.section("latinDashRunAtParagraphEndStaysOneCluster");
         var d = ContextualDashEllipsisClusterCoverageTestSupport.singleMark(ContextualDashEllipsisClusterCoverageTestSupport.layout("End\u2014\u2014")
             .debug.fontDecisions);
-        if (d.sourceText != "\u2014\u2014" || d.role != Type.enumConstructor(FontRole.LatinText))
+        if (d.sourceText != "\u2014\u2014" || d.role != Type.enumConstructor(FontRole.WesternText))
             throw new TiqianIllegalArgumentException(Message("latin dash cluster"));
     }
 
@@ -47,7 +47,7 @@ class ContextualDashEllipsisClusterCoverageTest {
         if (ds.length != 2)
             throw new TiqianIllegalArgumentException(Message("dash split count"));
         for (i in 0...ds.length)
-            if (ds[i].role != Type.enumConstructor(FontRole.LatinText))
+            if (ds[i].role != Type.enumConstructor(FontRole.WesternText))
                 throw new TiqianIllegalArgumentException(Message("dash split role"));
     }
 

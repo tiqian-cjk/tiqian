@@ -3,7 +3,7 @@
 // from WebCanvasTextShaper.kt and FontMetrics.kt.
 //
 // Role values on this layer are the Kotlin FontRole enum NAMES:
-// "CjkText", "CjkPunctuation", "LatinText", "Symbol", "Emoji", "Unknown".
+// "CjkText", "CjkPunctuation", "WesternText", "Symbol", "Emoji", "Unknown".
 // They are NOT the markdown-lowering role strings ("cjk-text" etc.) — that is
 // a different layer mapped through classifyFontRole.
 //
@@ -122,7 +122,7 @@ export function stubFontMetrics(request: CanvasFontMetricsRequest): CanvasFontMe
     };
   }
 
-  if (role === "LatinText") {
+  if (role === "WesternText") {
     return {
       ascent: fontSize * 0.8,
       descent: fontSize * 0.2,

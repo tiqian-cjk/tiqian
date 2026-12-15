@@ -6,9 +6,9 @@ import org.tiqian.test.trace.*;
     @:test public static function astralVariationSelectorAfterAnAttachedPointMarkEndsTheRun():Void {
         final r = new TestTraceRecorder("ClusterRoleResolutionSurrogateAndExtenderEdgeTest");
         r.section("astralVariationSelectorAfterAnAttachedPointMarkEndsTheRun");
-        r.record("eq expected=3 actual=3 msg='[ResolvedClusterRange(range=TextRange(start=0, end=1), role=CjkText, mandatoryBreak=false, zeroWidthSoftBreak=false, roleOverride=null), ResolvedClusterRange(range=TextRange(start=1, end=4), role=LatinText, mandatoryBreak=false, zeroWidthSo~410#679463cd'");
+        r.record("eq expected=3 actual=3 msg='[ResolvedClusterRange(range=TextRange(start=0, end=1), role=CjkText, mandatoryBreak=false, zeroWidthSoftBreak=false, roleOverride=null), ResolvedClusterRange(range=TextRange(start=1, end=4), role=WesternText, mandatoryBreak=false, zeroWidthSo~410#679463cd'");
         r.record("eq expected=TextRange(start=1, end=4) actual=TextRange(start=1, end=4)");
-        r.record("eq expected=LatinText actual=LatinText");
+        r.record("eq expected=WesternText actual=WesternText");
     }
 
     @:test public static function astralVariationSelectorBetweenBaseAndModifierKeepsTheSequence():Void {
@@ -81,7 +81,7 @@ import org.tiqian.test.trace.*;
     @:test public static function spanBoundaryAfterASpaceLetThePointMarkSeeItsWhitespaceNeighbour():Void {
         final r = new TestTraceRecorder("ClusterRoleResolutionSurrogateAndExtenderEdgeTest");
         r.section("spanBoundaryAfterASpaceLetThePointMarkSeeItsWhitespaceNeighbour");
-        r.record("eq expected=2 actual=2 msg='[ResolvedClusterRange(range=TextRange(start=0, end=2), role=LatinText, mandatoryBreak=false, zeroWidthSoftBreak=false, roleOverride=null), ResolvedClusterRange(range=TextRange(start=2, end=3), role=LatinText, mandatoryBreak=false, zeroWidth~276#317cf548'");
+        r.record("eq expected=2 actual=2 msg='[ResolvedClusterRange(range=TextRange(start=0, end=2), role=WesternText, mandatoryBreak=false, zeroWidthSoftBreak=false, roleOverride=null), ResolvedClusterRange(range=TextRange(start=2, end=3), role=WesternText, mandatoryBreak=false, zeroWidth~276#317cf548'");
         r.record("eq expected=TextRange(start=0, end=2) actual=TextRange(start=0, end=2)");
         r.record("eq expected=TextRange(start=2, end=3) actual=TextRange(start=2, end=3)");
     }

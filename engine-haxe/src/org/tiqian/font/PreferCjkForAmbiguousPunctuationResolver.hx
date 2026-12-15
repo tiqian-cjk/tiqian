@@ -27,7 +27,7 @@ class PreferCjkForAmbiguousPunctuationResolver implements FallbackResolver {
         return switch (role) {
             case CjkText | CjkPunctuation: new FontCandidate(cjkFontKey, request.preferredFamilies.length == 0 ? cjkFontKey : request.preferredFamilies[0],
                     request.role);
-            case LatinText: new FontCandidate(latinFontKey, latinFontKey, request.role);
+            case WesternText: new FontCandidate(latinFontKey, latinFontKey, request.role);
             case Symbol | Emoji | Unknown: new FontCandidate(symbolFontKey, symbolFontKey, request.role);
         };
     }
