@@ -106,9 +106,11 @@ Khitan_Small_Script、Nushu、Seal 与 Tangut，`unicode-script-evidence-ranges.
 的码点。U+0640 ARABIC TATWEEL 满足后两个条件，但它的 Script 为 Common，所以 Common
 不进入这个集合。
 
-`script-ranges.txt`、`font-script-class-ranges.txt`、`ideographic-ranges.txt`、
-`grapheme-break-ranges.txt`、`grapheme-break-test.txt`、`line-break-class-ranges.txt` 与
-`line-break-test.txt` 由 ADR 0067 的第一到第三阶段读取，目前没有 Haxe 类读取这七个文件。
+ADR 0067 第一阶段的字素分段读取两个文件：`core/UnicodeGraphemeBreakData.hx` 读取
+`grapheme-break-ranges.txt`，`core/UnicodeGraphemeBreakConformanceTest.hx` 逐行运行
+`grapheme-break-test.txt`。`script-ranges.txt`、`font-script-class-ranges.txt`、
+`ideographic-ranges.txt`、`line-break-class-ranges.txt` 与 `line-break-test.txt` 由第二与第三阶段
+读取，目前没有 Haxe 类读取这五个文件。
 
 ## 选择生成器的理由
 
