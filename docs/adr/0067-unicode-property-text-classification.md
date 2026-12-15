@@ -7,6 +7,20 @@
   [ADR 0009](0009-autospace-policy.md)（中西间距）、[ADR 0019](0019-latin-word-segmentation.md)（西文分词）、
   [ADR 0026](0026-line-end-kinsoku.md)（UAX #14 标点子集）
 
+## 当前分支按以下规则实施提案。
+
+2026 年 12 月 15 日，`feat/unicode-property-classification` 分支采用下文三个待定事项的默认值。
+从右到左的文字保留 `Unknown`，字体决定记录 `RightToLeftScriptPendingBidi`。
+谚文采用 `CjkText`。CJ 仅在 `KinsokuLevel.Strict` 下按 NS 处理，其他档位按 ID 处理。
+下文 Context 与探针数据描述改动前的引擎。
+
+`UnicodeShapingScript.input` 在创建 `ShapingInput` 时查找文字代码，Android、Skia 与 Rust 预计算
+读取同一个字段。`UnicodeLineBreakData` 为断行与标点处理提供同一张表。
+`Uax14BaseBoundary` 在簇边界保留项目指定的断词点，中文标点的避头尾由既有档位决定。
+`UnicodePunctuationBoundaryResolver` 仍为行首行尾修复计算引号方向与跨空格的标点约束。
+`UnbreakableRanges.emergencyBoundary` 在整词超宽时优先保留这些约束。
+默认规则的一致性检查见[数据说明](../unicode-data.md)，测试单独读取断行用例。
+
 ## Context
 
 ### #22 讨论的对象是手工维护的码点范围

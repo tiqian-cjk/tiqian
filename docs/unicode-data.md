@@ -1,9 +1,8 @@
 # engine-haxe/data 数据表的来源与重造
 
-`engine-haxe/data/` 保存 20 个构建输入文件：17 个 `*-ranges.txt` 区间表、2 个
-`*-test.txt` 一致性测试数据与 1 个 `hyph-en-us.tex` 西文断词模式。Haxe 编译期宏 `DataTables.rangesField` 与
-`DataTables.codeUnitsField` 直接读取这些文件，文件内容属于源码，修改必须经过
-生成步骤。
+`engine-haxe/data/` 保存 19 个构建输入文件：16 个 `*-ranges.txt` 区间表、2 个
+`*-test.txt` 一致性测试数据与 1 个 `hyph-en-us.tex` 西文断词模式。Haxe 编译期宏读取区间表、字素测试数据与断词模式。
+断行测试程序单独读取断行用例。维护者通过生成器更新这些文件。
 
 ## 上游文件与固定版本
 
@@ -58,7 +57,7 @@ curl -fsS -o tools/unicode-data/hyph-en-us.tex https://raw.githubusercontent.com
 python3 tools/unicode-ranges/generate_unicode_ranges.py --source-dir tools/unicode-data --check
 ```
 
-20 个文件逐字节相同时，命令输出 `20/20 files match` 并以退出码 0 结束；任一文件
+19 个文件逐字节相同时，命令输出 `19/19 files match` 并以退出码 0 结束；任一文件
 缺失或内容不同时，命令列出文件名并以退出码 1 结束。
 
 确认差异符合预期后，去掉 `--check` 写回 `engine-haxe/data/`：
@@ -83,7 +82,6 @@ python3 tools/unicode-ranges/generate_unicode_ranges.py --source-dir tools/unico
 | `unicode-combining-mark-ranges.txt` | `DerivedGeneralCategory.txt` | 类别以 `M` 开头，相邻或重叠的区间合并 |
 | `unicode-number-ranges.txt` | `DerivedGeneralCategory.txt` | 类别以 `N` 开头，相邻或重叠的区间合并 |
 | `unicode-symbol-ranges.txt` | `DerivedGeneralCategory.txt` | 类别以 `S` 开头，相邻或重叠的区间合并 |
-| `punctuation-line-break-ranges.txt` | `LineBreak.txt` | `UnicodePunctuationLineBreakClass` 使用的 13 个类，同类且相邻的区间合并 |
 | `unicode-script-evidence-ranges.txt` | `Scripts.txt` | 东亚文字记 1，其余文字记 2，`Common`、`Inherited`、`Unknown` 省略；同组且相邻的区间合并 |
 | `east-asian-spacing-ranges.txt` | `east-asian-spacing.txt` | `W` 记 0，`N` 记 1，`C` 记 3，`O` 作为默认值省略；同值且相邻的区间合并 |
 | `script-ranges.txt` | `Scripts.txt`、`PropertyValueAliases.txt` | 值为 Script 的 ISO 15924 代码，四个 ASCII 字节按大端顺序组成一个整数（`Latn` 记 `4C61746E`），与 HarfBuzz `hb_script_t` 的编码相同；`Unknown` 省略；同值且相邻的区间合并 |
@@ -91,7 +89,7 @@ python3 tools/unicode-ranges/generate_unicode_ranges.py --source-dir tools/unico
 | `ideographic-ranges.txt` | `PropList.txt` | 属性 `Ideographic`，相邻区间合并 |
 | `grapheme-break-ranges.txt` | `GraphemeBreakProperty.txt`、`DerivedCoreProperties.txt` | 高四位记 `InCB`（1 为 Linker，2 为 Consonant，3 为 Extend），低四位记 `Grapheme_Cluster_Break`（编号写在文件头）；`Other` 且 `None` 的码点省略；同值且相邻的区间合并 |
 | `grapheme-break-test.txt` | `GraphemeBreakTest.txt` | 去掉注释，每行保留断开标记与码点序列 |
-| `line-break-class-ranges.txt` | `LineBreak.txt`、`PropertyValueAliases.txt` | 全部 49 个断行类别，第三列为生成器常量 `LINE_BREAK_CLASSES` 中的序号，对照表写在文件头；`XX` 作为默认值省略；同类且相邻的区间合并 |
+| `line-break-class-ranges.txt` | `LineBreak.txt`、`PropertyValueAliases.txt`、`EastAsianWidth.txt`、`DerivedGeneralCategory.txt`、`emoji-data.txt` | 第三列低六位保存 49 个断行类别的序号。高位依次标记东亚宽度 F/W/H、起引号、止引号、SA 组合符号与未分配的扩展图形码点。默认值为不含标记的 XX。 |
 | `line-break-test.txt` | `LineBreakTest.txt` | 去掉注释，每行保留断开标记与码点序列 |
 | `hyph-en-us.tex` | `hyph-en-us.tex` | 原样复制，不解析 |
 
@@ -106,16 +104,25 @@ Khitan_Small_Script、Nushu、Seal 与 Tangut，`unicode-script-evidence-ranges.
 的码点。U+0640 ARABIC TATWEEL 满足后两个条件，但它的 Script 为 Common，所以 Common
 不进入这个集合。
 
-ADR 0067 第一阶段的字素分段读取两个文件：`core/UnicodeGraphemeBreakData.hx` 读取
-`grapheme-break-ranges.txt`，`core/UnicodeGraphemeBreakConformanceTest.hx` 逐行运行
-`grapheme-break-test.txt`。`script-ranges.txt`、`font-script-class-ranges.txt`、
-`ideographic-ranges.txt`、`line-break-class-ranges.txt` 与 `line-break-test.txt` 由第二与第三阶段
-读取，目前没有 Haxe 类读取这五个文件。
+`UnicodeGraphemeBreakData` 读取 `grapheme-break-ranges.txt`，`UnicodeGraphemeBreakConformanceTest`
+逐行检查 `grapheme-break-test.txt`。`UnicodeShapingScript` 从 `script-ranges.txt` 读取文字代码，
+`UnicodeFontScriptClass` 从 `font-script-class-ranges.txt` 读取字体分类。
+`UnicodeIdeographicData` 从 `ideographic-ranges.txt` 读取逐字选取的范围。
+
+`UnicodeLineBreakData` 向基础断行与标点处理提供同一张 `line-break-class-ranges.txt` 表。
+在仓库根目录执行下列命令，检查 TypeScript 引擎的默认断点，并要求每条结果等于
+`line-break-test.txt` 给出的 UTF-16 偏移序列。19,346 条用例使用默认的 AI 与 CJ 解释，不应用中文段落规则。
+程序另用 `a§` 和 `中ぁ` 检查 4 种结果，分别切换中文语境与严格避头尾规则。
+
+```shell
+nix develop -c boring gen ts --project boring.json
+bun tools/unicode-ranges/check-line-break.ts
+```
 
 ## 选择生成器的理由
 
 十五个 Unicode 上游文件都能从固定 URL 重新下载，下载结果的 SHA-256 与输出文件头
-记录的值相同。生成器按上述规则重建 17 个区间表与 2 个一致性测试数据文件，重建结果
+记录的值相同。生成器按上述规则重建 16 个区间表与 2 个一致性测试数据文件，重建结果
 与版本库中的文件逐字节相同，`hyph-en-us.tex` 也能按固定提交原样取得。
 
 选择生成器路径的原因有三条。第一，Unicode 版本变化时只需要替换上游文件与
@@ -125,7 +132,7 @@ SHA-256 常量，不需要手工编辑区间，区间表与上游数据不会各
 
 ## 已知的文件头差异
 
-`unicode-symbol-ranges.txt` 的 `# Records` 行记录 8617 个元素，该数字是区间覆盖
+`unicode-symbol-ranges.txt` 的 `# Records` 行记录 8616 个元素，该数字是区间覆盖
 的码点总数；其余区间表在同一位置记录数组元素个数。生成器保留版本库中的写法，
 以便重建结果逐字节一致。修改该字段会改动数据文件，需要单独的任务处理。
 
@@ -139,4 +146,4 @@ SHA-256 常量，不需要手工编辑区间，区间表与上游数据不会各
 4. 检查 `git diff -- engine-haxe/data`，确认差异只来自 Unicode 数据变化。
 5. 同步 `engine-haxe/src` 中记录来源常量的类，例如
    `UnicodePunctuationLineBreak.DATA_REVISION` 与 `UnicodeEastAsianSpacing.DATA_SHA256`。
-6. 运行 `nix develop -c boring verify --project boring.json`。
+6. 运行 `nix develop -c boring verify --project boring.json`，再运行 `bun tools/unicode-ranges/check-line-break.ts`。
