@@ -24,6 +24,24 @@ class SkiaTextShaperTest {
         assertTrue(result.clusters.single().advance > 0f)
         assertNotEquals(96f, result.clusters.single().advance)
         assertEquals("Skia", result.decisions.single().source)
+        assertEquals("Latn", result.decisions.single().script)
+    }
+
+    @Test
+    fun usesTheRequestedScriptForDevanagariConjuncts() {
+        val request = input("नमस्ते", FontRole.WesternText)
+        val result = shaper.shape(request)
+        assertEquals("Deva", result.decisions.single().script)
+        val file = java.io.File("/System/Library/Fonts/Kohinoor.ttc")
+        if (!file.exists()) return
+        val face = org.jetbrains.skia.FontMgr.default.makeFromFile(file.path) ?: error("Missing Kohinoor face")
+        val fixed = SkiaTextShaper(object : SkiaFontResolver {
+            override fun resolve(input: ShapingInput) = org.jetbrains.skia.Font(face, input.style.fontSize)
+        })
+        val devanagari = fixed.shape(request)
+        val latin = fixed.shape(request.copy(script = "Latn"))
+        assertEquals(0, devanagari.decisions.single().missingGlyphs)
+        assertTrue(devanagari.glyphRuns.single().glyphs.size < latin.glyphRuns.single().glyphs.size)
     }
 
     @Test

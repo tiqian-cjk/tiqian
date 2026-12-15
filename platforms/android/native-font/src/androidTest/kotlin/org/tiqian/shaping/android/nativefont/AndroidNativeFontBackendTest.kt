@@ -490,6 +490,29 @@ class AndroidNativeFontBackendTest {
     }
 
     @Test
+    fun unicodeScriptsReachNativeShapingAndReplayEvidence() {
+        TiqianAndroidFontBackend.resetDefaultCatalogForTesting(context)
+        val shaper = AndroidNativeTextShaper(context)
+        val source = input("नमस्ते", FontRole.WesternText, 32f)
+        val native = shaper.shape(source)
+        val latin = shaper.shape(source.copy(script = "Latn"))
+        assertEquals("Deva", native.decisions.single().script)
+        assertEquals("Latn", latin.decisions.single().script)
+        if (native.decisions.single().capabilityIssue == null) {
+            assertEquals(0, native.decisions.single().missingGlyphs)
+            assertTrue(native.glyphRuns.single().glyphs.size < latin.glyphRuns.single().glyphs.size)
+        }
+        for (text in listOf("𬺰", "𱍐", "𗀀", "Ａ", "नमस्ते")) {
+            val expected = if (text == "नमस्ते") "Deva" else "Hani"
+            val role = if (text == "नमस्ते") FontRole.WesternText else FontRole.CjkText
+            val decision = shaper.shape(input(text, role, 32f)).decisions.single()
+            assertEquals(expected, decision.script)
+            assertTrue(decision.resolvedFace != null || decision.capabilityIssue != null)
+            android.util.Log.i("TiqianScriptTest", "$text $decision")
+        }
+    }
+
+    @Test
     fun nativeBackendLaysOutMixedLongBodyWithinBoundedTime() {
         val engine = ExplainableStubParagraphLayoutEngine(
             lineBreaker = LookaheadLineBreaker(),
