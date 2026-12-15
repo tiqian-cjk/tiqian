@@ -127,24 +127,6 @@ HYPH_EN_US = PinnedSource(
     "f4ffcd96c5cbc886bdad23f95dcae8edc3cd3620eae62f7946eceda97c4e68f8",
 )
 
-# LineBreak class names consumed by UnicodePunctuationLineBreak. The value is
-# the enum index written to the table's third column.
-PUNCTUATION_CLASS_IDS = {
-    "BA": 0,
-    "B2": 1,
-    "CL": 2,
-    "CP": 3,
-    "EX": 4,
-    "HH": 5,
-    "HY": 6,
-    "IN": 7,
-    "IS": 8,
-    "NS": 9,
-    "OP": 10,
-    "QU": 11,
-    "SY": 12,
-}
-
 NEUTRAL_SCRIPTS = {"Common", "Inherited", "Unknown"}
 EAST_ASIAN_SCRIPTS = {
     "Bopomofo",
@@ -446,27 +428,6 @@ def generate_derived_general_category_tables(
     return tables
 
 
-def generate_punctuation_table(source_dir: Path) -> str:
-    records: list[tuple[int, int, int]] = []
-    for (start, end), fields in property_records(read_pinned(LINE_BREAK, source_dir)):
-        class_id = PUNCTUATION_CLASS_IDS.get(fields[0])
-        if class_id is None:
-            continue
-        records.append((start, end, class_id))
-    merged = merge_triples(records)
-    header = triples_header(
-        f"Unicode {UNICODE_VERSION} LineBreak.txt",
-        LINE_BREAK,
-        len(merged),
-        len(merged) * 3,
-    )
-    header += [
-        "# All three columns are hexadecimal; the class column indexes",
-        "# UnicodePunctuationLineBreakClass constructors.",
-    ]
-    return render_triples(header, merged)
-
-
 def generate_script_table(source_dir: Path) -> str:
     records: list[tuple[int, int, int]] = []
     for record, fields in property_records(read_pinned(SCRIPTS, source_dir)):
@@ -727,7 +688,7 @@ def generate_grapheme_break_table(source_dir: Path) -> str:
     return render_triples(header, records)
 
 
-def generate_line_break_class_table(source_dir: Path) -> str:
+def generate_line_break_class_table(source_dir: Path, properties: CodePointProperties) -> str:
     declared = set(value_aliases(read_pinned(PROPERTY_VALUE_ALIASES, source_dir))["lb"].values())
     if declared != set(LINE_BREAK_CLASSES):
         raise SystemExit(
@@ -735,16 +696,29 @@ def generate_line_break_class_table(source_dir: Path) -> str:
             f"{sorted(declared.symmetric_difference(LINE_BREAK_CLASSES))}"
         )
     ids = {name: index for index, name in enumerate(LINE_BREAK_CLASSES)}
-    classes = property_ids(
-        "Line_Break",
-        ids,
-        code_point_values(read_pinned(LINE_BREAK, source_dir), lambda f: f[0]),
-    )
+    # Keep the six low bits for Line_Break. LB9 ignores an attached
+    # mark, including its flags, when looking for the next boundary.
+    pictographs = {
+        cp for (start, end), fields in property_records(read_pinned(EMOJI_DATA, source_dir))
+        if fields[0] == "Extended_Pictographic" for cp in range(start, end + 1)
+    }
+    classes = property_ids("Line_Break", ids, properties.line_break)
+    for cp, value in enumerate(classes):
+        category = properties.general_category[cp]
+        if properties.east_asian_width[cp] in ("F", "W", "H"):
+            classes[cp] |= 0x40
+        if value == ids["QU"] and category in ("Pi", "Pf"):
+            classes[cp] |= 0x80 if category == "Pi" else 0x100
+        if value == ids["SA"] and category in ("Mn", "Mc"):
+            classes[cp] |= 0x200
+        if category == "Cn" and cp in pictographs:
+            classes[cp] |= 0x400
     records = value_runs(classes, omitted=ids["XX"])
     header = sources_header(
-        (LINE_BREAK, PROPERTY_VALUE_ALIASES),
+        (LINE_BREAK, PROPERTY_VALUE_ALIASES, EAST_ASIAN_WIDTH, DERIVED_GENERAL_CATEGORY, EMOJI_DATA),
         f"{len(records)} triples ({len(records) * 3} elements)",
     )
+    header.append("# Low 6 bits: class. Flags: 40 EastAsian, 80 Pi, 100 Pf, 200 SA mark, 400 unassigned pictograph.")
     header.append("# Class column (hexadecimal) to Line_Break class:")
     for row in range(0, len(LINE_BREAK_CLASSES), 10):
         header.append(
@@ -755,7 +729,7 @@ def generate_line_break_class_table(source_dir: Path) -> str:
                 if row <= index < row + 10
             )
         )
-    header.append("# Code points with class XX are omitted.")
+    header.append("# XX with no flags is omitted.")
     return render_triples(header, records)
 
 
@@ -783,7 +757,6 @@ def collect_tables(source_dir: Path) -> dict[str, bytes]:
         generate_emoji_style_variation_table(source_dir)
     )
     tables.update(generate_derived_general_category_tables(source_dir))
-    tables["punctuation-line-break-ranges.txt"] = generate_punctuation_table(source_dir)
     tables["unicode-script-evidence-ranges.txt"] = generate_script_table(source_dir)
     tables["east-asian-spacing-ranges.txt"] = generate_east_asian_spacing_table(
         source_dir
@@ -799,7 +772,7 @@ def collect_tables(source_dir: Path) -> dict[str, bytes]:
         GRAPHEME_BREAK_TEST, source_dir
     )
     tables["line-break-class-ranges.txt"] = generate_line_break_class_table(
-        source_dir
+        source_dir, properties
     )
     tables["line-break-test.txt"] = generate_break_test_file(
         LINE_BREAK_TEST, source_dir
