@@ -371,7 +371,7 @@ class ParagraphDpLineBreaker implements LineBreaker {
                 committed.push(compressed);
                 lineStart = chosenEnd;
             } else {
-                final committedEnd = ProgressiveBreakDecisions.adjustBreakForLineEnd(chosenEnd, lineStart, context.forbiddenLineEndClusters);
+                final committedEnd = ProgressiveBreakDecisions.adjustBreakForLineEnd(chosenEnd, lineStart, context.forbiddenLineEndClusters, context.unbreakableRanges);
                 if (hardBreakAfterClusters.has(committedEnd) && lineStart < committedEnd) {
                     committed.push(LineBreakerLines.rebuildLine(new IntRange(lineStart, committedEnd), context.adjustedClusters, context.naturalAdvances,
                         context.adjustedAdvances, LineEndReason.MandatoryBreak));

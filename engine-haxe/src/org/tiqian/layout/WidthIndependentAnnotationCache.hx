@@ -640,7 +640,7 @@ class WidthIndependentAnnotationCacheFns {
 
         // `WidthIndependentLayoutMemo`: values derived from the base shaping stage are computed once
         // per annotation; a prep shaped for this measure gets a memo of its own.
-        final layoutMemo:WidthIndependentLayoutMemo = needsDynamicShaping ? new WidthIndependentLayoutMemo() : annotation.layoutMemo;
+        final layoutMemo:WidthIndependentLayoutMemo = needsDynamicShaping ? new WidthIndependentLayoutMemo(annotation.layoutMemo.sourceBreaks) : annotation.layoutMemo;
         var shapingStage = annotation.baseShapingStage;
         if (needsDynamicShaping) {
             shapingStage = ParagraphShapingStage.shapeParagraph(engine, input, text, fontSize, measure, annotation.clusterRanges,

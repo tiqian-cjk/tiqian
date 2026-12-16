@@ -882,12 +882,8 @@ class LineBreakPlanningStage {
         }
         final resolvedHangableClusters = resolvedHangableClustersBuilder.build();
 
-        final cachedUnicodeBoundaries = memo.unicodePunctuationBoundaries.value;
-        final unicodePunctuationBoundaries:UnicodePunctuationBoundaries = cachedUnicodeBoundaries != null ? cachedUnicodeBoundaries
-            : UnicodePunctuationBoundaryResolver.resolveUnicodePunctuationBoundaries(prep.text, prep.naturalClusters, prep.clusterRoles,
-                prep.quotePairs);
-        if (cachedUnicodeBoundaries == null)
-            memo.unicodePunctuationBoundaries.value = unicodePunctuationBoundaries;
+        final baseBoundaries = Uax14BaseBoundary.resolve(prep, engine.recordsDebugInfo);
+        final unicodePunctuationBoundaries = baseBoundaries.punctuation;
         final cachedPlanningBase = memo.planningBase.value;
         final planningBase:LineBreakPlanningBase = cachedPlanningBase != null ? cachedPlanningBase
             : buildPlanningBase(prep, engine.justifier.progressiveTechnicalWhitespaceStretchCapacity(prep.fontSize));
@@ -929,22 +925,21 @@ class LineBreakPlanningStage {
             }
         }
 
-        final allUnbreakables = new Array<IntRange>();
+        final projectRanges = new Array<IntRange>();
         for (i in 0...planningBase.leadingUnbreakableRanges.length)
-            allUnbreakables.push(planningBase.leadingUnbreakableRanges[i]);
+            projectRanges.push(planningBase.leadingUnbreakableRanges[i]);
         for (i in 0...numberSymbolUnbreakableRanges.length)
-            allUnbreakables.push(numberSymbolUnbreakableRanges[i]);
+            projectRanges.push(numberSymbolUnbreakableRanges[i]);
         for (i in 0...unicodePunctuationBoundaries.unbreakableRanges.length)
-            allUnbreakables.push(unicodePunctuationBoundaries.unbreakableRanges[i]);
+            projectRanges.push(unicodePunctuationBoundaries.unbreakableRanges[i]);
         for (i in 0...asciiPointMarkKinsoku.unbreakableRanges.length)
-            allUnbreakables.push(asciiPointMarkKinsoku.unbreakableRanges[i]);
+            projectRanges.push(asciiPointMarkKinsoku.unbreakableRanges[i]);
         for (i in 0...inlineObjectKinsoku.unbreakableRanges.length)
-            allUnbreakables.push(inlineObjectKinsoku.unbreakableRanges[i]);
+            projectRanges.push(inlineObjectKinsoku.unbreakableRanges[i]);
         for (i in 0...prep.inlineObjectBoundaryUnbreakableRanges.length)
-            allUnbreakables.push(prep.inlineObjectBoundaryUnbreakableRanges[i]);
-        final projectRangeCount = allUnbreakables.length;
-        final breakDecisions = Uax14BaseBoundary.append(prep, allUnbreakables, engine.recordsDebugInfo);
-        final unbreakableRanges = new UnbreakableRanges(allUnbreakables, projectRangeCount);
+            projectRanges.push(prep.inlineObjectBoundaryUnbreakableRanges[i]);
+        final breakDecisions = baseBoundaries.decisions;
+        final unbreakableRanges = new UnbreakableRanges(projectRanges, baseBoundaries.groups);
 
         final combinedExtendableHangRanges = new Array<IntRange>();
         for (i in 0...asciiPointMarkKinsoku.extendableHangRanges.length)

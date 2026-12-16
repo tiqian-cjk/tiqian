@@ -77,12 +77,7 @@ class LineRepair {
             }
 
             final repairCandidates:Array<RepairCandidate> = [];
-            // Repair must preserve the same unbreakable group as the initial break.
-            // The mandatory-break suffix has its own handling in mandatoryBreakTailEnd.
-            final boundToNext = ranges.containsBoundary(firstIndex + 1)
-                && firstIndex + 1 < adjustedClusters.length
-                && !ParagraphShapingStage.isMandatoryBreakCluster(adjustedClusters[firstIndex + 1]);
-            final groupEnd = boundToNext ? fillPushInGroupEnd(curr, null, emptyIntSet(), ranges) : firstIndex;
+            final groupEnd = ranges.groupEnd(firstIndex, curr.clusterRange.end);
             final pushIn = groupEnd == null
                 ? new PushInResult(prev, curr, new RepairCandidate("PushIn", "ForbiddenAtLineStart", firstIndex, pushInPenalty, false,
                     "group-crosses-current-line"))
@@ -127,7 +122,7 @@ class LineRepair {
                 }
             }
             if (hangables.has(offenderIndex) && (existingHanging.size() == 0 || extendsContextualHang)
-                && (!boundToNext || canContinueAttachedHang(offenderIndex, adjustedClusters, extendables))) {
+                && ranges.allowsHangAfter(offenderIndex, extendables)) {
                 final mergeEndIndex = LineRepair.mandatoryBreakTailEnd(curr, offenderIndex, adjustedClusters);
                 final hangCandidate = new RepairCandidate("Hang", "ForbiddenAtLineStart", offenderIndex, hangCost, true);
                 repairCandidates.push(hangCandidate);
@@ -277,19 +272,6 @@ class LineRepair {
         return new PushInResult(repairedPrevious, repairedCurrent, candidate);
     }
 
-    // The impossible-measure fallback may hang an attached punctuation run
-    // one mark at a time, or leave an ordinary separator after its last mark.
-    static function canContinueAttachedHang(index:Int, clusters:Array<Cluster>, groups:Array<IntRange>):Bool {
-        for (i in 0...groups.length) {
-            final group = groups[i];
-            if (index >= group.start && index < group.end)
-                return true;
-            if (index == group.end && index + 1 < clusters.length && clusters[index + 1].text == " ")
-                return true;
-        }
-        return false;
-    }
-
     static function mandatoryBreakTailEnd(curr:LineCandidate, mergeThroughClusterIndex:Int, adjustedClusters:Array<Cluster>):Int {
         if (curr.endReason != LineEndReason.MandatoryBreak)
             return mergeThroughClusterIndex;
@@ -387,17 +369,10 @@ class LineRepair {
             unbreakableRanges:UnbreakableRanges):Null<Int> {
         var groupEnd = curr.clusterRange.start;
         while (groupEnd <= curr.clusterRange.end) {
-            final containing = unbreakableRanges.containingFromClosedStartOrNull(groupEnd);
-            if (containing != null) {
-                groupEnd = containing.end;
-                if (groupEnd > curr.clusterRange.end)
-                    return null;
-                // containing.last may begin the next contiguous unbreakable range: re-check so the
-                // pulled group ends past the WHOLE run, never inside it (closure, matching
-                // adjustBreakForUnbreakables). Without this, a per-atom formula's fill pass refills the
-                // break back inside the chain (`10^{34}|x^3`).
-                continue;
-            }
+            final end = unbreakableRanges.groupEnd(groupEnd, curr.clusterRange.end);
+            if (end == null)
+                return null;
+            groupEnd = end;
             if (forbiddenLineEndClusters.has(groupEnd)) {
                 groupEnd += 1;
                 continue;

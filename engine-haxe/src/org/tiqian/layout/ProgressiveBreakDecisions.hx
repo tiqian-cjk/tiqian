@@ -5,6 +5,7 @@ using org.tiqian.layout.ProgressiveBreakTierPriority;
 using std.Functional;
 
 import org.tiqian.core.Cluster;
+import org.tiqian.core.IntRange;
 import org.tiqian.core.TextRange;
 import std.SortedMap;
 import std.SortedSet;
@@ -257,10 +258,14 @@ class ProgressiveBreakDecisions {
         return gaps == 0 || cjk / gaps > maxCjkStretchPerGap ? overflowAt : whole;
     }
 
-    public static function adjustBreakForLineEnd(breakAt:Int, lineStart:Int, forbiddenLineEndClusters:SortedSet<Int>):Int {
+    public static function adjustBreakForLineEnd(breakAt:Int, lineStart:Int, forbiddenLineEndClusters:SortedSet<Int>,
+            ?ranges:UnbreakableRanges):Int {
         var b = breakAt;
-        while (b - 1 > lineStart && forbiddenLineEndClusters.has(b - 1))
+        while (b - 1 > lineStart && forbiddenLineEndClusters.has(b - 1)) {
             b--;
+            if (ranges != null)
+                b = adjustBreakForUnbreakables(b, lineStart, ranges);
+        }
         return b;
     }
 
@@ -269,15 +274,7 @@ class ProgressiveBreakDecisions {
         return lineStartCluster == 0 ? maxWidth - firstLineIndent : maxWidth;
 
     public static function adjustBreakForUnbreakables(breakAt:Int, lineStart:Int, unbreakableRanges:UnbreakableRanges):Int {
-        var candidate = breakAt;
-        while (true) {
-            final containing = unbreakableRanges.containingOrNull(candidate);
-            if (containing == null)
-                return candidate;
-            if (containing.start <= lineStart)
-                return unbreakableRanges.emergencyBoundary(breakAt, lineStart);
-            candidate = containing.start;
-        }
+        return unbreakableRanges.retreat(breakAt, lineStart);
     }
 }
 
@@ -304,113 +301,75 @@ enum ShrinkChannel {
     RawAdvance;
 }
 
-/** Unbreakable cluster ranges indexed by sorted start and prefix maximum end. */
+/** All breakers and repairs consult the same two layers. In an overwide
+ * word only the Unicode layer may yield before the last-resort forced break. */
 class UnbreakableRanges {
-    public final ranges:Array<org.tiqian.core.IntRange>;
+    final project:BoundaryGroups;
+    final base:BoundaryGroups;
 
-    private final byStart:Array<org.tiqian.core.IntRange>;
-    private final startsSorted:Array<Int>;
-    private final prefixMaxLast:Array<Int>;
-
-    private final projectRangeCount:Int;
-
-    public function new(ranges:Array<org.tiqian.core.IntRange>, ?projectCount:Null<Int>) {
-        final total = ranges.length;
-        projectRangeCount = projectCount == null ? total : projectCount;
-        this.ranges = ranges;
-        byStart = ranges.copy();
-        var s0 = 1;
-        while (s0 < byStart.length) {
-            final key = byStart[s0];
-            var s1 = s0;
-            while (s1 > 0 && byStart[s1 - 1].start > key.start) {
-                byStart[s1] = byStart[s1 - 1];
-                s1--;
-            }
-            byStart[s1] = key;
-            s0++;
-        }
-        startsSorted = [];
-        var si = 0;
-        while (si < byStart.length) {
-            startsSorted.push(byStart[si].start);
-            si++;
-        }
-        prefixMaxLast = [];
-        var running = -2147483648;
-        var sj = 0;
-        while (sj < byStart.length) {
-            running = Std.int(Math.max(running, byStart[sj].end));
-            prefixMaxLast.push(running);
-            sj++;
-        }
+    public function new(ranges:Array<IntRange>, ?base:BoundaryGroups) {
+        this.base = base == null ? BoundaryGroups.Empty : base;
+        project = ranges.length == 0 ? BoundaryGroups.Empty : new BoundaryGroups(ranges);
     }
 
-    /** When a whole word exceeds the line, relax only the Unicode base prohibitions.
-     * Keep punctuation pairs, annotations and inline objects together where possible. */
     public function emergencyBoundary(breakAt:Int, lineStart:Int):Int {
-        if (projectRangeCount == ranges.length)
-            return breakAt;
-        var candidate = breakAt;
-        while (candidate > lineStart) {
-            final prior = candidate;
-            for (i in 0...projectRangeCount) {
-                final r = ranges[i];
-                if (candidate > r.start && candidate <= r.end)
-                    candidate = r.start;
-            }
-            if (prior == candidate)
-                return candidate;
-        }
-        return breakAt;
+        final protectedGroup = project.across(breakAt);
+        return protectedGroup != null && protectedGroup.start > lineStart ? protectedGroup.start : breakAt;
     }
 
     public function containsBoundary(candidate:Int):Bool {
-        var low = 0;
-        var high = startsSorted.length;
-        while (low < high) {
-            var mid = (low + high) >> 1;
-            if (startsSorted[mid] < candidate)
-                low = mid + 1;
-            else
-                high = mid;
-        }
-        return low > 0 && prefixMaxLast[low - 1] >= candidate;
+        return project.across(candidate) != null || base.across(candidate) != null;
     }
 
-    public function containingOrNull(candidate:Int):Null<org.tiqian.core.IntRange> {
-        if (!containsBoundary(candidate))
-            return null;
-        var ri = 0;
-        while (ri < ranges.length) {
-            final r = ranges[ri];
-            if (candidate > r.start && candidate <= r.end)
-                return r;
-            ri++;
+    public function retreat(breakAt:Int, lineStart:Int):Int {
+        var candidate = breakAt;
+        while (candidate > lineStart) {
+            final prior = candidate;
+            final projectGroup = project.across(candidate);
+            if (projectGroup != null)
+                candidate = projectGroup.start;
+            final unicodeGroup = base.across(candidate);
+            if (unicodeGroup != null)
+                candidate = unicodeGroup.start;
+            if (candidate == prior)
+                return candidate;
+        }
+        return emergencyBoundary(breakAt, lineStart);
+    }
+
+    /** Find the end of the transitive group, including overlaps between layers.
+     * A mandatory suffix travels with its preceding cluster during repair. */
+    public function groupEnd(start:Int, lineEnd:Int):Null<Int> {
+        var end = start;
+        while (end <= lineEnd) {
+            if (base.beforeMandatory.has(end + 1))
+                return end;
+            final prior = end;
+            final projectGroup = project.across(end + 1);
+            if (projectGroup != null)
+                end = projectGroup.end;
+            final unicodeGroup = base.across(end + 1);
+            if (unicodeGroup != null)
+                end = unicodeGroup.end;
+            if (end == prior)
+                return end;
         }
         return null;
     }
 
-    public function containingFromClosedStartOrNull(index:Int):Null<org.tiqian.core.IntRange> {
-        var low = 0;
-        var high = startsSorted.length;
-        while (low < high) {
-            var mid = (low + high) >> 1;
-            if (startsSorted[mid] <= index)
-                low = mid + 1;
-            else
-                high = mid;
+    /** A measured impossible-width attachment may continue hanging inside
+     * its own run, or end before ordinary space. Never relax glue or joiners. */
+    public function allowsHangAfter(index:Int, attachments:Array<IntRange>):Bool {
+        if (!containsBoundary(index + 1) || base.beforeMandatory.has(index + 1))
+            return true;
+        for (i in 0...attachments.length) {
+            final run = attachments[i];
+            if (index >= run.start && index < run.end)
+                return true;
+            if (index == run.end && base.beforeSpaces.has(index + 1) && project.across(index + 1) == null)
+                return true;
         }
-        if (low == 0 || prefixMaxLast[low - 1] <= index)
-            return null;
-        var rj = 0;
-        while (rj < ranges.length) {
-            final r = ranges[rj];
-            if (index >= r.start && index <= r.end && r.end > index)
-                return r;
-            rj++;
-        }
-        return null;
+        return false;
     }
 
     public static final Empty = new UnbreakableRanges([]);
