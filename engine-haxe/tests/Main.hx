@@ -1729,6 +1729,9 @@ class Main {
             org.tiqian.layout.WidthIndependentAnnotationCacheTest.reflowFuzzingRandomSequenceProducesExactOutput);
         run("relayoutWithDifferentWidthHitsCacheAndSkipsShaper",
             org.tiqian.layout.WidthIndependentAnnotationCacheTest.relayoutWithDifferentWidthHitsCacheAndSkipsShaper);
+        run("unicodeBoundariesFollowStrictnessAcrossRelayout", org.tiqian.layout.WidthIndependentAnnotationCacheTest.unicodeBoundariesFollowStrictnessAcrossRelayout);
+        run("reshapingReusesOnlySourceOpportunities", org.tiqian.layout.WidthIndependentAnnotationCacheTest.reshapingReusesOnlySourceOpportunities);
+        run("repairsAndEmergencyBreaksShareOverlappingGroups", org.tiqian.layout.WidthIndependentAnnotationCacheTest.repairsAndEmergencyBreaksShareOverlappingGroups);
         TestTraceRecorder.flushClass("WidthIndependentAnnotationCacheTest");
         run("attachedRunExposesTheProseClustersOnItsTwoSides",
             org.tiqian.layout.AttachedInlineVirtualAdjacencyTest.attachedRunExposesTheProseClustersOnItsTwoSides);
