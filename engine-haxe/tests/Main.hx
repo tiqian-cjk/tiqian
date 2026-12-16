@@ -446,6 +446,9 @@ class Main {
             org.tiqian.layout.GraphemeClusterLayoutTest.selectionAndHitTestingNeverSplitAnAstralCombiningMark);
         run("unicodeWordsKeepTheirFontAndGraphemes", org.tiqian.layout.GraphemeClusterLayoutTest.unicodeWordsKeepTheirFontAndGraphemes);
         run("conjoiningJamoSequenceFormsOneCluster", org.tiqian.layout.GraphemeClusterLayoutTest.conjoiningJamoSequenceFormsOneCluster);
+        run("punctuationKeepsUnicodeBreakConstraints", org.tiqian.layout.GraphemeClusterLayoutTest.punctuationKeepsUnicodeBreakConstraints);
+        run("mixedScriptsShapeSeparatelyWithoutWordBreaks", org.tiqian.layout.GraphemeClusterLayoutTest.mixedScriptsShapeSeparatelyWithoutWordBreaks);
+        run("longCyrillicWordsWrapAsWords", org.tiqian.layout.GraphemeClusterLayoutTest.longCyrillicWordsWrapAsWords);
         TestTraceRecorder.flushClass("GraphemeClusterLayoutTest");
         run("chineseLanguageContextUsesPinnedMacrolanguageRegistry", EastAsianSpacingTest.chineseLanguageContextUsesPinnedMacrolanguageRegistry);
         run("usesPinnedUnicodeDraftDataAcrossScripts", EastAsianSpacingTest.usesPinnedUnicodeDraftDataAcrossScripts);

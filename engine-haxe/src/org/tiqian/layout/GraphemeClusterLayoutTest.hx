@@ -1,6 +1,13 @@
 package org.tiqian.layout;
 
+import org.tiqian.clreq.HangingPunctuationStyle;
+import org.tiqian.clreq.KinsokuLevel;
+import org.tiqian.core.LayoutConstraints;
+import org.tiqian.core.LayoutInput;
+import org.tiqian.core.TiqianTextContent;
 import org.tiqian.core.LayoutQueries;
+import org.tiqian.font.FontRole;
+import org.tiqian.shaping.UnicodeShapingScript;
 import org.tiqian.core.LayoutResult;
 import org.tiqian.core.SourceBoundaryBias;
 import org.tiqian.core.TextRange;
@@ -70,6 +77,54 @@ class GraphemeClusterLayoutTest {
             TracedAssertions.assertEqualsRendered("symbol-fallback", d.fontKey);
             TracedAssertions.assertTrue(d.reason.indexOf("RightToLeftScriptPendingBidi") >= 0);
         }
+    }
+
+    @:test public static function punctuationKeepsUnicodeBreakConstraints():Void {
+        new TestTraceRecorder("GraphemeClusterLayoutTest").section("punctuationKeepsUnicodeBreakConstraints");
+        final strict = LineBreakRepairEngineTestSupport.fixed(KinsokuLevel.Strict, HangingPunctuationStyle.Disabled);
+        final basic = LineBreakRepairEngineTestSupport.fixed(KinsokuLevel.Basic, HangingPunctuationStyle.Disabled);
+        final marks = ["ゃ", "\u00A0", "\u2060", "\u202F"];
+        for (i in 0...marks.length) {
+            final text = "甲乙丙丁，" + marks[i] + "戊己";
+            final input = new LayoutInput(new TiqianTextContent(text), null, null, new LayoutConstraints(96));
+            final result = strict.layout(input);
+            TracedAssertions.assertTrue(result.lines[0].range.end < 5, text);
+            final relaxed = basic.layout(input);
+            if (i == 0)
+                TracedAssertions.assertEqualsInt(5, relaxed.lines[0].range.end);
+            else
+                TracedAssertions.assertTrue(relaxed.lines[0].range.end < 5, text);
+        }
+    }
+
+    @:test public static function mixedScriptsShapeSeparatelyWithoutWordBreaks():Void {
+        new TestTraceRecorder("GraphemeClusterLayoutTest").section("mixedScriptsShapeSeparatelyWithoutWordBreaks");
+        final words = ["abcनमस्ते", "नमस्तेabc", "abcΩ", "50%Привет"];
+        for (i in 0...words.length) {
+            final text = words[i];
+            final r = LineBreakRepairEngineTestSupport.layout(text, 320);
+            TracedAssertions.assertEqualsInt(i == 3 ? 1 : 2, r.clusters.length);
+            final first = UnicodeShapingScript.forRange(text, r.clusters[0].range, FontRole.WesternText);
+            TracedAssertions.assertEqualsRendered(i == 3 ? "Cyrl" : (i == 1 ? "Deva" : "Latn"), first);
+            if (i < 3) {
+                final second = UnicodeShapingScript.forRange(text, r.clusters[1].range, FontRole.WesternText);
+                TracedAssertions.assertEqualsRendered(i == 2 ? "Grek" : (i == 1 ? "Latn" : "Deva"), second);
+            }
+        }
+        final mixed = LineBreakRepairEngineTestSupport.layout("中文abcनमस्ते", 160);
+        TracedAssertions.assertEqualsString("abcनमस्ते", LineBreakRepairEngineTestSupport.lineText(mixed, 1));
+    }
+
+    @:test public static function longCyrillicWordsWrapAsWords():Void {
+        new TestTraceRecorder("GraphemeClusterLayoutTest").section("longCyrillicWordsWrapAsWords");
+        final word = "электроэнцефалографический";
+        final result = LineBreakRepairEngineTestSupport.layout("测试中文" + word + "结束", 426);
+        TracedAssertions.assertTrue(LineBreakRepairEngineTestSupport.hasText(result, word));
+        TracedAssertions.assertEqualsString(word, LineBreakRepairEngineTestSupport.lineText(result, 1));
+        TracedAssertions.assertTrue(LineBreakRepairEngineTestSupport.noHyphen(result));
+        final narrow = LineBreakRepairEngineTestSupport.layout(word, 96);
+        TracedAssertions.assertTrue(narrow.lines.length > 1);
+        TracedAssertions.assertTrue(LineBreakRepairEngineTestSupport.noHyphen(narrow));
     }
 
     public static function flushTestTrace():Void {
