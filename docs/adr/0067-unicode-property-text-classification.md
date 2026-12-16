@@ -31,11 +31,28 @@
 技术字符串规则。只含西里尔字母的单词即使达到技术字符串的长度阈值，只要能放入一整行，仍按词换行。
 在整行都容纳不下时，引擎允许在字素边界断开，不插入连字符。
 
-`Uax14BaseBoundary.clreqControlsEdge` 根据规则编号和标点所在侧判断中文禁则的适用范围。
+`BreakOpportunity.constraint` 记录断行限制作用于边界的哪一侧。引擎按该字段和字体角色判断中文禁则的适用范围。
+规则编号供调试报告显示。
 邻接标点时，U+2060、U+00A0、U+202F 和严格模式下小假名的禁断规则仍有效。
 `LineRepair.applyKinsokuRepairs` 尝试把行首标点移到上一行时，将后方受保护的字素一同移动。
 当行宽不足时，引擎仍可按既有规则悬挂连续点号和附着于行内对象的标点。
 `GraphemeClusterLayoutTest` 按完整段落检查以上行为。
+
+### 引擎在改变行宽时复用原文断点。
+
+`WidthIndependentParagraphAnnotation` 的缓存键包含原文和文字样式，文字样式包含语言。
+`UnicodeSourceBreaks` 在该段落内分别保存严格档和其他档的原文断点。严格档将小假名所属的 CJ 类解析为 NS，
+其他档将 CJ 解析为 ID。每组结果在首次使用时计算。段落因超宽词或技术文本重新请求字形时仍可读取原文断点。
+
+`WidthIndependentLayoutMemo` 在字形簇不变时复用 `Uax14BaseBoundary`。这份结果包含对应到字形簇的
+禁断区间、标点约束和调试记录。字形簇改变时，排版引擎按新簇的位置重新计算这些结果。
+各档中文避头尾规则仍分别存放在 `planningKinsokuPart` 中。数字与符号能否同行、附着标点能否悬挂，
+均按当前可用行宽判断。
+
+`BoundaryGroups` 合并共享字形簇的保护区间。`UnbreakableRanges` 分别保存 Unicode 基础约束和项目约束。
+初次断行与行首修复都检查两组区间。如果整组内容超过行宽，紧急断行先放宽 Unicode 基础约束。
+当项目保护区间也超过整行时，引擎沿用强制断行规则，保证每行至少排入一个簇。
+`WidthIndependentAnnotationCacheTest` 检查档位切换、重新请求字形和两组区间重叠的情况。
 
 ## Context
 
@@ -301,10 +318,9 @@ ASCII 数字与 ASCII 标点继续与字母同属 `WesternText`，不单独设�
 - LB1 的类别解析：AI 在中文语境下解析为 ID；SA、SG、XX 解析为 AL；CJ 在 `KinsokuLevel.Strict` 下
   解析为 NS，其他档位解析为 ID。项目不实现词典分词，SA 文字只在空格处断开，项目文档不声明支持
   泰文等文字的断行。
-- `LineBreakPlanningStage` 第 929–942 行新增一组 `Uax14BaseBoundary` 不可断区间：UAX #14 判为不可断
-  的簇边界一律关闭。之后，`Unknown` 簇逐码点成簇不再产生断点，第二阶段第三步规则 6 对 SA 的排除可以取消。
-- `UnicodePunctuationBoundaryResolver` 中的 `Uax14WesternPunctuationBoundary` 子集并入新分析器。
-  `QuotePairAnalyzer` 的成对引号绑定保留，作为 LB15a、LB15b、LB19 的具名调整。
+- `LineBreakPlanningStage` 先读取基础断点，再应用中文禁则和项目约束。字形簇之间有边界时，引擎仍须检查断行规则。
+- `UnicodePunctuationBoundaryResolver` 读取分析器给出的开闭标点和小数点断行结果。
+  `QuotePairAnalyzer` 保留成对引号绑定，作为 LB15a、LB15b、LB19 的具名调整。
 - 断点按以下顺序确定，每一层保留自己的 reason：
   1. 作者指定的断点：强制换行（LB4、LB5）与 U+200B（LB8）；
   2. UAX #14 基础规则；

@@ -72,7 +72,10 @@ Greek、Cyrillic 等非 Latin 字母互相绑定为一组。该 UTR 仍是 work 
 选择四字母文字代码。`SourceInteractionBoundaries` 按 UAX #29 计算字素边界，选取与成簇共用这些边界。
 
 `Uax14LineBreakAnalyzer` 按 Unicode 18.0.0 计算每个码点后的断行机会。
+`UnicodeSourceBreaks` 按严格档和其他档分别保存原文断点。同一段落改变行宽时复用这些结果。
 `Uax14BaseBoundary` 将结果对应到排版簇之间，保留作者指定的换行、西文断词与技术文本断点。
+当行宽迫使引擎重新划分字形簇时，引擎按新的簇边界重建禁断区间。
+`UnbreakableRanges` 为断行与修复提供相同的区间查询，紧急断行可以单独放宽 Unicode 基础约束。
 `ClreqProfile` 决定中文标点避头尾的严格程度。成对引号、附着点号与行内对象仍受项目规则约束。
 调试结果 `breakOpportunityDecisions` 记录基础规则编号和项目断点，详见 ADR 0026 与 ADR 0067。
 
