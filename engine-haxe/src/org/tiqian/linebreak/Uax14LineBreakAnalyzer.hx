@@ -1,6 +1,7 @@
 package org.tiqian.linebreak;
 
 import org.tiqian.core.SourceInteractionBoundaries;
+import org.tiqian.linebreak.BreakOpportunity.BreakConstraint;
 import org.tiqian.linebreak.UnicodeLineBreakData as LB;
 
 /** One result after each Unicode scalar. Offsets always refer to the source UTF-16 string. */
@@ -94,6 +95,12 @@ class Uax14LineBreakAnalyzer implements LineBreakAnalyzer {
         return unit.kind == LB.AK || unit.kind == LB.AS || unit.cp == 0x25CC;
     }
 
+    static function quoteConstraint(left:Int, right:Int):BreakConstraint {
+        if (left == LB.QU && right == LB.QU)
+            return BetweenQuotes;
+        return left == LB.QU ? AfterQuote : BeforeQuote;
+    }
+
     static function boundary(u:Array<LineBreakUnit>, i:Int, offset:Int, nonSpace:Int, regionalCount:Int,
             numeric:Bool, afterNumeric:Bool):BreakOpportunity {
         final left = u[i];
@@ -109,9 +116,9 @@ class Uax14LineBreakAnalyzer implements LineBreakAnalyzer {
         if (hard(a))
             return new BreakOpportunity(offset, Required, "LB5");
         if (hard(b))
-            return new BreakOpportunity(offset, Forbidden, "LB6");
+            return new BreakOpportunity(offset, Forbidden, "LB6", null, BeforeMandatory);
         if (b == LB.SP || b == LB.ZW)
-            return new BreakOpportunity(offset, Forbidden, "LB7");
+            return new BreakOpportunity(offset, Forbidden, "LB7", null, b == LB.SP ? BeforeSpace : General);
         final prior = nonSpace >= 0 ? u[nonSpace].kind : -1;
         if (prior == LB.ZW)
             return new BreakOpportunity(offset, Allowed, "LB8");
@@ -124,23 +131,23 @@ class Uax14LineBreakAnalyzer implements LineBreakAnalyzer {
         if (b == LB.GL && a != LB.SP && a != LB.HY && a != LB.HH)
             return new BreakOpportunity(offset, Forbidden, "LB12a");
         if (b == LB.CL || b == LB.CP || b == LB.EX || b == LB.SY)
-            return new BreakOpportunity(offset, Forbidden, "LB13");
+            return new BreakOpportunity(offset, Forbidden, "LB13", null, b == LB.SY ? BeforePunctuation : BeforeClosing);
         if (prior == LB.OP)
-            return new BreakOpportunity(offset, Forbidden, "LB14");
+            return new BreakOpportunity(offset, Forbidden, "LB14", null, AfterOpening);
         final prev = i > 0 ? u[i - 1].kind : -1;
         final next = i + 2 < u.length ? u[i + 2].kind : -1;
         if (prior == LB.QU && (u[nonSpace].flags & LB.INITIAL_QUOTE) != 0) {
             final before = nonSpace > 0 ? u[nonSpace - 1].kind : -1;
             if (before == -1 || hard(before) || before == LB.OP || before == LB.QU || before == LB.GL || before == LB.SP || before == LB.ZW)
-                return new BreakOpportunity(offset, Forbidden, "LB15a");
+                return new BreakOpportunity(offset, Forbidden, "LB15a", null, AfterQuote);
         }
         if ((right.flags & LB.FINAL_QUOTE) != 0 && (next == -1 || hard(next) || next == LB.SP || next == LB.GL || next == LB.WJ
             || next == LB.CL || next == LB.QU || next == LB.CP || next == LB.EX || next == LB.IS || next == LB.SY || next == LB.ZW))
-            return new BreakOpportunity(offset, Forbidden, "LB15b");
+            return new BreakOpportunity(offset, Forbidden, "LB15b", null, BeforeQuote);
         if (a == LB.SP && b == LB.IS && next == LB.NU)
             return new BreakOpportunity(offset, Allowed, "LB15c");
         if (b == LB.IS)
-            return new BreakOpportunity(offset, Forbidden, "LB15d");
+            return new BreakOpportunity(offset, Forbidden, "LB15d", null, BeforeInfix);
         if ((prior == LB.CL || prior == LB.CP) && b == LB.NS)
             return new BreakOpportunity(offset, Forbidden, "LB16");
         if (prior == LB.B2 && b == LB.B2)
@@ -148,22 +155,22 @@ class Uax14LineBreakAnalyzer implements LineBreakAnalyzer {
         if (a == LB.SP)
             return new BreakOpportunity(offset, Allowed, "LB18");
         if ((b == LB.QU && (right.flags & LB.INITIAL_QUOTE) == 0) || (a == LB.QU && (left.flags & LB.FINAL_QUOTE) == 0))
-            return new BreakOpportunity(offset, Forbidden, "LB19");
+            return new BreakOpportunity(offset, Forbidden, "LB19", null, quoteConstraint(a, b));
         if ((b == LB.QU && ((left.flags & LB.EAST_ASIAN) == 0 || next == -1 || (u[i + 2].flags & LB.EAST_ASIAN) == 0))
             || (a == LB.QU && ((right.flags & LB.EAST_ASIAN) == 0 || i == 0 || (u[i - 1].flags & LB.EAST_ASIAN) == 0)))
-            return new BreakOpportunity(offset, Forbidden, "LB19a");
+            return new BreakOpportunity(offset, Forbidden, "LB19a", null, quoteConstraint(a, b));
         if (a == LB.CB || b == LB.CB)
             return new BreakOpportunity(offset, Allowed, "LB20");
         if ((a == LB.HY || a == LB.HH) && letter(b) && (prev == -1 || hard(prev) || prev == LB.SP || prev == LB.ZW || prev == LB.CB || prev == LB.GL))
             return new BreakOpportunity(offset, Forbidden, "LB20a");
         if (b == LB.BA || b == LB.HH || b == LB.HY || b == LB.NS || a == LB.BB)
-            return new BreakOpportunity(offset, Forbidden, "LB21");
+            return new BreakOpportunity(offset, Forbidden, "LB21", null, a == LB.BB ? General : BeforePunctuation);
         if (prev == LB.HL && (a == LB.HY || a == LB.HH) && b != LB.HL)
             return new BreakOpportunity(offset, Forbidden, "LB21a");
         if (a == LB.SY && b == LB.HL)
             return new BreakOpportunity(offset, Forbidden, "LB21b");
         if (b == LB.IN)
-            return new BreakOpportunity(offset, Forbidden, "LB22");
+            return new BreakOpportunity(offset, Forbidden, "LB22", null, BeforePunctuation);
         if ((letter(a) && b == LB.NU) || (a == LB.NU && letter(b)))
             return new BreakOpportunity(offset, Forbidden, "LB23");
         if ((a == LB.PR && ideographOrEmoji(b)) || (ideographOrEmoji(a) && b == LB.PO))
