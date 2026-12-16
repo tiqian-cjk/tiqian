@@ -21,6 +21,22 @@
 `UnbreakableRanges.emergencyBoundary` 在整词超宽时优先保留这些约束。
 默认规则的一致性检查见[数据说明](../unicode-data.md)，测试单独读取断行用例。
 
+### 完整段落在塑造与行首修复时保留词内约束。
+
+`ParagraphShapingStage.shapingSegments` 在字素边界检查文字代码。相邻字素具有不同的明确文字代码时，
+引擎分别请求字形。通用字符与继承文字代码的字符沿用所在段的处理方式。塑造分段本身不增加断点。
+例如，测试输入 `abcनमस्ते` 分为 `Latn` 和 `Deva` 两次请求，两个片段仍可以作为一个词换行。
+
+`LatinSegmentBreakPlanner` 分别判断单词是否只含字母和组合符号、是否符合英语断词条件以及是否符合
+技术字符串规则。只含西里尔字母的单词即使达到技术字符串的长度阈值，只要能放入一整行，仍按词换行。
+在整行都容纳不下时，引擎允许在字素边界断开，不插入连字符。
+
+`Uax14BaseBoundary.clreqControlsEdge` 根据规则编号和标点所在侧判断中文禁则的适用范围。
+邻接标点时，U+2060、U+00A0、U+202F 和严格模式下小假名的禁断规则仍有效。
+`LineRepair.applyKinsokuRepairs` 尝试把行首标点移到上一行时，将后方受保护的字素一同移动。
+当行宽不足时，引擎仍可按既有规则悬挂连续点号和附着于行内对象的标点。
+`GraphemeClusterLayoutTest` 按完整段落检查以上行为。
+
 ## Context
 
 ### #22 讨论的对象是手工维护的码点范围
@@ -265,11 +281,11 @@ ASCII 数字与 ASCII 标点继续与字母同属 `WesternText`，不单独设�
 随之修改的位置：
 
 - `ClusterRoleResolution` 第 93–118 行的合并逻辑不改代码。分类值 2、3 都得到 `WesternText` 后，西里尔、
-  希腊、越南语、IPA 与天城文词合并为一个 run，再由 `shapingSegments` 切成词簇，词内不再出现断点，
-  塑造脚本按第二步取值。从右到左书写的文字与 SA 文字仍逐码点成簇。
-- 西文断词：`LatinSegmentBreakPlanner`（`layout/LatinSegmentBreakPlanner.hx`）第 66 行的 `isLatin` 与
-  第 80 行的 `allLetters` 只检查字体角色与 General_Category，第三步之后西里尔词也会送入 en-US 断词模式。
-  改为同时要求词内字母的分类值全部为 2。
+  希腊、越南语、IPA 与天城文词共用字体角色。`shapingSegments` 按空格与文字代码划分塑造请求，
+  断行规则另行决定词内断点。从右到左书写的文字与 SA 文字仍逐码点成簇。
+- `LatinSegmentBreakPlanner.plan` 用 `isWestern` 判断片段是否使用 `WesternText` 字体角色。
+  `allLetters` 允许不同文字的字母和组合符号组成单词。英语断词另用 `allLatinLetters` 检查
+  词内每个码点的分类值，并要求该值等于 2。
 - `LayoutQueries.isHanIdeograph`（第 845 行）改为查 `ideographic-ranges.txt`。汉字、西夏文、女书、
   契丹小字按字选取；假名与谚文的判定（第 811 行按 `Word` 处理）保持不变。
 
