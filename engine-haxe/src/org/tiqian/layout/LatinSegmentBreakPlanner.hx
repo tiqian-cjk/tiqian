@@ -8,6 +8,8 @@ import org.tiqian.core.TextRange;
 import org.tiqian.core.BreakOpportunityDecisionInfo;
 import org.tiqian.core.LineBreakPolicy;
 import org.tiqian.core.SourceInteractionBoundaries;
+import org.tiqian.core.UnicodeWordCharacterData;
+import org.tiqian.core.UnicodeNumberData;
 import org.tiqian.font.FontPolicy.FontDecision;
 import org.tiqian.font.FontRole;
 import org.tiqian.font.UnicodeFontScriptClass;
@@ -55,6 +57,10 @@ class LatinSegmentBreakPlanner {
     }
 
 
+    private static function isLatinLetter(cp:Int):Bool {
+        return ParagraphShapingStage.isLetter(cp) && UnicodeFontScriptClass.of(cp) == UnicodeFontScriptClass.LATIN;
+    }
+
     /** The break offsets of `segmentRange`, shaped with `decision` as `shaped`. */
     public function plan(decision:FontDecision, segmentRange:TextRange, shaped:ShapingResult):LatinSegmentCuts {
         // boring Rust: a statement that mutates a field of `this` holds `this.borrow_mut()`, so the
@@ -64,8 +70,8 @@ class LatinSegmentBreakPlanner {
         final input = this.input;
         final text = this.text;
         final measure = this.measure;
-        final isLatin = decision.role == FontRole.WesternText && segmentRange.length > 0;
-        final w = isLatin ? text.substring(segmentRange.start, segmentRange.end) : "";
+        final isWestern = decision.role == FontRole.WesternText && segmentRange.length > 0;
+        final w = isWestern ? text.substring(segmentRange.start, segmentRange.end) : "";
 
         var progressiveSpan:Null<org.tiqian.core.LineBreakSpan> = null;
         for (sIdx in 0...input.content.lineBreakSpans.length) {
@@ -78,17 +84,21 @@ class LatinSegmentBreakPlanner {
             }
         }
 
-        var allLetters = isLatin && w.length > 0;
-        if (isLatin) {
-            for (cIdx in 0...w.length) {
-                if (!ParagraphShapingStage.isLetter(w.charCodeAt(cIdx)) || UnicodeFontScriptClass.of(w.charCodeAt(cIdx)) != UnicodeFontScriptClass.LATIN) {
-                    allLetters = false;
-                    break;
-                }
-            }
+        // Letters and combining marks form a lexical word in any script.
+        // Only Latin letters qualify for the English hyphenator and case rules.
+        var allLetters = isWestern;
+        var allLatinLetters = isWestern;
+        var pos = segmentRange.start;
+        while (allLetters && pos < segmentRange.end) {
+            final cp = SourceInteractionBoundaries.codePointAtCompat(text, pos, segmentRange.end);
+            if (!UnicodeWordCharacterData.contains(cp) || UnicodeNumberData.contains(cp))
+                allLetters = false;
+            if (!allLetters || UnicodeFontScriptClass.of(cp) != UnicodeFontScriptClass.LATIN)
+                allLatinLetters = false;
+            pos += cp > 0xFFFF ? 2 : 1;
         }
 
-        var isAllCaps = allLetters && w.length >= 2;
+        var isAllCaps = allLatinLetters && w.length >= 2;
         if (isAllCaps) {
             for (cIdx in 0...w.length) {
                 if (ParagraphShapingStage.isLowerCase(w.charCodeAt(cIdx))) {
@@ -99,7 +109,7 @@ class LatinSegmentBreakPlanner {
         }
         final isAbbreviation = isAllCaps && w.length < ParagraphShapingStage.LATIN_OPAQUE_TOKEN_MIN_LENGTH;
         var hasInternalUpper = false;
-        if (allLetters && !isAllCaps && !isAbbreviation) {
+        if (allLatinLetters && !isAllCaps && !isAbbreviation) {
             for (cIdx in 1...w.length) {
                 if (ParagraphShapingStage.isUpperCase(w.charCodeAt(cIdx))) {
                     hasInternalUpper = true;
@@ -107,17 +117,17 @@ class LatinSegmentBreakPlanner {
                 }
             }
         }
-        final isCamelCase = allLetters && !isAllCaps && !isAbbreviation && hasInternalUpper;
+        final isCamelCase = allLatinLetters && !isAllCaps && !isAbbreviation && hasInternalUpper;
 
         final tokenTerms:Array<Float> = [];
         for (clIdx in 0...shaped.clusters.length) {
             tokenTerms.push(shaped.clusters[clIdx].advance);
         }
         final tokenAdvance = AccurateSum.of(tokenTerms);
-        final strongReason = isLatin ? ParagraphShapingStage.strongNonLexicalReason(w) : null;
+        final strongReason = isWestern && (!allLetters || allLatinLetters) ? ParagraphShapingStage.strongNonLexicalReason(w) : null;
 
         var syllableCuts = new Array<Int>();
-        if (allLetters && !isAbbreviation && !isCamelCase && w.indexOf("-") < 0 && strongReason == null) {
+        if (allLatinLetters && !isAbbreviation && !isCamelCase && w.indexOf("-") < 0 && strongReason == null) {
             final hyphenPoints = hyphenator.hyphenate(w);
             final uniquePoints = new Array<Int>();
             for (p in 0...hyphenPoints.length) {
@@ -137,7 +147,7 @@ class LatinSegmentBreakPlanner {
         }
 
         var longestUnhyphenatedLetterPiece = 0;
-        if (allLetters) {
+        if (allLatinLetters) {
             final bounds = [0];
             for (p in 0...syllableCuts.length)
                 bounds.push(syllableCuts[p]);
@@ -151,16 +161,16 @@ class LatinSegmentBreakPlanner {
             longestUnhyphenatedLetterPiece = maxLen;
         }
 
-        final isLongUnhyphenatedLetterToken = allLetters
+        final isLongUnhyphenatedLetterToken = allLatinLetters
             && !isAbbreviation
             && !isCamelCase
             && longestUnhyphenatedLetterPiece >= ParagraphShapingStage.LATIN_OPAQUE_TOKEN_MIN_LENGTH;
         final isLongOpaqueLatinToken = strongReason != null
             || isLongUnhyphenatedLetterToken
-            || (isLatin && !allLetters && w.length >= ParagraphShapingStage.LATIN_OPAQUE_TOKEN_MIN_LENGTH);
+            || (isWestern && !allLetters && w.length >= ParagraphShapingStage.LATIN_OPAQUE_TOKEN_MIN_LENGTH);
 
         var technicalStructuralCuts = new Array<Int>();
-        if (progressiveSpan != null && isLatin) {
+        if (progressiveSpan != null && isWestern) {
             final cutsSet = new Array<Int>();
             final cc = ParagraphShapingStage.camelCaseCuts(text, segmentRange);
             for (c in 0...cc.length)
@@ -197,7 +207,7 @@ class LatinSegmentBreakPlanner {
         }
 
         var rawTechnicalSyllableCuts = new Array<Int>();
-        if (progressiveSpan != null && isLatin) {
+        if (progressiveSpan != null && isWestern) {
             final preferredBounds = [segmentRange.start];
             for (c in 0...technicalStructuralCuts.length)
                 preferredBounds.push(technicalStructuralCuts[c]);
@@ -226,10 +236,10 @@ class LatinSegmentBreakPlanner {
                     continue;
                 var runStart = pieceStart;
                 while (runStart < pieceEnd) {
-                    while (runStart < pieceEnd && !ParagraphShapingStage.isLetter(text.charCodeAt(runStart)))
+                    while (runStart < pieceEnd && !isLatinLetter(text.charCodeAt(runStart)))
                         runStart++;
                     var runEnd = runStart;
-                    while (runEnd < pieceEnd && ParagraphShapingStage.isLetter(text.charCodeAt(runEnd)))
+                    while (runEnd < pieceEnd && isLatinLetter(text.charCodeAt(runEnd)))
                         runEnd++;
                     if (runEnd > runStart) {
                         final word = text.substring(runStart, runEnd);
@@ -277,7 +287,7 @@ class LatinSegmentBreakPlanner {
         }
 
         var technicalEmergencyCuts = new Array<Int>();
-        if (progressiveSpan != null && isLatin) {
+        if (progressiveSpan != null && isWestern) {
             final rejectedTiers = session.getRejectedTiers(progressiveSpan.range);
             final exposedForCurrentLine = rejectedTiers != null && rejectedTiers.size() > 0;
             final preferredBounds = [segmentRange.start];
@@ -451,7 +461,7 @@ class LatinSegmentBreakPlanner {
                 cleanCuts.push(technicalSyllableCuts[c]);
             for (c in 0...technicalEmergencyCuts.length)
                 cleanCuts.push(technicalEmergencyCuts[c]);
-        } else if (!isLatin) {
+        } else if (!isWestern) {
             // empty
         } else if (w.indexOf("-") >= 0) {
             final existing = ParagraphShapingStage.existingHyphenCuts(text, segmentRange);
@@ -462,20 +472,20 @@ class LatinSegmentBreakPlanner {
                 cleanCuts.push(sep[c]);
         } else if (isCamelCase) {
             cleanCuts = ParagraphShapingStage.camelCaseCuts(text, segmentRange);
-        } else if (!allLetters) {
+        } else if (!allLatinLetters) {
             cleanCuts = latinSeparatorCuts(segmentRange, tokenAdvance, isLongOpaqueLatinToken);
         }
 
         var hyphenCuts = new Array<Int>();
-        if (progressiveSpan == null && allLetters && !isAbbreviation && !isCamelCase && !isLongUnhyphenatedLetterToken && w.indexOf("-") < 0
+        if (progressiveSpan == null && allLatinLetters && !isAbbreviation && !isCamelCase && !isLongUnhyphenatedLetterToken && w.indexOf("-") < 0
             && cleanCuts.length == 0) {
             hyphenCuts = latinWordCuts(decision, segmentRange, syllableCuts);
         }
 
         var opaqueHardCuts = new Array<Int>();
         if (progressiveSpan == null
-            && isLatin
-            && (!allLetters || isLongUnhyphenatedLetterToken)
+            && isWestern
+            && (!allLatinLetters || isLongUnhyphenatedLetterToken)
             && (tokenAdvance > measure || isLongOpaqueLatinToken)) {
             opaqueHardCuts = latinOpaqueHardCuts(decision, segmentRange, cleanCuts, isLongOpaqueLatinToken);
         }

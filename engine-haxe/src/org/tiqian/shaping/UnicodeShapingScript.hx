@@ -36,6 +36,12 @@ class UnicodeShapingScript {
         return 0;
     }
 
+    /** Zero means that the character does not establish a script for the run. */
+    public static function specificTag(cp:Int):Int {
+        final tag = scriptTag(cp);
+        return tag == COMMON || tag == INHERITED ? 0 : tag;
+    }
+
     public static function forRange(text:String, range:TextRange, role:FontRole):Null<String> {
         if (role == FontRole.CjkText || role == FontRole.CjkPunctuation)
             return "Hani";
@@ -44,10 +50,10 @@ class UnicodeShapingScript {
         var index = range.start;
         while (index < range.end) {
             final cp = SourceInteractionBoundaries.codePointAtCompat(text, index, range.end);
-            final tag = scriptTag(cp);
+            final tag = specificTag(cp);
             if (tag == LATIN)
                 return "Latn";
-            if (tag != 0 && tag != COMMON && tag != INHERITED)
+            if (tag != 0)
                 return String.fromCharCode(tag >> 24) + String.fromCharCode((tag >> 16) & 255)
                     + String.fromCharCode((tag >> 8) & 255) + String.fromCharCode(tag & 255);
             index += cp > 0xFFFF ? 2 : 1;

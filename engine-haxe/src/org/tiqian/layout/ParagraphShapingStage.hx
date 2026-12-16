@@ -13,6 +13,8 @@ import org.tiqian.core.EmergencyTrackingEligibilityDecisionInfo;
 import org.tiqian.core.ShapingDecisionInfo;
 import org.tiqian.core.InlineObjectSpan;
 import org.tiqian.core.UnicodeWordCharacterData;
+import org.tiqian.core.SourceInteractionBoundaries;
+import org.tiqian.shaping.UnicodeShapingScript;
 import org.tiqian.font.FontPolicy.FontDecision;
 import org.tiqian.font.FontRole;
 import org.tiqian.shaping.TextShaper.ShapingResult;
@@ -433,16 +435,25 @@ class ParagraphShapingStage {
             return [decision.range];
         final segments = new Array<TextRange>();
         var segStart = decision.range.start;
-        var inSpace = text.charCodeAt(decision.range.start) == 32;
-        var i = decision.range.start + 1;
-        while (i < decision.range.end) {
-            final isSpace = text.charCodeAt(i) == 32;
-            if (isSpace != inSpace) {
-                segments.push(new TextRange(segStart, i));
-                segStart = i;
+        // A script change splits shaping, not the word. The line breaker
+        // still tests the source boundary between the two shaped clusters.
+        final boundaries = SourceInteractionBoundaries.sourceGraphemeBoundaries(text, decision.range);
+        var inSpace = text.charCodeAt(segStart) == 32;
+        var script = 0;
+        for (g in 0...(boundaries.length - 1)) {
+            final start = boundaries[g];
+            final end = boundaries[g + 1];
+            final cp = SourceInteractionBoundaries.codePointAtCompat(text, start, end);
+            final isSpace = cp == 32;
+            final tag = UnicodeShapingScript.specificTag(cp);
+            if (isSpace != inSpace || (tag != 0 && script != 0 && tag != script)) {
+                segments.push(new TextRange(segStart, start));
+                segStart = start;
                 inSpace = isSpace;
+                script = 0;
             }
-            i++;
+            if (tag != 0)
+                script = tag;
         }
         segments.push(new TextRange(segStart, decision.range.end));
         return segments;
