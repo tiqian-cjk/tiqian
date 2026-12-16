@@ -10,6 +10,18 @@ import org.tiqian.linebreak.Uax14LineBreakAnalyzer;
 
 /** Project scalar boundaries onto shaped clusters without splitting a glyph run. */
 class Uax14BaseBoundary {
+    // Defer only the punctuation edge governed by CLREQ. A punctuation
+    // neighbour must not cancel a joiner, glue, or small-kana constraint.
+    private static function clreqControlsEdge(reason:String, left:FontRole, right:FontRole):Bool {
+        if (reason == "LB13" || reason == "LB15b" || reason == "LB15d" || reason == "LB21" || reason == "LB22")
+            return right == FontRole.CjkPunctuation;
+        if (reason == "LB14" || reason == "LB15a")
+            return left == FontRole.CjkPunctuation;
+        if (reason == "LB19" || reason == "LB19a")
+            return left == FontRole.CjkPunctuation || right == FontRole.CjkPunctuation;
+        return false;
+    }
+
     public static function append(prep:ParagraphLayoutPrep, ranges:Array<IntRange>, recordsDebugInfo:Bool):Array<BreakOpportunityDecisionInfo> {
         final decisions = prep.breakOpportunityDecisions.copy();
         final clusters = prep.naturalClusters;
@@ -25,6 +37,12 @@ class Uax14BaseBoundary {
         final segmentBreaks = overrides.build();
         final analyzer = new Uax14LineBreakAnalyzer(chinese, prep.resolvedKinsoku.level == KinsokuLevel.Strict);
         final breaks = analyzer.analyze(prep.text);
+        // Bind paragraph data once so Rust does not clone each field per edge.
+        final roles = prep.clusterRoles;
+        final hyphens = prep.hyphenOffsets;
+        final progressive = prep.progressiveBreakOffsets;
+        final zeroWidth = prep.zeroWidthBreakClusters;
+        final mandatory = prep.mandatoryBreakClusters;
         var cursor = 0;
         for (i in 1...clusters.length) {
             final offset = clusters[i].range.start;
@@ -38,12 +56,11 @@ class Uax14BaseBoundary {
                 final allowed:Array<Int> = point.kind == BreakKind.Forbidden ? [] : [offset];
                 decisions.push(new BreakOpportunityDecisionInfo(range, clusters[i - 1].text, allowed, "Uax14BaseBoundary:" + point.reason, Std.string(point.kind)));
             }
-            if (point.kind != BreakKind.Forbidden || segmentBreaks.has(offset) || prep.hyphenOffsets.has(offset) || prep.progressiveBreakOffsets.has(offset))
+            if (point.kind != BreakKind.Forbidden || segmentBreaks.has(offset) || hyphens.has(offset) || progressive.has(offset))
                 continue;
-            // CLREQ controls the two punctuation edges separately for each strictness level.
-            if (prep.clusterRoles[i - 1] == FontRole.CjkPunctuation || prep.clusterRoles[i] == FontRole.CjkPunctuation)
+            if (clreqControlsEdge(point.reason, roles[i - 1], roles[i]))
                 continue;
-            if (prep.zeroWidthBreakClusters.has(i - 1) || prep.mandatoryBreakClusters.has(i - 1))
+            if (zeroWidth.has(i - 1) || mandatory.has(i - 1))
                 continue;
             ranges.push(new IntRange(i - 1, i));
         }

@@ -77,9 +77,18 @@ class LineRepair {
             }
 
             final repairCandidates:Array<RepairCandidate> = [];
-            final pushIn = LineRepair.tryPushIn(prev, curr, adjustedClusters, naturalAdvances, adjustedAdvances,
-                ProgressiveBreakDecisions.lineLimit(maxWidth, indent, prev.clusterRange.start), shrinkOpportunities, pushInPenalty, null,
-                "ForbiddenAtLineStart");
+            // Repair must preserve the same unbreakable group as the initial break.
+            // The mandatory-break suffix has its own handling in mandatoryBreakTailEnd.
+            final boundToNext = ranges.containsBoundary(firstIndex + 1)
+                && firstIndex + 1 < adjustedClusters.length
+                && !ParagraphShapingStage.isMandatoryBreakCluster(adjustedClusters[firstIndex + 1]);
+            final groupEnd = boundToNext ? fillPushInGroupEnd(curr, null, emptyIntSet(), ranges) : firstIndex;
+            final pushIn = groupEnd == null
+                ? new PushInResult(prev, curr, new RepairCandidate("PushIn", "ForbiddenAtLineStart", firstIndex, pushInPenalty, false,
+                    "group-crosses-current-line"))
+                : LineRepair.tryPushIn(prev, curr, adjustedClusters, naturalAdvances, adjustedAdvances,
+                    ProgressiveBreakDecisions.lineLimit(maxWidth, indent, prev.clusterRange.start), shrinkOpportunities, pushInPenalty, groupEnd,
+                    "ForbiddenAtLineStart");
             repairCandidates.push(pushIn.candidate);
             if (pushIn.candidate.accepted) {
                 mutable[i - 1] = pushIn.previous;
@@ -117,7 +126,8 @@ class LineRepair {
                     gi++;
                 }
             }
-            if (hangables.has(offenderIndex) && (existingHanging.size() == 0 || extendsContextualHang)) {
+            if (hangables.has(offenderIndex) && (existingHanging.size() == 0 || extendsContextualHang)
+                && (!boundToNext || canContinueAttachedHang(offenderIndex, adjustedClusters, extendables))) {
                 final mergeEndIndex = LineRepair.mandatoryBreakTailEnd(curr, offenderIndex, adjustedClusters);
                 final hangCandidate = new RepairCandidate("Hang", "ForbiddenAtLineStart", offenderIndex, hangCost, true);
                 repairCandidates.push(hangCandidate);
@@ -265,6 +275,19 @@ class LineRepair {
         final repairedCurrent = mergeEndIndex == curr.clusterRange.end ? null : LineBreakerLines.rebuildLine(new IntRange(mergeEndIndex + 1,
             curr.clusterRange.end), adjustedClusters, naturalAdvances, adjustedAdvances, curr.endReason);
         return new PushInResult(repairedPrevious, repairedCurrent, candidate);
+    }
+
+    // The impossible-measure fallback may hang an attached punctuation run
+    // one mark at a time, or leave an ordinary separator after its last mark.
+    static function canContinueAttachedHang(index:Int, clusters:Array<Cluster>, groups:Array<IntRange>):Bool {
+        for (i in 0...groups.length) {
+            final group = groups[i];
+            if (index >= group.start && index < group.end)
+                return true;
+            if (index == group.end && index + 1 < clusters.length && clusters[index + 1].text == " ")
+                return true;
+        }
+        return false;
     }
 
     static function mandatoryBreakTailEnd(curr:LineCandidate, mergeThroughClusterIndex:Int, adjustedClusters:Array<Cluster>):Int {
