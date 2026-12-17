@@ -108,6 +108,7 @@ export interface SnapshotAdoptionHooks {
 
 export interface SnapshotAdoption {
   snapshotFontSessionActive(): boolean;
+  snapshotFontSessionId(): string | null;
   snapshotFontSessionReference(): string | null;
   snapshotEnhancedCount(): number;
   setSnapshotEnhancedCount(value: number): void;
@@ -421,6 +422,10 @@ function createSnapshotAdoption(
   return {
     snapshotFontSessionActive() {
       return snapshotFontSession != null;
+    },
+    snapshotFontSessionId() {
+      return snapshotFontSession?.reference === root.getAttribute("snapshot-ref")
+        ? snapshotFontSession.handle.id : null;
     },
     snapshotFontSessionReference() {
       return snapshotFontSession?.reference ?? null;
