@@ -12,7 +12,6 @@ package org.tiqian.core;
  */
 
 /** Grapheme_Cluster_Break and Indic_Conjunct_Break values per code point. */
-@:build(DataTables.rangesField("engine-haxe/data/grapheme-break-ranges.txt", "RANGES"))
 class UnicodeGraphemeBreakData {
     public static final OTHER:Int = 0;
     public static final CR:Int = 1;
@@ -36,20 +35,7 @@ class UnicodeGraphemeBreakData {
 
     /** Packed value: Indic_Conjunct_Break in bits 4–5, Grapheme_Cluster_Break in bits 0–3. */
     public static function lookup(codePoint:Int):Int {
-        var low:Int = 0;
-        var high:Int = Std.int(RANGES.length / 3) - 1;
-        while (low <= high) {
-            final middle:Int = (low + high) >> 1;
-            final base:Int = middle * 3;
-            if (codePoint < RANGES[base]) {
-                high = middle - 1;
-            } else if (codePoint > RANGES[base + 1]) {
-                low = middle + 1;
-            } else {
-                return RANGES[base + 2];
-            }
-        }
-        return 0;
+        return UnicodeProperties.graphemeBreak(codePoint);
     }
 
     public static function graphemeClusterBreak(packed:Int):Int {

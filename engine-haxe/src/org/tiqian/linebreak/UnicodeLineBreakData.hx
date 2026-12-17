@@ -1,7 +1,7 @@
 package org.tiqian.linebreak;
 
+import org.tiqian.core.UnicodeProperties;
 
-@:build(DataTables.rangesField("engine-haxe/data/line-break-class-ranges.txt", "RANGES"))
 class UnicodeLineBreakData {
     public static final CLASS_MASK:Int = 0x3F;
     public static final EAST_ASIAN:Int = 0x40;
@@ -59,20 +59,7 @@ class UnicodeLineBreakData {
     public static final ZW:Int = 0x2F;
     public static final ZWJ:Int = 0x30;
 
-    // Index the static table in place. Passing it as Array<Int> copies it on the Web.
     public static function lookup(cp:Int):Int {
-        var low = 0;
-        var high = Std.int(RANGES.length / 3) - 1;
-        while (low <= high) {
-            final middle = (low + high) >> 1;
-            final base = middle * 3;
-            if (cp < RANGES[base])
-                high = middle - 1;
-            else if (cp > RANGES[base + 1])
-                low = middle + 1;
-            else
-                return RANGES[base + 2];
-        }
-        return XX;
+        return UnicodeProperties.lineBreak(cp);
     }
 }
