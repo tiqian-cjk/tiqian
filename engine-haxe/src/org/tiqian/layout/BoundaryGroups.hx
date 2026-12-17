@@ -17,9 +17,14 @@ class BoundaryGroups {
         final size = merged.length;
         count = size;
         groups = merged;
-        // Empty is constructed during module loading, before the line breaker is available.
-        this.beforeMandatory = beforeMandatory == null ? SortedSet.builder().build() : beforeMandatory;
-        this.beforeSpaces = beforeSpaces == null ? SortedSet.builder().build() : beforeSpaces;
+        this.beforeMandatory = beforeMandatory == null ? emptyIntSet() : beforeMandatory;
+        this.beforeSpaces = beforeSpaces == null ? emptyIntSet() : beforeSpaces;
+    }
+
+    // Empty can be constructed before LineBreaker loads. Keep its defaults local.
+    static function emptyIntSet():SortedSet<Int> {
+        final builder = SortedSet.builder();
+        return builder.build();
     }
 
     static function buildGroups(spans:Array<IntRange>):Array<IntRange> {
