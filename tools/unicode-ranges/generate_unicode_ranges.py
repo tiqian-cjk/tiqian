@@ -624,6 +624,18 @@ def generate_font_script_class_table(properties: CodePointProperties) -> str:
     return render_triples(header, records)
 
 
+def generate_latin_uppercase_table(properties: CodePointProperties) -> str:
+    records = value_runs([
+        int(script == "Latin" and category == "Lu")
+        for script, category in zip(properties.script, properties.general_category)
+    ])
+    header = sources_header(
+        (SCRIPTS, DERIVED_GENERAL_CATEGORY),
+        f"{len(records)} triples ({len(records) * 3} elements)",
+    )
+    return render_triples(header + ["# Value 1: Latin uppercase letter (Lu)."], records)
+
+
 def generate_ideographic_table(source_dir: Path) -> str:
     ranges = coalesce_pairs(
         [
@@ -766,6 +778,7 @@ def collect_tables(source_dir: Path) -> dict[str, bytes]:
     tables["font-script-class-ranges.txt"] = generate_font_script_class_table(
         properties
     )
+    tables["latin-uppercase-ranges.txt"] = generate_latin_uppercase_table(properties)
     tables["ideographic-ranges.txt"] = generate_ideographic_table(source_dir)
     tables["grapheme-break-ranges.txt"] = generate_grapheme_break_table(source_dir)
     tables["grapheme-break-test.txt"] = generate_break_test_file(
