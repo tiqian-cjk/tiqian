@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.ImageComposeScene
 import androidx.compose.ui.Modifier
@@ -180,8 +181,11 @@ class CjkTextLinkClickTest {
             val box = result.getBoundingBoxes(0, "链接".length).first()
 
             enabled.value = true
+            Snapshot.sendApplyNotifications()
             scene.render()
-            assertTrue(layout !== result, "link break policy must invalidate the previous layout")
+            val updated = layout ?: error("onTextLayout not called after adding the link")
+            assertTrue(updated !== result, "adding a link boundary must invalidate the previous layout")
+            assertEquals(listOf("链接".length), updated.input.content.sourceBoundaries)
             tap(scene, box.center)
 
             assertEquals(1, clicks, "link annotations added without text changes must still hit-test")
