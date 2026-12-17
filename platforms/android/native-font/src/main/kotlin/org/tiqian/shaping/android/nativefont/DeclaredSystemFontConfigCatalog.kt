@@ -109,6 +109,7 @@ internal object DeclaredSystemFontConfigCatalog {
                 roles = buildSet {
                     add(FontRole.CjkText)
                     add(FontRole.CjkPunctuation)
+                    add(FontRole.WesternText)
                     add(FontRole.Symbol)
                     add(FontRole.Unknown)
                     // Neutral families participate in the emoji chain only
@@ -140,7 +141,7 @@ internal object DeclaredSystemFontConfigCatalog {
             fallbackChains = buildMap {
                 put(FontRole.CjkText, cjk)
                 put(FontRole.CjkPunctuation, (cjk + latin).distinct())
-                put(FontRole.WesternText, latin)
+                put(FontRole.WesternText, latin + neutral)
                 put(FontRole.Symbol, (latin + cjk + neutral + emoji).distinct())
                 if (emoji.isNotEmpty()) put(FontRole.Emoji, (emoji + neutral).distinct())
                 put(FontRole.Unknown, (latin + cjk + neutral + emoji).distinct())
