@@ -3,6 +3,7 @@ package org.tiqian.layout;
 using org.tiqian.layout.ProgressiveBreakTierPriority;
 
 import org.tiqian.core.LayoutInput;
+import org.tiqian.core.SourceInteractionBoundaries;
 import org.tiqian.core.AccurateSum;
 import org.tiqian.core.TextRange;
 import org.tiqian.core.TextStyle;
@@ -291,6 +292,11 @@ class ParagraphShapingSession {
         var prefixEnd = segmentRange.start;
         while (prefixEnd < segmentRange.end && ClreqPunctuationPolicies.isAsciiPointMark(text.charAt(prefixEnd))) {
             prefixEnd += 1;
+        }
+        if (prefixEnd > segmentRange.start && prefixEnd < segmentRange.end && text.charCodeAt(prefixEnd) >= 128) {
+            // Keep any marks on the last ASCII point with their base.
+            final tail = SourceInteractionBoundaries.sourceGraphemeBoundaries(text, new TextRange(prefixEnd - 1, segmentRange.end));
+            prefixEnd = tail[1];
         }
         if (prefixEnd > segmentRange.start && prefixEnd < segmentRange.end) {
             return [
