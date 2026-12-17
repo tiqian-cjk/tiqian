@@ -1,7 +1,6 @@
 package org.tiqian.layout;
 
 import org.tiqian.core.IntRange;
-import org.tiqian.layout.LineBreaker.LineBreakerLines;
 import std.SortedMap;
 import std.SortedSet;
 
@@ -18,8 +17,9 @@ class BoundaryGroups {
         final size = merged.length;
         count = size;
         groups = merged;
-        this.beforeMandatory = beforeMandatory == null ? LineBreakerLines.emptyIntSet() : beforeMandatory;
-        this.beforeSpaces = beforeSpaces == null ? LineBreakerLines.emptyIntSet() : beforeSpaces;
+        // Empty is constructed during module loading, before the line breaker is available.
+        this.beforeMandatory = beforeMandatory == null ? SortedSet.builder().build() : beforeMandatory;
+        this.beforeSpaces = beforeSpaces == null ? SortedSet.builder().build() : beforeSpaces;
     }
 
     static function buildGroups(spans:Array<IntRange>):Array<IntRange> {
