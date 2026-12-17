@@ -3,6 +3,9 @@ package org.tiqian.layout;
 import org.tiqian.clreq.HangingPunctuationStyle;
 import org.tiqian.clreq.KinsokuLevel;
 import org.tiqian.core.LayoutConstraints;
+import org.tiqian.core.LineBreakPolicy;
+import org.tiqian.core.LineBreakSpan;
+import org.tiqian.linebreak.Hyphenator.SyllableHyphenator;
 import org.tiqian.core.LayoutInput;
 import org.tiqian.core.TiqianTextContent;
 import org.tiqian.core.LayoutQueries;
@@ -125,6 +128,60 @@ class GraphemeClusterLayoutTest {
         final narrow = LineBreakRepairEngineTestSupport.layout(word, 96);
         TracedAssertions.assertTrue(narrow.lines.length > 1);
         TracedAssertions.assertTrue(LineBreakRepairEngineTestSupport.noHyphen(narrow));
+    }
+
+    @:test public static function westernCutsRespectGraphemeBoundaries():Void {
+        new TestTraceRecorder("GraphemeClusterLayoutTest").section("westernCutsRespectGraphemeBoundaries");
+        final letter = TestHelpers.surrogateText([0xD837, 0xDF00]);
+        final word = "a" + letter + "b";
+        final narrow = LineBreakRepairEngineTestSupport.layout(word, 20);
+        TracedAssertions.assertTrue(narrow.lines.length == 3);
+        TracedAssertions.assertEqualsString(letter, LineBreakRepairEngineTestSupport.lineText(narrow, 1));
+        final badPoints = new SyllableHyphenator([-1, 0, 2, 4, 5]);
+        // All three inputs contain four UTF-16 units. Offset 2 is inside the middle grapheme.
+        final samples = [word, "a-\u0301b", "a.\u0301b"];
+        final span = new LineBreakSpan(new TextRange(0, 4), LineBreakPolicy.ProgressiveTechnical);
+        for (i in 0...samples.length) {
+            final regular = LineBreakRepairEngineTestSupport.layout(samples[i], 20, null, badPoints);
+            final technical = LineBreakRepairEngineTestSupport.layout(samples[i], 20, null, badPoints, [span]);
+            final results = [regular, technical];
+            for (j in 0...results.length) {
+                final result = results[j];
+                for (k in 0...result.clusters.length) {
+                    final range = result.clusters[k].range;
+                    TracedAssertions.assertTrue(range.start != 2 && range.end != 2);
+                }
+                final opportunities = result.debug.breakOpportunityDecisions;
+                for (k in 0...opportunities.length) {
+                    final offsets = opportunities[k].breakOffsets;
+                    for (n in 0...offsets.length)
+                        TracedAssertions.assertTrue(offsets[n] >= 0 && offsets[n] != 2 && offsets[n] < 4);
+                }
+            }
+        }
+    }
+
+    @:test public static function onlyUppercaseLatinWordsAreAbbreviations():Void {
+        new TestTraceRecorder("GraphemeClusterLayoutTest").section("onlyUppercaseLatinWordsAreAbbreviations");
+        final letter = TestHelpers.surrogateText([0xD837, 0xDF00]);
+        final lowercase = ["éééé", letter + letter + letter + letter];
+        for (i in 0...lowercase.length)
+            TracedAssertions.assertEqualsInt(4, LineBreakRepairEngineTestSupport.layout(lowercase[i], 20).lines.length);
+        final uppercase = ["NASA", "ÉÉÉÉ"];
+        for (i in 0...uppercase.length)
+            TracedAssertions.assertEqualsInt(1, LineBreakRepairEngineTestSupport.layout(uppercase[i], 20).lines.length);
+    }
+
+    @:test public static function edgePunctuationKeepsCyrillicWordsIntact():Void {
+        new TestTraceRecorder("GraphemeClusterLayoutTest").section("edgePunctuationKeepsCyrillicWordsIntact");
+        final word = "электроэнцефалографический";
+        final tokens = [word + ",", word + ".", word + "!", "(" + word + ")"];
+        for (i in 0...tokens.length) {
+            final token = tokens[i];
+            final result = LineBreakRepairEngineTestSupport.layout("测试中文" + token + "结束", 448);
+            TracedAssertions.assertTrue(LineBreakRepairEngineTestSupport.lineText(result, 1).indexOf(word) >= 0, token);
+            TracedAssertions.assertTrue(LineBreakRepairEngineTestSupport.noHyphen(result));
+        }
     }
 
     public static function flushTestTrace():Void {
