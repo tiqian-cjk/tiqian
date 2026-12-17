@@ -1,10 +1,10 @@
 {
-  "sourcePagePath": "local build page (regenerate via TIQIAN_BENCH_SOURCE_PAGE)",
+  "sourcePagePath": "requests.json (wrap each text in a p element under tiqian-prose for TIQIAN_BENCH_SOURCE_PAGE)",
   "fontDirectory": "~/.local/share/fonts",
   "fontFile": "IBMPlexSansSC-Regular.otf",
   "fontFamily": "IBM Plex Sans SC",
-  "extractedParagraphCount": 60,
-  "extractedTotalCharacters": 5359,
+  "extractedParagraphCount": 55,
+  "extractedTotalCharacters": 4684,
   "paragraphCount": 55,
   "totalCharacters": 4684,
   "buckets": {
@@ -12,13 +12,7 @@
     "medium": 25,
     "long": 1
   },
-  "droppedParagraphIndexes": [
-    8,
-    12,
-    15,
-    24,
-    53
-  ],
+  "droppedParagraphIndexes": [],
   "producerTypography": {
     "fontSizePx": 20,
     "lineHeightPx": 30,
@@ -41,11 +35,10 @@
     "lineLengthGridEnabled": true
   },
   "maxWidthPx": 720,
-  "manifestBytes": 236427,
-  "tablesBytes": 40214,
+  "manifestBytes": 236835,
+  "tablesBytes": 35199,
   "requestsBytes": 26966,
   "anomalyNotes": [
-    "UnsupportedSnapshotFirstLineIndent: the snapshot producer freezes firstLineIndentIc to 0; the request objects below carry the site's 2ic value.",
-    "Snapshot producer dropped 5 emoji/kaomoji paragraphs: p-8=UnsupportedEmojiFallback, p-12=UnsupportedSnapshotScript, p-15=UnsupportedSnapshotScript, p-24=UnsupportedSnapshotScript, p-53=NoSnapshotFontFace"
+    "UnsupportedSnapshotFirstLineIndent: the snapshot producer freezes firstLineIndentIc to 0; the request objects below carry the site's 2ic value."
   ]
 }
