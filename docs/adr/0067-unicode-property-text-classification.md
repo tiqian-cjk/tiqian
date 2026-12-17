@@ -11,7 +11,7 @@
 
 2026 年 12 月 15 日，`feat/unicode-property-classification` 分支采用下文三个待定事项的默认值。
 从右到左的文字保留 `Unknown`，字体决定记录 `RightToLeftScriptPendingBidi`。
-谚文采用 `CjkText`。CJ 仅在 `KinsokuLevel.Strict` 下按 NS 处理，其他档位按 ID 处理。
+谚文采用 `CjkText` 字体角色和 `Hang` 文字代码。CJ 仅在 `KinsokuLevel.Strict` 下按 NS 处理，其他档位按 ID 处理。
 下文 Context 与探针数据描述改动前的引擎。
 
 `UnicodeShapingScript.input` 在创建 `ShapingInput` 时查找文字代码，Android、Skia 与 Rust 预计算
@@ -35,6 +35,7 @@ Kotlin 生成器可以据此把大数组的赋值分到多个方法中，避免�
 
 ### 完整段落在塑造与行首修复时保留词内约束。
 
+`ParagraphShapingStage.planningSegments` 先按空格划分断词范围，`LatinSegmentBreakPlanner` 对每个范围规划一次断点。
 `ParagraphShapingStage.shapingSegments` 在字素边界检查文字代码。相邻字素具有不同的明确文字代码时，
 引擎分别请求字形。通用字符与继承文字代码的字符沿用所在段的处理方式。塑造分段本身不增加断点。
 例如，测试输入 `abcनमस्ते` 分为 `Latn` 和 `Deva` 两次请求，两个片段仍可以作为一个词换行。
@@ -246,14 +247,14 @@ HarfBuzz 按缓冲区的 Script 选择塑造规则与字体中启用的 OpenType
 改动：
 
 - `shaping/TextShaper.hx` 中的 `ShapingInput`（第 17 行）新增 `script` 字段，取 ISO 15924 四字母代码。
-- `layout/ParagraphShapingSession.hx` 构造 `ShapingInput`（第 254、280 行）时按以下规则取值：`CjkText`
-  与 `CjkPunctuation` 为 `Hani`；`WesternText` 取段内第一个 Script 不是 Common、Inherited 的码点的
-  Script（查 `script-ranges.txt`），段内全是 Common 字符时（例如 `50%`）为 `Latn`；其他角色不设值，
-  由平台推断。第一步之后的现有输入在 Android 上得到与现在相同的 Script。
-- Android：native 接口改为接收 ISO 15924 代码，C++ 侧调用 `hb_script_from_string` 设置缓冲区；
-  未设值时保持现有推断。回放证据记录实际使用的代码。
-- Skia-JVM：`TrivialScriptRunIterator` 的脚本参数改为读取 `ShapingInput.script`，未设值时保持 `Hani`。
-  拉丁文的塑造脚本因此由 Hani 改为 Latn，Compose Desktop 的测试与截图需要检查。
+- `UnicodeShapingScript.forRange` 为 `CjkText` 中的谚文选择 `Hang`，为其他东亚正文和中文标点选择 `Hani`。
+  对于 `WesternText`，引擎采用段内首个排除 Common 和 Inherited 后的文字代码。整段都缺少明确文字代码时，
+  引擎采用 `Latn`，例如 `50%`。其他字体角色由平台推断。
+- Android 原生接口接收 ISO 15924 代码，C++ 端调用 `hb_script_from_string` 设置缓冲区。
+  Android 23 至 30 的 `DeclaredSystemFontConfigCatalog` 为 `WesternText` 先选用系统声明的 `sans-serif` 字体，
+  再按声明顺序查找未指定名称和语言的后备字体。
+- Skia 测量时读取 `ShapingInput.script`。绘制字形和计算下划线避让区间时，`SkiaTextBlobs.kt` 依据原文范围与
+  字体角色调用同一函数取得文字代码。Rust 独立字体会话也按原文选择文字代码，调用方省略原文时采用显示文字。
 - 塑造方向保持从左到右（`tiqian_native_font.cpp` 第 601 行、`SkiaTextShaper.kt` 第 149 行），原因见
   「从右到左书写的文字在实现双向重排之前保持现状」一节。
 
@@ -310,8 +311,8 @@ ASCII 数字与 ASCII 标点继续与字母同属 `WesternText`，不单独设�
 随之修改的位置：
 
 - `ClusterRoleResolution` 第 93–118 行的合并逻辑不改代码。分类值 2、3 都得到 `WesternText` 后，西里尔、
-  希腊、越南语、IPA 与天城文词共用字体角色。`shapingSegments` 按空格与文字代码划分塑造请求，
-  断行规则另行决定词内断点。从右到左书写的文字与 SA 文字仍逐码点成簇。
+  希腊、越南语、IPA 与天城文词共用字体角色。`planningSegments` 按空格划分断词范围，
+  `shapingSegments` 按文字代码划分塑造请求。从右到左书写的文字与 SA 文字仍逐码点成簇。
 - `LatinSegmentBreakPlanner.plan` 用 `isWestern` 判断片段是否使用 `WesternText` 字体角色。
   引擎允许单词两端附带括号、引号和点号。单词连同标点能放入一行时，长度规则不会在词内增设断点。
   英语断词要求词内每个码点的字体分类等于 2。缩写规则还要求每个字母都属于拉丁大写字母。
