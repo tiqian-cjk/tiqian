@@ -19,6 +19,10 @@ use crate::source_boundaries::{
     source_boundaries_for_selected_face, BoundaryStyle, BoundaryTextSpan,
 };
 
+use tiqian_engine::org::tiqian::core::text_range::TextRange;
+use tiqian_engine::org::tiqian::font::font_role::FontRole;
+use tiqian_engine::org::tiqian::shaping::unicode_shaping_script::UnicodeShapingScript;
+use tiqian_engine::runtime::u_string::UString;
 use tiqian_protocol::org::tiqian::protocol::revision::Revision as RevisionFamily;
 
 /// The shared shaping backend revision (single source: the generated
@@ -207,6 +211,26 @@ pub struct ShapeInput<'a> {
     pub locale: &'a str,
     pub role: Option<&'a str>,
     pub source_text: Option<&'a str>,
+}
+
+impl ShapeInput<'_> {
+    // Standalone calls have no paragraph ShapingInput. Use the same engine
+    // rule on the original UTF-16 range before any display substitution.
+    fn standalone_script(&self) -> Result<Option<String>, String> {
+        let role = match self.role {
+            Some("WesternText") => FontRole::WesternText,
+            Some("CjkText") => FontRole::CjkText,
+            Some("CjkPunctuation") => FontRole::CjkPunctuation,
+            _ => return Ok(None),
+        };
+        let text = UString::from(self.source_text.unwrap_or(self.display_text));
+        let end = u32::try_from(text.len()).map_err(|error| error.to_string())?;
+        let range = TextRange::new(0, end).map_err(|error| error.to_string())?;
+        Ok(
+            UnicodeShapingScript::unicode_shaping_script_for_range(&text, range, role)
+                .map(|script| script.to_utf8_lossy()),
+        )
+    }
 }
 
 /// The metrics call inputs, mirroring `metrics(...)`.
@@ -486,7 +510,8 @@ impl FontSession {
         evidence: &mut CaptureEvidence,
         input: &ShapeInput,
     ) -> Result<ShapeRecordResult, String> {
-        self.shape_with_numeric_into(evidence, input, None, None)
+        let script = input.standalone_script()?;
+        self.shape_with_numeric_into(evidence, input, None, script.as_deref())
     }
 
     /// Shape a span with its complete numeric override instead of session defaults.
@@ -725,4 +750,31 @@ fn usage_key(record: &FontRecord, input: &ShapeInput, result: &ShapeRecordResult
         result.probe_features.join(","),
     ]
     .join("|")
+}
+
+#[cfg(test)]
+mod tests {
+    use super::ShapeInput;
+
+    #[test]
+    fn standalone_shaping_uses_the_source_script() {
+        let mut input = ShapeInput {
+            display_text: "नमस्ते",
+            font_families: &[],
+            font_size: 16.0,
+            font_weight: 400.0,
+            italic: false,
+            locale: "zh-CN",
+            role: Some("WesternText"),
+            source_text: None,
+        };
+        assert_eq!(input.standalone_script().unwrap().as_deref(), Some("Deva"));
+        input.source_text = Some("Ω");
+        assert_eq!(input.standalone_script().unwrap().as_deref(), Some("Grek"));
+        input.source_text = Some("각");
+        input.role = Some("CjkText");
+        assert_eq!(input.standalone_script().unwrap().as_deref(), Some("Hang"));
+        input.role = None;
+        assert_eq!(input.standalone_script().unwrap(), None);
+    }
 }
