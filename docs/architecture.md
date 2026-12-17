@@ -67,11 +67,17 @@ Wide / Narrow / Other（Conditional 在中文语言上下文解析为 Narrow）�
 Greek、Cyrillic 等非 Latin 字母互相绑定为一组。该 UTR 仍是 work in progress，升级数据必须显式更新
 修订、校验和、fixture 与 golden，不能静默跟随网络最新版。
 
-断行也不复用字体角色充当规则真值。`linebreak` 固定 Unicode 17.0.0 `LineBreak.txt` 中布局实际
-消费的标点类别；`layout` 的 `Uax14WesternPunctuationBoundary` 为非 CJK 开闭符号、点号与已解析
-引号提供 UAX #14 基础 no-break 边界，CLREQ profile 再对 `CjkPunctuation` 做 None / Basic / GB /
-Strict tailoring。当前只承诺 ADR 0026 amendment 列出的标点子集、mandatory break 与 U+200B，
-不把 `SimpleCharacterLineBreakAnalyzer` 冒充完整 Unicode Line Breaking Algorithm。
+`UnicodeFontScriptClass` 按 Unicode 18.0.0 属性区分东亚文字、拉丁文字、其他从左到右的文字和
+从右到左的文字。`WesternText` 仍使用宿主的 `latin` 字体配置。`UnicodeShapingScript` 为塑造请求
+选择四字母文字代码。`SourceInteractionBoundaries` 按 UAX #29 计算字素边界，选取与成簇共用这些边界。
+
+`Uax14LineBreakAnalyzer` 按 Unicode 18.0.0 计算每个码点后的断行机会。
+`UnicodeSourceBreaks` 按严格档和其他档分别保存原文断点。同一段落改变行宽时复用这些结果。
+`Uax14BaseBoundary` 将结果对应到排版簇之间，保留作者指定的换行、西文断词与技术文本断点。
+当行宽迫使引擎重新划分字形簇时，引擎按新的簇边界重建禁断区间。
+`UnbreakableRanges` 为断行与修复提供相同的区间查询，紧急断行可以单独放宽 Unicode 基础约束。
+`ClreqProfile` 决定中文标点避头尾的严格程度。成对引号、附着点号与行内对象仍受项目规则约束。
+调试结果 `breakOpportunityDecisions` 记录基础规则编号和项目断点，详见 ADR 0026 与 ADR 0067。
 
 Compose 的 `CjkInlineObject` 是 `InlineObjectSpan` 的呈现边界：宿主先提供对象的 advance、
 ascent 与 descent，核心据此断行并形成实际行盒，Compose 前端再把 composable 放到
@@ -135,7 +141,7 @@ placement 或 ink bounds：layout 选择能保留原墨迹及框内安全边距�
 box 放到语义正确的全宽字身一侧，再从该全宽字身计算压缩，不在比例盒内部重排墨迹。
 弯引号的中文 / 西文 role 由结构化上下文解析：配对阶段只建立嵌套关系，role 阶段汇总同一外层
 左右两侧与完整引文的强脚本文本，混合或无文字证据时服从 `TextStyle.locale`。相邻引文内容不会
-泄漏为下一对的外层上下文，renderer 也不重新猜测 role。强文本证据固定使用 Unicode 17.0.0
+泄漏为下一对的外层上下文，renderer 也不重新猜测 role。强文本证据固定使用 Unicode 18.0.0
 `Scripts.txt` 的 Script 数据；Common、Inherited 与未分配码点不提供语言证据，也不依赖
 Android、JVM 或 JS 自带的 Unicode 表。
 同为 Common 的 U+2014 破折号与 U+2026 省略号按连续 source run 解析两侧最近的强脚本文本；
@@ -151,7 +157,7 @@ cluster，只有最终判为 `CjkPunctuation` 的 run 才能进入 CLREQ display
    layout metrics。
 2. `PunctuationAtom` 把标点表达为 `ink/body + leadingGlue + trailingGlue`，避免把所有
    标点先假定成 1em 再打分散的减法补丁。
-3. `linebreak` 提供固定 Unicode 数据、已实现的 UAX #14 标点子集、强制换行、西文按词断行与
+3. `linebreak` 提供固定 Unicode 数据、UAX #14 基础断点、强制换行、西文按词断行与
    连字符断词候选。
 4. line breaker 按 `ClreqProfile` 选择断点，并通过 PushIn、Hang、CarryPrevious、
    CarryNext 等具名 repair 处理行首行尾禁则。
@@ -248,19 +254,19 @@ block-aware `text/plain` 与去除引擎几何后的宿主语义 `text/html`。
 `platforms/android/rendering` 持有 Android 原生测量与 Canvas 重放实现；它只依赖 engine 与
 Android shaping，不依赖 Compose 或 View。Compose Android 和 `platforms/android/view` 都消费这里的
 `AndroidParagraphRenderer`，glyph、富文本背景/线、ruby、注音与装饰只有一套画法。replay index、
-rich-text lowering projection、line-pattern geometry 与合法 paint overhang 留在 engine，两个前端只
+rich-text lowering projection、line-pattern geometry 与引擎允许的绘制越界范围留在 engine，两个前端只
 负责各自宿主生命周期。
 
 `platforms/android/view` 提供 API 23+ 的 `CjkTextView` 与 `CjkTextSurface`。`CjkTextView` 是原生
 `ViewGroup`，`onMeasure` 调用 engine，`onDraw` 只重放 `LayoutResult`；不创建 `TextView`、
 `StaticLayout` 或第二份字符几何。不可变 `CjkTextContent` 原子提交 source、layout-affecting style 与
-render-only span；平台 `Spanned` 的常用 span 由前端 lower 进同一契约，`cjkSpannedCompatibility`
+render-only span；前端把平台 `Spanned` 的常用 span 转换为相同的数据结构，`cjkSpannedCompatibility`
 报告未保真的部分，与 Compose 前端 lower `AnnotatedString` 的边界同构。选择、链接与无障碍都按
 `LayoutResult` 的 UTF-16 boundary、word range、caret 与 occupied box 命中；Android 侧只接手手势、
 手柄、系统 `ActionMode`、`Magnifier` 与 a11y node，并沿用 `TextView` 的手势与焦点归属语义。
 
 `CjkTextSurface` 是页面容器。它持有跨段的逻辑选区（ADR 0049 的 View 实现），并把段落越出自身
-边界的合法墨迹交给 surface 内最近的裁切祖先重放（ADR 0058）；前端不为此扩大测量、增加间距或改变
+边界且符合绘制规则的墨迹交给 surface 内最近的裁切祖先重放（ADR 0058）；前端不为此扩大测量、增加间距或改变
 engine 的行高与断行。虚拟化宿主通过 `CjkSelectionDocument` 与窄的滚动/保活 capability 接入；分页、
 数据加载、编辑与 IME 属于宿主。
 

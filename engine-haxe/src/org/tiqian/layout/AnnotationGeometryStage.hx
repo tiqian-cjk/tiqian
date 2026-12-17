@@ -29,7 +29,7 @@ import org.tiqian.clreq.BopomofoTone;
 import org.tiqian.clreq.BopomofoReading;
 import org.tiqian.font.FontPolicy.FontRequest;
 import org.tiqian.font.FontPolicy.FontDecision;
-import org.tiqian.shaping.TextShaper.ShapingInput;
+import org.tiqian.shaping.UnicodeShapingScript;
 import org.tiqian.shaping.TextShaper.ShapingResult;
 import org.tiqian.layout.ParagraphLayoutEngine.ExplainableStubParagraphLayoutEngine;
 import std.SortedMap;
@@ -632,7 +632,7 @@ class AnnotationGeometryStage {
                     new FontRequest(preferredFamilies, rubyLocale, FontRole.CjkText));
                 final styled:TextStyle = new TextStyle(preferredFamilies, replayFontSize, rubyLocale, placementWeight, false,
                     baseTextStyle.baselineShift, baseTextStyle.inlineAttachment);
-                final shaped = engine.textShaper.shape(new ShapingInput(placement.text, range, styled, decision, placement.text, ["vert=1"]));
+                final shaped = engine.textShaper.shape(UnicodeShapingScript.input(placement.text, range, styled, decision, placement.text, ["vert=1"]));
                 final glyphs = new Array<Glyph>();
                 for (rri in 0...shaped.glyphRuns.length) {
                     final run = shaped.glyphRuns[rri];

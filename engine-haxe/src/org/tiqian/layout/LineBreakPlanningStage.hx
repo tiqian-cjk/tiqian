@@ -260,6 +260,7 @@ class ParagraphLayoutPrep {
     public final emergencyTrackingBoundaryAfterClusters:std.SortedMap<Int, String>;
     public final progressiveBreakOpportunities:std.SortedMap<Int, ProgressiveBreakOpportunity>;
     public final lineSolution:LineSolution;
+    public final breakOpportunityDecisions:Array<BreakOpportunityDecisionInfo>;
 
     public function new(metricDecisions:Array<ClusterMetricDecision>, metricDecisionByRange:std.SortedMap<TextRange, ClusterMetricDecision>, baseAscent:Float,
             baseDescent:Float, baseBoxDescent:Float, baseFaceHeight:Float, existingInterlineSpace:Float, rubyExtent:Float,
@@ -270,7 +271,8 @@ class ParagraphLayoutPrep {
             attachedInlineVirtualBoundaryAfterClusters:std.SortedMap<Int, Int>, attachedInlineVirtualSinoWesternBoundaryAfterClusters:std.SortedSet<Int>,
             noStretchBoundaryClusters:std.SortedSet<Int>, noStretchBoundaryAfterClusters:std.SortedSet<Int>,
             technicalBoundaryAfterClusters:std.SortedMap<Int, ProgressiveBreakTier>, emergencyTrackingBoundaryAfterClusters:std.SortedMap<Int, String>,
-            progressiveBreakOpportunities:std.SortedMap<Int, ProgressiveBreakOpportunity>, lineSolution:LineSolution) {
+            progressiveBreakOpportunities:std.SortedMap<Int, ProgressiveBreakOpportunity>, lineSolution:LineSolution,
+            breakOpportunityDecisions:Array<BreakOpportunityDecisionInfo>) {
         this.metricDecisions = metricDecisions;
         this.metricDecisionByRange = metricDecisionByRange;
         this.baseAscent = baseAscent;
@@ -298,6 +300,7 @@ class ParagraphLayoutPrep {
         this.emergencyTrackingBoundaryAfterClusters = emergencyTrackingBoundaryAfterClusters;
         this.progressiveBreakOpportunities = progressiveBreakOpportunities;
         this.lineSolution = lineSolution;
+        this.breakOpportunityDecisions = breakOpportunityDecisions;
     }
 }
 
@@ -879,12 +882,8 @@ class LineBreakPlanningStage {
         }
         final resolvedHangableClusters = resolvedHangableClustersBuilder.build();
 
-        final cachedUnicodeBoundaries = memo.unicodePunctuationBoundaries.value;
-        final unicodePunctuationBoundaries:UnicodePunctuationBoundaries = cachedUnicodeBoundaries != null ? cachedUnicodeBoundaries
-            : UnicodePunctuationBoundaryResolver.resolveUnicodePunctuationBoundaries(prep.text, prep.naturalClusters, prep.clusterRoles,
-                prep.quotePairs);
-        if (cachedUnicodeBoundaries == null)
-            memo.unicodePunctuationBoundaries.value = unicodePunctuationBoundaries;
+        final baseBoundaries = Uax14BaseBoundary.resolve(prep, engine.recordsDebugInfo);
+        final unicodePunctuationBoundaries = baseBoundaries.punctuation;
         final cachedPlanningBase = memo.planningBase.value;
         final planningBase:LineBreakPlanningBase = cachedPlanningBase != null ? cachedPlanningBase
             : buildPlanningBase(prep, engine.justifier.progressiveTechnicalWhitespaceStretchCapacity(prep.fontSize));
@@ -926,20 +925,21 @@ class LineBreakPlanningStage {
             }
         }
 
-        final allUnbreakables = new Array<IntRange>();
+        final projectRanges = new Array<IntRange>();
         for (i in 0...planningBase.leadingUnbreakableRanges.length)
-            allUnbreakables.push(planningBase.leadingUnbreakableRanges[i]);
+            projectRanges.push(planningBase.leadingUnbreakableRanges[i]);
         for (i in 0...numberSymbolUnbreakableRanges.length)
-            allUnbreakables.push(numberSymbolUnbreakableRanges[i]);
+            projectRanges.push(numberSymbolUnbreakableRanges[i]);
         for (i in 0...unicodePunctuationBoundaries.unbreakableRanges.length)
-            allUnbreakables.push(unicodePunctuationBoundaries.unbreakableRanges[i]);
+            projectRanges.push(unicodePunctuationBoundaries.unbreakableRanges[i]);
         for (i in 0...asciiPointMarkKinsoku.unbreakableRanges.length)
-            allUnbreakables.push(asciiPointMarkKinsoku.unbreakableRanges[i]);
+            projectRanges.push(asciiPointMarkKinsoku.unbreakableRanges[i]);
         for (i in 0...inlineObjectKinsoku.unbreakableRanges.length)
-            allUnbreakables.push(inlineObjectKinsoku.unbreakableRanges[i]);
+            projectRanges.push(inlineObjectKinsoku.unbreakableRanges[i]);
         for (i in 0...prep.inlineObjectBoundaryUnbreakableRanges.length)
-            allUnbreakables.push(prep.inlineObjectBoundaryUnbreakableRanges[i]);
-        final unbreakableRanges = new UnbreakableRanges(allUnbreakables);
+            projectRanges.push(prep.inlineObjectBoundaryUnbreakableRanges[i]);
+        final breakDecisions = baseBoundaries.decisions;
+        final unbreakableRanges = new UnbreakableRanges(projectRanges, baseBoundaries.groups);
 
         final combinedExtendableHangRanges = new Array<IntRange>();
         for (i in 0...asciiPointMarkKinsoku.extendableHangRanges.length)
@@ -979,6 +979,6 @@ class LineBreakPlanningStage {
             asciiPointMarkKinsoku, inlineObjectKinsoku, unicodePunctuationBoundaries, westernBracketCjkInterCharBoundaryAfterClusters,
             attachedInlinePhysicalBoundaryAfterClusters, attachedInlineVirtualBoundaryAfterClusters, attachedInlineVirtualSinoWesternBoundaryAfterClusters,
             noStretchBoundaryClusters, noStretchBoundaryAfterClusters, technicalBoundaryAfterClusters, emergencyTrackingBoundaryAfterClusters,
-            progressiveBreakOpportunities, lineSolution);
+            progressiveBreakOpportunities, lineSolution, breakDecisions);
     }
 }

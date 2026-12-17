@@ -84,3 +84,14 @@ PushIn/Carry 修补会在局部无解时退成 `LeaveRagged`，仍留下孤立�
 规范依据：[Unicode UAX #14](https://www.unicode.org/reports/tr14/)；CSS 的 `line-break`
 明确以 UAX #14 为起点，再按书写系统与 strictness 做语言 tailoring，见
 [CSS Text Level 4 §6.2](https://www.w3.org/TR/css-text-4/#line-break-property)。
+
+## 2026 年 12 月 15 日的修订将基础断行扩展到全部 Unicode 断行类别。
+
+[ADR 0067](0067-unicode-property-text-classification.md) 的第三阶段用
+`Uax14LineBreakAnalyzer` 计算基础断点。`UnicodePunctuationLineBreak` 从同一张表读取标点类别。
+上文的标点子集描述 2026 年 8 月的实现。自 2026 年 12 月 16 日起，`UnicodePunctuationBoundaryResolver`
+直接读取分析器给出的 LB13、LB14 和 LB15d 结果。LB15c 允许在空格与小数点之间断行时，标点处理保留该断点。
+项目规则补充引号方向、成对引号和跨空格的附着关系。初次断行、行尾回退和行首修复共用同一组保护区间。
+
+当一行放不下整个词时，`UnbreakableRanges.emergencyBoundary` 允许在词内的簇边界断行。
+如果候选断点会让闭引号或右括号落在行首，程序先向前寻找符合标点约束的断点。

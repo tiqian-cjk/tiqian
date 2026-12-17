@@ -211,7 +211,7 @@ class AndroidNativeFontBackendTest {
         if (Build.VERSION.SDK_INT < 35) return
         TiqianAndroidFontBackend.resetDefaultCatalogForTesting(context)
         val request = org.tiqian.shaping.ReplayableFontFaceRequest(
-            role = FontRole.LatinText,
+            role = FontRole.WesternText,
             preferredFamilies = mutableListOf(),
             fontSize = 32f,
             weight = 700,
@@ -230,7 +230,7 @@ class AndroidNativeFontBackendTest {
         assertTrue(checkNotNull(AndroidNativeGlyphReplay.platformFont(resolved.descriptor.id.value)).fakeBold)
 
         val shaped = AndroidNativeTextShaper(context).shape(
-            input("\\aleph_0", FontRole.LatinText, 32f, fontWeight = 700),
+            input("\\aleph_0", FontRole.WesternText, 32f, fontWeight = 700),
         )
         val glyphs = shaped.glyphRuns.single().glyphs
         assertTrue(AndroidNativeGlyphReplay.requiresPlatformSyntheticBold(glyphs))
@@ -414,7 +414,7 @@ class AndroidNativeFontBackendTest {
         }
 
         val latinRegular = catalog.faceSpecs
-            .filter { FontRole.LatinText in it.roles && !it.italic }
+            .filter { FontRole.WesternText in it.roles && !it.italic }
             .minByOrNull { abs(it.weight - 400) }
             ?: return
         if (latinRegular.familyAliases.any { "roboto" in it }) {
@@ -490,6 +490,29 @@ class AndroidNativeFontBackendTest {
     }
 
     @Test
+    fun unicodeScriptsReachNativeShapingAndReplayEvidence() {
+        TiqianAndroidFontBackend.resetDefaultCatalogForTesting(context)
+        val shaper = AndroidNativeTextShaper(context)
+        val source = input("नमस्ते", FontRole.WesternText, 32f)
+        val native = shaper.shape(source)
+        val latin = shaper.shape(source.copy(script = "Latn"))
+        assertEquals("Deva", native.decisions.single().script)
+        assertEquals("Latn", latin.decisions.single().script)
+        if (native.decisions.single().capabilityIssue == null) {
+            assertEquals(0, native.decisions.single().missingGlyphs)
+            assertTrue(native.glyphRuns.single().glyphs.size < latin.glyphRuns.single().glyphs.size)
+        }
+        for (text in listOf("𬺰", "𱍐", "𗀀", "Ａ", "नमस्ते")) {
+            val expected = if (text == "नमस्ते") "Deva" else "Hani"
+            val role = if (text == "नमस्ते") FontRole.WesternText else FontRole.CjkText
+            val decision = shaper.shape(input(text, role, 32f)).decisions.single()
+            assertEquals(expected, decision.script)
+            assertTrue(decision.resolvedFace != null || decision.capabilityIssue != null)
+            android.util.Log.i("TiqianScriptTest", "$text $decision")
+        }
+    }
+
+    @Test
     fun nativeBackendLaysOutMixedLongBodyWithinBoundedTime() {
         val engine = ExplainableStubParagraphLayoutEngine(
             lineBreaker = LookaheadLineBreaker(),
@@ -559,7 +582,7 @@ class AndroidNativeFontBackendTest {
             }
             val native = AndroidNativeTextShaper(context)
             val platform = AndroidPaintTextShaper(typefaceResolver = resolver)
-            for ((text, role) in listOf("中文" to FontRole.CjkText, "English" to FontRole.LatinText, "。" to FontRole.CjkPunctuation)) {
+            for ((text, role) in listOf("中文" to FontRole.CjkText, "English" to FontRole.WesternText, "。" to FontRole.CjkPunctuation)) {
                 val input = input(text, role, 32f)
                 val nativeResult = native.shape(input)
                 val platformResult = platform.shape(input)

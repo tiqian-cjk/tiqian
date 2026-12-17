@@ -21,41 +21,41 @@ enum UnicodePunctuationLineBreakClass {
 }
 
 class UnicodePunctuationLineBreak {
-    public static inline final DATA_REVISION:String = "17.0.0";
-    public static inline final DATA_SOURCE:String = "https://www.unicode.org/Public/17.0.0/ucd/LineBreak.txt";
-    public static inline final DATA_SHA256:String = "e6a18fa91f8f6a6f8e534b1d3f128c21ada45bfe152eb6b1bcc5e15fd8ac92e6";
+    public static inline final DATA_REVISION:String = "18.0.0";
+    public static inline final DATA_SOURCE:String = "https://www.unicode.org/Public/18.0.0/ucd/LineBreak.txt";
+    public static inline final DATA_SHA256:String = "ae8cf1970c73f3f1a12d77852df96c4b2b1723ca8b388e36bb5739250c6849de";
 
     public static function classOf(codePoint:Int):UnicodePunctuationLineBreakClass {
         if (codePoint < 0 || codePoint > 0x10FFFF)
             throw new TiqianIllegalArgumentException(Message("Not a Unicode scalar value: " + codePoint));
         if (codePoint >= 0xD800 && codePoint <= 0xDFFF)
             throw new TiqianIllegalArgumentException(Message("Surrogate is not a Unicode scalar value: " + codePoint));
-        final kind:Int = UnicodePunctuationLineBreakData.lookup(codePoint);
-        if (kind == 0)
+        final kind:Int = UnicodeLineBreakData.lookup(codePoint) & UnicodeLineBreakData.CLASS_MASK;
+        if (kind == UnicodeLineBreakData.BA)
             return BreakAfter;
-        if (kind == 1)
+        if (kind == UnicodeLineBreakData.B2)
             return BreakBoth;
-        if (kind == 2)
+        if (kind == UnicodeLineBreakData.CL)
             return ClosePunctuation;
-        if (kind == 3)
+        if (kind == UnicodeLineBreakData.CP)
             return CloseParenthesis;
-        if (kind == 4)
+        if (kind == UnicodeLineBreakData.EX)
             return Exclamation;
-        if (kind == 5)
+        if (kind == UnicodeLineBreakData.HH)
             return HyphenHH;
-        if (kind == 6)
+        if (kind == UnicodeLineBreakData.HY)
             return Hyphen;
-        if (kind == 7)
+        if (kind == UnicodeLineBreakData.IN)
             return Inseparable;
-        if (kind == 8)
+        if (kind == UnicodeLineBreakData.IS)
             return InfixNumericSeparator;
-        if (kind == 9)
+        if (kind == UnicodeLineBreakData.NS)
             return Nonstarter;
-        if (kind == 10)
+        if (kind == UnicodeLineBreakData.OP)
             return OpenPunctuation;
-        if (kind == 11)
+        if (kind == UnicodeLineBreakData.QU)
             return Quotation;
-        if (kind == 12)
+        if (kind == UnicodeLineBreakData.SY)
             return SymbolsAllowingBreakAfter;
         return Other;
     }

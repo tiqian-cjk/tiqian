@@ -67,8 +67,8 @@ using std.RecordCopy;
         ];
         TracedAssertions.assertTrue(g.inlineObjectAttachedMarks([
             FontRole.Unknown,
-            FontRole.LatinText,
-            FontRole.LatinText,
+            FontRole.WesternText,
+            FontRole.WesternText,
             FontRole.CjkPunctuation
         ], KinsokuLevel.Basic, r).length == 0);
         var q = [
@@ -79,8 +79,8 @@ using std.RecordCopy;
         ];
         var m = q.inlineObjectAttachedMarks([
             FontRole.Unknown,
-            FontRole.LatinText,
-            FontRole.LatinText,
+            FontRole.WesternText,
+            FontRole.WesternText,
             FontRole.CjkPunctuation
         ], KinsokuLevel.Basic, r)[0];
         TracedAssertions.assertEqualsIntArray([1, 2], m.separatorClusterIndices);
@@ -94,7 +94,7 @@ using std.RecordCopy;
             PunctuationGeometryBranchArmsCoverageTestSupport.c("", 1, 16, "latin")
         ];
         var r = new ClreqKinsokuRule();
-        TracedAssertions.assertTrue(cs.inlineObjectAttachedMarks([FontRole.Unknown, FontRole.LatinText], KinsokuLevel.Basic, r).length == 0);
+        TracedAssertions.assertTrue(cs.inlineObjectAttachedMarks([FontRole.Unknown, FontRole.WesternText], KinsokuLevel.Basic, r).length == 0);
         var x = cs.inlineObjectAttachedKinsoku([new InlineObjectAttachedMark(0, [], 1)], cs, KinsokuLevel.Basic, 10, 10);
         TracedAssertions.assertTrue(x.extendableHangRanges.length == 0);
         TracedAssertions.assertTrue(x.impossibleMeasureHangEligibleClusters.size() == 0);
@@ -108,20 +108,20 @@ using std.RecordCopy;
             PunctuationGeometryBranchArmsCoverageTestSupport.c("中", 0),
             PunctuationGeometryBranchArmsCoverageTestSupport.c("", 1, 16, "latin", "x")
         ];
-        TracedAssertions.assertTrue(a.attachedAsciiPointMarkKinsoku([FontRole.CjkText, FontRole.LatinText], a, KinsokuLevel.Basic, 100, 100)
+        TracedAssertions.assertTrue(a.attachedAsciiPointMarkKinsoku([FontRole.CjkText, FontRole.WesternText], a, KinsokuLevel.Basic, 100, 100)
             .decisions.length == 0);
         var b = [
             PunctuationGeometryBranchArmsCoverageTestSupport.c("", 0, 16, "latin", "x"),
             PunctuationGeometryBranchArmsCoverageTestSupport.c(",", 0, 16, "latin")
         ];
-        TracedAssertions.assertTrue(b.attachedAsciiPointMarkKinsoku([FontRole.LatinText, FontRole.LatinText], b, KinsokuLevel.Basic, 100, 100)
+        TracedAssertions.assertTrue(b.attachedAsciiPointMarkKinsoku([FontRole.WesternText, FontRole.WesternText], b, KinsokuLevel.Basic, 100, 100)
             .decisions.length == 0);
         var d = [
             PunctuationGeometryBranchArmsCoverageTestSupport.c("中", 0),
             PunctuationGeometryBranchArmsCoverageTestSupport.c(",", 1, 8, "latin"),
             PunctuationGeometryBranchArmsCoverageTestSupport.c("", 2, 16, "latin", "x")
         ];
-        var dr = d.attachedAsciiPointMarkKinsoku([FontRole.CjkText, FontRole.LatinText, FontRole.LatinText], d, KinsokuLevel.Basic, 100, 100);
+        var dr = d.attachedAsciiPointMarkKinsoku([FontRole.CjkText, FontRole.WesternText, FontRole.WesternText], d, KinsokuLevel.Basic, 100, 100);
         TracedAssertions.assertEqualsRendered("[[0, 1]]", PunctuationGeometryBranchArmsCoverageTestSupport.render(dr.unbreakableRanges));
         TracedAssertions.assertEqualsInt(1, dr.decisions.length);
         var e = [
@@ -129,7 +129,7 @@ using std.RecordCopy;
             PunctuationGeometryBranchArmsCoverageTestSupport.c(",", 1, 8, "latin"),
             PunctuationGeometryBranchArmsCoverageTestSupport.c(",", 3, 8, "latin")
         ];
-        var er = e.attachedAsciiPointMarkKinsoku([FontRole.CjkText, FontRole.LatinText, FontRole.LatinText], e, KinsokuLevel.Basic, 100, 100);
+        var er = e.attachedAsciiPointMarkKinsoku([FontRole.CjkText, FontRole.WesternText, FontRole.WesternText], e, KinsokuLevel.Basic, 100, 100);
         TracedAssertions.assertEqualsRendered("[[0, 1]]", PunctuationGeometryBranchArmsCoverageTestSupport.render(er.unbreakableRanges));
         TracedAssertions.assertEqualsInt(1, er.decisions.length);
     }

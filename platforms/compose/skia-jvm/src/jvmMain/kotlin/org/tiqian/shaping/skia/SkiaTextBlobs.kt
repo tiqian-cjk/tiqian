@@ -9,7 +9,9 @@ import org.tiqian.core.TextSpan
 import org.tiqian.core.TextRange
 import org.tiqian.core.positionedClusters
 import org.tiqian.core.TextStyle
-import org.tiqian.font.fontRoleNameUsesLatinFace
+import org.tiqian.font.FontRole
+import org.tiqian.font.usesLatinFace
+import org.tiqian.shaping.UnicodeShapingScript
 import org.jetbrains.skia.Canvas
 import org.jetbrains.skia.Font
 import org.jetbrains.skia.FontFeature
@@ -47,6 +49,15 @@ fun shapeTextBlob(
     font: Font,
     language: String,
     vertical: Boolean = false,
+): TextBlob? = shapeTextBlob(shaper, text, font, language, "Hani", vertical)
+
+internal fun shapeTextBlob(
+    shaper: Shaper,
+    text: String,
+    font: Font,
+    language: String,
+    script: String,
+    vertical: Boolean = false,
 ): TextBlob? {
     if (text.isEmpty()) return null
     val glyphIds = mutableListOf<Short>()
@@ -62,7 +73,7 @@ fun shapeTextBlob(
         text,
         TrivialFontRunIterator(text, font),
         TrivialBidiRunIterator(text, 0),
-        TrivialScriptRunIterator(text, "Hani"),
+        TrivialScriptRunIterator(text, script),
         TrivialLanguageRunIterator(text, language),
         options,
         Float.MAX_VALUE,
@@ -201,7 +212,7 @@ fun drawTiqianGlyphsWithPositions(
         spans,
         positionedClusters,
         fontRoleByClusterRange,
-    ) { _, cluster, drawX, baselineY, font ->
+    ) { _, cluster, drawX, baselineY, font, script ->
         val argb = if (colorSpans.isEmpty()) {
             null
         } else {
@@ -210,7 +221,7 @@ fun drawTiqianGlyphsWithPositions(
         val clusterPaint = if (argb == null) paint else paintByColor.getOrPut(argb) {
             org.jetbrains.skia.Paint().apply { color = argb }
         }
-        shapeTextBlob(shaper, cluster.displayText, font, language)?.let { blob ->
+        shapeTextBlob(shaper, cluster.displayText, font, language, script)?.let { blob ->
             canvas.drawTextBlob(blob, drawX, baselineY, clusterPaint)
         }
     }
@@ -236,7 +247,7 @@ fun drawTiqianGlyphsWithPositions(
             val hyphenPaint = if (argb == null) paint else paintByColor.getOrPut(argb) {
                 org.jetbrains.skia.Paint().apply { color = argb }
             }
-            shapeTextBlob(shaper, "-", hyphenFont, language)?.let { blob ->
+            shapeTextBlob(shaper, "-", hyphenFont, language, "Latn")?.let { blob ->
                 canvas.drawTextBlob(blob, line.indent + line.visualWidth, line.baseline + baselineOffset, hyphenPaint)
             }
         }
@@ -256,7 +267,7 @@ internal inline fun LayoutResult.forEachPositionedCluster(
     spans: List<TextSpan> = emptyList(),
     precomputedPositions: List<PositionedCluster>? = null,
     fontRoleByClusterRange: Map<TextRange, String?>? = null,
-    action: (line: LineBox, cluster: Cluster, drawX: Float, baselineY: Float, font: Font) -> Unit,
+    action: (line: LineBox, cluster: Cluster, drawX: Float, baselineY: Float, font: Font, script: String) -> Unit,
 ) {
     val baseStyle = input.textStyle
     // A cluster covered by a layout-affecting span draws through a font at THAT
@@ -280,7 +291,8 @@ internal inline fun LayoutResult.forEachPositionedCluster(
                 cluster.range.start >= it.range.start && cluster.range.end <= it.range.end
             }?.role
         }
-        val isLatin = fontRoleNameUsesLatinFace(role) // LatinVsCjkFaceSelection (shared rule)
+        val fontRole = FontRole.entries.firstOrNull { it.name == role } ?: FontRole.Unknown
+        val isLatin = fontRole.usesLatinFace()
         val baseFont = if (isLatin) latinFont else cjkFont
         val style = spans.lastOrNull {
             cluster.range.start >= it.range.start && cluster.range.start < it.range.end
@@ -313,7 +325,8 @@ internal inline fun LayoutResult.forEachPositionedCluster(
         }
         if (cluster.displayText.isNotEmpty()) {
             // baselineShift aligns mixed non-Roman fonts/sizes by 字身框底部.
-            action(line, cluster, positioned.drawX, baselineY + cluster.baselineShift, font)
+            val script = UnicodeShapingScript.forRange(input.content.text, cluster.range, fontRole) ?: "Hani"
+            action(line, cluster, positioned.drawX, baselineY + cluster.baselineShift, font, script)
         }
     }
 }
@@ -366,9 +379,9 @@ fun LayoutResult.lineInkSkipIntervalsWithPositions(
         spans,
         positionedClusters,
         fontRoleByClusterRange,
-    ) { l, cluster, drawX, baselineY, font ->
+    ) { l, cluster, drawX, baselineY, font, script ->
         if (l !== line) return@forEachPositionedCluster
-        val blob = shapeTextBlob(shaper, cluster.displayText, font, language) ?: return@forEachPositionedCluster
+        val blob = shapeTextBlob(shaper, cluster.displayText, font, language, script) ?: return@forEachPositionedCluster
         // getIntercepts wants the band in the blob's baseline-relative y; the
         // returned x is blob-local → offset by the cluster's draw origin.
         val cuts = blob.getIntercepts(bandTop - baselineY, bandBottom - baselineY)

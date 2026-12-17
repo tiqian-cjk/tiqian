@@ -139,6 +139,7 @@ impl SessionBackend {
                 .iter()
                 .rev()
                 .find(|span| span.start <= input.range.start && input.range.end <= span.end);
+            let script = input.script.as_ref().map(|tag| tag.to_utf8_lossy());
             let input = ShapeInput {
                 display_text: &display_text,
                 font_families: &font_families,
@@ -154,6 +155,7 @@ impl SessionBackend {
                     evidence,
                     &input,
                     numeric.map(|span| span.features.as_slice()),
+                    script.as_deref(),
                 )
                 .map(|record| (record, source_text))
         })?;

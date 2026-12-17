@@ -14,10 +14,10 @@ class UnicodePunctuationBoundaryTest {
         final c = UnicodePunctuationBoundaryTestSupport.clusters(text);
         final roles = [
             FontRole.CjkText,
-            FontRole.LatinText,
+            FontRole.WesternText,
             FontRole.CjkText,
             FontRole.CjkText,
-            FontRole.LatinText,
+            FontRole.WesternText,
             FontRole.CjkText
         ];
         TracedAssertions.assertEqualsIntSet(UnicodePunctuationBoundaryTestSupport.setInts([0, 1, 3, 4]),

@@ -5,7 +5,7 @@
 // their construction replicates the Kotlin buildString exactly.
 //
 // Role values on this layer are the Kotlin FontRole enum NAMES:
-// "CjkText", "CjkPunctuation", "LatinText", "Symbol", "Emoji", "Unknown".
+// "CjkText", "CjkPunctuation", "WesternText", "Symbol", "Emoji", "Unknown".
 // They are NOT the markdown-lowering role strings ("cjk-text" etc.) — that is
 // a different layer mapped through classifyFontRole.
 //
@@ -331,7 +331,7 @@ function isUnverifiedEllipsisDisplaySubstitution(source: string, display?: strin
  * @returns {string[]}
  */
 function contextualWebOpenTypeFeatures(role: string, display: string): string[] {
-  if (role === "LatinText") {
+  if (role === "WesternText") {
     for (let i = 0; i < display.length; i += 1) {
       const code = display.charCodeAt(i);
       if (code >= 0x2018 && code <= 0x201d) return ["pwid", "palt"];

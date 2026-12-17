@@ -23,7 +23,7 @@ function cjkRoleStub(text: string, start: number, end: number): FontRoleValue {
   const slice = text.slice(start, end);
   if (/[一-鿿]/.test(slice)) return FontRole.CjkText;
   if (/[，。、！？；：（）《》「」『』]/.test(slice)) return FontRole.CjkPunctuation;
-  return FontRole.LatinText;
+  return FontRole.WesternText;
 }
 
 function lowerParagraph(html: string, options: Record<string, unknown> = {}, roleStub: ClassifyRoleFn = cjkRoleStub) {

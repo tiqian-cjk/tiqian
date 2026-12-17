@@ -260,7 +260,7 @@ class ParagraphShapingStageCoverageTestSupport {
             ranges:Array<ResolvedClusterRange>, decisions:Array<TextRange>):ParagraphShapingStageResult {
         var b = SortedMap.builder();
         for (r in decisions)
-            b.put(r, decision(r, FontRole.LatinText));
+            b.put(r, decision(r, FontRole.WesternText));
         var rb = SortedMap.builder();
         return ParagraphShapingStage.shapeParagraph(engine, input, text, 16.0, width, ranges, b.build(), SortedMap.builder().build(),
             new org.tiqian.clreq.ClreqPunctuationGlyphSubstitutor(), function(_:Int) return new TextStyle(null, 16.0), function(_:Int) return false,
@@ -277,7 +277,7 @@ class ParagraphShapingStageCoverageTestSupport {
             rejectedTiers:Array<Array<Int>>):ParagraphShapingStageResult {
         var b = SortedMap.builder();
         for (r in decisions)
-            b.put(r, decision(r, FontRole.LatinText));
+            b.put(r, decision(r, FontRole.WesternText));
         var rb = SortedMap.builder();
         for (i in 0...rejectedSpans.length) {
             final tiers = SortedSet.builder();

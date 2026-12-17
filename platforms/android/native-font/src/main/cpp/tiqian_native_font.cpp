@@ -575,7 +575,7 @@ Java_org_tiqian_shaping_android_nativefont_NativeFontBridge_nativeShape(
     jstring text,
     jfloat font_size,
     jstring locale,
-    jint script_code,
+    jstring script_code,
     jstring features_csv
 ) {
     Face* face = face_from(handle);
@@ -599,16 +599,13 @@ Java_org_tiqian_shaping_android_nativefont_NativeFontBridge_nativeShape(
 
         hb_buffer_t* buffer = hb_buffer_create();
         hb_buffer_set_direction(buffer, HB_DIRECTION_LTR);
-        if (script_code == 1) {
-            hb_buffer_set_script(buffer, HB_SCRIPT_HAN);
-        } else if (script_code == 2) {
-            hb_buffer_set_script(buffer, HB_SCRIPT_LATIN);
-        }
-        const std::string language = to_utf8(env, locale);
+        const auto script = to_utf8(env, script_code);
+        if (!script.empty()) hb_buffer_set_script(buffer, hb_script_from_string(script.c_str(), -1));
+        const auto language = to_utf8(env, locale);
         if (!language.empty()) hb_buffer_set_language(buffer, hb_language_from_string(language.c_str(), -1));
         hb_buffer_set_cluster_level(buffer, HB_BUFFER_CLUSTER_LEVEL_MONOTONE_CHARACTERS);
         hb_buffer_add_utf16(buffer, reinterpret_cast<const uint16_t*>(chars), length, 0, length);
-        if (script_code == 0) hb_buffer_guess_segment_properties(buffer);
+        if (script.empty()) hb_buffer_guess_segment_properties(buffer);
 
         const std::vector<hb_feature_t> features = parse_features(to_utf8(env, features_csv));
         hb_shape(face->hb_font, buffer, features.empty() ? nullptr : features.data(), static_cast<unsigned>(features.size()));

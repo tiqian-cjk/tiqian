@@ -27,7 +27,7 @@ class AsciiPointMarkKinsokuTest {
                 var p = AsciiPointMarkKinsokuTestSupport.clustersWithText(r, mark)[0];
                 TracedAssertions.assertEqualsString("latin-primary", p.fontKey, b.label + " '" + mark + "' face");
                 var f = AsciiPointMarkKinsokuTestSupport.fontDecision(r, p.range);
-                TracedAssertions.assertEqualsString("LatinText", f == null ? "<no font decision>" : f.role, b.label + " '" + mark + "' role");
+                TracedAssertions.assertEqualsString("WesternText", f == null ? "<no font decision>" : f.role, b.label + " '" + mark + "' role");
                 TracedAssertions.assertTrue(!AsciiPointMarkKinsokuTestSupport.hasPunctuation(r, p.range),
                     b.label
                     + " '"
@@ -40,9 +40,9 @@ class AsciiPointMarkKinsokuTest {
         }
     }
 
-    @:test public static function leadingPointMarkRunIsSplitFromFollowingLatinText():Void {
+    @:test public static function leadingPointMarkRunIsSplitFromFollowingWesternText():Void {
         final t = new TestTraceRecorder("AsciiPointMarkKinsokuTest");
-        t.section("leadingPointMarkRunIsSplitFromFollowingLatinText");
+        t.section("leadingPointMarkRunIsSplitFromFollowingWesternText");
         final text = "中文,anyway继续";
         for (b in AsciiPointMarkKinsokuTestSupport.breakers()) {
             final r = AsciiPointMarkKinsokuTestSupport.layout(text, 64, b.breaker);

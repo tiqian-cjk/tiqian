@@ -157,7 +157,7 @@ function tablesManifestFixture(): SnapshotManifestWire {
     paragraphSelector: "p[data-tq-snapshot-key]",
     renderFontFamilies: ["Fixture CJK"],
     fontReplay: {
-      revision: "tiqian-server-shaping-replay-v1",
+      revision: "tiqian-server-shaping-replay-v2",
       encoding: "shared-strings-v1",
       shapes: [[0, 1, 400, 0, 2, 3, 0, 4, 5, 6, [], 0, 1, [1, 1, 0, 0, 0, -0.8, 1, 0.2]]],
     },

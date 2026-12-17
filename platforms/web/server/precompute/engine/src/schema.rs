@@ -96,7 +96,7 @@ mod tests {
         assert_eq!(FONT_BACKEND_REVISION.as_str(), "tiqian-shared-harfbuzz-v5");
         assert_eq!(
             FONT_REPLAY_REVISION.as_str(),
-            "tiqian-server-shaping-replay-v1"
+            "tiqian-server-shaping-replay-v2"
         );
         assert_eq!(FONT_REPLAY_TRANSPORT.as_str(), "shared-strings-v1");
         // The plan reader and the session constants re-export the same

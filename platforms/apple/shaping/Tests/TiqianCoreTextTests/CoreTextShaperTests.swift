@@ -23,7 +23,7 @@ final class CoreTextShaperTests: XCTestCase {
     }
 
     func testShapesLatinRunWithRealAdvance() throws {
-        let result = try shaper.shape(input("Tiqian", role: .latinText))
+        let result = try shaper.shape(input("Tiqian", role: .westernText))
         XCTAssertGreaterThan(result.clusters[0].advance, 0)
         XCTAssertFalse(result.glyphRuns[0].glyphs.isEmpty)
     }
@@ -44,7 +44,7 @@ final class CoreTextShaperTests: XCTestCase {
     }
 
     func testResolvesLatinMetrics() {
-        let m = metrics.resolve(FontMetricsRequest("latin".engineText, 16, .latinText, "en".engineText))
+        let m = metrics.resolve(FontMetricsRequest("latin".engineText, 16, .westernText, "en".engineText))
         XCTAssertGreaterThan(m.ascent, 0)
         XCTAssertGreaterThan(m.descent, 0)
     }
@@ -82,8 +82,8 @@ final class CoreTextShaperTests: XCTestCase {
     }
 
     func testAppliesOpenTypeFeaturesThroughCoreText() throws {
-        let enabled = try shaper.shape(input("fi", role: .latinText, features: ["liga=1"]))
-        let disabled = try shaper.shape(input("fi", role: .latinText, features: ["liga=0"]))
+        let enabled = try shaper.shape(input("fi", role: .westernText, features: ["liga=1"]))
+        let disabled = try shaper.shape(input("fi", role: .westernText, features: ["liga=0"]))
 
         XCTAssertEqual(enabled.glyphRuns[0].openTypeFeatures.map { String(engineText: $0) }, ["liga=1"])
         XCTAssertEqual(disabled.glyphRuns[0].openTypeFeatures.map { String(engineText: $0) }, ["liga=0"])
@@ -108,7 +108,7 @@ final class CoreTextShaperTests: XCTestCase {
     }
 
     func testReportsInvalidOpenTypeFeatureInsteadOfClaimingItWasApplied() throws {
-        let result = try shaper.shape(input("fi", role: .latinText, features: ["invalid-tag"]))
+        let result = try shaper.shape(input("fi", role: .westernText, features: ["invalid-tag"]))
         XCTAssertGreaterThan(result.clusters[0].advance, 0, "the explicit degrade still shapes source text")
         XCTAssertTrue(result.glyphRuns[0].openTypeFeatures.isEmpty)
         XCTAssertEqual(

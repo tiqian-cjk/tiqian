@@ -60,8 +60,8 @@ class QuotePairAnalyzerTest {
         var c = new CjkFontRoleClassifier();
         TracedAssertions.assertEqualsFontRole(FontRole.CjkPunctuation, r.get(1));
         TracedAssertions.assertEqualsFontRole(FontRole.CjkPunctuation, r.get(std.UString.count(t) - 2));
-        TracedAssertions.assertEqualsFontRole(FontRole.LatinText, r.get(6));
-        TracedAssertions.assertEqualsFontRole(FontRole.LatinText, c.classify(t, new TextRange(6, 7)));
+        TracedAssertions.assertEqualsFontRole(FontRole.WesternText, r.get(6));
+        TracedAssertions.assertEqualsFontRole(FontRole.WesternText, c.classify(t, new TextRange(6, 7)));
     }
 
     @:test public static function inWordApostropheMatrixDoesNotConsumeOuterQuotePairs():Void {
@@ -83,7 +83,7 @@ class QuotePairAnalyzerTest {
             var allLatin = true;
             var j = 0;
             while (j < d.length) {
-                if (d[j].role != FontRole.LatinText)
+                if (d[j].role != FontRole.WesternText)
                     allLatin = false;
                 j++;
             }
@@ -138,13 +138,13 @@ class QuotePairAnalyzerTest {
         QuotePairAnalyzerTestSupport.pairRole("classifiesPairAsCjkWhenOuterContextIsCjk", "\u4ED6\u8BF4\u201C\u4F60\u597D\u201D", [2, 5], FontRole.CjkPunctuation);
 
     @:test public static function classifiesPairAsLatinWhenOuterContextIsLatin():Void
-        QuotePairAnalyzerTestSupport.pairRole("classifiesPairAsLatinWhenOuterContextIsLatin", "he said \u201Chello\u201D world", [8, 14], FontRole.LatinText);
+        QuotePairAnalyzerTestSupport.pairRole("classifiesPairAsLatinWhenOuterContextIsLatin", "he said \u201Chello\u201D world", [8, 14], FontRole.WesternText);
 
     @:test public static function classifiesBothQuotesAsCjkForCjkQuotedLatinContent():Void
         QuotePairAnalyzerTestSupport.pairRole("classifiesBothQuotesAsCjkForCjkQuotedLatinContent", "\u4ED6\u8BF4\u201Chello\u201D", [2, 8], FontRole.CjkPunctuation);
 
-    @:test public static function unspacedCjkQuotationOfLatinTextRemainsCjk():Void
-        QuotePairAnalyzerTestSupport.pairRole("unspacedCjkQuotationOfLatinTextRemainsCjk", "\u4ED6\u8BF4\u2018hello\u2019", [2, 8], FontRole.CjkPunctuation);
+    @:test public static function unspacedCjkQuotationOfWesternTextRemainsCjk():Void
+        QuotePairAnalyzerTestSupport.pairRole("unspacedCjkQuotationOfWesternTextRemainsCjk", "\u4ED6\u8BF4\u2018hello\u2019", [2, 8], FontRole.CjkPunctuation);
 
     @:test public static function spacedCjkQuotedContentRemainsCjk():Void
         QuotePairAnalyzerTestSupport.pairRole("spacedCjkQuotedContentRemainsCjk", "\u4ED6\u8BF4 \u2018\u4F60\u597D\u2019", [3, 6], FontRole.CjkPunctuation);
@@ -153,16 +153,16 @@ class QuotePairAnalyzerTest {
         QuotePairAnalyzerTestSupport.pairRole("classifiesPairAsCjkAtTextBoundary", "\u201C\u4F60\u597D\u201D", [0, 3], FontRole.CjkPunctuation);
 
     @:test public static function classifiesTextStartLatinPairFromQuotedContent():Void
-        QuotePairAnalyzerTestSupport.pairRole("classifiesTextStartLatinPairFromQuotedContent", "\u201CHello\u201D world", [0, 6], FontRole.LatinText);
+        QuotePairAnalyzerTestSupport.pairRole("classifiesTextStartLatinPairFromQuotedContent", "\u201CHello\u201D world", [0, 6], FontRole.WesternText);
 
     @:test public static function skipsAsciiPunctuationWhenResolvingContext():Void
-        QuotePairAnalyzerTestSupport.pairRole("skipsAsciiPunctuationWhenResolvingContext", "English: \u201Chello\u201D", [9, 15], FontRole.LatinText);
+        QuotePairAnalyzerTestSupport.pairRole("skipsAsciiPunctuationWhenResolvingContext", "English: \u201Chello\u201D", [9, 15], FontRole.WesternText);
 
     @:test public static function skipsNeutralDashWhenResolvingContext():Void
-        QuotePairAnalyzerTestSupport.pairRole("skipsNeutralDashWhenResolvingContext", "English \u2014 \u201Chello\u201D", [10, 16], FontRole.LatinText);
+        QuotePairAnalyzerTestSupport.pairRole("skipsNeutralDashWhenResolvingContext", "English \u2014 \u201Chello\u201D", [10, 16], FontRole.WesternText);
 
     @:test public static function endOfTextQuotePairClassifiedByOuterContext():Void
-        QuotePairAnalyzerTestSupport.pairRole("endOfTextQuotePairClassifiedByOuterContext", "he said \u201Chello\u201D", [8, 14], FontRole.LatinText);
+        QuotePairAnalyzerTestSupport.pairRole("endOfTextQuotePairClassifiedByOuterContext", "he said \u201Chello\u201D", [8, 14], FontRole.WesternText);
 
     @:test public static function whitespaceDelimitedLatinQuotePairOverridesCjkOuterContext():Void {
         QuotePairAnalyzerTestSupport.rec("whitespaceDelimitedLatinQuotePairOverridesCjkOuterContext");
@@ -237,7 +237,7 @@ class QuotePairAnalyzerTest {
         QuotePairAnalyzerTestSupport.rec("explicitEnglishParagraphLanguageWinsForMixedQuotation");
         var t = "\u201CJson\u662F\u8C01\uFF1F\u201D";
         var d = QuotePairAnalyzerTestSupport.a().classifyQuoteRoles(t, QuotePairAnalyzerTestSupport.a().analyze(t), new FontRoleContext("en"));
-        TracedAssertions.assertTrue(d[0].role == FontRole.LatinText, QuotePairAnalyzerTestSupport.renderDecisions(d));
+        TracedAssertions.assertTrue(d[0].role == FontRole.WesternText, QuotePairAnalyzerTestSupport.renderDecisions(d));
         TracedAssertions.assertTrue(d[0].source == "ParagraphLanguageQuoteContext", QuotePairAnalyzerTestSupport.renderDecisions(d));
     }
 
@@ -248,7 +248,7 @@ class QuotePairAnalyzerTest {
         TracedAssertions.assertTrue(d[0].role == FontRole.CjkPunctuation, QuotePairAnalyzerTestSupport.renderDecisions(d));
         TracedAssertions.assertTrue(d[0].source == "ParagraphLanguageQuoteContext", QuotePairAnalyzerTestSupport.renderDecisions(d));
         var e = QuotePairAnalyzerTestSupport.a().classifyQuoteRoles(t, QuotePairAnalyzerTestSupport.a().analyze(t), new FontRoleContext("en"));
-        TracedAssertions.assertTrue(e[0].role == FontRole.LatinText, QuotePairAnalyzerTestSupport.renderDecisions(e));
+        TracedAssertions.assertTrue(e[0].role == FontRole.WesternText, QuotePairAnalyzerTestSupport.renderDecisions(e));
         TracedAssertions.assertTrue(e[0].source == "ParagraphLanguageQuoteContext", QuotePairAnalyzerTestSupport.renderDecisions(e));
     }
 
@@ -282,14 +282,14 @@ class QuotePairAnalyzerTest {
     }
 
     @:test public static function numberedLatinQuotePrefixStillUsesLatinContent():Void
-        QuotePairAnalyzerTestSupport.pairRole("numberedLatinQuotePrefixStillUsesLatinContent", "1.\u201CHello\u201D", [2, 8], FontRole.LatinText);
+        QuotePairAnalyzerTestSupport.pairRole("numberedLatinQuotePrefixStillUsesLatinContent", "1.\u201CHello\u201D", [2, 8], FontRole.WesternText);
 
     @:test public static function classifiesNestedPairsByOutermostContext():Void
         QuotePairAnalyzerTestSupport.pairRole("classifiesNestedPairsByOutermostContext", "\u4ED6\u8BF4\uFF1A\u201C\u5979\u8BF4\u2018\u4F60\u597D\u2019\u3002\u201D", [3, 11, 6, 9],
             FontRole.CjkPunctuation);
 
     @:test public static function classifiesLatinNestedQuotesByOuterContext():Void
-        QuotePairAnalyzerTestSupport.pairRole("classifiesLatinNestedQuotesByOuterContext", "She said \u201Che said \u2018hello\u2019 today\u201D end", [9, 18, 24, 31], FontRole.LatinText);
+        QuotePairAnalyzerTestSupport.pairRole("classifiesLatinNestedQuotesByOuterContext", "She said \u201Che said \u2018hello\u2019 today\u201D end", [9, 18, 24, 31], FontRole.WesternText);
 
     @:test public static function representativeQuoteContextMatrixRemainsStable():Void {
         QuotePairAnalyzerTestSupport.rec("representativeQuoteContextMatrixRemainsStable");

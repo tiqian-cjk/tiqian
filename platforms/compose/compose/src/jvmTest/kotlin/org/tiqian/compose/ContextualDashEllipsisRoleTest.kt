@@ -28,7 +28,7 @@ class ContextualDashEllipsisRoleTest {
 
         text.markIndices().forEach { index ->
             val decision = result.fontDecisionAt(index)
-            assertEquals(FontRole.LatinText.name, decision.role, "index=$index $decision")
+            assertEquals(FontRole.WesternText.name, decision.role, "index=$index $decision")
             assertEquals(decision.sourceText, decision.displayText, "index=$index $decision")
         }
         assertTrue(result.presentation.punctuationDecisions.none { it.char == "—" || it.char == "…" })

@@ -100,7 +100,7 @@ function browserMetricsEnv(): CanvasShapingEnv {
 function buildBrowserFallbackDescriptor(resolved: ResolvedEnhanceOptions, snapshotSessionId: string | null): BrowserFallbackDescriptor {
   const fontFamilies = resolved.fontFamilies;
   // buildFontFamiliesConfigJs renames the resolved monospace family to the
-  // latinMonospace key that canvas-fonts.js reads for the LatinText role.
+  // latinMonospace key that canvas-fonts.js reads for the WesternText role.
   const fonts = createFontFamilies({
     cjk: fontFamilies.cjk,
     latin: fontFamilies.latin,

@@ -22,7 +22,7 @@ import org.tiqian.font.FontRoleContext;
 import org.tiqian.font.FontRoleContext.FontRoleClassifier;
 import org.tiqian.core.RoleOverrideInfo;
 import org.tiqian.shaping.TextShaper.ShapingResult;
-import org.tiqian.shaping.TextShaper.ShapingInput;
+import org.tiqian.shaping.UnicodeShapingScript;
 import org.tiqian.core.SpacingCarrierAdvanceDecisionInfo;
 import org.tiqian.layout.QuotePairAnalyzer.QuotePair;
 import org.tiqian.layout.QuotePairAnalyzer.QuoteRoleDecision;
@@ -493,8 +493,9 @@ class WidthIndependentAnnotationCacheFns {
         final fontDecisionByRangeBuilder = SortedMap.builder();
         for (i in 0...shapeableRanges.length) {
             final resolvedRange = shapeableRanges[i];
-            final decision = engine.fallbackResolver.resolve(text, resolvedRange.range,
+            final resolved = engine.fallbackResolver.resolve(text, resolvedRange.range,
                 new FontRequest(input.textStyle.fontFamilies, input.textStyle.locale, resolvedRange.role));
+            final decision = org.tiqian.font.UnicodeFontScriptClass.withClassificationReason(text, resolved);
             fontDecisions.push(decision);
             fontDecisionByRangeBuilder.put(resolvedRange.range, decision);
         }
@@ -513,14 +514,14 @@ class WidthIndependentAnnotationCacheFns {
             final range = new TextRange(0, metricText.length);
             final preferredFamilies = ruby.fontFamilies;
             final rubyLocale = ruby.locale != null ? ruby.locale : input.textStyle.locale;
-            final decision = engine.fallbackResolver.resolve(metricText, range, new FontRequest(preferredFamilies, rubyLocale, FontRole.LatinText));
-            final raw = engine.fontMetricsResolver.resolve(new FontMetricsRequest(decision.candidate.key, rubyFontSize, FontRole.LatinText, rubyLocale,
+            final decision = engine.fallbackResolver.resolve(metricText, range, new FontRequest(preferredFamilies, rubyLocale, FontRole.WesternText));
+            final raw = engine.fontMetricsResolver.resolve(new FontMetricsRequest(decision.candidate.key, rubyFontSize, FontRole.WesternText, rubyLocale,
                 copyFontFamilies(preferredFamilies), rubyFontWeight, input.textStyle.italic, metricText));
             final declaredAscent = raw.typoAscent != null ? raw.typoAscent : raw.ascent;
             final declaredDescent = raw.typoDescent != null ? raw.typoDescent : raw.descent;
             var shaped:Null<ShapingResult> = null;
             if (ruby.text.length > 0) {
-                shaped = engine.textShaper.shape(new ShapingInput(ruby.text, new TextRange(0, ruby.text.length),
+                shaped = engine.textShaper.shape(UnicodeShapingScript.input(ruby.text, new TextRange(0, ruby.text.length),
                     new TextStyle(copyFontFamilies(ruby.fontFamilies), rubyFontSize, rubyLocale, rubyFontWeight, input.textStyle.italic,
                         input.textStyle.baselineShift, input.textStyle.inlineAttachment),
                     decision, ruby.text));
@@ -639,7 +640,7 @@ class WidthIndependentAnnotationCacheFns {
 
         // `WidthIndependentLayoutMemo`: values derived from the base shaping stage are computed once
         // per annotation; a prep shaped for this measure gets a memo of its own.
-        final layoutMemo:WidthIndependentLayoutMemo = needsDynamicShaping ? new WidthIndependentLayoutMemo() : annotation.layoutMemo;
+        final layoutMemo:WidthIndependentLayoutMemo = needsDynamicShaping ? new WidthIndependentLayoutMemo(annotation.layoutMemo.sourceBreaks) : annotation.layoutMemo;
         var shapingStage = annotation.baseShapingStage;
         if (needsDynamicShaping) {
             shapingStage = ParagraphShapingStage.shapeParagraph(engine, input, text, fontSize, measure, annotation.clusterRanges,

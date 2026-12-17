@@ -40,8 +40,8 @@ class AndroidMixedTextOverlapReproTest {
         val failures = mutableListOf<String>()
         val candidateDumps = mutableListOf<String>()
         val directSlashRole = CjkFontRoleClassifier().classify(paragraph, TextRange(43, 44))
-        if (directSlashRole != FontRole.LatinText) {
-            fail("direct classifier at 43 expected LatinText, got $directSlashRole")
+        if (directSlashRole != FontRole.WesternText) {
+            fail("direct classifier at 43 expected WesternText, got $directSlashRole")
         }
 
         for (cells in 8..32) {

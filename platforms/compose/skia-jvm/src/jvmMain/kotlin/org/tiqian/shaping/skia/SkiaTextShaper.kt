@@ -22,6 +22,7 @@ import org.tiqian.shaping.ShapingInput
 import org.tiqian.shaping.ShapingResult
 import org.tiqian.shaping.ShapingSource
 import org.tiqian.shaping.TextShaper
+import org.tiqian.shaping.UnicodeShapingScript
 import kotlin.math.max
 
 /**
@@ -54,13 +55,14 @@ class SkiaTextShaper(
         val displayText = input.displayText
         val font = fontResolver.resolve(input)
         val language = input.style.locale
+        val script = input.script ?: UnicodeShapingScript.forRange(input.text, input.range, input.fontDecision.role) ?: "Hani"
 
         val collector = GlyphCollectingRunHandler()
         if (displayText.isNotEmpty()) {
             val options = input.openTypeFeatures.fold(ShapingOptions.DEFAULT) { current, feature ->
                 current.withFeatures(feature)
             }
-            runShaper(displayText, font, language, options, collector)
+            runShaper(displayText, font, language, script, options, collector)
         }
         val glyphIds = collector.glyphIds.toShortArray()
         val xPositions = collector.xPositions
@@ -80,7 +82,7 @@ class SkiaTextShaper(
             glyphCount == 1
         ) {
             GlyphCollectingRunHandler().also {
-                runShaper(displayText, font, language, ShapingOptions.DEFAULT.withFeatures("halt=1"), it)
+                runShaper(displayText, font, language, script, ShapingOptions.DEFAULT.withFeatures("halt=1"), it)
             }
         } else {
             null
@@ -125,6 +127,7 @@ class SkiaTextShaper(
             glyphCount = glyphCount,
             advance = advance,
             source = ShapingSource.Skia.name,
+            script = script,
             reason = "SkiaTextShaper:${font.typeface?.familyName ?: "default"}:lang=$language",
             glyphsWithoutInkBounds = glyphs.count { it.bounds == null },
             missingGlyphs = glyphIds.count { it == NOTDEF_GLYPH },
@@ -140,6 +143,7 @@ class SkiaTextShaper(
         text: String,
         font: Font,
         language: String,
+        script: String,
         options: ShapingOptions,
         handler: RunHandler,
     ) {
@@ -147,7 +151,7 @@ class SkiaTextShaper(
             text,
             TrivialFontRunIterator(text, font),
             TrivialBidiRunIterator(text, 0),
-            TrivialScriptRunIterator(text, "Hani"),
+            TrivialScriptRunIterator(text, script),
             TrivialLanguageRunIterator(text, language),
             options,
             Float.MAX_VALUE,

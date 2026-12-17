@@ -1,12 +1,23 @@
 package org.tiqian.shaping.skia
 
+import org.jetbrains.skia.Font
+import org.jetbrains.skia.FontMgr
+import org.jetbrains.skia.Paint
+import org.jetbrains.skia.Surface
+import org.jetbrains.skia.shaper.Shaper
+import org.tiqian.core.LayoutConstraints
+import org.tiqian.core.LayoutInput
 import org.tiqian.core.TextRange
 import org.tiqian.core.TextStyle
+import org.tiqian.core.TiqianTextContent
+import org.tiqian.core.positionedClusters
 import org.tiqian.font.FontCandidate
 import org.tiqian.font.FontDecision
 import org.tiqian.font.FontRole
+import org.tiqian.layout.ExplainableStubParagraphLayoutEngine
 import org.tiqian.shaping.ShapingInput
 import kotlin.test.Test
+import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertNotEquals
 import kotlin.test.assertNotNull
@@ -17,13 +28,71 @@ class SkiaTextShaperTest {
 
     @Test
     fun shapesLatinRunWithRealAdvanceInsteadOfNominalOneEmPerCharacter() {
-        val result = shaper.shape(input(text = "Tiqian", role = FontRole.LatinText))
+        val result = shaper.shape(input(text = "Tiqian", role = FontRole.WesternText))
 
         assertEquals(1, result.clusters.size)
         assertEquals("Tiqian", result.clusters.single().displayText)
         assertTrue(result.clusters.single().advance > 0f)
         assertNotEquals(96f, result.clusters.single().advance)
         assertEquals("Skia", result.decisions.single().source)
+        assertEquals("Latn", result.decisions.single().script)
+    }
+
+    @Test
+    fun usesTheRequestedScriptForDevanagariConjuncts() {
+        val request = input("नमस्ते", FontRole.WesternText)
+        val result = shaper.shape(request)
+        assertEquals("Deva", result.decisions.single().script)
+        val file = java.io.File("/System/Library/Fonts/Kohinoor.ttc")
+        if (!file.exists()) return
+        val face = org.jetbrains.skia.FontMgr.default.makeFromFile(file.path) ?: error("Missing Kohinoor face")
+        val fixed = SkiaTextShaper(object : SkiaFontResolver {
+            override fun resolve(input: ShapingInput) = org.jetbrains.skia.Font(face, input.style.fontSize)
+        })
+        val devanagari = fixed.shape(request)
+        val latin = fixed.shape(request.copy(script = "Latn"))
+        assertEquals(0, devanagari.decisions.single().missingGlyphs)
+        assertTrue(devanagari.glyphRuns.single().glyphs.size < latin.glyphRuns.single().glyphs.size)
+    }
+
+    @Test
+    fun drawingAndInkUseTheMeasuredScriptWithoutDebugInfo() {
+        checkScriptDrawing("नमस्ते", "Deva", "Kohinoor.ttc")
+        checkScriptDrawing("각", "Hang", "AppleSDGothicNeo.ttc")
+    }
+
+    private fun checkScriptDrawing(text: String, script: String, fileName: String) {
+        val file = java.io.File("/System/Library/Fonts", fileName)
+        if (!file.exists()) return
+        val font = Font(assertNotNull(FontMgr.default.makeFromFile(file.path)), 48f)
+        val fixed = SkiaTextShaper(object : SkiaFontResolver {
+            override fun resolve(input: ShapingInput) = font
+        })
+        val result = ExplainableStubParagraphLayoutEngine(textShaper = fixed, recordsDebugInfo = false).layout(
+            LayoutInput(TiqianTextContent(text), textStyle = TextStyle(fontSize = 48f), constraints = LayoutConstraints(320f)),
+        )
+        val shaper = Shaper.makeShaperDrivenWrapper()
+        val paint = Paint()
+        val x = result.positionedClusters().single().drawX
+        val y = result.lines.single().baseline + result.clusters.single().baselineShift
+        val language = result.input.textStyle.locale
+        val expected = assertNotNull(shapeTextBlob(shaper, text, font, language, script))
+        val reference = Surface.makeRasterN32Premul(384, 144)
+        reference.canvas.drawTextBlob(expected, x, y, paint)
+        val actual = Surface.makeRasterN32Premul(384, 144)
+        drawTiqianGlyphs(actual.canvas, result, font, font, paint, shaper)
+        assertContentEquals(
+            assertNotNull(reference.makeImageSnapshot().encodeToData()).bytes,
+            assertNotNull(actual.makeImageSnapshot().encodeToData()).bytes,
+            script,
+        )
+        val intercepts = assertNotNull(expected.getIntercepts(-36f, 0f))
+        assertTrue(intercepts.isNotEmpty())
+        assertContentEquals(
+            FloatArray(intercepts.size) { x + intercepts[it] },
+            result.lineInkSkipIntervals(result.lines.single(), font, font, shaper, y - 36f, y),
+            script,
+        )
     }
 
     @Test
@@ -56,7 +125,7 @@ class SkiaTextShaperTest {
 
     @Test
     fun reportsGlyphsWithoutInkBoundsForBlankGlyphs() {
-        val result = shaper.shape(input(text = "a b", role = FontRole.LatinText))
+        val result = shaper.shape(input(text = "a b", role = FontRole.WesternText))
 
         val glyphs = result.glyphRuns.single().glyphs
         val boundless = glyphs.count { it.bounds == null }

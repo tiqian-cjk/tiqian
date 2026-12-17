@@ -51,6 +51,7 @@ class SourceInteractionBoundariesCoverageTest {
         SourceInteractionBoundariesCoverageTestHelpers.assertBoundaries("[0, 2]", "a\u0301");
         SourceInteractionBoundariesCoverageTestHelpers.assertBoundaries("[0, 2]", "a\uFE0F");
         SourceInteractionBoundariesCoverageTestHelpers.assertBoundaries("[0, 3]", "a" + TestHelpers.surrogateText([0xDB40, 0xDD00]));
+        SourceInteractionBoundariesCoverageTestHelpers.assertBoundaries("[0, 3]", "a" + TestHelpers.surrogateText([0xD834, 0xDD67]));
         final scotland:String = TestHelpers.surrogateText([
             0xD83C, 0xDFF4, 0xDB40, 0xDC67, 0xDB40, 0xDC62,
             0xDB40, 0xDC65, 0xDB40, 0xDC6E, 0xDB40, 0xDC67
@@ -74,11 +75,11 @@ class SourceInteractionBoundariesCoverageTest {
     }
 
     @:test
-    public static function emojiModifiersOnlyAttachToBases():Void {
-        new TestTraceRecorder("SourceInteractionBoundariesCoverageTest").section("emojiModifiersOnlyAttachToBases");
+    public static function emojiModifiersExtendAnyPrecedingUnit():Void {
+        new TestTraceRecorder("SourceInteractionBoundariesCoverageTest").section("emojiModifiersExtendAnyPrecedingUnit");
         SourceInteractionBoundariesCoverageTestHelpers.assertBoundaries("[0, 4]", TestHelpers.surrogateText([0xD83D, 0xDC4D, 0xD83C, 0xDFFB]));
         SourceInteractionBoundariesCoverageTestHelpers.assertBoundaries("[0, 5]", TestHelpers.surrogateText([0xD83D, 0xDC4D, 0xD83C, 0xDFFB]) + "\uFE0F");
-        SourceInteractionBoundariesCoverageTestHelpers.assertBoundaries("[0, 1, 3]", "a" + TestHelpers.surrogateText([0xD83C, 0xDFFB]));
+        SourceInteractionBoundariesCoverageTestHelpers.assertBoundaries("[0, 3]", "a" + TestHelpers.surrogateText([0xD83C, 0xDFFB]));
         SourceInteractionBoundariesCoverageTestHelpers.assertBoundaries("[0, 2]", TestHelpers.surrogateText([0xD83D, 0xDC4D]));
     }
 

@@ -3146,7 +3146,7 @@ export function installSnapshotFontSessionFixture(options: SnapshotFontSessionFi
       }
       const parsedKey: unknown = JSON.parse(key);
       const role = Array.isArray(parsedKey) ? String(parsedKey[5]) : "";
-      const features = role === "LatinText" && /[‘’“”]/u.test(displayText)
+      const features = role === "WesternText" && /[‘’“”]/u.test(displayText)
         ? ["pwid", "palt"]
         : [];
       return {

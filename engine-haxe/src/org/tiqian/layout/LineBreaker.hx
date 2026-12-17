@@ -120,7 +120,7 @@ class GreedyLineBreaker implements LineBreaker {
                 final decided = ProgressiveBreakDecisions.decideHyphenBreak(lineStart, progressive, a, limit, hyphenBreakClusters, cjkInterCharBoundaries,
                     maxCjkStretchPerGap, sinoWesternBoundaries, sinoWesternStretchCap);
                 final afterUnbreak = ProgressiveBreakDecisions.adjustBreakForUnbreakables(decided, lineStart, unbreakableRanges);
-                final breakAt = ProgressiveBreakDecisions.adjustBreakForLineEnd(afterUnbreak, lineStart, forbiddenLineEndClusters);
+                final breakAt = ProgressiveBreakDecisions.adjustBreakForLineEnd(afterUnbreak, lineStart, forbiddenLineEndClusters, unbreakableRanges);
                 lines.push(LineBreakerLines.closeFilledLine(new IntRange(lineStart, breakAt - 1), afterUnbreak, a, naturalAdvances, adjustedAdvances));
                 lineStart = breakAt;
                 adjustedAccum = a[breakAt].advance;
@@ -298,7 +298,7 @@ class LookaheadLineBreaker implements LineBreaker {
                 }
             }
 
-            final committedEnd = ProgressiveBreakDecisions.adjustBreakForLineEnd(bestEnd, lineStart, forbidEnd);
+            final committedEnd = ProgressiveBreakDecisions.adjustBreakForLineEnd(bestEnd, lineStart, forbidEnd, ranges);
             if (hard.has(committedEnd) && lineStart < committedEnd) {
                 committed.push(LineBreakerLines.rebuildLine(new IntRange(lineStart, committedEnd), adjustedClusters, naturalAdvances,
                     adjustedAdvances, LineEndReason.MandatoryBreak));

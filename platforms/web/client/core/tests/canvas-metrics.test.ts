@@ -112,9 +112,9 @@ test("stubFontMetrics computes constants for CJK roles with typo pair", () => {
   assert.equal(punctMetrics.typoDescent, 25 * 0.12);
 });
 
-test("stubFontMetrics computes constants for LatinText without typo pair", () => {
+test("stubFontMetrics computes constants for WesternText without typo pair", () => {
   const latinRequest: CanvasFontMetricsRequest = {
-    role: "LatinText",
+    role: "WesternText",
     fontSize: 20,
   };
   const latinMetrics: CanvasFontMetricsResult = stubFontMetrics(latinRequest);
@@ -157,7 +157,7 @@ test("createMetricsResolver selects probe character by role", () => {
   resolver.resolve({ role: "CjkPunctuation", fontSize: 16 });
   assert.equal(fakeCtx!.measureCalls[1].text, "\u4e2d");
 
-  resolver.resolve({ role: "LatinText", fontSize: 16 });
+  resolver.resolve({ role: "WesternText", fontSize: 16 });
   assert.equal(fakeCtx!.measureCalls[2].text, "Hg");
 
   resolver.resolve({ role: "Symbol", fontSize: 16 });
@@ -295,7 +295,7 @@ test("resolve skips family when ascent or descent is unusable", () => {
   const resolver: CanvasMetricsResolverInstance = createMetricsResolver(fonts, () => fakeCtx);
 
   const result: CanvasFontMetricsResult = resolver.resolve({
-    role: "LatinText",
+    role: "WesternText",
     fontSize: 16,
     fontFamilies: ["NoAscentFont", "NoDescentFont", "GoodFont"],
   });
@@ -348,7 +348,7 @@ test("resolve emits null typo pair for non-CJK roles even if ideographicBaseline
   });
   const resolver: CanvasMetricsResolverInstance = createMetricsResolver(fonts, () => fakeCtx);
 
-  const latinMetrics: CanvasFontMetricsResult = resolver.resolve({ role: "LatinText", fontSize: 16 });
+  const latinMetrics: CanvasFontMetricsResult = resolver.resolve({ role: "WesternText", fontSize: 16 });
   assert.equal(latinMetrics.typoAscent, null);
   assert.equal(latinMetrics.typoDescent, null);
 

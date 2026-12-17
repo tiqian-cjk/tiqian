@@ -1,7 +1,7 @@
 package org.tiqian.linebreak;
 
 import org.tiqian.test.trace.TestTraceRecorder;
-import org.tiqian.linebreak.LineBreakAnalyzer.SimpleCharacterLineBreakAnalyzer;
+import org.tiqian.linebreak.Uax14LineBreakAnalyzer;
 import org.tiqian.test.trace.TracedAssertions;
 
 class MandatoryBreakTest {
@@ -34,21 +34,21 @@ class MandatoryBreakTest {
 
     @:test public static function marksRequiredAfterLineFeed():Void {
         new TestTraceRecorder("MandatoryBreakTest").section("marksRequiredAfterLineFeed");
-        final o = new SimpleCharacterLineBreakAnalyzer().analyze("a\nb");
+        final o = new Uax14LineBreakAnalyzer(false, true).analyze("a\nb");
         TracedAssertions.assertEqualsRendered("Required", Std.string(o[1].kind));
-        TracedAssertions.assertEqualsRendered("Allowed", Std.string(o[0].kind));
+        TracedAssertions.assertEqualsRendered("Forbidden", Std.string(o[0].kind));
     }
 
     @:test public static function collapsesCrlfToASingleBreakAfterLf():Void {
         new TestTraceRecorder("MandatoryBreakTest").section("collapsesCrlfToASingleBreakAfterLf");
-        final o = new SimpleCharacterLineBreakAnalyzer().analyze("a\r\nb");
-        TracedAssertions.assertEqualsRendered("Allowed", Std.string(o[1].kind));
+        final o = new Uax14LineBreakAnalyzer(false, true).analyze("a\r\nb");
+        TracedAssertions.assertEqualsRendered("Forbidden", Std.string(o[1].kind));
         TracedAssertions.assertEqualsRendered("Required", Std.string(o[2].kind));
     }
 
     @:test public static function preservesEachBlankLineBreak():Void {
         new TestTraceRecorder("MandatoryBreakTest").section("preservesEachBlankLineBreak");
-        final o = new SimpleCharacterLineBreakAnalyzer().analyze("a\n\nb");
+        final o = new Uax14LineBreakAnalyzer(false, true).analyze("a\n\nb");
         TracedAssertions.assertEqualsRendered("Required", Std.string(o[1].kind));
         TracedAssertions.assertEqualsRendered("Required", Std.string(o[2].kind));
     }

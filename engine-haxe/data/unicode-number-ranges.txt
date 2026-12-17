@@ -1,7 +1,7 @@
-# Provenance: Unicode 17.0.0 DerivedGeneralCategory.txt
-# Source: https://www.unicode.org/Public/17.0.0/ucd/extracted/DerivedGeneralCategory.txt
-# SHA-256: d62e5bab70ca74f099343f71224fa051cb1fdd61a1ab45c0488c44cfc0b6102e
-# Records: 146 pairs (292 elements)
+# Provenance: Unicode 18.0.0 DerivedGeneralCategory.txt
+# Source: https://www.unicode.org/Public/18.0.0/ucd/extracted/DerivedGeneralCategory.txt
+# SHA-256: d6b151d2d40ee9b1876d26f417980f45ffae47b6055ccf7203cb31f07a030f94
+# Records: 148 pairs (296 elements)
 000030 000039
 0000B2 0000B3
 0000B9 0000B9
@@ -121,7 +121,9 @@
 011DE0 011DE9
 011F50 011F59
 011FC0 011FD4
-012400 01246E
+012400 01246F
+012475 01247F
+012550 012686
 016130 016139
 016A60 016A69
 016AC0 016AC9

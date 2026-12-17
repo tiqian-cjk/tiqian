@@ -44,6 +44,28 @@ class LegacyFontConfigParserTest {
     }
 
     @Test
+    fun westernTextUsesNeutralFallbacksAfterNamedSans() {
+        val directory = Files.createTempDirectory("tiqian-western-fallback")
+        val config = directory.resolve("fonts.xml")
+        config.writeText(
+            """
+            <familyset version="23">
+              <family name="sans-serif"><font>Primary.ttf</font></family>
+              <family lang="zh-Hans"><font>Han.ttf</font></family>
+              <family><font>Devanagari.ttf</font></family>
+              <family><font>Greek.ttf</font></family>
+            </familyset>
+            """.trimIndent(),
+        )
+        listOf("Primary.ttf", "Han.ttf", "Devanagari.ttf", "Greek.ttf")
+            .forEach { Files.createFile(directory.resolve(it)) }
+        val catalog = assertNotNull(DeclaredSystemFontConfigCatalog.create(listOf(config.toFile()), directory.toFile()))
+        val keys = listOf("declared-sans-serif", "declared-neutral-2", "declared-neutral-3")
+        assertEquals(keys, catalog.fallbackChains.getValue(FontRole.WesternText))
+        assertEquals(keys, catalog.faceSpecs.filter { FontRole.WesternText in it.roles }.map { it.familyKey })
+    }
+
+    @Test
     fun plainZhRareCharacterFamilyRemainsInSimplifiedHanFallbackOrder() {
         val directory = Files.createTempDirectory("tiqian-font-config")
         val config = directory.resolve("fonts.xml")

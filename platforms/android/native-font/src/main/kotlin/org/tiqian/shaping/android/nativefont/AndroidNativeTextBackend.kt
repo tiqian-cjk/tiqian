@@ -17,6 +17,7 @@ import org.tiqian.shaping.ShapingIssue
 import org.tiqian.shaping.ShapingResult
 import org.tiqian.shaping.ShapingSource
 import org.tiqian.shaping.TextShaper
+import org.tiqian.shaping.UnicodeShapingScript
 import kotlin.math.abs
 
 /** No controlled face covers the segment; the platform text stack measures and draws it. */
@@ -31,8 +32,7 @@ class AndroidNativeTextShaper(
     override fun shape(input: ShapingInput): ShapingResult {
         val sourceText = input.text.substring(input.range.start, input.range.end)
         val displayText = input.displayText
-        val scriptCode = input.fontDecision.role.nativeScriptCode()
-        val scriptName = input.fontDecision.role.nativeScriptName()
+        val scriptCode = input.resolvedScript()
         val features = buildList {
             // HarfBuzz enables locl by default; spelling it out pins the evidence
             // and keeps custom feature runs replayable across backends.
@@ -129,7 +129,7 @@ class AndroidNativeTextShaper(
                     glyphsWithoutInkBounds = glyphs.count { it.bounds == null },
                     missingGlyphs = shaped.missingGlyphs,
                     resolvedFace = physicalFontKey,
-                    script = scriptName,
+                    script = scriptCode ?: "auto",
                     language = input.style.locale,
                     strategy = "StableFontFaceIdFreeTypeOutlineReplay",
                     featureEvidence = "${TiqianAndroidFontBackend.nativeVersions};features=${features.joinToString()}",
@@ -195,7 +195,7 @@ class AndroidNativeTextShaper(
                     glyphsWithoutInkBounds = 1,
                     missingGlyphs = 0,
                     resolvedFace = faceKey,
-                    script = input.fontDecision.role.nativeScriptName(),
+                    script = input.resolvedScript() ?: "auto",
                     language = input.style.locale,
                     strategy = "PlatformDrawTextRunStringFallback",
                     capabilityIssue = capabilityIssue,
@@ -274,21 +274,7 @@ class AndroidNativeFontMetricsResolver(
     }
 }
 
-private fun FontRole.nativeScriptCode(): Int = when (this) {
-    FontRole.CjkText,
-    FontRole.CjkPunctuation,
-    -> SCRIPT_HANI
+private fun ShapingInput.resolvedScript(): String? =
+    script ?: UnicodeShapingScript.forRange(text, range, fontDecision.role)
 
-    FontRole.LatinText -> SCRIPT_LATIN
-    else -> SCRIPT_GUESS
-}
-
-private fun FontRole.nativeScriptName(): String = when (nativeScriptCode()) {
-    SCRIPT_HANI -> "Hani"
-    SCRIPT_LATIN -> "Latn"
-    else -> "auto"
-}
-
-private const val SCRIPT_GUESS = 0
-private const val SCRIPT_HANI = 1
-private const val SCRIPT_LATIN = 2
+private const val SCRIPT_HANI = "Hani"

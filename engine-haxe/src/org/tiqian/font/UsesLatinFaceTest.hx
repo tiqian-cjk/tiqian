@@ -6,9 +6,9 @@ import org.tiqian.test.trace.TestTraceRecorder;
 import org.tiqian.test.trace.TracedAssertions;
 
 class UsesLatinFaceTest {
-    @:test public static function onlyLatinTextUsesLatinFace():Void {
-        new TestTraceRecorder("UsesLatinFaceTest").section("onlyLatinTextUsesLatinFace");
-        TracedAssertions.assertTrue(FontRoleFns.usesLatinFace(LatinText));
+    @:test public static function onlyWesternTextUsesLatinFace():Void {
+        new TestTraceRecorder("UsesLatinFaceTest").section("onlyWesternTextUsesLatinFace");
+        TracedAssertions.assertTrue(FontRoleFns.usesLatinFace(WesternText));
         var a = [CjkText, CjkPunctuation, Symbol, Emoji, Unknown];
         var i = 0;
         while (i < a.length) {
@@ -19,11 +19,11 @@ class UsesLatinFaceTest {
 
     @:test public static function nameOverloadAgreesWithEnum():Void {
         new TestTraceRecorder("UsesLatinFaceTest").section("nameOverloadAgreesWithEnum");
-        var names = ["CjkText", "CjkPunctuation", "LatinText", "Symbol", "Emoji", "Unknown"];
+        var names = ["CjkText", "CjkPunctuation", "WesternText", "Symbol", "Emoji", "Unknown"];
         var i = 0;
         while (i < names.length) {
             var x = names[i];
-            TracedAssertions.assertEqualsRendered(x == "LatinText" ? "true" : "false", FontRoleFns.fontRoleNameUsesLatinFace(x) ? "true" : "false",
+            TracedAssertions.assertEqualsRendered(x == "WesternText" ? "true" : "false", FontRoleFns.fontRoleNameUsesLatinFace(x) ? "true" : "false",
                 "name overload must match the enum for " + x);
             i++;
         }

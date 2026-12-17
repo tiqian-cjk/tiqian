@@ -51,9 +51,9 @@ class QuotePairAnalyzerCoverageTest {
     @:test public static function quotePairAwareFontRoleClassifierUsesOverride():Void {
         QuotePairAnalyzerCoverageTestSupport.rec("quotePairAwareFontRoleClassifierUsesOverride");
         var b = std.SortedMap.builder();
-        b.put(2, FontRole.LatinText);
+        b.put(2, FontRole.WesternText);
         var c = new QuotePairAwareFontRoleClassifier(new CjkFontRoleClassifier(), b.build());
-        TracedAssertions.assertEqualsFontRole(FontRole.LatinText, c.classify("ab", new TextRange(0, 2), new FontRoleContext()));
+        TracedAssertions.assertEqualsFontRole(FontRole.WesternText, c.classify("ab", new TextRange(0, 2), new FontRoleContext()));
     }
 
     @:test public static function quotePairAwareFontRoleClassifierDelegatesWhenNoOverride():Void {

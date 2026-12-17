@@ -1,11 +1,11 @@
 package org.tiqian.core;
 
 /*
- * GENERATED from Unicode 17.0.0 emoji-data.txt by
+ * GENERATED from Unicode 18.0.0 emoji-data.txt by
  * tools/unicode-ranges/generate_unicode_ranges.py.
- * Source: https://www.unicode.org/Public/17.0.0/ucd/emoji/emoji-data.txt
- * SHA-256: 2cb2bb9455cda83e8481541ecf5b6dfda66a3bb89efa3fa7c5297eccf607b72b
- * Copyright © 2025 Unicode, Inc.
+ * Source: https://www.unicode.org/Public/18.0.0/ucd/emoji/emoji-data.txt
+ * SHA-256: 80d00f8e616a0ef27fd6b8de3b758c06383b5d917e2977709578e68baf733bf1
+ * Copyright © 2026 Unicode, Inc.
  * Terms of Use: https://www.unicode.org/terms_of_use.html
  */
 @:build(DataTables.rangesField("engine-haxe/data/emoji-modifier-base-ranges.txt", "RANGES"))

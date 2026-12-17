@@ -3,10 +3,14 @@ package org.tiqian.layout;
 using org.tiqian.layout.ProgressiveBreakTierPriority;
 
 import org.tiqian.core.LayoutInput;
+import org.tiqian.core.SourceInteractionBoundaries;
 import org.tiqian.core.AccurateSum;
 import org.tiqian.core.TextRange;
 import org.tiqian.core.TextStyle;
 import org.tiqian.core.Glyph;
+import org.tiqian.core.Cluster;
+import org.tiqian.core.GlyphRun;
+import org.tiqian.core.ShapingDecisionInfo;
 import org.tiqian.core.BreakOpportunityDecisionInfo;
 import org.tiqian.core.EmergencyTrackingEligibilityDecisionInfo;
 import org.tiqian.core.InlineObjectSpan;
@@ -15,7 +19,7 @@ import org.tiqian.font.FontPolicy.FontDecision;
 import org.tiqian.font.FontPolicy.FontRequest;
 import org.tiqian.font.FontRole;
 import org.tiqian.shaping.TextShaper;
-import org.tiqian.shaping.TextShaper.ShapingInput;
+import org.tiqian.shaping.UnicodeShapingScript;
 import org.tiqian.shaping.TextShaper.ShapingIssue;
 import org.tiqian.shaping.TextShaper.ShapingResult;
 import org.tiqian.clreq.ClreqPunctuationPolicies;
@@ -233,6 +237,37 @@ class ParagraphShapingSession {
     }
 
     public function shapeSegment(decision:FontDecision, segmentRange:TextRange):ShapingResult {
+        final cached = getCachedSegmentShaping(segmentRange);
+        if (cached != null)
+            return cached;
+        final result = shapeUncachedSegment(decision, segmentRange);
+        putCachedSegmentShaping(segmentRange, result);
+        return result;
+    }
+
+    function shapeUncachedSegment(decision:FontDecision, range:TextRange):ShapingResult {
+        if (decision.role != FontRole.WesternText)
+            return shapeRun(decision, range);
+        final text = this.text;
+        final runs = ParagraphShapingStage.shapingSegments(range, text);
+        if (runs.length == 1)
+            return shapeRun(decision, range);
+        final clusters = new Array<Cluster>();
+        final glyphRuns = new Array<GlyphRun>();
+        final decisions = new Array<ShapingDecisionInfo>();
+        for (i in 0...runs.length) {
+            final result = shapeRun(decision, runs[i]);
+            for (c in 0...result.clusters.length)
+                clusters.push(result.clusters[c]);
+            for (r in 0...result.glyphRuns.length)
+                glyphRuns.push(result.glyphRuns[r]);
+            for (d in 0...result.decisions.length)
+                decisions.push(result.decisions[d]);
+        }
+        return new ShapingResult(clusters, glyphRuns, decisions);
+    }
+
+    function shapeRun(decision:FontDecision, segmentRange:TextRange):ShapingResult {
         // boring Rust: a statement that mutates a field of `this` holds `this.borrow_mut()`, so the
         // read-only fields it reads are copied to locals first (see the class comment).
         final textShaper = this.textShaper;
@@ -240,18 +275,15 @@ class ParagraphShapingSession {
         final punctuationGlyphSubstitutor = this.punctuationGlyphSubstitutor;
         final styleAt = this.styleAt;
         final emphasisItalicAt = this.emphasisItalicAt;
-        final cached = getCachedSegmentShaping(segmentRange);
-        if (cached != null)
-            return cached;
         final sourceText = text.substring(segmentRange.start, segmentRange.end);
         final substitution = ContextualPunctuationDisplaySubstitutionFns.substituteForRole(punctuationGlyphSubstitutor, sourceText, decision.role);
         final baseSegmentStyle = styleAt(segmentRange.start);
         var segmentStyle = baseSegmentStyle;
-        if (decision.role == FontRole.LatinText && emphasisItalicAt(segmentRange.start)) {
+        if (decision.role == FontRole.WesternText && emphasisItalicAt(segmentRange.start)) {
             segmentStyle = new TextStyle(ParagraphShapingStage.copyFontFamilies(baseSegmentStyle.fontFamilies), baseSegmentStyle.fontSize, baseSegmentStyle.locale,
                 baseSegmentStyle.fontWeight, true, baseSegmentStyle.baselineShift, baseSegmentStyle.inlineAttachment);
         }
-        final shaped = textShaper.shape(new ShapingInput(text, segmentRange, segmentStyle, decision, substitution.displayText,
+        final shaped = textShaper.shape(UnicodeShapingScript.input(text, segmentRange, segmentStyle, decision, substitution.displayText,
             ParagraphShapingStage.cjkPunctuationFullWidthFeatures(decision.role, substitution.displayText)));
         var rollbackCause:Null<String> = null;
         if (substitution.displayText != sourceText) {
@@ -277,10 +309,9 @@ class ParagraphShapingSession {
         var result:ShapingResult = shaped;
         if (rollbackCause != null) {
             putSubstitutionRollback(segmentRange, rollbackCause);
-            result = textShaper.shape(new ShapingInput(text, segmentRange, segmentStyle, decision, sourceText,
+            result = textShaper.shape(UnicodeShapingScript.input(text, segmentRange, segmentStyle, decision, sourceText,
                 ParagraphShapingStage.cjkPunctuationFullWidthFeatures(decision.role, sourceText)));
         }
-        putCachedSegmentShaping(segmentRange, result);
         return result;
     }
 
@@ -291,6 +322,11 @@ class ParagraphShapingSession {
         var prefixEnd = segmentRange.start;
         while (prefixEnd < segmentRange.end && ClreqPunctuationPolicies.isAsciiPointMark(text.charAt(prefixEnd))) {
             prefixEnd += 1;
+        }
+        if (prefixEnd > segmentRange.start && prefixEnd < segmentRange.end && text.charCodeAt(prefixEnd) >= 128) {
+            // Keep any marks on the last ASCII point with their base.
+            final tail = SourceInteractionBoundaries.sourceGraphemeBoundaries(text, new TextRange(prefixEnd - 1, segmentRange.end));
+            prefixEnd = tail[1];
         }
         if (prefixEnd > segmentRange.start && prefixEnd < segmentRange.end) {
             return [
@@ -393,7 +429,7 @@ class ParagraphShapingSession {
             final decision = getFontDecision(resolvedRange.range);
             if (decision == null)
                 continue;
-            final candidates = ParagraphShapingStage.shapingSegments(decision, text);
+            final candidates = ParagraphShapingStage.planningSegments(decision, text);
             for (cIdx in 0...candidates.length) {
                 final candidate = candidates[cIdx];
                 final start = candidate.start > spanRange.start ? candidate.start : spanRange.start;
@@ -442,7 +478,7 @@ class ParagraphShapingSession {
                 decision = fallbackResolver.resolve(text, resolvedRange.range,
                     new FontRequest(input.textStyle.fontFamilies, input.textStyle.locale, resolvedRange.role));
             }
-            final segments = ParagraphShapingStage.shapingSegments(decision, text);
+            final segments = ParagraphShapingStage.planningSegments(decision, text);
             for (segIdx in 0...segments.length) {
                 final segmentRange = segments[segIdx];
                 final shaped = shapeSegment(decision, segmentRange);
@@ -467,7 +503,7 @@ class ParagraphShapingSession {
                                 hyphenOffsets.push(cut);
                         }
                         if (hyphenAdvanceOrNull == null) {
-                            final hyphenShaped = textShaper.shape(new ShapingInput("-", new TextRange(0, 1), input.textStyle, decision, "-"));
+                            final hyphenShaped = textShaper.shape(UnicodeShapingScript.input("-", new TextRange(0, 1), input.textStyle, decision, "-"));
                             hyphenAdvanceOrNull = hyphenShaped.clusters.length == 1 ? hyphenShaped.clusters[0].advance : (0.5 * fontSize);
                             hyphenGlyphs = new Array<Glyph>();
                             for (r in 0...hyphenShaped.glyphRuns.length) {

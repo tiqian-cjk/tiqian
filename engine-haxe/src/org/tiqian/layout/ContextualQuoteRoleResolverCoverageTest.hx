@@ -99,7 +99,7 @@ class ContextualQuoteRoleResolverCoverageTest {
 
     @:test public static function unmatchedRightSingleQuoteUsesSurroundingScript():Void {
         final d = ContextualQuoteRoleResolverCoverageSupport.execute("unmatchedRightSingleQuoteUsesSurroundingScript", "abc\u2019def", false);
-        TracedAssertions.assertTrue(ContextualQuoteRoleResolverCoverageSupport.anyRole(d, FontRole.LatinText));
+        TracedAssertions.assertTrue(ContextualQuoteRoleResolverCoverageSupport.anyRole(d, FontRole.WesternText));
     }
 
     @:test public static function unmatchedRightDoubleQuote():Void {

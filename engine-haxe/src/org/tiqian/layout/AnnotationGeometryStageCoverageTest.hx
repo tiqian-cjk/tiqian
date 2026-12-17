@@ -179,7 +179,7 @@ class AnnotationGeometryStageCoverageTest {
             new AutoSpaceDecisionInfo(new TextRange(3, 5), "trailing", "Wide", "Normal", 1, 0.0, 0.0, "test"),
             new AutoSpaceDecisionInfo(new TextRange(5, 12), "trailing", "Wide", "Normal", 1, 0.0, 0.0, "test")
         ],
-            [new IntRange(0, 2), new IntRange(3, 3)], lineBoxes, clusters, [FontRole.CjkText, FontRole.CjkPunctuation, FontRole.CjkText, FontRole.LatinText],
+            [new IntRange(0, 2), new IntRange(3, 3)], lineBoxes, clusters, [FontRole.CjkText, FontRole.CjkPunctuation, FontRole.CjkText, FontRole.WesternText],
             justifyMap, spreadMap, [], [pinyinA, pinyinB], clusters, rfgMap, 0.0, 16.0, 8.0, 400, 4.0, function(_:Int) return 400,
             AnnotationGeometryStage.shapeBopomofoPlacements(engine, LineAdjustmentStage.bopomofoSpansOf(input.rubySpans), 16.0, function(_:Int) return 400,
                 input.textStyle));
@@ -193,7 +193,7 @@ class AnnotationGeometryStageCoverageTest {
         rfgBuilder2.put(pinyinC, new RubyFontGeometry(20.0, 8.0, 2.0, 10.0, []));
         final rfgMap2 = rfgBuilder2.build();
         final res2 = LineAdjustmentStage.resolveAnnotationGeometry(input, 16.0, SortedMap.builder().build(), lineSolution, clreqProfile, [], [],
-            [new IntRange(0, 2), new IntRange(3, 3)], lineBoxes, clusters, [FontRole.CjkText, FontRole.CjkPunctuation, FontRole.CjkText, FontRole.LatinText],
+            [new IntRange(0, 2), new IntRange(3, 3)], lineBoxes, clusters, [FontRole.CjkText, FontRole.CjkPunctuation, FontRole.CjkText, FontRole.WesternText],
             SortedMap.builder().build(), SortedMap.builder().build(), [metricDecision], [pinyinC], clusters, rfgMap2, 0.0, 16.0, 8.0, 400, 4.0,
             function(_:Int) return 400,
             AnnotationGeometryStage.shapeBopomofoPlacements(engine, LineAdjustmentStage.bopomofoSpansOf(input.rubySpans), 16.0, function(_:Int) return 400,
@@ -275,7 +275,7 @@ class AnnotationGeometryStageCoverageTest {
             new AutoSpaceDecisionInfo(new TextRange(2, 3), "trailing", "Wide", "Normal", 1, 0.0, 0.0, "test"),
             new AutoSpaceDecisionInfo(new TextRange(3, 5), "trailing", "Wide", "Normal", 1, 0.0, 0.0, "test")
         ],
-            [new IntRange(1, 0), new IntRange(0, 2)], lineBoxes, clusters, [FontRole.CjkText, FontRole.CjkPunctuation, FontRole.CjkText, FontRole.LatinText],
+            [new IntRange(1, 0), new IntRange(0, 2)], lineBoxes, clusters, [FontRole.CjkText, FontRole.CjkPunctuation, FontRole.CjkText, FontRole.WesternText],
             SortedMap.builder().build(), SortedMap.builder().build(), [metricDecision1, metricDecision2], [pinyinA, pinyinB, pinyinC], clusters, rfgMap, 0.0,
             16.0, 8.0, 400, 4.0, function(_:Int) return 400,
             AnnotationGeometryStage.shapeBopomofoPlacements(engine, LineAdjustmentStage.bopomofoSpansOf(input.rubySpans), 16.0, function(_:Int) return 400,

@@ -107,7 +107,7 @@ class PunctuationGeometryStageCoverageTest {
         PunctuationGeometryStageCoverageSupport.start("attachedAsciiPointMarkKinsokuProtectsRuns");
         var S = PunctuationGeometryStageCoverageSupport;
         var c = [S.c("\u4E2D", 0), S.c(",", 1, 8, "latin"), S.c(",", 2, 8, "latin")];
-        var roles = [FontRole.CjkText, FontRole.LatinText, FontRole.LatinText];
+        var roles = [FontRole.CjkText, FontRole.WesternText, FontRole.WesternText];
         TracedAssertions.assertFailsWith(null,
             () -> PunctuationGeometryStage.attachedAsciiPointMarkKinsoku(c, roles, [c[1], c[2]], KinsokuLevel.Basic, 100, 100));
         TracedAssertions.assertTrue(PunctuationGeometryStage.attachedAsciiPointMarkKinsoku(c, roles, c, KinsokuLevel.None, 100, 100)
@@ -129,12 +129,12 @@ class PunctuationGeometryStageCoverageTest {
         TracedAssertions.assertEqualsIntSet(S.setInts([1, 2]), hangs.impossibleMeasureHangEligibleClusters);
         TracedAssertions.assertEqualsRendered("[[0, 1, 2]]", S.renderRanges(hangs.extendableHangRanges));
         var bounded = [S.c("\u4E2D", 0), S.c(",", 1, 8, "latin"), S.c("a", 2, 8, "latin")];
-        var boundedResult = PunctuationGeometryStage.attachedAsciiPointMarkKinsoku(bounded, [FontRole.CjkText, FontRole.LatinText, FontRole.LatinText],
+        var boundedResult = PunctuationGeometryStage.attachedAsciiPointMarkKinsoku(bounded, [FontRole.CjkText, FontRole.WesternText, FontRole.WesternText],
             bounded, KinsokuLevel.Basic, 10, 100);
         TracedAssertions.assertEqualsRendered("[[0, 1]]", S.renderRanges(boundedResult.unbreakableRanges));
         TracedAssertions.assertEqualsInt(1, boundedResult.decisions.length);
         var mid = [S.c("\u4E2D", 0), S.c("\u4E2D", 1), S.c(",", 2, 8, "latin")];
-        var midResult = PunctuationGeometryStage.attachedAsciiPointMarkKinsoku(mid, [FontRole.CjkText, FontRole.CjkText, FontRole.LatinText], mid,
+        var midResult = PunctuationGeometryStage.attachedAsciiPointMarkKinsoku(mid, [FontRole.CjkText, FontRole.CjkText, FontRole.WesternText], mid,
             KinsokuLevel.Basic, 100, 5);
         TracedAssertions.assertEqualsRendered("[[1, 2]]", S.renderRanges(midResult.unbreakableRanges));
     }
@@ -144,18 +144,18 @@ class PunctuationGeometryStageCoverageTest {
         var S = PunctuationGeometryStageCoverageSupport;
         var afterSpace = [S.c("\u4E2D", 0), S.c(" ", 1), S.c(",", 2, null, "latin")];
         TracedAssertions.assertTrue(PunctuationGeometryStage.attachedAsciiPointMarkKinsoku(afterSpace,
-            [FontRole.CjkText, FontRole.LatinText, FontRole.LatinText], afterSpace, KinsokuLevel.Basic, 100, 100)
+            [FontRole.CjkText, FontRole.WesternText, FontRole.WesternText], afterSpace, KinsokuLevel.Basic, 100, 100)
             .decisions.length == 0);
         var gapped = [S.c("\u4E2D", 0), S.c(",", 2, 8, "latin")];
-        TracedAssertions.assertTrue(PunctuationGeometryStage.attachedAsciiPointMarkKinsoku(gapped, [FontRole.CjkText, FontRole.LatinText], gapped,
+        TracedAssertions.assertTrue(PunctuationGeometryStage.attachedAsciiPointMarkKinsoku(gapped, [FontRole.CjkText, FontRole.WesternText], gapped,
             KinsokuLevel.Basic, 100, 100)
             .decisions.length == 0);
         var objectBase = [S.obj(0), S.c(",", 1, 8, "latin")];
-        TracedAssertions.assertTrue(PunctuationGeometryStage.attachedAsciiPointMarkKinsoku(objectBase, [FontRole.Unknown, FontRole.LatinText], objectBase,
+        TracedAssertions.assertTrue(PunctuationGeometryStage.attachedAsciiPointMarkKinsoku(objectBase, [FontRole.Unknown, FontRole.WesternText], objectBase,
             KinsokuLevel.Basic, 100, 100)
             .decisions.length == 0);
         var plain = [S.c("\u4E2D", 0), S.c("a", 1, 8, "latin")];
-        TracedAssertions.assertTrue(PunctuationGeometryStage.attachedAsciiPointMarkKinsoku(plain, [FontRole.CjkText, FontRole.LatinText], plain,
+        TracedAssertions.assertTrue(PunctuationGeometryStage.attachedAsciiPointMarkKinsoku(plain, [FontRole.CjkText, FontRole.WesternText], plain,
             KinsokuLevel.Basic, 100, 100)
             .decisions.length == 0);
         var cjkMark = [S.c("\u4E2D", 0), S.c("\uFF0C", 1)];
@@ -184,7 +184,7 @@ class PunctuationGeometryStageCoverageTest {
         PunctuationGeometryStageCoverageSupport.start("attachedMarksAcceptAsciiPointMarksAfterObjects");
         var S = PunctuationGeometryStageCoverageSupport;
         var c = [S.obj(0), S.c(",", 1, null, "latin")];
-        var r = PunctuationGeometryStage.inlineObjectAttachedMarks(c, [FontRole.Unknown, FontRole.LatinText], KinsokuLevel.Basic, new ClreqKinsokuRule())[0];
+        var r = PunctuationGeometryStage.inlineObjectAttachedMarks(c, [FontRole.Unknown, FontRole.WesternText], KinsokuLevel.Basic, new ClreqKinsokuRule())[0];
         TracedAssertions.assertEqualsInt(1, r.markClusterIndex);
         TracedAssertions.assertTrue(r.separatorClusterIndices.length == 0);
     }
@@ -193,7 +193,7 @@ class PunctuationGeometryStageCoverageTest {
         PunctuationGeometryStageCoverageSupport.start("attachedMarksCollapseSeparatorSpaceBeforeTheMark");
         var S = PunctuationGeometryStageCoverageSupport;
         var c = [S.obj(0), S.c(" ", 1, null, "latin"), S.c("\uFF0C", 2)];
-        var roles = [FontRole.Unknown, FontRole.LatinText, FontRole.CjkPunctuation];
+        var roles = [FontRole.Unknown, FontRole.WesternText, FontRole.CjkPunctuation];
         var rule = new ClreqKinsokuRule();
         var r = PunctuationGeometryStage.inlineObjectAttachedMarks(c, roles, KinsokuLevel.Basic, rule)[0];
         TracedAssertions.assertEqualsInt(0, r.objectClusterIndex);
@@ -212,14 +212,14 @@ class PunctuationGeometryStageCoverageTest {
             .length == 0);
         var onlySpaces = [S.c(" ", 0, null, "latin"), S.c(" ", 1, null, "latin"), S.c("\uFF0C", 2)];
         TracedAssertions.assertTrue(PunctuationGeometryStage.inlineObjectAttachedMarks(onlySpaces,
-            [FontRole.LatinText, FontRole.LatinText, FontRole.CjkPunctuation], KinsokuLevel.Basic, rule)
+            [FontRole.WesternText, FontRole.WesternText, FontRole.CjkPunctuation], KinsokuLevel.Basic, rule)
             .length == 0);
         var gapped = [S.obj(0), S.c("\uFF0C", 2)];
         TracedAssertions.assertTrue(PunctuationGeometryStage.inlineObjectAttachedMarks(gapped, [FontRole.Unknown, FontRole.CjkPunctuation],
             KinsokuLevel.Basic, rule)
             .length == 0);
         var plain = [S.obj(0), S.c("a", 1, 8, "latin")];
-        TracedAssertions.assertTrue(PunctuationGeometryStage.inlineObjectAttachedMarks(plain, [FontRole.Unknown, FontRole.LatinText], KinsokuLevel.Basic, rule)
+        TracedAssertions.assertTrue(PunctuationGeometryStage.inlineObjectAttachedMarks(plain, [FontRole.Unknown, FontRole.WesternText], KinsokuLevel.Basic, rule)
             .length == 0);
     }
 

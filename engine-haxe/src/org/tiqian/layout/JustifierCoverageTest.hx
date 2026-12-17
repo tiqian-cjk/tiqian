@@ -97,7 +97,7 @@ class JustifierCoverageTestSupport {
     public static function cjkLatin():JustifierFixture {
         return {
             c: [c("\u4E2D", 0), c("a", 1, em, "lat")],
-            r: [FontRole.CjkText, FontRole.LatinText],
+            r: [FontRole.CjkText, FontRole.WesternText],
             e: [
                 e(EastAsianSpacingValue.Wide, EastAsianSpacingValue.Wide, true),
                 e(EastAsianSpacingValue.Narrow, EastAsianSpacingValue.Narrow)
@@ -112,7 +112,7 @@ class JustifierCoverageTestSupport {
                 c(" ", 1, s == null ? 4 : s, "lat"),
                 c("b", 2, b == null ? em : b, "lat")
             ],
-            r: [FontRole.LatinText, FontRole.LatinText, FontRole.LatinText],
+            r: [FontRole.WesternText, FontRole.WesternText, FontRole.WesternText],
             e: [
                 e(EastAsianSpacingValue.Narrow, EastAsianSpacingValue.Narrow),
                 e(EastAsianSpacingValue.Narrow, EastAsianSpacingValue.Narrow),
@@ -126,7 +126,7 @@ class JustifierCoverageTest {
     @:test public static function misalignedRoleAndSpacingListsAreRejected():Void {
         new TestTraceRecorder("JustifierCoverageTest").section("misalignedRoleAndSpacingListsAreRejected");
         var f = JustifierCoverageTestSupport.cjkCjk();
-        var roles3:Array<FontRole> = [f.r[0], f.r[1], FontRole.LatinText];
+        var roles3:Array<FontRole> = [f.r[0], f.r[1], FontRole.WesternText];
         var edges3:Array<EastAsianSpacingEdges> = [f.e[0], f.e[1], JustifierCoverageTestSupport.e()];
         TracedAssertions.assertFailsWith(null, function():Void {
             JustifierCoverageTestSupport.justify(f.c, roles3, f.e, new IntRange(0, 1), 64);
@@ -222,7 +222,7 @@ class JustifierCoverageTest {
             JustifierCoverageTestSupport.c("\u4E2D", 3),
             JustifierCoverageTestSupport.c("x", 4, JustifierCoverageTestSupport.em, "lat")
         ];
-        var r:Array<FontRole> = [base.r[0], base.r[1], base.r[2], FontRole.CjkText, FontRole.LatinText];
+        var r:Array<FontRole> = [base.r[0], base.r[1], base.r[2], FontRole.CjkText, FontRole.WesternText];
         var e:Array<EastAsianSpacingEdges> = [
             base.e[0],
             base.e[1],
@@ -283,7 +283,7 @@ class JustifierCoverageTest {
             JustifierCoverageTestSupport.c(" ", 1, 4),
             JustifierCoverageTestSupport.c("a", 2, JustifierCoverageTestSupport.em, "lat")
         ];
-        var tlr = [FontRole.CjkText, FontRole.LatinText, FontRole.LatinText];
+        var tlr = [FontRole.CjkText, FontRole.WesternText, FontRole.WesternText];
         var tle = [
             JustifierCoverageTestSupport.e(EastAsianSpacingValue.Wide, EastAsianSpacingValue.Wide, true),
             JustifierCoverageTestSupport.e(EastAsianSpacingValue.Other, EastAsianSpacingValue.Wide),
@@ -343,7 +343,7 @@ class JustifierCoverageTest {
             JustifierCoverageTestSupport.c("a", 2, JustifierCoverageTestSupport.em, "lat"),
             JustifierCoverageTestSupport.c("b", 3, JustifierCoverageTestSupport.em, "lat")
         ];
-        var r = [FontRole.CjkText, FontRole.Unknown, FontRole.LatinText, FontRole.LatinText];
+        var r = [FontRole.CjkText, FontRole.Unknown, FontRole.WesternText, FontRole.WesternText];
         var e = [
             JustifierCoverageTestSupport.e(EastAsianSpacingValue.Wide, EastAsianSpacingValue.Wide, true),
             JustifierCoverageTestSupport.e(),
@@ -417,7 +417,7 @@ class JustifierCoverageTest {
             JustifierCoverageTestSupport.c("b", 2, JustifierCoverageTestSupport.em, "lat"),
             JustifierCoverageTestSupport.c("\u4E2D", 3)
         ];
-        var r = [FontRole.LatinText, FontRole.Unknown, FontRole.LatinText, FontRole.CjkText];
+        var r = [FontRole.WesternText, FontRole.Unknown, FontRole.WesternText, FontRole.CjkText];
         var e = [
             JustifierCoverageTestSupport.e(EastAsianSpacingValue.Narrow, EastAsianSpacingValue.Narrow),
             JustifierCoverageTestSupport.e(),
@@ -481,7 +481,7 @@ class JustifierCoverageTest {
             JustifierCoverageTestSupport.c("b", 2, JustifierCoverageTestSupport.em, "lat"),
             JustifierCoverageTestSupport.c("\u4E2D", 3)
         ];
-        var r = [FontRole.LatinText, FontRole.Unknown, FontRole.LatinText, FontRole.CjkText];
+        var r = [FontRole.WesternText, FontRole.Unknown, FontRole.WesternText, FontRole.CjkText];
         var e = [
             JustifierCoverageTestSupport.e(EastAsianSpacingValue.Narrow, EastAsianSpacingValue.Narrow),
             JustifierCoverageTestSupport.e(),
@@ -548,7 +548,7 @@ class JustifierCoverageTest {
             JustifierCoverageTestSupport.c("a", 0, JustifierCoverageTestSupport.em, "lat"),
             JustifierCoverageTestSupport.c("b", 1, JustifierCoverageTestSupport.em, "lat")
         ];
-        var r = [FontRole.LatinText, FontRole.LatinText];
+        var r = [FontRole.WesternText, FontRole.WesternText];
         var e = [
             JustifierCoverageTestSupport.e(EastAsianSpacingValue.Narrow, EastAsianSpacingValue.Narrow),
             JustifierCoverageTestSupport.e(EastAsianSpacingValue.Narrow, EastAsianSpacingValue.Narrow)
@@ -583,7 +583,7 @@ class JustifierCoverageTest {
             JustifierCoverageTestSupport.c("\u4E2D", 1),
             JustifierCoverageTestSupport.c("x", 2, JustifierCoverageTestSupport.em, "lat")
         ];
-        var lr = [FontRole.LatinText, FontRole.CjkText, FontRole.LatinText];
+        var lr = [FontRole.WesternText, FontRole.CjkText, FontRole.WesternText];
         var le = [
             JustifierCoverageTestSupport.e(EastAsianSpacingValue.Narrow, EastAsianSpacingValue.Narrow),
             JustifierCoverageTestSupport.e(EastAsianSpacingValue.Wide, EastAsianSpacingValue.Wide, true),
@@ -740,7 +740,7 @@ class JustifierCoverageTest {
             JustifierCoverageTestSupport.c(" ", 1, 4),
             JustifierCoverageTestSupport.c("\u4E2D", 2)
         ];
-        var r = [FontRole.CjkText, FontRole.LatinText, FontRole.CjkText];
+        var r = [FontRole.CjkText, FontRole.WesternText, FontRole.CjkText];
         var e = [
             JustifierCoverageTestSupport.e(EastAsianSpacingValue.Wide, EastAsianSpacingValue.Wide, true),
             JustifierCoverageTestSupport.e(EastAsianSpacingValue.Narrow, EastAsianSpacingValue.Narrow),
@@ -765,7 +765,7 @@ class JustifierCoverageTest {
             JustifierCoverageTestSupport.c(" ", 1, 2),
             JustifierCoverageTestSupport.c("b", 2, JustifierCoverageTestSupport.em, "lat")
         ];
-        var r = [FontRole.CjkText, FontRole.LatinText, FontRole.LatinText];
+        var r = [FontRole.CjkText, FontRole.WesternText, FontRole.WesternText];
         var e = [
             JustifierCoverageTestSupport.e(EastAsianSpacingValue.Wide, EastAsianSpacingValue.Wide, true),
             JustifierCoverageTestSupport.e(EastAsianSpacingValue.Narrow, EastAsianSpacingValue.Narrow),
@@ -876,7 +876,7 @@ class JustifierCoverageTest {
             JustifierCoverageTestSupport.c(" ", 1, 2),
             JustifierCoverageTestSupport.c("a", 2, JustifierCoverageTestSupport.em, "lat")
         ];
-        var r = [FontRole.CjkText, FontRole.LatinText, FontRole.LatinText];
+        var r = [FontRole.CjkText, FontRole.WesternText, FontRole.WesternText];
         var e = [
             JustifierCoverageTestSupport.e(EastAsianSpacingValue.Wide, EastAsianSpacingValue.Wide, true),
             JustifierCoverageTestSupport.e(EastAsianSpacingValue.Narrow, EastAsianSpacingValue.Narrow),

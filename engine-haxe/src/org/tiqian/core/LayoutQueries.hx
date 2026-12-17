@@ -805,7 +805,7 @@ class LayoutQueries {
         if (isWhitespace(codePoint)) {
             return Whitespace;
         }
-        if (isHanIdeograph(codePoint)) {
+        if (UnicodeIdeographicData.contains(codePoint)) {
             return Single;
         }
         if (isLetterOrDigit(codePoint) || codePoint == 0x5F || codePoint == 0x27 || codePoint == 0x2019) {
@@ -840,13 +840,6 @@ class LayoutQueries {
             return false;
         }
         return UnicodeWordCharacterData.contains(codePoint);
-    }
-
-    private static function isHanIdeograph(codePoint:Int):Bool {
-        return (codePoint >= 0x3400 && codePoint <= 0x4DBF)
-            || (codePoint >= 0x4E00 && codePoint <= 0x9FFF)
-            || (codePoint >= 0xF900 && codePoint <= 0xFAFF)
-            || (codePoint >= 0x20000 && codePoint <= 0x323AF);
     }
 
     private static function boundaryIndex(boundaries:Array<Int>, offset:Int):Int {

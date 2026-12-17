@@ -13,6 +13,10 @@ import org.tiqian.layout.QuotePairAnalyzer.QuotePair;
 import org.tiqian.linebreak.UnicodePunctuationLineBreak;
 import org.tiqian.linebreak.UnicodePunctuationLineBreak.UnicodePunctuationLineBreakClass;
 import org.tiqian.linebreak.LineBreakFns;
+import org.tiqian.linebreak.BreakOpportunity;
+import org.tiqian.linebreak.BreakOpportunity.BreakConstraint;
+import org.tiqian.linebreak.Uax14LineBreakAnalyzer;
+import std.ReadOnlyArray;
 import std.SortedMap;
 import std.SortedSet;
 
@@ -155,7 +159,9 @@ class UnicodePunctuationBoundaryResolver {
     }
 
     public static function resolveUnicodePunctuationBoundaries(text:String, clusters:Array<Cluster>, roles:Array<FontRole>,
-            pairs:Array<QuotePair>):UnicodePunctuationBoundaries {
+            pairs:Array<QuotePair>, ?sourceBreaks:ReadOnlyArray<BreakOpportunity>):UnicodePunctuationBoundaries {
+        final points = sourceBreaks == null ? new Uax14LineBreakAnalyzer(false, false).analyze(text) : sourceBreaks;
+        var cursor = 0;
         final opens = SortedSet.builder();
         final closes = SortedSet.builder();
         var i = 0;
@@ -190,34 +196,44 @@ class UnicodePunctuationBoundaryResolver {
             final lo = c.range.start + last.offset;
             final fdir = quoteDir(text, fo, first.codePoint, fc);
             final ldir = quoteDir(text, lo, last.codePoint, lc);
+            // Use the actual LB13/LB15d decision, including LB15c and authored breaks.
+            while (cursor < points.length && points[cursor].index < fo)
+                cursor++;
+            final before = cursor < points.length && points[cursor].index == fo ? points[cursor].constraint : General;
             final pairedClose = closeSet.has(fo);
-            final authored = follows(text, fo);
-            var forbidStart = authored ? false : (pairedClose
-                || fdir == Final
-                || fdir == Unresolved
-                || (fc == UnicodePunctuationLineBreakClass.InfixNumericSeparator && !decimalAfterSpace(ix, text, clusters))
-                || forbidClass(fc));
+            final forbidStart = (pairedClose || fdir == Final || fdir == Unresolved || before == BeforeClosing || before == BeforeInfix)
+                && !follows(text, fo);
             if (forbidStart) {
                 start.put(ix);
                 final p = previous(ix, text, clusters);
                 if (p != null)
                     ranges.push(new IntRange(p, ix));
-                var reason = pairedClose ? "Uax14WesternPunctuationBoundary:PairedClosingQuote" : (fdir == Final
-                    || fdir == Unresolved ? "Uax14WesternPunctuationBoundary:LB19" : "Uax14WesternPunctuationBoundary:" + rule(fc));
+                final reason = pairedClose ? "Uax14WesternPunctuationBoundary:PairedClosingQuote" : (fdir == Final
+                    || fdir == Unresolved ? "Uax14WesternPunctuationBoundary:LB19" : "Uax14WesternPunctuationBoundary:" + points[cursor].reason);
                 decisions.push(new ContextualKinsokuDecisionInfo(c.range, source, ix, "LineStart", reason));
             }
+            // LB14 also applies after intervening spaces. Look at the edge
+            // before the next content cluster, preserving the original bracket span.
             final pairedOpen = openSet.has(lo);
-            final forbidEnd = pairedOpen
-                || ldir == Initial
-                || ldir == Unresolved
-                || lc == UnicodePunctuationLineBreakClass.OpenPunctuation;
+            final openingQuote = pairedOpen || ldir == Initial || ldir == Unresolved;
+            if (!openingQuote && lc != UnicodePunctuationLineBreakClass.OpenPunctuation)
+                continue;
+            final n = next(ix, text, clusters);
+            final endOffset = n == null ? c.range.end : clusters[n].range.start;
+            var after = cursor;
+            while (after < points.length && points[after].index < endOffset)
+                after++;
+            // At a segment end the bracket still has a line-end restriction,
+            // but no automatic binding may cross an authored break.
+            final forbidEnd = openingQuote || n == null || (after < points.length && points[after].index == endOffset
+                && points[after].constraint == AfterOpening);
             if (forbidEnd) {
                 end.put(ix);
-                final n = next(ix, text, clusters);
                 if (n != null)
                     ranges.push(new IntRange(ix, n));
                 final reason = pairedOpen ? "Uax14WesternPunctuationBoundary:PairedOpeningQuote" : (ldir == Initial
-                    || ldir == Unresolved ? "Uax14WesternPunctuationBoundary:LB19" : "Uax14WesternPunctuationBoundary:LB14");
+                    || ldir == Unresolved ? "Uax14WesternPunctuationBoundary:LB19" : (n == null
+                    ? "Uax14WesternPunctuationBoundary:TerminalOpening" : "Uax14WesternPunctuationBoundary:" + points[after].reason));
                 decisions.push(new ContextualKinsokuDecisionInfo(c.range, source, ix, "LineEnd", reason));
             }
         }
@@ -242,32 +258,6 @@ class UnicodePunctuationBoundaryResolver {
             && (UnicodePunctuationLineBreak.classOf(s.codePoint) == UnicodePunctuationLineBreakClass.OpenPunctuation
                 || UnicodePunctuationLineBreak.classOf(s.codePoint) == UnicodePunctuationLineBreakClass.ClosePunctuation
                 || UnicodePunctuationLineBreak.classOf(s.codePoint) == UnicodePunctuationLineBreakClass.CloseParenthesis);
-
-    static function forbidClass(c:UnicodePunctuationLineBreakClass):Bool
-        return c == UnicodePunctuationLineBreakClass.ClosePunctuation
-            || c == UnicodePunctuationLineBreakClass.CloseParenthesis
-            || c == UnicodePunctuationLineBreakClass.Exclamation
-            || c == UnicodePunctuationLineBreakClass.InfixNumericSeparator;
-
-    static function rule(c:UnicodePunctuationLineBreakClass):String
-        return c == UnicodePunctuationLineBreakClass.InfixNumericSeparator ? "LB15d" : "LB13";
-
-    static function decimalAfterSpace(i:Int, t:String, c:Array<Cluster>):Bool {
-        if (i <= 0)
-            return false;
-        final p = t.substring(c[i - 1].range.start, c[i - 1].range.end);
-        if (p.length == 0)
-            return false;
-        var j = 0;
-        while (j < p.length) {
-            if (!isWs(p.charCodeAt(j)))
-                return false;
-            j++;
-        }
-        final cur = t.substring(c[i].range.start, c[i].range.end);
-        var cp = cur.length > 1 ? cpAt(cur, 1) : (i + 1 < c.length ? cpAt(t.substring(c[i + 1].range.start, c[i + 1].range.end), 0) : null);
-        return cp != null && cp >= 48 && cp <= 57;
-    }
 
     static function quoteDir(t:String, o:Int, cp:Int, c:UnicodePunctuationLineBreakClass):Dir {
         if (c != UnicodePunctuationLineBreakClass.Quotation)

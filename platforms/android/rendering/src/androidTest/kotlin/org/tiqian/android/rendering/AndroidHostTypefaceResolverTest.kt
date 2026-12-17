@@ -78,7 +78,7 @@ class AndroidHostTypefaceResolverTest {
             italic: Boolean,
         ): Typeface {
             resolutions += 1
-            return if (role == FontRole.LatinText) latin else system.resolve(role, fontFamilies, fontWeight, italic)
+            return if (role == FontRole.WesternText) latin else system.resolve(role, fontFamilies, fontWeight, italic)
         }
 
         override fun resolve(input: ShapingInput): Typeface =

@@ -64,9 +64,9 @@ class AndroidFontSourceRegionTest {
             val fileFace = NativeFontBridge.nativeCreateFace(fileSource, 0, IntArray(0), FloatArray(0))
             try {
                 val fromRegion = NativeFontFace(regionFace, NativeFontBridge.nativeUnitsPerEm(regionFace))
-                    .shape("Ag", 32f, "en", 2, emptyList())
+                    .shape("Ag", 32f, "en", "Latn", emptyList())
                 val fromFile = NativeFontFace(fileFace, NativeFontBridge.nativeUnitsPerEm(fileFace))
-                    .shape("Ag", 32f, "en", 2, emptyList())
+                    .shape("Ag", 32f, "en", "Latn", emptyList())
                 assertTrue(fromRegion.glyphIds.all { it != 0 })
                 assertContentEquals(fromFile.glyphIds, fromRegion.glyphIds)
                 assertEquals(fromFile.advance, fromRegion.advance)

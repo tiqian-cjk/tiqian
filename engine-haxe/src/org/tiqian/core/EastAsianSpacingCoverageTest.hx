@@ -8,7 +8,7 @@ class EastAsianSpacingCoverageTest {
     @:test
     public static function testUnicodeWordCharacter():Void {
         new TestTraceRecorder("EastAsianSpacingCoverageTest").section("testUnicodeWordCharacter");
-        TracedAssertions.assertEqualsString("17.0.0", UnicodeWordCharacter.DATA_REVISION);
+        TracedAssertions.assertEqualsString("18.0.0", UnicodeWordCharacter.DATA_REVISION);
         TracedAssertions.assertTrue(UnicodeWordCharacter.DATA_SOURCE.length > 0);
         TracedAssertions.assertTrue(UnicodeWordCharacter.DATA_SHA256.length > 0);
 
@@ -38,7 +38,7 @@ class EastAsianSpacingCoverageTest {
             index += 1;
         }
 
-        TracedAssertions.assertEqualsString("17.0.0", UnicodeScriptEvidenceClassifier.DATA_REVISION);
+        TracedAssertions.assertEqualsString("18.0.0", UnicodeScriptEvidenceClassifier.DATA_REVISION);
         TracedAssertions.assertTrue(UnicodeScriptEvidenceClassifier.DATA_SOURCE.length > 0);
         TracedAssertions.assertTrue(UnicodeScriptEvidenceClassifier.DATA_SHA256.length > 0);
 
@@ -50,6 +50,11 @@ class EastAsianSpacingCoverageTest {
         TracedAssertions.assertEqualsRendered(Std.string(UnicodeScriptEvidence.EastAsian), Std.string(UnicodeScriptEvidenceClassifier.classify(0x4E00)));
         TracedAssertions.assertEqualsRendered(Std.string(UnicodeScriptEvidence.Other), Std.string(UnicodeScriptEvidenceClassifier.classify(0x0041)));
         TracedAssertions.assertEqualsRendered(Std.string(UnicodeScriptEvidence.Neutral), Std.string(UnicodeScriptEvidenceClassifier.classify(0x0020)));
+        TracedAssertions.assertEqualsRendered(Std.string(UnicodeScriptEvidence.EastAsian), Std.string(UnicodeScriptEvidenceClassifier.classify(0x17000)));
+        TracedAssertions.assertEqualsRendered(Std.string(UnicodeScriptEvidence.EastAsian), Std.string(UnicodeScriptEvidenceClassifier.classify(0x1B170)));
+        TracedAssertions.assertEqualsRendered(Std.string(UnicodeScriptEvidence.EastAsian), Std.string(UnicodeScriptEvidenceClassifier.classify(0x18B00)));
+        TracedAssertions.assertEqualsRendered(Std.string(UnicodeScriptEvidence.EastAsian), Std.string(UnicodeScriptEvidenceClassifier.classify(0x18E00)));
+        TracedAssertions.assertEqualsRendered(Std.string(UnicodeScriptEvidence.EastAsian), Std.string(UnicodeScriptEvidenceClassifier.classify(0x3D000)));
     }
 
     @:test

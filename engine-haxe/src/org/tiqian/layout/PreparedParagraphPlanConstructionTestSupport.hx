@@ -92,7 +92,7 @@ class PreparedParagraphPlanConstructionTestSupport {
             new PunctuationDecisionInfo(b, "A", "Other", 10, 10, 0, 0, "centre", null, null, 10),
             new PunctuationDecisionInfo(c, "中", "Other", 16, 16, 0, 0, "centre", null, null, 16)
         ];
-        final fd = [new FontDecisionInfo(b, "A", "A", "LatinText", "latin", "latin-run", "none")];
+        final fd = [new FontDecisionInfo(b, "A", "A", "WesternText", "latin", "latin-run", "none")];
         return result(new TiqianTextContent("。A中"), [
             new Cluster(a, "。", "cjk", 16),
             new Cluster(b, "A", "latin", 10),

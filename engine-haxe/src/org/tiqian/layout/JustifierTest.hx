@@ -142,12 +142,12 @@ class JustifierTest {
             JustifierTestSupport.latin(7, 3.0 * JustifierTestSupport.em),
         ];
         final roles:Array<FontRole> = [
-            FontRole.LatinText,
+            FontRole.WesternText,
             FontRole.CjkPunctuation,
-            FontRole.LatinText,
+            FontRole.WesternText,
             FontRole.CjkPunctuation,
             FontRole.CjkPunctuation,
-            FontRole.LatinText,
+            FontRole.WesternText,
         ];
         var natural = 0.0;
         var ni = 0;
@@ -260,7 +260,7 @@ class JustifierTest {
         new TestTraceRecorder("JustifierTest").section("mixedCjkLineStillStretchesPunctuationWesternBoundary");
         var S = JustifierTestSupport;
         var c = [S.latin(0, 2 * S.em), S.punctuation(2), S.cjk(3)];
-        var p = new Justifier().justify(c, [FontRole.LatinText, FontRole.CjkPunctuation, FontRole.CjkText], S.spacingEdges(c), new IntRange(0, 2),
+        var p = new Justifier().justify(c, [FontRole.WesternText, FontRole.CjkPunctuation, FontRole.CjkText], S.spacingEdges(c), new IntRange(0, 2),
             S.natural(c) + .5 * S.em, S.em, false, null, true, .25, .5);
         var has = false;
         var i = 0;
@@ -279,7 +279,7 @@ class JustifierTest {
         new TestTraceRecorder("JustifierTest").section("typedSinoWesternSpaceStretchesInTierTwo");
         var S = JustifierTestSupport;
         var c = [S.cjk(0), S.space(1), S.latin(2, 2 * S.em)];
-        var p = new Justifier().justify(c, [FontRole.CjkText, FontRole.LatinText, FontRole.LatinText], S.spacingEdges(c), new IntRange(0, 2),
+        var p = new Justifier().justify(c, [FontRole.CjkText, FontRole.WesternText, FontRole.WesternText], S.spacingEdges(c), new IntRange(0, 2),
             S.natural(c) + .2 * S.em, S.em, false, null, true, .25, .5);
         TracedAssertions.assertEqualsFloat(0, p.unfilledDeficit);
         var a = p.allocations[0];
@@ -294,8 +294,8 @@ class JustifierTest {
         var c = [S.cjk(0), S.space(1), S.latin(2, 2 * S.em), S.cjk(3), S.cjk(4)];
         var p = new Justifier().justify(c, [
             FontRole.CjkText,
-            FontRole.LatinText,
-            FontRole.LatinText,
+            FontRole.WesternText,
+            FontRole.WesternText,
             FontRole.CjkText,
             FontRole.CjkText
         ], S.spacingEdges(c), new IntRange(0, 4),
@@ -352,9 +352,9 @@ class JustifierTest {
         ];
         var p = new Justifier().justify(c, [
             FontRole.CjkText,
-            FontRole.LatinText,
-            FontRole.LatinText,
-            FontRole.LatinText,
+            FontRole.WesternText,
+            FontRole.WesternText,
+            FontRole.WesternText,
             FontRole.CjkText,
             FontRole.CjkText
         ], S.spacingEdges(c), new IntRange(0, 5),
@@ -409,9 +409,9 @@ class JustifierTest {
         }
         var p = new Justifier().justify(c, [
             FontRole.CjkText,
-            FontRole.LatinText,
+            FontRole.WesternText,
             FontRole.CjkText,
-            FontRole.LatinText,
+            FontRole.WesternText,
             FontRole.CjkText
         ], S.spacingEdges(c), new IntRange(0, 4),
             S.natural(c) + S.em, S.em, false, null, true, .25, .5, null, null, b.build());
@@ -446,9 +446,9 @@ class JustifierTest {
         b.put(3, 0);
         var p = new Justifier().justify(c, [
             FontRole.CjkText,
-            FontRole.LatinText,
-            FontRole.LatinText,
-            FontRole.LatinText,
+            FontRole.WesternText,
+            FontRole.WesternText,
+            FontRole.WesternText,
             FontRole.CjkText
         ], S.spacingEdges(c),
             new IntRange(0, 4), S.natural(c) + S.em, S.em, false, null, true, .25, .5, null, null, null, null, b.build());
@@ -457,9 +457,9 @@ class JustifierTest {
         TracedAssertions.assertEqualsFloatTolerance(S.em, p.allocations[0].delta, .001);
         var q = new Justifier().justify(c, [
             FontRole.CjkText,
-            FontRole.LatinText,
-            FontRole.LatinText,
-            FontRole.LatinText,
+            FontRole.WesternText,
+            FontRole.WesternText,
+            FontRole.WesternText,
             FontRole.CjkText
         ],
             S.spacingEdges(c), new IntRange(0, 3), S.natural(c) - c[4].advance + S.em, S.em, false, null, true, .25, .5, null, null, null, null, b.build());
@@ -474,7 +474,7 @@ class JustifierTest {
         b.put(1);
         var p = new Justifier().justify(c, [
             FontRole.CjkText,
-            FontRole.LatinText,
+            FontRole.WesternText,
             FontRole.CjkPunctuation,
             FontRole.CjkText,
             FontRole.CjkText
@@ -503,7 +503,7 @@ class JustifierTest {
         new TestTraceRecorder("JustifierTest").section("fixedSinoWesternGapDoesNotJoinFinalUniformSpacing");
         var S = JustifierTestSupport;
         var c = [S.cjk(0), S.latin(1, 2 * S.em), S.cjk(3), S.cjk(4)];
-        var p = new Justifier().justify(c, [FontRole.CjkText, FontRole.LatinText, FontRole.CjkText, FontRole.CjkText], S.spacingEdges(c), new IntRange(0, 3),
+        var p = new Justifier().justify(c, [FontRole.CjkText, FontRole.WesternText, FontRole.CjkText, FontRole.CjkText], S.spacingEdges(c), new IntRange(0, 3),
             S.natural(c) + S.em, S.em, false, null, false, .25, .5);
         TracedAssertions.assertEquals(1, p.allocations.length);
         TracedAssertions.assertEqualsRendered("CjkInterChar", Std.string(p.allocations[0].kind));
@@ -516,7 +516,7 @@ class JustifierTest {
         new TestTraceRecorder("JustifierTest").section("virtualSinoWesternStretchRequiresAlphaNumericBoundaryChar");
         var S = JustifierTestSupport;
         var c = [S.cjk(0), S.slashLatin(1, 2 * S.em), S.cjk(4)];
-        var p = new Justifier().justify(c, [FontRole.CjkText, FontRole.LatinText, FontRole.CjkText], S.spacingEdges(c), new IntRange(0, 2),
+        var p = new Justifier().justify(c, [FontRole.CjkText, FontRole.WesternText, FontRole.CjkText], S.spacingEdges(c), new IntRange(0, 2),
             S.natural(c) + .2 * S.em, S.em, false, null, true, .25, .5);
         TracedAssertions.assertEqualsRendered("[1]", S.renderTargetIndexes(p, GlueKind.CjkLatinSpace));
     }
@@ -525,7 +525,7 @@ class JustifierTest {
         new TestTraceRecorder("JustifierTest").section("typedSpaceBeforeSlashLedLatinRunIsNotSinoWesternGap");
         var S = JustifierTestSupport;
         var c = [S.cjk(0), S.space(1), S.slashLatin(2, 2 * S.em)];
-        var p = new Justifier().justify(c, [FontRole.CjkText, FontRole.LatinText, FontRole.LatinText], S.spacingEdges(c), new IntRange(0, 2),
+        var p = new Justifier().justify(c, [FontRole.CjkText, FontRole.WesternText, FontRole.WesternText], S.spacingEdges(c), new IntRange(0, 2),
             S.natural(c) + .2 * S.em, S.em, false, null, true, .25, .5);
         var ok = true;
         var i = 0;
@@ -541,7 +541,7 @@ class JustifierTest {
         new TestTraceRecorder("JustifierTest").section("sinoWesternStretchRespectsThirdEmCapWhenStyleSetsIt");
         var S = JustifierTestSupport;
         var c = [S.cjk(0), S.space(1), S.latin(2, 2 * S.em)];
-        var p = new Justifier().justify(c, [FontRole.CjkText, FontRole.LatinText, FontRole.LatinText], S.spacingEdges(c), new IntRange(0, 2),
+        var p = new Justifier().justify(c, [FontRole.CjkText, FontRole.WesternText, FontRole.WesternText], S.spacingEdges(c), new IntRange(0, 2),
             S.natural(c) + S.em, S.em, false, null, true, .25, 1.0 / 3.0);
         TracedAssertions.assertEqualsFloatTolerance((1.0 / 3.0 - .25) * S.em, p.allocations[0].delta, .001);
     }

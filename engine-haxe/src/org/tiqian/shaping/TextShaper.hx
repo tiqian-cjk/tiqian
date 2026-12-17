@@ -20,14 +20,16 @@ class ShapingInput {
     public final style:TextStyle;
     public final fontDecision:FontDecision;
     public final displayText:String;
+    public final script:Null<String>;
     public final openTypeFeatures:ReadOnlyArray<String>;
 
-    public function new(text:String, range:TextRange, style:TextStyle, fontDecision:FontDecision, ?displayText:Null<String>, ?openTypeFeatures:ReadOnlyArray<String>) {
+    public function new(text:String, range:TextRange, style:TextStyle, fontDecision:FontDecision, ?displayText:Null<String>, ?openTypeFeatures:ReadOnlyArray<String>, ?script:Null<String>) {
         this.text = text;
         this.range = range;
         this.style = style;
         this.fontDecision = fontDecision;
         this.displayText = displayText == null ? text.substring(range.start, range.end) : displayText;
+        this.script = script;
         this.openTypeFeatures = openTypeFeatures == null ? [] : openTypeFeatures;
     }
 }

@@ -73,7 +73,7 @@ class ClusterRoleResolution {
             final promotion = ClusterRoleResolution.emojiPromotion(text, start, ge);
             final role = (classified == FontRole.Emoji || promotion != null) ? FontRole.Emoji : classified;
             final prev = out.length == 0 ? null : out[out.length - 1];
-            final attached = role == FontRole.LatinText
+            final attached = role == FontRole.WesternText
                 && ClusterRoleResolution.isAsciiPoint(cp)
                 && prev != null
                 && prev.role != FontRole.Unknown
@@ -90,7 +90,7 @@ class ClusterRoleResolution {
                     bi++;
                 }
                 index = b;
-            } else if (role == FontRole.LatinText) {
+            } else if (role == FontRole.WesternText) {
                 if (cp == 0x2014 || cp == 0x2026) {
                     // `ContextualDashEllipsisRunSegmentation`: a mark run resolved to the
                     // Latin face still forms its own cluster, keeping the code-point
@@ -110,7 +110,7 @@ class ClusterRoleResolution {
                         final n = ClusterRoleResolution.codePoint(text, index);
                         if (n == 0x2014
                             || n == 0x2026
-                            || classifier.classify(text, new TextRange(index, index + (n > 0xFFFF ? 2 : 1)), context) != FontRole.LatinText
+                            || classifier.classify(text, new TextRange(index, index + (n > 0xFFFF ? 2 : 1)), context) != FontRole.WesternText
                             || ClusterRoleResolution.emojiPromotion(text, index, text.length) != null)
                             break;
                         index += n > 0xFFFF ? 2 : 1;
@@ -120,12 +120,12 @@ class ClusterRoleResolution {
                 while (index < text.length && !spanBoundaries.has(index) && ClusterRoleResolution.codePoint(text, index) == cp)
                     index += cp > 0xFFFF ? 2 : 1;
             }
-            while (index < text.length && !spanBoundaries.has(index)) {
-                final e = ClusterRoleResolution.codePoint(text, index);
-                if (!ClusterRoleResolution.isCombining(e) && !isVariation(e))
-                    break;
-                index += e > 0xFFFF ? 2 : 1;
-            }
+            var graphemeIndex = gi;
+            while (graphemeIndex < graphemes.length - 1 && graphemes[graphemeIndex] < index)
+                graphemeIndex++;
+            final graphemeEnd = graphemes[graphemeIndex];
+            while (index < graphemeEnd && !spanBoundaries.has(index))
+                index += ClusterRoleResolution.codePoint(text, index) > 0xFFFF ? 2 : 1;
             final r = new TextRange(start, index);
             var roleInfo:Null<RoleOverrideInfo> = null;
             if (role == FontRole.Emoji && classified != FontRole.Emoji)

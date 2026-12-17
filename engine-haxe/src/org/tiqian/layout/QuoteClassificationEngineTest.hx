@@ -44,7 +44,7 @@ class QuoteClassificationEngineTest {
             if (v.sourceText == "(English)")
                 d = v;
         }
-        TracedAssertions.assertEqualsString("LatinText", d.role);
+        TracedAssertions.assertEqualsString("WesternText", d.role);
     }
 
     @:test public static function classifiesAsciiBracketsAsLatinInsidePureCjkContent():Void {
@@ -128,7 +128,7 @@ class QuoteClassificationEngineTest {
         var ok = false;
         for (i in 0...r.debug.fontDecisions.length) {
             var d = r.debug.fontDecisions[i];
-            ok = ok || (d.sourceText == "“Hello” world" && d.role == "LatinText");
+            ok = ok || (d.sourceText == "“Hello” world" && d.role == "WesternText");
         }
         TracedAssertions.assertTrue(ok);
     }
@@ -152,7 +152,7 @@ class QuoteClassificationEngineTest {
             if (ck.has(i))
                 cjkOk = cjkOk && QuoteClassificationEngineTestSupport.roleAt(r, i) == "CjkPunctuation";
             else
-                latinOk = latinOk && QuoteClassificationEngineTestSupport.roleAt(r, i) == "LatinText";
+                latinOk = latinOk && QuoteClassificationEngineTestSupport.roleAt(r, i) == "WesternText";
         }
         var rb = std.SortedMap.builder();
         for (i in 0...r.debug.roleOverrides.length) {
@@ -162,7 +162,7 @@ class QuoteClassificationEngineTest {
         var roles = rb.build();
         var expected = std.SortedMap.builder();
         for (i in c)
-            expected.put(i, ck.has(i) ? "CjkPunctuation" : "LatinText");
+            expected.put(i, ck.has(i) ? "CjkPunctuation" : "WesternText");
         TracedAssertions.assertTrue(cjkOk);
         TracedAssertions.assertTrue(latinOk);
         TracedAssertions.assertEqualsIntSet(ck, ps);
@@ -185,7 +185,7 @@ class QuoteClassificationEngineTest {
         }
         var roles = b.build();
         TracedAssertions.assertEqualsNullableString("CjkPunctuation", roles.get(1));
-        TracedAssertions.assertEqualsNullableString("LatinText", roles.get(6));
+        TracedAssertions.assertEqualsNullableString("WesternText", roles.get(6));
         TracedAssertions.assertEqualsNullableString("CjkPunctuation", roles.get(8));
         var f:Null<String> = null;
         for (i in 0...r.clusters.length) {
@@ -305,7 +305,7 @@ class QuoteClassificationEngineTest {
             if (x.sourceText == "/TERFism")
                 d = x;
         }
-        TracedAssertions.assertEqualsString("LatinText", d.role);
+        TracedAssertions.assertEqualsString("WesternText", d.role);
         var none = true;
         for (i in 0...r.debug.punctuationDecisions.length)
             none = none || r.debug.punctuationDecisions[i].range.start != d.range.start;
@@ -332,10 +332,10 @@ class QuoteClassificationEngineTest {
             if (d.range.start == 6)
                 b = d;
         }
-        TracedAssertions.assertEqualsNullableString("LatinText", a.overriddenRole);
+        TracedAssertions.assertEqualsNullableString("WesternText", a.overriddenRole);
         TracedAssertions.assertEqualsNullableString("CjkPunctuation", a.originalRole);
         TracedAssertions.assertEqualsNullableString("PairedPunctuationOuterScriptContext", a.source);
-        TracedAssertions.assertEqualsNullableString("LatinText", b.overriddenRole);
+        TracedAssertions.assertEqualsNullableString("WesternText", b.overriddenRole);
     }
 
     @:test public static function mixedChineseQuestionAtParagraphStartKeepsCjkQuoteGeometry():Void {
@@ -431,7 +431,7 @@ class QuoteClassificationEngineTest {
                 b = d;
         }
         TracedAssertions.assertEqualsString("CjkPunctuation", a.role);
-        TracedAssertions.assertEqualsString("LatinText", c.role);
+        TracedAssertions.assertEqualsString("WesternText", c.role);
         TracedAssertions.assertEqualsString("that’s", c.sourceText);
         TracedAssertions.assertEqualsString("latin-primary", c.fontKey);
         TracedAssertions.assertEqualsString("CjkPunctuation", b.role);
@@ -449,19 +449,19 @@ class QuoteClassificationEngineTest {
     }
 
     @:test public static function keepsLatinWordInternalCurlyQuotesInLatinRunInsideMixedParagraph():Void {
-        QuoteClassificationEngineTestSupport.internal("中文 Latin: le“t”ters 中文", "NonCjkWordInternalQuotePair", "LatinText");
+        QuoteClassificationEngineTestSupport.internal("中文 Latin: le“t”ters 中文", "NonCjkWordInternalQuotePair", "WesternText");
     }
 
     @:test public static function supportsSupplementaryLettersInsideLatinWordInternalQuotes():Void {
-        QuoteClassificationEngineTestSupport.internal("中文 a“𝐀”b 中文", "NonCjkWordInternalQuotePair", "LatinText");
+        QuoteClassificationEngineTestSupport.internal("中文 a“𝐀”b 中文", "NonCjkWordInternalQuotePair", "WesternText");
     }
 
     @:test public static function keepsLetterBoundedWordInternalQuotesLatin():Void {
-        QuoteClassificationEngineTestSupport.internal("中a“b”c文", "NonCjkWordInternalQuotePair", "LatinText");
+        QuoteClassificationEngineTestSupport.internal("中a“b”c文", "NonCjkWordInternalQuotePair", "WesternText");
     }
 
     @:test public static function keepsDigitContentInsideLetterBoundedQuotesLatin():Void {
-        QuoteClassificationEngineTestSupport.internal("中a“1”c文", "NonCjkWordInternalQuotePair", "LatinText");
+        QuoteClassificationEngineTestSupport.internal("中a“1”c文", "NonCjkWordInternalQuotePair", "WesternText");
     }
 
     @:test public static function keepsDigitBoundedWordInternalQuotesCjk():Void {
@@ -473,11 +473,11 @@ class QuoteClassificationEngineTest {
     }
 
     @:test public static function keepsEmptyWordInternalQuotesLatin():Void {
-        QuoteClassificationEngineTestSupport.internal("中文a“”b中文", "NonCjkWordInternalQuotePair", "LatinText");
+        QuoteClassificationEngineTestSupport.internal("中文a“”b中文", "NonCjkWordInternalQuotePair", "WesternText");
     }
 
     @:test public static function keepsAstralLetterBoundedWordInternalQuotesLatin():Void {
-        QuoteClassificationEngineTestSupport.internal("中𝐀“b”𝐁文", "NonCjkWordInternalQuotePair", "LatinText",
+        QuoteClassificationEngineTestSupport.internal("中𝐀“b”𝐁文", "NonCjkWordInternalQuotePair", "WesternText",
             "keepsAstralLetterBoundedWordInternalQuotesLatin");
     }
 
@@ -518,7 +518,7 @@ class QuoteClassificationEngineTest {
             var d = r.debug.roleOverrides[di];
             if (d.sourceText == "\u2019" || d.sourceText == "\u201D") {
                 n++;
-                allOk = allOk && d.overriddenRole == "LatinText" && d.source == "NumericPrimeUnmatchedQuote";
+                allOk = allOk && d.overriddenRole == "WesternText" && d.source == "NumericPrimeUnmatchedQuote";
             }
         }
         TracedAssertions.assertEquals(3, n);
@@ -534,7 +534,7 @@ class QuoteClassificationEngineTest {
             if (d.sourceText == "\u2019")
                 a = d;
         }
-        TracedAssertions.assertEqualsString("LatinText", a.overriddenRole);
+        TracedAssertions.assertEqualsString("WesternText", a.overriddenRole);
         TracedAssertions.assertEqualsString("NonCjkInWordApostrophe", a.source);
     }
 

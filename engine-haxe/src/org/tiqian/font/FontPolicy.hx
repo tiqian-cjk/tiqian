@@ -46,13 +46,13 @@ interface FallbackResolver {
 
 class FontRoleFns {
     /**
-     * Only real Latin text uses the Latin face. Symbol / Emoji / Unknown fall back to the
+     * WesternText uses the configured Latin face. Symbol / Emoji / Unknown fall back to the
      * CJK face, so e.g. a missing glyph renders as a full-em 字身框 豆腐 (consistent with
      * CJK body) instead of a Latin half-width box — and measure == draw either way.
      */
     @:extension
     public static function usesLatinFace(role:FontRole):Bool
-        return role == LatinText;
+        return role == WesternText;
 
     /** Overload for callers that only hold the serialized role name (LayoutResult dumps). */
     @:topLevel

@@ -26,7 +26,7 @@ class RevisionTest {
             "tiqian-shared-harfbuzz-v5", Revision.FONT_BACKEND_REVISION, "FONT_BACKEND_REVISION"
         );
         TracedAssertions.assertEqualsString(
-            "tiqian-server-shaping-replay-v1", Revision.FONT_REPLAY_REVISION, "FONT_REPLAY_REVISION"
+            "tiqian-server-shaping-replay-v2", Revision.FONT_REPLAY_REVISION, "FONT_REPLAY_REVISION"
         );
         TracedAssertions.assertEqualsString(
             "shared-strings-v1", Revision.FONT_REPLAY_TRANSPORT, "FONT_REPLAY_TRANSPORT"

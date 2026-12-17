@@ -10,9 +10,62 @@ import org.tiqian.layout.WidthIndependentAnnotationCache.WidthIndependentAnnotat
 import org.tiqian.layout.WidthIndependentAnnotationCache.WidthIndependentParagraphAnnotation;
 import org.tiqian.layout.WidthIndependentAnnotationCacheTestSupport;
 
+import org.tiqian.layout.ProgressiveBreakDecisions.UnbreakableRanges;
+import std.SortedMap;
+import std.SortedSet;
+
 using std.RecordCopy;
 
 class WidthIndependentAnnotationCacheTest {
+    @:test public static function unicodeBoundariesFollowStrictnessAcrossRelayout():Void {
+        new TestTraceRecorder("WidthIndependentAnnotationCacheTest").section("unicodeBoundariesFollowStrictnessAcrossRelayout");
+        final engine = new ExplainableStubParagraphLayoutEngine();
+        final input = new LayoutInput(new TiqianTextContent("甲乙丙丁，ゃ戊己"), null, null, new LayoutConstraints(160));
+        final rejected:SortedMap<TextRange, SortedSet<Int>> = SortedMap.builder().build();
+        final annotation = WidthIndependentAnnotationCacheFns.prepareWidthIndependentAnnotation(engine, input, rejected);
+        final memo = annotation.layoutMemo;
+        for (width in [160, 640, 448, 160]) {
+            final resized = input.copy(constraints = new LayoutConstraints(width));
+            final prep = WidthIndependentAnnotationCacheFns.buildParagraphLayoutPrep(engine, resized, annotation, rejected);
+            final boundaries = Uax14BaseBoundary.resolve(prep, true);
+            TracedAssertions.assertEqualsBool(width == 640, boundaries.groups.across(5) != null);
+            TracedAssertions.assertTrue(memo.ordinaryBoundaries.value != null);
+            if (width == 640)
+                TracedAssertions.assertTrue(memo.strictBoundaries.value != null);
+        }
+        TracedAssertions.assertTrue(memo.sourceBreaks.strict.value != null && memo.sourceBreaks.ordinary.value != null);
+    }
+
+    @:test public static function reshapingReusesOnlySourceOpportunities():Void {
+        new TestTraceRecorder("WidthIndependentAnnotationCacheTest").section("reshapingReusesOnlySourceOpportunities");
+        final engine = new ExplainableStubParagraphLayoutEngine();
+        final input = new LayoutInput(new TiqianTextContent("электроэнцефалографический"), null, null, new LayoutConstraints(96));
+        final rejected:SortedMap<TextRange, SortedSet<Int>> = SortedMap.builder().build();
+        final annotation = WidthIndependentAnnotationCacheFns.prepareWidthIndependentAnnotation(engine, input, rejected);
+        final prep = WidthIndependentAnnotationCacheFns.buildParagraphLayoutPrep(engine, input, annotation, rejected);
+        final boundaries = Uax14BaseBoundary.resolve(prep, true);
+        TracedAssertions.assertTrue(prep.naturalClusters.length > 1);
+        TracedAssertions.assertTrue(boundaries.decisions.length > 0);
+        TracedAssertions.assertTrue(annotation.layoutMemo.sourceBreaks.ordinary.value != null);
+        TracedAssertions.assertTrue(annotation.layoutMemo.ordinaryBoundaries.value == null);
+        TracedAssertions.assertTrue(prep.layoutMemo.ordinaryBoundaries.value != null);
+    }
+
+    @:test public static function repairsAndEmergencyBreaksShareOverlappingGroups():Void {
+        new TestTraceRecorder("WidthIndependentAnnotationCacheTest").section("repairsAndEmergencyBreaksShareOverlappingGroups");
+        final prep = LineBreakPlanningStageCoverage2TestSupport.prep("甲乙丙丁\u2060戊己");
+        final base = Uax14BaseBoundary.resolve(prep, true);
+        final ranges = new UnbreakableRanges([new IntRange(5, 6), new IntRange(4, 5)], base.groups);
+        TracedAssertions.assertEqualsInt(3, ProgressiveBreakDecisions.adjustBreakForUnbreakables(6, 0, ranges));
+        TracedAssertions.assertEqualsInt(4, ProgressiveBreakDecisions.adjustBreakForUnbreakables(6, 3, ranges));
+        TracedAssertions.assertTrue(ranges.groupEnd(3, 5) == null);
+        TracedAssertions.assertTrue(ranges.groupEnd(3, 6) == 6);
+        TracedAssertions.assertFalse(ranges.allowsHangAfter(3, []));
+        final forbidden = SortedSet.builder();
+        forbidden.put(6);
+        TracedAssertions.assertEqualsInt(3, ProgressiveBreakDecisions.adjustBreakForLineEnd(7, 0, forbidden.build(), ranges));
+    }
+
     @:test public static function relayoutWithDifferentWidthHitsCacheAndSkipsShaper():Void {
         final t = new TestTraceRecorder("WidthIndependentAnnotationCacheTest");
         t.section("relayoutWithDifferentWidthHitsCacheAndSkipsShaper");

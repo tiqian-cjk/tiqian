@@ -70,7 +70,7 @@ class JustifierJfTest {
             JustifierJfTestSupport.c("\u6587", 1),
             JustifierJfTestSupport.c("a", 2)
         ];
-        var r = [FontRole.CjkText, FontRole.CjkText, FontRole.LatinText];
+        var r = [FontRole.CjkText, FontRole.CjkText, FontRole.WesternText];
         var e = [
             JustifierJfTestSupport.e(EastAsianSpacingValue.Wide, EastAsianSpacingValue.Wide, true),
             JustifierJfTestSupport.e(EastAsianSpacingValue.Wide, EastAsianSpacingValue.Wide, true),
@@ -89,7 +89,7 @@ class JustifierJfTest {
             JustifierJfTestSupport.c("\u6587", 1),
             JustifierJfTestSupport.c("a", 2)
         ];
-        var r = [FontRole.CjkText, FontRole.CjkText, FontRole.LatinText];
+        var r = [FontRole.CjkText, FontRole.CjkText, FontRole.WesternText];
         var e = [
             JustifierJfTestSupport.e(EastAsianSpacingValue.Wide, EastAsianSpacingValue.Wide, true),
             JustifierJfTestSupport.e(EastAsianSpacingValue.Wide, EastAsianSpacingValue.Wide, true),
@@ -119,7 +119,7 @@ class JustifierJfTest {
             JustifierJfTestSupport.c("a", 2),
             JustifierJfTestSupport.c("b", 3)
         ];
-        var r = [FontRole.CjkText, FontRole.LatinText, FontRole.LatinText, FontRole.LatinText];
+        var r = [FontRole.CjkText, FontRole.WesternText, FontRole.WesternText, FontRole.WesternText];
         var e = [
             JustifierJfTestSupport.e(EastAsianSpacingValue.Wide, EastAsianSpacingValue.Wide, true),
             JustifierJfTestSupport.e(),
@@ -159,7 +159,7 @@ class JustifierJfTest {
             JustifierJfTestSupport.c(" ", 1, 4),
             JustifierJfTestSupport.c("a", 2)
         ];
-        var r = [FontRole.CjkText, FontRole.LatinText, FontRole.LatinText];
+        var r = [FontRole.CjkText, FontRole.WesternText, FontRole.WesternText];
         var e = [
             JustifierJfTestSupport.e(EastAsianSpacingValue.Wide, EastAsianSpacingValue.Wide, true),
             JustifierJfTestSupport.e(),
@@ -176,7 +176,7 @@ class JustifierJfTest {
             JustifierJfTestSupport.c(" ", 1, 4),
             JustifierJfTestSupport.c("b", 2)
         ];
-        var r = [FontRole.LatinText, FontRole.LatinText, FontRole.LatinText];
+        var r = [FontRole.WesternText, FontRole.WesternText, FontRole.WesternText];
         var e = [
             JustifierJfTestSupport.e(EastAsianSpacingValue.Narrow, EastAsianSpacingValue.Narrow),
             JustifierJfTestSupport.e(),
@@ -271,11 +271,11 @@ class JustifierJfTest {
             JustifierJfTestSupport.c("\u5B57", 5)
         ];
         var r = [
-            FontRole.LatinText,
-            FontRole.LatinText,
-            FontRole.LatinText,
-            FontRole.LatinText,
-            FontRole.LatinText,
+            FontRole.WesternText,
+            FontRole.WesternText,
+            FontRole.WesternText,
+            FontRole.WesternText,
+            FontRole.WesternText,
             FontRole.CjkText
         ];
         var e = [
@@ -338,7 +338,7 @@ class JustifierJfTest {
             FontRole.CjkText,
             FontRole.CjkText,
             FontRole.CjkText,
-            FontRole.LatinText
+            FontRole.WesternText
         ];
         var e = [
             JustifierJfTestSupport.e(EastAsianSpacingValue.Wide, EastAsianSpacingValue.Wide, true),
@@ -362,7 +362,7 @@ class JustifierJfTest {
     @:test public static function zeroCjkLatinHeadroomProducesNoOpportunities():Void {
         JustifierJfTestSupport.sec("zeroCjkLatinHeadroomProducesNoOpportunities");
         var c = [JustifierJfTestSupport.c("\u4E2D", 0), JustifierJfTestSupport.c("a", 1)];
-        var r = [FontRole.CjkText, FontRole.LatinText];
+        var r = [FontRole.CjkText, FontRole.WesternText];
         var e = [
             JustifierJfTestSupport.e(EastAsianSpacingValue.Wide, EastAsianSpacingValue.Wide, true),
             JustifierJfTestSupport.e(EastAsianSpacingValue.Narrow, EastAsianSpacingValue.Narrow)

@@ -77,9 +77,13 @@ class LineRepair {
             }
 
             final repairCandidates:Array<RepairCandidate> = [];
-            final pushIn = LineRepair.tryPushIn(prev, curr, adjustedClusters, naturalAdvances, adjustedAdvances,
-                ProgressiveBreakDecisions.lineLimit(maxWidth, indent, prev.clusterRange.start), shrinkOpportunities, pushInPenalty, null,
-                "ForbiddenAtLineStart");
+            final groupEnd = ranges.groupEnd(firstIndex, curr.clusterRange.end);
+            final pushIn = groupEnd == null
+                ? new PushInResult(prev, curr, new RepairCandidate("PushIn", "ForbiddenAtLineStart", firstIndex, pushInPenalty, false,
+                    "group-crosses-current-line"))
+                : LineRepair.tryPushIn(prev, curr, adjustedClusters, naturalAdvances, adjustedAdvances,
+                    ProgressiveBreakDecisions.lineLimit(maxWidth, indent, prev.clusterRange.start), shrinkOpportunities, pushInPenalty, groupEnd,
+                    "ForbiddenAtLineStart");
             repairCandidates.push(pushIn.candidate);
             if (pushIn.candidate.accepted) {
                 mutable[i - 1] = pushIn.previous;
@@ -117,7 +121,8 @@ class LineRepair {
                     gi++;
                 }
             }
-            if (hangables.has(offenderIndex) && (existingHanging.size() == 0 || extendsContextualHang)) {
+            if (hangables.has(offenderIndex) && (existingHanging.size() == 0 || extendsContextualHang)
+                && ranges.allowsHangAfter(offenderIndex, extendables)) {
                 final mergeEndIndex = LineRepair.mandatoryBreakTailEnd(curr, offenderIndex, adjustedClusters);
                 final hangCandidate = new RepairCandidate("Hang", "ForbiddenAtLineStart", offenderIndex, hangCost, true);
                 repairCandidates.push(hangCandidate);
@@ -364,17 +369,10 @@ class LineRepair {
             unbreakableRanges:UnbreakableRanges):Null<Int> {
         var groupEnd = curr.clusterRange.start;
         while (groupEnd <= curr.clusterRange.end) {
-            final containing = unbreakableRanges.containingFromClosedStartOrNull(groupEnd);
-            if (containing != null) {
-                groupEnd = containing.end;
-                if (groupEnd > curr.clusterRange.end)
-                    return null;
-                // containing.last may begin the next contiguous unbreakable range: re-check so the
-                // pulled group ends past the WHOLE run, never inside it (closure, matching
-                // adjustBreakForUnbreakables). Without this, a per-atom formula's fill pass refills the
-                // break back inside the chain (`10^{34}|x^3`).
-                continue;
-            }
+            final end = unbreakableRanges.groupEnd(groupEnd, curr.clusterRange.end);
+            if (end == null)
+                return null;
+            groupEnd = end;
             if (forbiddenLineEndClusters.has(groupEnd)) {
                 groupEnd += 1;
                 continue;

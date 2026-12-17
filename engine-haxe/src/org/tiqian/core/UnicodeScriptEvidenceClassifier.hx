@@ -1,9 +1,9 @@
 package org.tiqian.core;
 
 class UnicodeScriptEvidenceClassifier {
-    public static final DATA_REVISION:String = "17.0.0";
-    public static final DATA_SOURCE:String = "https://www.unicode.org/Public/17.0.0/ucd/Scripts.txt";
-    public static final DATA_SHA256:String = "9f5e50d3abaee7d6ce09480f325c706f485ae3240912527e651954d2d6b035bf";
+    public static final DATA_REVISION:String = "18.0.0";
+    public static final DATA_SOURCE:String = "https://www.unicode.org/Public/18.0.0/ucd/Scripts.txt";
+    public static final DATA_SHA256:String = "0071fd81b6aeae25f6e8bce8efec3066a6476a91b49bdb2f52dc76e817862a6a";
 
     public static function classify(codePoint:Int):UnicodeScriptEvidence {
         if (codePoint < 0 || codePoint > 0x10FFFF) {

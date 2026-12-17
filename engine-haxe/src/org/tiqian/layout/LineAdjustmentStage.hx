@@ -796,7 +796,7 @@ class LineAdjustmentStage {
             decorationDecisions, decorationSegments, rubyDecisions, bopomofoDecisions, prep.mandatoryBreakDecisions, maxLinesDecision,
             plan.lineSpacingDecision, rubyLineHeightDecision, inlineObjectLineHeightDecision, plan.kinsokuDecision, contextualKinsokuDecisions,
             prep.lineLengthGridDecision, plan.firstLineIndentDecision, prep.inlineBoxResult.decisions, inlineObjectDecisions,
-            prep.inlineObjectPunctuationAttachmentDecisions, prep.zeroWidthBreakDecisions, prep.breakOpportunityDecisions,
+            prep.inlineObjectPunctuationAttachmentDecisions, prep.zeroWidthBreakDecisions, plan.breakOpportunityDecisions,
             prep.emergencyTrackingEligibilityDecisions, plan.progressiveBreakOpportunities, prep.spacingCarrierAdvanceDecisions);
         final presentation = LayoutDebugAssembly.buildPresentationDecisions(recordStage, prep.layoutMemo.fontDecisionInfos,
             prep.layoutMemo.metricDecisionInfos, prep.layoutMemo.punctuationDecisionInfos);

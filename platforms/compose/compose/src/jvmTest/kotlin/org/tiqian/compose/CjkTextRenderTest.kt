@@ -381,7 +381,7 @@ class CjkTextRenderTest {
         } ?: error("expected first visible line to include a Latin cluster: ${result.clusters}")
         assertTrue(
             result.presentation.fontDecisions.any {
-                it.role == "LatinText" &&
+                it.role == "WesternText" &&
                     visibleLatin.range.start >= it.range.start &&
                     visibleLatin.range.end <= it.range.end
             },

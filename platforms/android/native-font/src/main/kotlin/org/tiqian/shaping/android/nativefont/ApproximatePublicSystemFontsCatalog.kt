@@ -33,7 +33,7 @@ internal object ApproximatePublicSystemFontsCatalog {
             FontRole.Unknown,
         )
         val latinFallbackRoles = setOf(
-            FontRole.LatinText,
+            FontRole.WesternText,
             FontRole.CjkPunctuation,
             FontRole.Symbol,
             FontRole.Unknown,
@@ -67,7 +67,7 @@ internal object ApproximatePublicSystemFontsCatalog {
                     variationAxes = axes,
                 )
             }
-        if (specs.none { FontRole.CjkText in it.roles } || specs.none { FontRole.LatinText in it.roles }) return null
+        if (specs.none { FontRole.CjkText in it.roles } || specs.none { FontRole.WesternText in it.roles }) return null
         AndroidFontCatalog(
             faceSpecs = specs,
             sourceKind = "ApproximateAndroidPublicSystemFontsApi29",

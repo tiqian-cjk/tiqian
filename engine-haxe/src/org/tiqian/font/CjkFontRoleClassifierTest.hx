@@ -11,7 +11,7 @@ class CjkFontRoleClassifierTest {
         var xi = 0;
         while (xi < xs.length) {
             var x = xs[xi];
-            TracedAssertions.assertEqualsRendered("LatinText", Std.string(CjkFontRoleClassifierTestSupport.c(x, x == "中(文" ? 1 : 0, x == "中(文" ? 2 : 1)));
+            TracedAssertions.assertEqualsRendered("WesternText", Std.string(CjkFontRoleClassifierTestSupport.c(x, x == "中(文" ? 1 : 0, x == "中(文" ? 2 : 1)));
             xi++;
         }
     }
@@ -30,7 +30,7 @@ class CjkFontRoleClassifierTest {
         while (xi < xs.length) {
             var x = xs[xi];
             var p = xi == 0 ? 4 : (xi == 1 ? 6 : (xi == 2 ? 7 : 2));
-            TracedAssertions.assertEqualsRendered("LatinText", Std.string(CjkFontRoleClassifierTestSupport.c(x, p, p + 1)));
+            TracedAssertions.assertEqualsRendered("WesternText", Std.string(CjkFontRoleClassifierTestSupport.c(x, p, p + 1)));
             xi++;
         }
     }
@@ -43,10 +43,10 @@ class CjkFontRoleClassifierTest {
         var xi = 0;
         while (xi < xs.length) {
             var x = xs[xi];
-            TracedAssertions.assertEqualsRendered("LatinText", Std.string(CjkFontRoleClassifierTestSupport.c(x, 0, 1)), "char=" + x);
+            TracedAssertions.assertEqualsRendered("WesternText", Std.string(CjkFontRoleClassifierTestSupport.c(x, 0, 1)), "char=" + x);
             xi++;
         }
-        TracedAssertions.assertEqualsRendered("LatinText", Std.string(CjkFontRoleClassifierTestSupport.c("中%文", 1, 2)));
+        TracedAssertions.assertEqualsRendered("WesternText", Std.string(CjkFontRoleClassifierTestSupport.c("中%文", 1, 2)));
     }
 
     @:test public static function classifiesCjkPunctuation():Void {
@@ -58,6 +58,21 @@ class CjkFontRoleClassifierTest {
             TracedAssertions.assertEqualsRendered("CjkPunctuation", Std.string(CjkFontRoleClassifierTestSupport.c(x, 0, 1)));
             i++;
         }
+    }
+
+    @:test public static function classifiesUnicodeScriptsByFontPolicy():Void {
+        new TestTraceRecorder("CjkFontRoleClassifierTest").section("classifiesUnicodeScriptsByFontPolicy");
+        final east = ["𬺰", "𱍐", "丽", "𗀀", "𛅰", "𘬀", "あ", "Ａ", "９", "한", "ｰ"];
+        for (i in 0...east.length) {
+            final x = east[i];
+            TracedAssertions.assertEqualsRendered("CjkText", Std.string(CjkFontRoleClassifierTestSupport.c(x, 0, x.length)), x);
+        }
+        final west = ["ệ", "ɐ", "Ω", "я", "न"];
+        for (i in 0...west.length) {
+            final x = west[i];
+            TracedAssertions.assertEqualsRendered("WesternText", Std.string(CjkFontRoleClassifierTestSupport.c(x, 0, x.length)), x);
+        }
+        TracedAssertions.assertEqualsRendered("WesternText", Std.string(CjkFontRoleClassifierTestSupport.c("я’Ω", 1, 2)));
     }
 
     @:test public static function classifiesCjkText():Void {
@@ -87,14 +102,14 @@ class CjkFontRoleClassifierTest {
 
     @:test public static function classifiesCurlyQuotesAsLatinWhenSurroundedByLatin():Void {
         new TestTraceRecorder("CjkFontRoleClassifierTest").section("classifiesCurlyQuotesAsLatinWhenSurroundedByLatin");
-        TracedAssertions.assertEqualsRendered("LatinText", Std.string(CjkFontRoleClassifierTestSupport.c("said “hello” end", 5, 6)));
-        TracedAssertions.assertEqualsRendered("LatinText", Std.string(CjkFontRoleClassifierTestSupport.c("said “hello” end", 11, 12)));
-        TracedAssertions.assertEqualsRendered("LatinText", Std.string(CjkFontRoleClassifierTestSupport.c("it’s", 2, 3)));
+        TracedAssertions.assertEqualsRendered("WesternText", Std.string(CjkFontRoleClassifierTestSupport.c("said “hello” end", 5, 6)));
+        TracedAssertions.assertEqualsRendered("WesternText", Std.string(CjkFontRoleClassifierTestSupport.c("said “hello” end", 11, 12)));
+        TracedAssertions.assertEqualsRendered("WesternText", Std.string(CjkFontRoleClassifierTestSupport.c("it’s", 2, 3)));
     }
 
-    @:test public static function classifiesLatinText():Void {
-        new TestTraceRecorder("CjkFontRoleClassifierTest").section("classifiesLatinText");
-        TracedAssertions.assertEqualsRendered("LatinText", Std.string(CjkFontRoleClassifierTestSupport.c("English", 0, 1)));
+    @:test public static function classifiesWesternText():Void {
+        new TestTraceRecorder("CjkFontRoleClassifierTest").section("classifiesWesternText");
+        TracedAssertions.assertEqualsRendered("WesternText", Std.string(CjkFontRoleClassifierTestSupport.c("English", 0, 1)));
     }
 
     @:test public static function classifiesUnicodeEmojiPresentationWithoutReclassifyingPlainKeycapBases():Void {
@@ -106,7 +121,7 @@ class CjkFontRoleClassifierTest {
             TracedAssertions.assertEqualsRendered("Emoji", Std.string(CjkFontRoleClassifierTestSupport.c(x, 0, x.length)), x);
             xi++;
         }
-        TracedAssertions.assertEqualsRendered("LatinText", Std.string(CjkFontRoleClassifierTestSupport.c("1", 0, 1)));
+        TracedAssertions.assertEqualsRendered("WesternText", Std.string(CjkFontRoleClassifierTestSupport.c("1", 0, 1)));
         TracedAssertions.assertEqualsRendered("Symbol", Std.string(CjkFontRoleClassifierTestSupport.c("❤", 0, 1)));
     }
 

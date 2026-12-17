@@ -328,7 +328,7 @@ private fun drawAndroidGlyphs(
     hyphenPaint.set(paint)
     hyphenPaint.textSize = result.input.textStyle.fontSize
     hyphenPaint.typeface = result.input.textStyle.let { style ->
-        typefaces.resolve(FontRole.LatinText, style.fontFamilies, style.fontWeight, style.italic)
+        typefaces.resolve(FontRole.WesternText, style.fontFamilies, style.fontWeight, style.italic)
     }
     for (line in result.lines) {
         if (line.hyphenAdvance > 0f) {
@@ -345,7 +345,7 @@ private fun drawAndroidGlyphs(
                 continue
             }
 
-            drawContextShapedText(canvas, "-", originX, line.baseline, FontRole.LatinText, hyphenPaint)
+            drawContextShapedText(canvas, "-", originX, line.baseline, FontRole.WesternText, hyphenPaint)
         }
     }
 }
@@ -902,9 +902,9 @@ private fun drawAndroidRuby(
         paint.textLocale = Locale.forLanguageTag(ruby.locale)
         paint.textSize = ruby.fontSize
         paint.fontFeatureSettings = null
-        paint.typeface = typefaces.resolve(FontRole.LatinText, ruby.fontFamilies, ruby.fontWeight, italic = false)
+        paint.typeface = typefaces.resolve(FontRole.WesternText, ruby.fontFamilies, ruby.fontWeight, italic = false)
         val width = paint.measureText(ruby.text)
-        drawContextShapedText(canvas, ruby.text, ruby.centerX - width / 2f, ruby.baselineY, FontRole.LatinText, paint)
+        drawContextShapedText(canvas, ruby.text, ruby.centerX - width / 2f, ruby.baselineY, FontRole.WesternText, paint)
     }
 }
 

@@ -255,7 +255,7 @@ class ParagraphLayoutFallbackResolver implements FallbackResolver {
             case CjkText | CjkPunctuation:
                 c = new org.tiqian.font.FontPolicy.FontCandidate(cjkFontKey,
                     request.preferredFamilies.length == 0 ? cjkFontKey : request.preferredFamilies[0], request.role);
-            case LatinText:
+            case WesternText:
                 c = new org.tiqian.font.FontPolicy.FontCandidate(latinFontKey, latinFontKey, request.role);
             case Symbol | Emoji | Unknown:
                 c = new org.tiqian.font.FontPolicy.FontCandidate(symbolFontKey, symbolFontKey, request.role);

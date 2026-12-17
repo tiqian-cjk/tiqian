@@ -9,7 +9,7 @@ import org.tiqian.layout.LineBreakPlanningParts.LineBreakPlanningBase;
 import org.tiqian.layout.LineGeometryStage.ClusterMetricDecision;
 import org.tiqian.layout.ParagraphPrepParts.KinsokuDependentPrep;
 import org.tiqian.layout.ParagraphPrepParts.ShapedParagraphBase;
-import org.tiqian.layout.UnicodePunctuationBoundaryResolver.UnicodePunctuationBoundaries;
+import org.tiqian.layout.Uax14BaseBoundary.UnicodeSourceBreaks;
 import org.tiqian.layout.cache.LayoutMemoSlot;
 import std.SortedMap;
 
@@ -51,8 +51,11 @@ class WidthIndependentLayoutMemo {
     /** The metric decision containing each natural cluster, keyed by cluster range. */
     public final metricDecisionByRange:LayoutMemoSlot<SortedMap<TextRange, ClusterMetricDecision>>;
 
-    /** Contextual kinsoku boundaries from `UnicodePunctuationBoundaryResolver.resolveUnicodePunctuationBoundaries`. */
-    public final unicodePunctuationBoundaries:LayoutMemoSlot<UnicodePunctuationBoundaries>;
+    /** The source survives reshaping. The projection belongs to these clusters only.
+     * Strict resolves CJ to NS. The other three levels all resolve CJ to ID. */
+    public final sourceBreaks:UnicodeSourceBreaks;
+    public final ordinaryBoundaries:LayoutMemoSlot<Uax14BaseBoundary>;
+    public final strictBoundaries:LayoutMemoSlot<Uax14BaseBoundary>;
 
     /** The break-planning sets that depend on neither the measure nor the kinsoku level. */
     public final planningBase:LayoutMemoSlot<LineBreakPlanningBase>;
@@ -84,12 +87,14 @@ class WidthIndependentLayoutMemo {
     /** The shaped bopomofo placements (`AnnotationGeometryStage.shapeBopomofoPlacements`). */
     public final bopomofoShapes:LayoutMemoSlot<Array<Array<BopomofoPlacementShape>>>;
 
-    public function new() {
+    public function new(?sourceBreaks:UnicodeSourceBreaks) {
         this.shapedBase = new LayoutMemoSlot<ShapedParagraphBase>();
         this.kinsokuDependent = [new LayoutMemoSlot<KinsokuDependentPrep>(), new LayoutMemoSlot<KinsokuDependentPrep>(), new LayoutMemoSlot<KinsokuDependentPrep>(), new LayoutMemoSlot<KinsokuDependentPrep>()];
         this.metricDecisions = new LayoutMemoSlot<Array<ClusterMetricDecision>>();
         this.metricDecisionByRange = new LayoutMemoSlot<SortedMap<TextRange, ClusterMetricDecision>>();
-        this.unicodePunctuationBoundaries = new LayoutMemoSlot<UnicodePunctuationBoundaries>();
+        this.sourceBreaks = sourceBreaks == null ? new UnicodeSourceBreaks() : sourceBreaks;
+        this.ordinaryBoundaries = new LayoutMemoSlot<Uax14BaseBoundary>();
+        this.strictBoundaries = new LayoutMemoSlot<Uax14BaseBoundary>();
         this.planningBase = new LayoutMemoSlot<LineBreakPlanningBase>();
         this.planningKinsokuPart = [new LayoutMemoSlot<KinsokuDependentPlanning>(), new LayoutMemoSlot<KinsokuDependentPlanning>(), new LayoutMemoSlot<KinsokuDependentPlanning>(), new LayoutMemoSlot<KinsokuDependentPlanning>()];
         this.fontDecisionInfos = new LayoutMemoSlot<Array<FontDecisionInfo>>();

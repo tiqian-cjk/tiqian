@@ -27,7 +27,7 @@ class FontPolicyCoverageTest {
         TracedAssertions.assertEqualsFontRole(CjkText, classifier.classify(FontPolicyCoverageTestSupport.surrogateText([0xD86D, 0xDF40]), new TextRange(0, 2)));
         TracedAssertions.assertEqualsFontRole(CjkText, classifier.classify(FontPolicyCoverageTestSupport.surrogateText([0xD86E, 0xDC20]), new TextRange(0, 2)));
         TracedAssertions.assertEqualsFontRole(CjkText, classifier.classify(FontPolicyCoverageTestSupport.surrogateText([0xD880, 0xDC00]), new TextRange(0, 2)));
-        TracedAssertions.assertEqualsFontRole(Unknown, classifier.classify(FontPolicyCoverageTestSupport.surrogateText([0xD888, 0xDC00]), new TextRange(0, 2)));
+        TracedAssertions.assertEqualsFontRole(CjkText, classifier.classify(FontPolicyCoverageTestSupport.surrogateText([0xD888, 0xDC00]), new TextRange(0, 2)));
         final punct = [
             "\u3000", "\u2014", "\u2013", "\u203C", "\u2047", "\u2026", "\u2027", "\u22EF", "\u30FB", "\u2E3A", "\u00B7", "\u2022", "\uFF01", "\uFF1F",
             "\uFF0C", "\uFF0E", "\uFF0F", "\uFF1A", "\uFF1B", "\uFF08", "\uFF09", "\uFF5E"
@@ -38,8 +38,8 @@ class FontPolicyCoverageTest {
             TracedAssertions.assertEqualsFontRole(CjkPunctuation, classifier.classify(ch, new TextRange(0, ch.length)), "Expected CjkPunctuation for " + ch);
             i++;
         }
-        TracedAssertions.assertEqualsFontRole(LatinText, classifier.classify("a\u2019b", new TextRange(1, 2)));
-        TracedAssertions.assertEqualsFontRole(LatinText, classifier.classify("a\u201Db", new TextRange(1, 2)));
+        TracedAssertions.assertEqualsFontRole(WesternText, classifier.classify("a\u2019b", new TextRange(1, 2)));
+        TracedAssertions.assertEqualsFontRole(WesternText, classifier.classify("a\u201Db", new TextRange(1, 2)));
         TracedAssertions.assertEqualsFontRole(CjkPunctuation, classifier.classify("\u2019b", new TextRange(0, 1)));
         TracedAssertions.assertEqualsFontRole(CjkPunctuation, classifier.classify("a\u2019", new TextRange(1, 2)));
         TracedAssertions.assertEqualsFontRole(CjkPunctuation, classifier.classify("\u4E2D\u2019\u6587", new TextRange(1, 2)));
@@ -55,14 +55,14 @@ class FontPolicyCoverageTest {
         TracedAssertions.assertEqualsFontRole(CjkPunctuation,
             classifier.classify(FontPolicyCoverageTestSupport.surrogateText(['a'.code, 0x2019, 0xD83D, 0xDE00]), new TextRange(1, 2)));
         TracedAssertions.assertEqualsFontRole(Unknown, classifier.classify("\uE000", new TextRange(0, 1)));
-        TracedAssertions.assertEqualsFontRole(Unknown, classifier.classify(FontPolicyCoverageTestSupport.surrogateText([0xD804, 0xDC00]), new TextRange(0, 2)));
-        TracedAssertions.assertEqualsFontRole(LatinText, classifier.classify("A", new TextRange(0, 1)));
-        TracedAssertions.assertEqualsFontRole(LatinText, classifier.classify("z", new TextRange(0, 1)));
-        TracedAssertions.assertEqualsFontRole(LatinText, classifier.classify("0", new TextRange(0, 1)));
-        TracedAssertions.assertEqualsFontRole(LatinText, classifier.classify(" ", new TextRange(0, 1)));
-        TracedAssertions.assertEqualsFontRole(LatinText, classifier.classify("+", new TextRange(0, 1)));
-        TracedAssertions.assertEqualsFontRole(LatinText, classifier.classify("\u00C0", new TextRange(0, 1)));
-        TracedAssertions.assertEqualsFontRole(LatinText, classifier.classify("\u0150", new TextRange(0, 1)));
+        TracedAssertions.assertEqualsFontRole(WesternText, classifier.classify(FontPolicyCoverageTestSupport.surrogateText([0xD804, 0xDC00]), new TextRange(0, 2)));
+        TracedAssertions.assertEqualsFontRole(WesternText, classifier.classify("A", new TextRange(0, 1)));
+        TracedAssertions.assertEqualsFontRole(WesternText, classifier.classify("z", new TextRange(0, 1)));
+        TracedAssertions.assertEqualsFontRole(WesternText, classifier.classify("0", new TextRange(0, 1)));
+        TracedAssertions.assertEqualsFontRole(WesternText, classifier.classify(" ", new TextRange(0, 1)));
+        TracedAssertions.assertEqualsFontRole(WesternText, classifier.classify("+", new TextRange(0, 1)));
+        TracedAssertions.assertEqualsFontRole(WesternText, classifier.classify("\u00C0", new TextRange(0, 1)));
+        TracedAssertions.assertEqualsFontRole(WesternText, classifier.classify("\u0150", new TextRange(0, 1)));
         TracedAssertions.assertEqualsFontRole(Emoji, classifier.classify(FontPolicyCoverageTestSupport.surrogateText([0xD83D, 0xDE00]), new TextRange(0, 2)));
         TracedAssertions.assertEqualsFontRole(Symbol, classifier.classify("\u2260", new TextRange(0, 1)));
         TracedAssertions.assertEqualsFontRole(Symbol, classifier.classify("\u20AC", new TextRange(0, 1)));
@@ -143,7 +143,7 @@ class FontPolicyCoverageTest {
         final punct = resolver.resolve(new FontMetricsRequest(request.fontKey, request.fontSize, CjkPunctuation, request.locale,
             FontPolicyCoverageTestSupport.copyStrings(request.fontFamilies), request.fontWeight, request.italic, request.faceSelectionText));
         TracedAssertions.assertEqualsFloat(16 * 1.16, punct.ascent);
-        final latin = resolver.resolve(new FontMetricsRequest(request.fontKey, request.fontSize, LatinText, request.locale,
+        final latin = resolver.resolve(new FontMetricsRequest(request.fontKey, request.fontSize, WesternText, request.locale,
             FontPolicyCoverageTestSupport.copyStrings(request.fontFamilies), request.fontWeight, request.italic, request.faceSelectionText));
         TracedAssertions.assertEqualsFloat(16 * 0.8, latin.ascent);
         final symbol = resolver.resolve(new FontMetricsRequest(request.fontKey, request.fontSize, Symbol, request.locale,
@@ -173,13 +173,13 @@ class FontPolicyCoverageTest {
             TracedAssertions.recordRenderedNotNull(Std.string(roles[i]));
             i++;
         }
-        TracedAssertions.assertTrue(FontRoleFns.usesLatinFace(LatinText));
+        TracedAssertions.assertTrue(FontRoleFns.usesLatinFace(WesternText));
         TracedAssertions.assertFalse(FontRoleFns.usesLatinFace(CjkText));
         TracedAssertions.assertFalse(FontRoleFns.usesLatinFace(CjkPunctuation));
         TracedAssertions.assertFalse(FontRoleFns.usesLatinFace(Symbol));
         TracedAssertions.assertFalse(FontRoleFns.usesLatinFace(Emoji));
         TracedAssertions.assertFalse(FontRoleFns.usesLatinFace(Unknown));
-        TracedAssertions.assertTrue(FontRoleFns.fontRoleNameUsesLatinFace("LatinText"));
+        TracedAssertions.assertTrue(FontRoleFns.fontRoleNameUsesLatinFace("WesternText"));
         TracedAssertions.assertFalse(FontRoleFns.fontRoleNameUsesLatinFace("CjkText"));
         TracedAssertions.assertFalse(FontRoleFns.fontRoleNameUsesLatinFace("Unknown"));
         TracedAssertions.assertFalse(FontRoleFns.fontRoleNameUsesLatinFace(null));
@@ -216,7 +216,7 @@ class FontPolicyCoverageTest {
         TracedAssertions.assertEqualsString("CustomCjk", d.candidate.family);
         d = resolver.resolve("\u4E2D", new TextRange(0, 1), new FontRequest([], "zh-Hans", CjkPunctuation));
         TracedAssertions.assertEqualsString("cjk-key", d.candidate.family);
-        d = resolver.resolve("A", new TextRange(0, 1), new FontRequest([], "en", LatinText));
+        d = resolver.resolve("A", new TextRange(0, 1), new FontRequest([], "en", WesternText));
         TracedAssertions.assertEqualsString("latin-key", d.candidate.key);
         d = resolver.resolve("\u00A9", new TextRange(0, 1), new FontRequest([], "en", Symbol));
         TracedAssertions.assertEqualsString("symbol-key", d.candidate.key);
@@ -253,7 +253,7 @@ class FontPolicyCoverageTest {
         TracedAssertions.assertEqualsFloat(18, noTypo.ascent);
         TracedAssertions.assertEqualsFloat(5, noTypo.descent);
         TracedAssertions.assertEqualsRendered("Raw", Std.string(noTypo.policy));
-        final inputLatin = new FontMetricsNormalizationInput(new FontMetricsRequest("key", 16, LatinText, "zh-Hans"), new RawFontMetrics(13, 3));
+        final inputLatin = new FontMetricsNormalizationInput(new FontMetricsRequest("key", 16, WesternText, "zh-Hans"), new RawFontMetrics(13, 3));
         final latin = normalizer.normalize(inputLatin);
         TracedAssertions.assertEqualsFloat(13, latin.ascent);
         TracedAssertions.assertEqualsFloat(3, latin.descent);

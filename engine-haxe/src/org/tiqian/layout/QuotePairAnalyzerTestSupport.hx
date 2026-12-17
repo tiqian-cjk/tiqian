@@ -23,7 +23,7 @@ class QuotePairAnalyzerTestSupport {
             var c = text.charCodeAt(i);
             if (c == 0x2018 || c == 0x2019 || c == 0x201C || c == 0x201D) {
                 var r = roles.get(i);
-                out += r == FontRole.LatinText ? "L" : r == FontRole.CjkPunctuation ? "C" : "?";
+                out += r == FontRole.WesternText ? "L" : r == FontRole.CjkPunctuation ? "C" : "?";
             }
             i++;
         }

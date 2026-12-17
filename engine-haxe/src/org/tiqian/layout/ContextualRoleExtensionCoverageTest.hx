@@ -50,7 +50,7 @@ class ContextualRoleExtensionCoverageTest {
 
         final quoteText = "\u4E2Da\u201Cb\u201Dc\u6587";
         final quoteAware = QuotePairAwareFontRoleClassifier.withContextualQuoteRoles(base, quoteText, context);
-        if (quoteAware.classify(quoteText, new TextRange(2, 3), context) != FontRole.LatinText) {
+        if (quoteAware.classify(quoteText, new TextRange(2, 3), context) != FontRole.WesternText) {
             TracedAssertions.fail("quote-aware wrapper missed the nested Latin quote role");
         }
     }

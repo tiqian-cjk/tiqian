@@ -536,7 +536,7 @@ class LineBreakRepairEngineTest {
                 noneForbidden = false;
             }
         }
-        TracedAssertions.assertTrue(noneForbidden, "URL separators are LatinText and must not trigger CJK line-start kinsoku");
+        TracedAssertions.assertTrue(noneForbidden, "URL separators are WesternText and must not trigger CJK line-start kinsoku");
     }
 
     public static function flushTestTrace():Void {

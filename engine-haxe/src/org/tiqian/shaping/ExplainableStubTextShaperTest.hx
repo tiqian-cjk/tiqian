@@ -24,7 +24,7 @@ class ExplainableStubTextShaperTest {
 
     @:test public static function keepsLatinRunAsSingleShapedClusterWithNominalGlyphs():Void {
         new TestTraceRecorder("ExplainableStubTextShaperTest").section("keepsLatinRunAsSingleShapedClusterWithNominalGlyphs");
-        var result = new ExplainableStubTextShaper().shape(ExplainableStubTextShaperTestSupport.input("Hello", FontRole.LatinText));
+        var result = new ExplainableStubTextShaper().shape(ExplainableStubTextShaperTestSupport.input("Hello", FontRole.WesternText));
         TracedAssertions.assertEqualsInt(1, result.clusters.length);
         TracedAssertions.assertEqualsString("Hello", result.clusters[0].text);
         TracedAssertions.assertEqualsFloat(80.0, result.clusters[0].advance);

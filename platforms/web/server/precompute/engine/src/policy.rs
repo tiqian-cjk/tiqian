@@ -45,7 +45,7 @@ pub fn shaping_policy_for_role(
 ) -> (&'static str, Vec<&'static str>) {
     let role = role.unwrap_or("");
     match role {
-        "LatinText" => (
+        "WesternText" => (
             "Latn",
             if has_curly_quote(display_text) {
                 vec!["pwid", "palt"]
@@ -109,9 +109,9 @@ mod tests {
 
     #[test]
     fn roles_map_to_script_and_features() {
-        let (script, features) = shaping_policy_for_role(Some("LatinText"), "plain");
+        let (script, features) = shaping_policy_for_role(Some("WesternText"), "plain");
         assert_eq!((script, features.as_slice()), ("Latn", &[] as &[&str]));
-        let (script, features) = shaping_policy_for_role(Some("LatinText"), "‘x’");
+        let (script, features) = shaping_policy_for_role(Some("WesternText"), "‘x’");
         assert_eq!(
             (script, features.as_slice()),
             ("Latn", ["pwid", "palt"].as_slice())

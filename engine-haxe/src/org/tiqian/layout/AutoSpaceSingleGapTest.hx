@@ -14,9 +14,9 @@ class AutoSpaceSingleGapTest {
         TracedAssertions.assertTrue(r.debug.autoSpaceDecisions.length == 0, AutoSpaceSingleGapTestSupport.renderAutoSpaceDecisions(r.debug.autoSpaceDecisions));
     }
 
-    @:test public static function attachedReferenceBeforeLatinTextGetsTheVirtualCjkLatinGap():Void {
+    @:test public static function attachedReferenceBeforeWesternTextGetsTheVirtualCjkLatinGap():Void {
         final t = new TestTraceRecorder("AutoSpaceSingleGapTest");
-        t.section("attachedReferenceBeforeLatinTextGetsTheVirtualCjkLatinGap");
+        t.section("attachedReferenceBeforeWesternTextGetsTheVirtualCjkLatinGap");
         final r = AutoSpaceSingleGapTestSupport.layout("正文1ABC", [
             new TextSpan(new TextRange(2, 3), new TextStyle(null, null, null, null, null, null, InlineAttachment.Previous))
         ]);

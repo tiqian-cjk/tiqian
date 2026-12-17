@@ -276,7 +276,7 @@ test("CanvasDomAdvanceParityGate: Latin divergence uses hidden-DOM advance; CJK 
     input({
       text: "hello",
       displayText: "hello",
-      fontDecision: { role: "LatinText", candidate: { key: "k" } },
+      fontDecision: { role: "WesternText", candidate: { key: "k" } },
     }),
   );
   const latinDecision = latinResult.decisions[0];
@@ -310,7 +310,7 @@ test("parity verdict cached per font: hidden-DOM probe runs once", () => {
   });
   const base: Partial<ShapeInput> = {
     style: { fontSize: 19, fontWeight: 400, italic: false, fontFamilies: [] },
-    fontDecision: { role: "LatinText", candidate: { key: "k" } },
+    fontDecision: { role: "WesternText", candidate: { key: "k" } },
   };
   shaper.shape(input({ text: "one", displayText: "one", ...base }));
   shaper.shape(input({ text: "two", displayText: "two", ...base }));
@@ -327,7 +327,7 @@ test("curly quote: features pwid,palt with advance from the feature probe", () =
     input({
       text: "\u2018",
       displayText: "\u2018",
-      fontDecision: { role: "LatinText", candidate: { key: "k" } },
+      fontDecision: { role: "WesternText", candidate: { key: "k" } },
     }),
   );
   const decision = result.decisions[0];
@@ -483,7 +483,7 @@ test("dash: a Western-resolved source \u2014\u2014 carries no CJK dash capabilit
       text: "\u2014\u2014",
       range: { start: 0, end: 2 },
       displayText: "\u2014\u2014",
-      fontDecision: { role: "LatinText", candidate: { key: "k1" } },
+      fontDecision: { role: "WesternText", candidate: { key: "k1" } },
     }),
   );
   assert.equal(result.decisions[0].capabilityIssue, null);
@@ -650,7 +650,7 @@ test("clearMeasurementCache and installFontLoadInvalidation", () => {
   };
   const shaper: CanvasTextShaperInstance = createTextShaper(fonts, null, env);
   shaper.shape(
-    input({ text: "hello", displayText: "hello", fontDecision: { role: "LatinText", candidate: { key: "k" } } }),
+    input({ text: "hello", displayText: "hello", fontDecision: { role: "WesternText", candidate: { key: "k" } } }),
   );
   assert.ok(measurementCacheSize() >= 1);
   const parityProbe = probes.find((p: HarnessProbeElement): boolean => !p.styleEntries["border"]);
@@ -659,7 +659,7 @@ test("clearMeasurementCache and installFontLoadInvalidation", () => {
   fontSet.listeners["loadingdone"]();
   assert.equal(measurementCacheSize(), 0);
   shaper.shape(
-    input({ text: "hello", displayText: "hello", fontDecision: { role: "LatinText", candidate: { key: "k" } } }),
+    input({ text: "hello", displayText: "hello", fontDecision: { role: "WesternText", candidate: { key: "k" } } }),
   );
   assert.equal(parityProbe!.textMeasureCalls[PARITY_PROBE_TEXT], 2);
 });

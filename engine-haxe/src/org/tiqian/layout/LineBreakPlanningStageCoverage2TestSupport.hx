@@ -49,7 +49,7 @@ class LineBreakPlanningStageCoverage2TestSupport {
             edges = [];
             attachments = [];
             for (i in 0...nc.length) {
-                roles.push(FontRole.LatinText);
+                roles.push(FontRole.WesternText);
                 edges.push(new EastAsianSpacingEdges(EastAsianSpacingValue.Other, EastAsianSpacingValue.Other, false));
                 attachments.push(InlineAttachment.None);
             }
