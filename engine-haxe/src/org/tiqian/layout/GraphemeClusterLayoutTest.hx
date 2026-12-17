@@ -118,6 +118,41 @@ class GraphemeClusterLayoutTest {
         TracedAssertions.assertEqualsString("abcनमस्ते", LineBreakRepairEngineTestSupport.lineText(mixed, 1));
     }
 
+    @:test public static function scriptChangesDoNotCreateWordBreaks():Void {
+        new TestTraceRecorder("GraphemeClusterLayoutTest").section("scriptChangesDoNotCreateWordBreaks");
+        final samples = ["abcΩ", "coffeeनमस्ते", "Ωcoffee"];
+        for (i in 0...samples.length) {
+            final text = samples[i];
+            final span = new LineBreakSpan(new TextRange(0, text.length), LineBreakPolicy.ProgressiveTechnical);
+            final points = new SyllableHyphenator([3]);
+            final results = [
+                LineBreakRepairEngineTestSupport.layout(text, 600, null, points),
+                LineBreakRepairEngineTestSupport.layout(text, 600, null, points, [span])
+            ];
+            for (j in 0...results.length) {
+                final result = results[j];
+                TracedAssertions.assertEqualsInt(2, result.clusters.length);
+                final opportunities = result.debug.breakOpportunityDecisions;
+                for (k in 0...opportunities.length) {
+                    final offsets = opportunities[k].breakOffsets;
+                    for (n in 0...offsets.length)
+                        TracedAssertions.assertTrue(offsets[n] == 0 || offsets[n] == text.length, text);
+                }
+            }
+        }
+    }
+
+    @:test public static function hangulUsesItsOwnShapingScript():Void {
+        new TestTraceRecorder("GraphemeClusterLayoutTest").section("hangulUsesItsOwnShapingScript");
+        final samples = ["각", "각", "漢", "Ａ", "１", "。"];
+        for (i in 0...samples.length) {
+            final text = samples[i];
+            final role = i == 5 ? FontRole.CjkPunctuation : FontRole.CjkText;
+            final tag = UnicodeShapingScript.forRange(text, new TextRange(0, text.length), role);
+            TracedAssertions.assertEqualsRendered(i < 2 ? "Hang" : "Hani", tag);
+        }
+    }
+
     @:test public static function longCyrillicWordsWrapAsWords():Void {
         new TestTraceRecorder("GraphemeClusterLayoutTest").section("longCyrillicWordsWrapAsWords");
         final word = "электроэнцефалографический";

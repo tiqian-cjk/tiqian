@@ -430,32 +430,47 @@ class ParagraphShapingStage {
         return cluster.fontKey == INLINE_OBJECT_FONT_KEY;
     }
 
-    public static function shapingSegments(decision:FontDecision, text:String):Array<TextRange> {
-        if (decision.role != FontRole.WesternText)
+    /** Plan once per space-delimited token, even when it needs several shaping runs. */
+    public static function planningSegments(decision:FontDecision, text:String):Array<TextRange> {
+        final range = decision.range;
+        if (decision.role != FontRole.WesternText || text.substring(range.start, range.end).indexOf(" ") < 0)
             return [decision.range];
+        final boundaries = SourceInteractionBoundaries.sourceGraphemeBoundaries(text, range);
         final segments = new Array<TextRange>();
-        var segStart = decision.range.start;
-        // A script change splits shaping, not the word. The line breaker
-        // still tests the source boundary between the two shaped clusters.
-        final boundaries = SourceInteractionBoundaries.sourceGraphemeBoundaries(text, decision.range);
+        var segStart = range.start;
         var inSpace = text.charCodeAt(segStart) == 32;
+        for (g in 1...(boundaries.length - 1)) {
+            final start = boundaries[g];
+            final isSpace = text.charCodeAt(start) == 32;
+            if (isSpace != inSpace) {
+                segments.push(new TextRange(segStart, start));
+                segStart = start;
+                inSpace = isSpace;
+            }
+        }
+        segments.push(new TextRange(segStart, range.end));
+        return segments;
+    }
+
+    /** Split a WesternText token or a measured piece only at changes of script. */
+    public static function shapingSegments(range:TextRange, text:String):Array<TextRange> {
+        final boundaries = SourceInteractionBoundaries.sourceGraphemeBoundaries(text, range);
+        final segments = new Array<TextRange>();
+        var segStart = range.start;
         var script = 0;
         for (g in 0...(boundaries.length - 1)) {
             final start = boundaries[g];
             final end = boundaries[g + 1];
             final cp = SourceInteractionBoundaries.codePointAtCompat(text, start, end);
-            final isSpace = cp == 32;
             final tag = UnicodeShapingScript.specificTag(cp);
-            if (isSpace != inSpace || (tag != 0 && script != 0 && tag != script)) {
+            if (tag != 0 && script != 0 && tag != script) {
                 segments.push(new TextRange(segStart, start));
                 segStart = start;
-                inSpace = isSpace;
-                script = 0;
             }
             if (tag != 0)
                 script = tag;
         }
-        segments.push(new TextRange(segStart, decision.range.end));
+        segments.push(segStart == range.start ? range : new TextRange(segStart, range.end));
         return segments;
     }
 

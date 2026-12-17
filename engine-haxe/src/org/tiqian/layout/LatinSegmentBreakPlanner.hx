@@ -59,8 +59,8 @@ class LatinSegmentBreakPlanner {
     }
 
 
-    private static function isLatinLetter(cp:Int):Bool {
-        return ParagraphShapingStage.isLetter(cp) && UnicodeFontScriptClass.of(cp) == UnicodeFontScriptClass.LATIN;
+    private static function isWordLetterOrMark(cp:Int):Bool {
+        return UnicodeWordCharacterData.contains(cp) && !UnicodeNumberData.contains(cp);
     }
 
     private static function isWordEdgePunctuation(cp:Int):Bool {
@@ -127,7 +127,7 @@ class LatinSegmentBreakPlanner {
             final cp = SourceInteractionBoundaries.codePointAtCompat(text, pos, segmentRange.end);
             if (cp >= 128)
                 hasNonAscii = true;
-            if (UnicodeWordCharacterData.contains(cp) && !UnicodeNumberData.contains(cp)) {
+            if (isWordLetterOrMark(cp)) {
                 if (trailingPunctuation)
                     lexical = false;
                 hasLetter = true;
@@ -274,18 +274,21 @@ class LatinSegmentBreakPlanner {
                 while (runStart < pieceEnd) {
                     while (runStart < pieceEnd) {
                         final cp = SourceInteractionBoundaries.codePointAtCompat(text, runStart, pieceEnd);
-                        if (isLatinLetter(cp))
+                        if (isWordLetterOrMark(cp))
                             break;
                         runStart += cp > 0xFFFF ? 2 : 1;
                     }
                     var runEnd = runStart;
+                    var latinOnly = true;
                     while (runEnd < pieceEnd) {
                         final cp = SourceInteractionBoundaries.codePointAtCompat(text, runEnd, pieceEnd);
-                        if (!isLatinLetter(cp))
+                        if (!isWordLetterOrMark(cp))
                             break;
+                        if (UnicodeFontScriptClass.of(cp) != UnicodeFontScriptClass.LATIN)
+                            latinOnly = false;
                         runEnd += cp > 0xFFFF ? 2 : 1;
                     }
-                    if (runEnd > runStart) {
+                    if (latinOnly && runEnd > runStart) {
                         final word = text.substring(runStart, runEnd);
                         final wordHyphs = hyphenator.hyphenate(word);
                         for (h in 0...wordHyphs.length) {
@@ -710,7 +713,10 @@ class LatinSegmentBreakPlanner {
                 continue;
             final pieceRange = new TextRange(tokenRange.start + a, tokenRange.start + b);
             final pieceShaped = session.shapeSegment(decision, pieceRange);
-            final pieceAdvance = pieceShaped.clusters.length == 1 ? pieceShaped.clusters[0].advance : 0.0;
+            final pieceTerms:Array<Float> = [];
+            for (c in 0...pieceShaped.clusters.length)
+                pieceTerms.push(pieceShaped.clusters[c].advance);
+            final pieceAdvance = AccurateSum.of(pieceTerms);
             if (pieceAdvance <= measure && !(forceOpaqueBreaks && (b - a) >= ParagraphShapingStage.LATIN_OPAQUE_TOKEN_MIN_LENGTH)) {
                 continue;
             }

@@ -13,6 +13,7 @@ class UnicodeShapingScript {
     private static final COMMON:Int = 0x5A797979; // Zyyy
     private static final INHERITED:Int = 0x5A696E68; // Zinh
     private static final LATIN:Int = 0x4C61746E; // Latn
+    private static final HANGUL:Int = 0x48616E67; // Hang
 
     public static function input(text:String, range:TextRange, style:TextStyle, decision:FontDecision,
             displayText:String, ?features:std.ReadOnlyArray<String>):ShapingInput {
@@ -26,6 +27,11 @@ class UnicodeShapingScript {
     }
 
     public static function forRange(text:String, range:TextRange, role:FontRole):Null<String> {
+        if (role == FontRole.CjkText && range.start < range.end) {
+            final cp = SourceInteractionBoundaries.codePointAtCompat(text, range.start, range.end);
+            if (UnicodeProperties.scriptTag(cp) == HANGUL)
+                return "Hang";
+        }
         if (role == FontRole.CjkText || role == FontRole.CjkPunctuation)
             return "Hani";
         if (role != FontRole.WesternText)
