@@ -169,7 +169,7 @@ function fixtureEvidence(text: string, publicUrl: string): FixtureEvidence {
       },
     }],
     replay: {
-      revision: "tiqian-server-shaping-replay-v1",
+      revision: "tiqian-server-shaping-replay-v2",
       shapes: [],
       metrics: [],
     },

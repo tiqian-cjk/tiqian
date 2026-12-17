@@ -94,7 +94,7 @@ function manifestPinning(): SnapshotManifestWire {
     schema: 2,
     tables: tablesPin,
     fontReplay: {
-      revision: "tiqian-server-shaping-replay-v1",
+      revision: "tiqian-server-shaping-replay-v2",
       encoding: "shared-strings-v1",
       shapes: [shapeRow],
     },

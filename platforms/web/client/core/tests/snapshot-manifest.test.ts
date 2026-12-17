@@ -67,7 +67,7 @@ function tablesManifestFixture(): SnapshotManifestWire {
     paragraphSelector: "p[data-tq-snapshot-key]",
     renderFontFamilies: ["Fixture CJK"],
     fontReplay: {
-      revision: "tiqian-server-shaping-replay-v1",
+      revision: "tiqian-server-shaping-replay-v2",
       encoding: "shared-strings-v1",
       shapes: [shapeRow],
     },
@@ -81,6 +81,13 @@ function tablesManifestFixture(): SnapshotManifestWire {
     }],
   };
 }
+
+test("v1 font replay is rejected before expanding any shape keys", () => {
+  const manifest = tablesManifestFixture();
+  if (!manifest.fontReplay) throw new Error("Expected fixture replay");
+  manifest.fontReplay.revision = "tiqian-server-shaping-replay-v1";
+  assert.throws(() => expandSnapshotManifest(manifest, tableViewFixture()), /SnapshotFontReplayInvalid/);
+});
 
 test("manifests expand through the snapshot table", () => {
   const tables = tableViewFixture();

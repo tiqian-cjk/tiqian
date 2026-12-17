@@ -28,7 +28,7 @@ test("the generated revision family pins the hand-written literals", () => {
   assert.equal(Revision.RENDER_REVISION, "prebroken-dom-v18");
   assert.equal(Revision.FONT_SOURCE_POLICY, "host-compatible-stylesheet-v1");
   assert.equal(Revision.FONT_BACKEND_REVISION, "tiqian-shared-harfbuzz-v5");
-  assert.equal(Revision.FONT_REPLAY_REVISION, "tiqian-server-shaping-replay-v1");
+  assert.equal(Revision.FONT_REPLAY_REVISION, "tiqian-server-shaping-replay-v2");
   assert.equal(Revision.FONT_REPLAY_TRANSPORT, "shared-strings-v1");
   assert.equal(Revision.FONT_BACKEND_PROTOCOL_REVISION, 2);
 });

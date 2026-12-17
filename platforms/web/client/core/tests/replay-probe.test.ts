@@ -165,6 +165,26 @@ async function createTestSession(probe: TestProbe | null = null): Promise<TestSe
   return createServerReplayFontSession([{}], options);
 }
 
+test("v1 replay with legacy Western role keys is rejected before layout", async () => {
+  await assert.rejects(
+    createServerReplayFontSession([], {
+      replay: {
+        revision: "tiqian-server-shaping-replay-v1",
+        shapes: [{
+          ...fixtureReplay.shapes[0],
+          key: shapeReplayKey("2019", "InitFamily", 400, false, "zh-Hans", "LatinText", "2019"),
+        }],
+        metrics: [{
+          ...fixtureReplay.metrics[0],
+          key: metricReplayKey("InitFamily", 400, false, "LatinText", "2019"),
+        }],
+      },
+      faceMetadata: [],
+    }),
+    /ServerShapingReplayRevisionMismatch/,
+  );
+});
+
 test("shape miss with valid probe measures canvas, backfills session, and returns scaled shape handle", async () => {
   let measureCount: number = 0;
   const session = await createTestSession({

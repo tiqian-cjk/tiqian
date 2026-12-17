@@ -108,7 +108,7 @@ function fixturePrepared(input: { key: string; text: string; publicUrl: string }
         },
       }],
       replay: {
-        revision: "tiqian-server-shaping-replay-v1",
+        revision: "tiqian-server-shaping-replay-v2",
         shapes: [],
         metrics: [],
       },

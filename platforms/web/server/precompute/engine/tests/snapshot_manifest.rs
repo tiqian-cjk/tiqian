@@ -28,7 +28,7 @@ fn entry_text_with(
     versions: &str,
 ) -> String {
     format!(
-        r#"{{"key":"{key}","sourceSha256":"sha-{key}",{extra}"typographySha256":"typ-{typography}","typography":{{"value":"{typography}","lineHeight":1.6}},"maxWidthPx":320,"fontEvidence":{{{versions}"faces":[{{"family":"Tiqian Han","style":"normal","weight":400,"coverageText":"永中",{PROBE}}}],"replay":{{"revision":"tiqian-server-shaping-replay-v1","shapes":[{shapes}],"metrics":[{metrics}]}}}},"renderArtifactSha256":"render-{key}"}}"#,
+        r#"{{"key":"{key}","sourceSha256":"sha-{key}",{extra}"typographySha256":"typ-{typography}","typography":{{"value":"{typography}","lineHeight":1.6}},"maxWidthPx":320,"fontEvidence":{{{versions}"faces":[{{"family":"Tiqian Han","style":"normal","weight":400,"coverageText":"永中",{PROBE}}}],"replay":{{"revision":"tiqian-server-shaping-replay-v2","shapes":[{shapes}],"metrics":[{metrics}]}}}},"renderArtifactSha256":"render-{key}"}}"#,
     )
 }
 

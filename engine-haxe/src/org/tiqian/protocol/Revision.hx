@@ -54,7 +54,7 @@ class Revision {
     public static final FONT_BACKEND_REVISION:String = "tiqian-shared-harfbuzz-v5";
 
     /** FONT_REPLAY_REVISION of the replay tables. */
-    public static final FONT_REPLAY_REVISION:String = "tiqian-server-shaping-replay-v1";
+    public static final FONT_REPLAY_REVISION:String = "tiqian-server-shaping-replay-v2";
 
     /** FONT_REPLAY_TRANSPORT of the compact replay encoding. */
     public static final FONT_REPLAY_TRANSPORT:String = "shared-strings-v1";
