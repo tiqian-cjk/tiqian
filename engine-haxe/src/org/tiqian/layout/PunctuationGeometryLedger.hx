@@ -44,13 +44,6 @@ import std.SortedMap.SortedMapBuilder;
     static function emptyF():SortedMap<Int, Float>
         return SortedMap.builder().build();
 
-    static function cloneB(x:SortedMap<Int, GlueBudget>):SortedMap<Int, GlueBudget> {
-        final b = SortedMap.builder();
-        for (i in 0...x.size())
-            b.put(x.keyAt(i), x.valueAt(i));
-        return b.build();
-    }
-
     static function replace(x:PunctuationGeometryLedger, ?d:SortedMap<Int, Float>, ?r:SortedMap<Int, Float>, ?s:SortedMap<Int, Float>,
             ?i:SortedMap<Int, Float>, ?a:SortedMap<Int, Float>, ?b:SortedMap<Int, GlueBudget>):PunctuationGeometryLedger
         return new PunctuationGeometryLedger(x.naturalClusters, x.geometries, b == null ? x.budgets : b, d == null ? x.justificationDeltaByCluster : d,
@@ -492,7 +485,8 @@ import std.SortedMap.SortedMapBuilder;
     }
 
     public function resolveAttachedInlinePunctuationBoundaries(inlineAttachments:Array<InlineAttachment>, punctuationAtoms:Array<PunctuationAtom>,
-            em:Float):AttachedInlinePunctuationBoundaryResult {
+            em:Float, ?recordsDebugInfo:Null<Bool>):AttachedInlinePunctuationBoundaryResult {
+        final recordDecisions = recordsDebugInfo == null ? true : recordsDebugInfo;
         if (inlineAttachments.length != naturalClusters.length)
             throw new org.tiqian.core.TiqianIllegalArgumentException(org.tiqian.core.TextRangeError.Message("Inline attachments must align with punctuation geometry clusters."));
         if (budgets.size() == 0)
@@ -503,19 +497,30 @@ import std.SortedMap.SortedMapBuilder;
                 hasPrevious = true;
         if (!hasPrevious)
             return new AttachedInlinePunctuationBoundaryResult(this, emptyF(), []);
-        var updated = cloneB(budgets);
-        var trailing:SortedMap<Int, Float> = emptyF();
+        // Keys are the cluster indices present in budgets, ascending. Updating
+        // the values in place and building the maps once after the loop avoids
+        // rebuilding a SortedMap on every boundary (boundaries x budgets).
+        final budgetKeys = new Array<Int>();
+        final budgetValues = new Array<GlueBudget>();
+        for (i in 0...budgets.size()) {
+            budgetKeys.push(budgets.keyAt(i));
+            budgetValues.push(budgets.valueAt(i));
+        }
+        var budgetsChanged = false;
+        final trailingBuilder:SortedMapBuilder<Int, Float> = SortedMap.builder();
         var decisions:Array<SpacingDecisionInfo> = [];
         final boundaries = UnicodePunctuationBoundaryResolver.resolveAttachedInlineVirtualBoundaries(inlineAttachments);
         for (boundary in boundaries) {
             final previous = boundary.previousClusterIndex;
             final end = boundary.attachedClusterRange.end;
-            final previousBudget = updated.get(previous);
+            final previousPos = findSortedKey(budgetKeys, previous);
+            final previousBudget = previousPos >= 0 ? budgetValues[previousPos] : null;
             final left = previousBudget == null ? 0 : previousBudget.trailingRemaining;
             var next = boundary.nextClusterIndex;
             if (next != null && naturalClusters[next].fontKey == "mandatory-break" && naturalClusters[next].displayText == "")
                 next = null;
-            final nextBudget = next != null ? updated.get(next) : null;
+            final nextPos = next != null ? findSortedKey(budgetKeys, next) : -1;
+            final nextBudget = nextPos >= 0 ? budgetValues[nextPos] : null;
             final right = nextBudget == null ? 0 : nextBudget.leadingRemaining;
             var leftAtom:PunctuationAtom = null;
             for (atom in punctuationAtoms)
@@ -537,18 +542,20 @@ import std.SortedMap.SortedMapBuilder;
                 && nextChar != null
                 && ClreqPunctuationPolicies.isAsciiPointMark(nextChar)) ? Math.max(0, natural - em / 2) : natural;
             if (previousBudget != null && left > 0) {
-                updated = putB(updated, previous,
-                    new GlueBudget(previousBudget.leadingNatural, previousBudget.leadingConsumed, previousBudget.trailingNatural,
-                        previousBudget.trailingNatural));
+                budgetValues[previousPos] = new GlueBudget(previousBudget.leadingNatural, previousBudget.leadingConsumed,
+                    previousBudget.trailingNatural, previousBudget.trailingNatural);
+                budgetsChanged = true;
             }
             final kept = Math.min(right, adjusted);
-            if (next != null && nextBudget != null && kept < right)
-                updated = putB(updated, next,
-                    new GlueBudget(nextBudget.leadingNatural, nextBudget.leadingNatural - kept, nextBudget.trailingNatural, nextBudget.trailingConsumed));
+            if (next != null && nextBudget != null && kept < right) {
+                budgetValues[nextPos] = new GlueBudget(nextBudget.leadingNatural, nextBudget.leadingNatural - kept,
+                    nextBudget.trailingNatural, nextBudget.trailingConsumed);
+                budgetsChanged = true;
+            }
             final target = Math.max(0, adjusted - kept);
             if (target > 0)
-                trailing = putF(trailing, end, target);
-            if (left > 0 || right != adjusted) {
+                trailingBuilder.put(end, target);
+            if (recordDecisions && (left > 0 || right != adjusted)) {
                 final n = next == null ? null : naturalClusters[next];
                 final reason = next == null ? "AttachedInlineVirtualPunctuationBoundary:line-end" : (leftAtom != null
                     && rightAtom != null ? "AttachedInlineVirtualPunctuationBoundary:adjacent-punctuation" : (leftAtom != null
@@ -563,6 +570,14 @@ import std.SortedMap.SortedMapBuilder;
                     naturalClusters[previous].range, reason));
             }
         }
+        var updated:SortedMap<Int, GlueBudget> = budgets;
+        if (budgetsChanged) {
+            final updatedBuilder:SortedMapBuilder<Int, GlueBudget> = SortedMap.builder();
+            for (i in 0...budgetKeys.length)
+                updatedBuilder.put(budgetKeys[i], budgetValues[i]);
+            updated = updatedBuilder.build();
+        }
+        final trailing:SortedMap<Int, Float> = trailingBuilder.build();
         final attachedBuilder = SortedMap.builder();
         for (j in 0...attachedInlineTrailingGlueByCluster.size())
             attachedBuilder.put(attachedInlineTrailingGlueByCluster.keyAt(j), attachedInlineTrailingGlueByCluster.valueAt(j));
@@ -577,20 +592,19 @@ import std.SortedMap.SortedMapBuilder;
             trailing, decisions);
     }
 
-    static function putB(m:SortedMap<Int, GlueBudget>, k:Int, v:GlueBudget):SortedMap<Int, GlueBudget> {
-        final b = SortedMap.builder();
-        for (i in 0...m.size())
-            b.put(m.keyAt(i), m.valueAt(i));
-        b.put(k, v);
-        return b.build();
-    }
-
-    static function putF(m:SortedMap<Int, Float>, k:Int, v:Float):SortedMap<Int, Float> {
-        final b = SortedMap.builder();
-        for (i in 0...m.size())
-            b.put(m.keyAt(i), m.valueAt(i));
-        b.put(k, v);
-        return b.build();
+    static function findSortedKey(keys:Array<Int>, target:Int):Int {
+        var lo = 0;
+        var hi = keys.length - 1;
+        while (lo <= hi) {
+            final mid = (lo + hi) >> 1;
+            if (keys[mid] < target)
+                lo = mid + 1;
+            else if (keys[mid] > target)
+                hi = mid - 1;
+            else
+                return mid;
+        }
+        return -1;
     }
 
     public static function isInside(self:TextRange, other:TextRange):Bool

@@ -573,7 +573,8 @@ class ParagraphPrepPartsBuilder {
 
     /** The `KinsokuDependentPrep` of one base at one resolved kinsoku level; see that class for what it holds. */
     public static function buildKinsokuDependentPrep(input:LayoutInput, annotation:WidthIndependentParagraphAnnotation, base:ShapedParagraphBase,
-            resolvedKinsoku:ResolvedKinsoku, kinsokuRule:ClreqKinsokuRule):KinsokuDependentPrep {
+            resolvedKinsoku:ResolvedKinsoku, kinsokuRule:ClreqKinsokuRule, ?recordsDebugInfo:Null<Bool>):KinsokuDependentPrep {
+        final recordDecisions = recordsDebugInfo == null ? true : recordsDebugInfo;
         final fontSize = input.textStyle.fontSize;
         final naturalClusters = base.naturalClusters;
         final clusterRoles = base.clusterRoles;
@@ -599,7 +600,7 @@ class ParagraphPrepPartsBuilder {
             for (idx in attachment.objectClusterIndex...attachment.markClusterIndex) {
                 inlineObjectAttachmentNoStretchBoundariesBuilder.put(idx);
             }
-            if (attachment.separatorClusterIndices.length > 0) {
+            if (recordDecisions && attachment.separatorClusterIndices.length > 0) {
                 final separatorFirst = naturalClusters[attachment.separatorClusterIndices[0]];
                 final separatorLast = naturalClusters[
                     attachment.separatorClusterIndices[attachment.separatorClusterIndices.length - 1]
@@ -631,7 +632,7 @@ class ParagraphPrepPartsBuilder {
         }
 
         final attachedPunctuationBoundary = punctuationBaseGeometry.resolveAttachedInlinePunctuationBoundaries(finalNaturalInlineAttachments,
-            punctuationAtoms, fontSize);
+            punctuationAtoms, fontSize, recordDecisions);
 
         final baseGeometry = attachedPunctuationBoundary.geometry;
         final attachedPunctuationTrailingGlueByCluster = attachedPunctuationBoundary.trailingGlueByCluster;
@@ -711,6 +712,6 @@ class ParagraphPrepPartsBuilder {
 
         return new KinsokuDependentPrep(inlineObjectAttachedMarks, inlineObjectSeparatorSpaceTrims, inlineObjectAttachmentNoStretchBoundaries,
             inlineObjectPunctuationAttachmentDecisions, finalNaturalInlineAttachments, attachedPunctuationBoundary, baseGeometry,
-            attachedPunctuationTrailingGlueByCluster, clusters, atomClassByRange, shrinkOpportunities);
+            attachedPunctuationTrailingGlueByCluster, clusters, atomClassByRange, shrinkOpportunities, recordDecisions);
     }
 }

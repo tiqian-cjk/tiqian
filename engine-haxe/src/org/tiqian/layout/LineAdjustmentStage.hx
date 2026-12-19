@@ -528,10 +528,12 @@ class LineAdjustmentStage {
         final trimmedClusters = trimmedGeometry.resolveClusters();
 
         final edgeTrimDecisions = new Array<LineEdgeTrimDecisionInfo>();
-        for (d in edgeTrimResult.decisions)
-            edgeTrimDecisions.push(d);
-        for (d in autoSpaceEdgeDecisions)
-            edgeTrimDecisions.push(d);
+        if (engine.recordsDebugInfo) {
+            for (d in edgeTrimResult.decisions)
+                edgeTrimDecisions.push(d);
+            for (d in autoSpaceEdgeDecisions)
+                edgeTrimDecisions.push(d);
+        }
 
         final justificationPlans = new Array<Null<JustificationPlan>>();
         for (lineIndex in 0...plan.lineSolution.lines.length) {
@@ -790,19 +792,28 @@ class LineAdjustmentStage {
         final maxWidthConstraint = prep.input.constraints.maxWidth;
         final resultWidth = widestLine > maxWidthConstraint ? maxWidthConstraint : widestLine;
 
-        final recordStage = new LayoutRecordStageInput(prep.text, prep.fontDecisions, prep.punctuationGlyphSubstitutor, prep.substitutionRollbacks,
-            prep.shapingDecisions, plan.metricDecisions, prep.punctuationAtoms, geometryDecisions, prep.spacingPlan, prep.attachedPunctuationBoundary,
-            prep.roleOverrideInfos, laidOutLines, plan.lineSolution, prep.clusters, justificationPlans, prep.autoSpaceDecisions, edgeTrimDecisions,
-            decorationDecisions, decorationSegments, rubyDecisions, bopomofoDecisions, prep.mandatoryBreakDecisions, maxLinesDecision,
-            plan.lineSpacingDecision, rubyLineHeightDecision, inlineObjectLineHeightDecision, plan.kinsokuDecision, contextualKinsokuDecisions,
-            prep.lineLengthGridDecision, plan.firstLineIndentDecision, prep.inlineBoxResult.decisions, inlineObjectDecisions,
-            prep.inlineObjectPunctuationAttachmentDecisions, prep.zeroWidthBreakDecisions, plan.breakOpportunityDecisions,
-            prep.emergencyTrackingEligibilityDecisions, plan.progressiveBreakOpportunities, prep.spacingCarrierAdvanceDecisions);
-        final presentation = LayoutDebugAssembly.buildPresentationDecisions(recordStage, prep.layoutMemo.fontDecisionInfos,
-            prep.layoutMemo.metricDecisionInfos, prep.layoutMemo.punctuationDecisionInfos);
-        final debug = engine.recordsDebugInfo ? LayoutDebugAssembly.buildLayoutDebugInfo(engine.lineBreaker.strategyName, recordStage,
-            prep.layoutMemo.fontDecisionInfos, prep.layoutMemo.metricDecisionInfos, prep.layoutMemo.punctuationDecisionInfos) : null;
-        return ParagraphFinishOutcome.finished(new LayoutResult(prep.input, new Size(resultWidth, totalHeight), finalClusters, glyphRuns, lines, debug,
+        if (engine.recordsDebugInfo) {
+            final recordStage = new LayoutRecordStageInput(prep.text, prep.fontDecisions, prep.punctuationGlyphSubstitutor, prep.substitutionRollbacks,
+                prep.shapingDecisions, plan.metricDecisions, prep.punctuationAtoms, geometryDecisions, prep.spacingPlan, prep.attachedPunctuationBoundary,
+                prep.roleOverrideInfos, laidOutLines, plan.lineSolution, prep.clusters, justificationPlans, prep.autoSpaceDecisions, edgeTrimDecisions,
+                decorationDecisions, decorationSegments, rubyDecisions, bopomofoDecisions, prep.mandatoryBreakDecisions, maxLinesDecision,
+                plan.lineSpacingDecision, rubyLineHeightDecision, inlineObjectLineHeightDecision, plan.kinsokuDecision, contextualKinsokuDecisions,
+                prep.lineLengthGridDecision, plan.firstLineIndentDecision, prep.inlineBoxResult.decisions, inlineObjectDecisions,
+                prep.inlineObjectPunctuationAttachmentDecisions, prep.zeroWidthBreakDecisions, plan.breakOpportunityDecisions,
+                prep.emergencyTrackingEligibilityDecisions, plan.progressiveBreakOpportunities, prep.spacingCarrierAdvanceDecisions);
+            final debugPresentation = LayoutDebugAssembly.buildPresentationDecisions(recordStage, prep.layoutMemo.fontDecisionInfos,
+                prep.layoutMemo.metricDecisionInfos, prep.layoutMemo.punctuationDecisionInfos);
+            final debug = LayoutDebugAssembly.buildLayoutDebugInfo(engine.lineBreaker.strategyName, recordStage, prep.layoutMemo.fontDecisionInfos,
+                prep.layoutMemo.metricDecisionInfos, prep.layoutMemo.punctuationDecisionInfos);
+            return ParagraphFinishOutcome.finished(new LayoutResult(prep.input, new Size(resultWidth, totalHeight), finalClusters, glyphRuns, lines,
+                debug, debugPresentation));
+        }
+        final presentation = LayoutDebugAssembly.buildPresentationDecisionsFromParts(prep.text, prep.fontDecisions, prep.punctuationGlyphSubstitutor,
+            prep.substitutionRollbacks, prep.shapingDecisions, plan.metricDecisions, prep.punctuationAtoms, geometryDecisions, prep.autoSpaceDecisions,
+            decorationDecisions, decorationSegments, rubyDecisions, bopomofoDecisions, plan.lineSpacingDecision, prep.zeroWidthBreakDecisions,
+            prep.spacingCarrierAdvanceDecisions, prep.layoutMemo.fontDecisionInfos, prep.layoutMemo.metricDecisionInfos,
+            prep.layoutMemo.punctuationDecisionInfos);
+        return ParagraphFinishOutcome.finished(new LayoutResult(prep.input, new Size(resultWidth, totalHeight), finalClusters, glyphRuns, lines, null,
             presentation));
     }
 }

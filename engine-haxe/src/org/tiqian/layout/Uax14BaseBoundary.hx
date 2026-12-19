@@ -40,13 +40,14 @@ class Uax14BaseBoundary {
     public final punctuation:UnicodePunctuationBoundaries;
     public final groups:BoundaryGroups;
     public final decisions:Array<BreakOpportunityDecisionInfo>;
+    public final recordsDebugInfo:Bool;
 
     public static function resolve(prep:ParagraphLayoutPrep, recordsDebugInfo:Bool):Uax14BaseBoundary {
         final memo = prep.layoutMemo;
         final strict = prep.resolvedKinsoku.level == KinsokuLevel.Strict;
         final slot = strict ? memo.strictBoundaries : memo.ordinaryBoundaries;
         final cached = slot.value;
-        if (cached != null)
+        if (cached != null && (!recordsDebugInfo || cached.recordsDebugInfo))
             return cached;
         final source = strict ? memo.sourceBreaks.strict : memo.sourceBreaks.ordinary;
         final sequence = sourceSequence(prep, source, strict);
@@ -116,5 +117,6 @@ class Uax14BaseBoundary {
         }
         groups = new BoundaryGroups(protectedEdges, mandatory, spaces.build());
         decisions = trace;
+        this.recordsDebugInfo = recordsDebugInfo;
     }
 }
