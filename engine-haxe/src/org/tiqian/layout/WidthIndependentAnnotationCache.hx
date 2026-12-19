@@ -667,10 +667,14 @@ class WidthIndependentAnnotationCacheFns {
         final kinsokuKey = kinsokuLevelMemoKey(resolvedKinsoku.level);
         final kinsokuSlot = layoutMemo.kinsokuDependent[kinsokuKey];
         final cachedKinsokuPart = kinsokuSlot.value;
-        final kinsokuPart:KinsokuDependentPrep = cachedKinsokuPart != null ? cachedKinsokuPart
-            : ParagraphPrepPartsBuilder.buildKinsokuDependentPrep(input, annotation, base, resolvedKinsoku, kinsokuRule);
-        if (cachedKinsokuPart == null)
+        var kinsokuPart:KinsokuDependentPrep;
+        if (cachedKinsokuPart != null && (!engine.recordsDebugInfo || cachedKinsokuPart.recordsDebugInfo)) {
+            kinsokuPart = cachedKinsokuPart;
+        } else {
+            kinsokuPart = ParagraphPrepPartsBuilder.buildKinsokuDependentPrep(input, annotation, base, resolvedKinsoku, kinsokuRule,
+                engine.recordsDebugInfo);
             kinsokuSlot.value = kinsokuPart;
+        }
 
         return new ParagraphLayoutPrep(input, rejectedTechnicalTiersBySpan, text, fontSize, annotation.styleAt, annotation.fontSizeAt,
             annotation.bopomofoFontWeightAt, annotation.rubyFontSize, annotation.rubyStackGap, annotation.rubyFontWeight, annotation.pinyinSpans,
