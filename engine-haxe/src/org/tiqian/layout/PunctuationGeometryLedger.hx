@@ -492,7 +492,8 @@ import std.SortedMap.SortedMapBuilder;
     }
 
     public function resolveAttachedInlinePunctuationBoundaries(inlineAttachments:Array<InlineAttachment>, punctuationAtoms:Array<PunctuationAtom>,
-            em:Float):AttachedInlinePunctuationBoundaryResult {
+            em:Float, ?recordsDebugInfo:Null<Bool>):AttachedInlinePunctuationBoundaryResult {
+        final recordDecisions = recordsDebugInfo == null ? true : recordsDebugInfo;
         if (inlineAttachments.length != naturalClusters.length)
             throw new org.tiqian.core.TiqianIllegalArgumentException(org.tiqian.core.TextRangeError.Message("Inline attachments must align with punctuation geometry clusters."));
         if (budgets.size() == 0)
@@ -548,7 +549,7 @@ import std.SortedMap.SortedMapBuilder;
             final target = Math.max(0, adjusted - kept);
             if (target > 0)
                 trailing = putF(trailing, end, target);
-            if (left > 0 || right != adjusted) {
+            if (recordDecisions && (left > 0 || right != adjusted)) {
                 final n = next == null ? null : naturalClusters[next];
                 final reason = next == null ? "AttachedInlineVirtualPunctuationBoundary:line-end" : (leftAtom != null
                     && rightAtom != null ? "AttachedInlineVirtualPunctuationBoundary:adjacent-punctuation" : (leftAtom != null

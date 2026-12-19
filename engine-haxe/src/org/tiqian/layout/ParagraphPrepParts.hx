@@ -106,13 +106,14 @@ class KinsokuDependentPrep {
     public final clusters:Array<Cluster>;
     public final atomClassByRange:SortedMap<TextRange, PunctuationClass>;
     public final shrinkOpportunities:Array<ShrinkOpportunity>;
+    public final recordsDebugInfo:Bool;
 
     public function new(inlineObjectAttachedMarks:Array<InlineObjectAttachedMark>, inlineObjectSeparatorSpaceTrims:SortedMap<Int, Float>,
             inlineObjectAttachmentNoStretchBoundaries:SortedSet<Int>,
             inlineObjectPunctuationAttachmentDecisions:Array<InlineObjectPunctuationAttachmentDecisionInfo>,
             naturalInlineAttachments:Array<InlineAttachment>, attachedPunctuationBoundary:AttachedInlinePunctuationBoundaryResult,
             baseGeometry:PunctuationGeometryLedger, attachedPunctuationTrailingGlueByCluster:SortedMap<Int, Float>, clusters:Array<Cluster>,
-            atomClassByRange:SortedMap<TextRange, PunctuationClass>, shrinkOpportunities:Array<ShrinkOpportunity>) {
+            atomClassByRange:SortedMap<TextRange, PunctuationClass>, shrinkOpportunities:Array<ShrinkOpportunity>, recordsDebugInfo:Bool) {
         this.inlineObjectAttachedMarks = inlineObjectAttachedMarks;
         this.inlineObjectSeparatorSpaceTrims = inlineObjectSeparatorSpaceTrims;
         this.inlineObjectAttachmentNoStretchBoundaries = inlineObjectAttachmentNoStretchBoundaries;
@@ -124,5 +125,6 @@ class KinsokuDependentPrep {
         this.clusters = clusters;
         this.atomClassByRange = atomClassByRange;
         this.shrinkOpportunities = shrinkOpportunities;
+        this.recordsDebugInfo = recordsDebugInfo;
     }
 }
