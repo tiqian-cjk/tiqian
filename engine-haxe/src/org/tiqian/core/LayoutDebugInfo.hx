@@ -51,10 +51,10 @@ class LayoutDebugInfo {
     /** The published no-argument default, used by LayoutResult's debug parameter. */
     public static final Default:LayoutDebugInfo = new LayoutDebugInfo(null);
 
-    public function new(maxLinesDecision:Null<MaxLinesDecisionInfo>, ?metricDecisions:Array<MetricDecisionInfo>,
+    public function new(maxLinesDecision:Null<MaxLinesDecisionInfo>, ?metricDecisions:ReadOnlyArray<MetricDecisionInfo>,
             ?geometryDecisions:Array<ClusterGeometryDecisionInfo>, ?autoSpaceDecisions:Array<AutoSpaceDecisionInfo>, ?rubyDecisions:Array<RubyDecisionInfo>,
-            ?bopomofoDecisions:Array<BopomofoDecisionInfo>, ?fontDecisions:Array<FontDecisionInfo>, ?shapingDecisions:Array<ShapingDecisionInfo>,
-            ?punctuationDecisions:Array<PunctuationDecisionInfo>, ?spacingDecisions:Array<SpacingDecisionInfo>, ?roleOverrides:Array<RoleOverrideInfo>,
+            ?bopomofoDecisions:Array<BopomofoDecisionInfo>, ?fontDecisions:ReadOnlyArray<FontDecisionInfo>, ?shapingDecisions:Array<ShapingDecisionInfo>,
+            ?punctuationDecisions:ReadOnlyArray<PunctuationDecisionInfo>, ?spacingDecisions:Array<SpacingDecisionInfo>, ?roleOverrides:Array<RoleOverrideInfo>,
             ?lineDecisions:Array<LineDecisionInfo>, ?justificationDecisions:Array<JustificationDecisionInfo>,
             ?lineEdgeTrimDecisions:Array<LineEdgeTrimDecisionInfo>, ?decorationDecisions:Array<DecorationDecisionInfo>,
             ?decorationSegments:Array<DecorationSegmentInfo>, ?mandatoryBreakDecisions:Array<MandatoryBreakDecisionInfo>,

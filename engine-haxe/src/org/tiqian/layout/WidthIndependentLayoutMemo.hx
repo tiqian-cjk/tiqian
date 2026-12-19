@@ -11,6 +11,7 @@ import org.tiqian.layout.ParagraphPrepParts.KinsokuDependentPrep;
 import org.tiqian.layout.ParagraphPrepParts.ShapedParagraphBase;
 import org.tiqian.layout.Uax14BaseBoundary.UnicodeSourceBreaks;
 import org.tiqian.layout.cache.LayoutMemoSlot;
+import std.ReadOnlyArray;
 import std.SortedMap;
 
 /**
@@ -46,7 +47,7 @@ class WidthIndependentLayoutMemo {
     public final kinsokuDependent:Array<LayoutMemoSlot<KinsokuDependentPrep>>;
 
     /** Raw and normalized font metrics per font decision (`LineBreakPlanningStage.planParagraphLines`). */
-    public final metricDecisions:LayoutMemoSlot<Array<ClusterMetricDecision>>;
+    public final metricDecisions:LayoutMemoSlot<ReadOnlyArray<ClusterMetricDecision>>;
 
     /** The metric decision containing each natural cluster, keyed by cluster range. */
     public final metricDecisionByRange:LayoutMemoSlot<SortedMap<TextRange, ClusterMetricDecision>>;
@@ -64,25 +65,25 @@ class WidthIndependentLayoutMemo {
     public final planningKinsokuPart:Array<LayoutMemoSlot<KinsokuDependentPlanning>>;
 
     /** The debug record of each font decision with its display substitution (`LayoutDebugAssembly.buildLayoutDebugInfo`). */
-    public final fontDecisionInfos:LayoutMemoSlot<Array<FontDecisionInfo>>;
+    public final fontDecisionInfos:LayoutMemoSlot<ReadOnlyArray<FontDecisionInfo>>;
 
     /** The debug record of each entry of `metricDecisions` (`LayoutDebugAssembly.buildLayoutDebugInfo`). */
-    public final metricDecisionInfos:LayoutMemoSlot<Array<MetricDecisionInfo>>;
+    public final metricDecisionInfos:LayoutMemoSlot<ReadOnlyArray<MetricDecisionInfo>>;
 
     /** The debug record of each punctuation atom of `shapedBase` (`LayoutDebugAssembly.buildLayoutDebugInfo`). */
-    public final punctuationDecisionInfos:LayoutMemoSlot<Array<PunctuationDecisionInfo>>;
+    public final punctuationDecisionInfos:LayoutMemoSlot<ReadOnlyArray<PunctuationDecisionInfo>>;
 
     /** The per-cluster lookups of `LineAdjustmentStage.finishParagraphLayout`, keyed by `kinsokuLevelMemoKey`. */
     public final finishClusterLookups:Array<LayoutMemoSlot<FinishClusterLookups>>;
 
     /** The width of each base shaping result (`buildParagraphLayoutPrep`'s over-measure token check). */
-    public final baseShapingResultWidths:LayoutMemoSlot<Array<Float>>;
+    public final baseShapingResultWidths:LayoutMemoSlot<ReadOnlyArray<Float>>;
 
     /** `LineBreakerLines.advancesOf` of the prep's natural clusters, passed to the line breaker. */
-    public final naturalClusterAdvances:LayoutMemoSlot<Array<Float>>;
+    public final naturalClusterAdvances:LayoutMemoSlot<ReadOnlyArray<Float>>;
 
     /** `LineBreakerLines.advancesOf` of the prep's adjusted clusters, keyed by `kinsokuLevelMemoKey`. */
-    public final adjustedClusterAdvances:Array<LayoutMemoSlot<Array<Float>>>;
+    public final adjustedClusterAdvances:Array<LayoutMemoSlot<ReadOnlyArray<Float>>>;
 
     /** The shaped bopomofo placements (`AnnotationGeometryStage.shapeBopomofoPlacements`). */
     public final bopomofoShapes:LayoutMemoSlot<Array<Array<BopomofoPlacementShape>>>;
@@ -90,20 +91,20 @@ class WidthIndependentLayoutMemo {
     public function new(?sourceBreaks:UnicodeSourceBreaks) {
         this.shapedBase = new LayoutMemoSlot<ShapedParagraphBase>();
         this.kinsokuDependent = [new LayoutMemoSlot<KinsokuDependentPrep>(), new LayoutMemoSlot<KinsokuDependentPrep>(), new LayoutMemoSlot<KinsokuDependentPrep>(), new LayoutMemoSlot<KinsokuDependentPrep>()];
-        this.metricDecisions = new LayoutMemoSlot<Array<ClusterMetricDecision>>();
+        this.metricDecisions = new LayoutMemoSlot<ReadOnlyArray<ClusterMetricDecision>>();
         this.metricDecisionByRange = new LayoutMemoSlot<SortedMap<TextRange, ClusterMetricDecision>>();
         this.sourceBreaks = sourceBreaks == null ? new UnicodeSourceBreaks() : sourceBreaks;
         this.ordinaryBoundaries = new LayoutMemoSlot<Uax14BaseBoundary>();
         this.strictBoundaries = new LayoutMemoSlot<Uax14BaseBoundary>();
         this.planningBase = new LayoutMemoSlot<LineBreakPlanningBase>();
         this.planningKinsokuPart = [new LayoutMemoSlot<KinsokuDependentPlanning>(), new LayoutMemoSlot<KinsokuDependentPlanning>(), new LayoutMemoSlot<KinsokuDependentPlanning>(), new LayoutMemoSlot<KinsokuDependentPlanning>()];
-        this.fontDecisionInfos = new LayoutMemoSlot<Array<FontDecisionInfo>>();
-        this.metricDecisionInfos = new LayoutMemoSlot<Array<MetricDecisionInfo>>();
-        this.punctuationDecisionInfos = new LayoutMemoSlot<Array<PunctuationDecisionInfo>>();
+        this.fontDecisionInfos = new LayoutMemoSlot<ReadOnlyArray<FontDecisionInfo>>();
+        this.metricDecisionInfos = new LayoutMemoSlot<ReadOnlyArray<MetricDecisionInfo>>();
+        this.punctuationDecisionInfos = new LayoutMemoSlot<ReadOnlyArray<PunctuationDecisionInfo>>();
         this.finishClusterLookups = [new LayoutMemoSlot<FinishClusterLookups>(), new LayoutMemoSlot<FinishClusterLookups>(), new LayoutMemoSlot<FinishClusterLookups>(), new LayoutMemoSlot<FinishClusterLookups>()];
-        this.baseShapingResultWidths = new LayoutMemoSlot<Array<Float>>();
-        this.naturalClusterAdvances = new LayoutMemoSlot<Array<Float>>();
-        this.adjustedClusterAdvances = [new LayoutMemoSlot<Array<Float>>(), new LayoutMemoSlot<Array<Float>>(), new LayoutMemoSlot<Array<Float>>(), new LayoutMemoSlot<Array<Float>>()];
+        this.baseShapingResultWidths = new LayoutMemoSlot<ReadOnlyArray<Float>>();
+        this.naturalClusterAdvances = new LayoutMemoSlot<ReadOnlyArray<Float>>();
+        this.adjustedClusterAdvances = [new LayoutMemoSlot<ReadOnlyArray<Float>>(), new LayoutMemoSlot<ReadOnlyArray<Float>>(), new LayoutMemoSlot<ReadOnlyArray<Float>>(), new LayoutMemoSlot<ReadOnlyArray<Float>>()];
         this.bopomofoShapes = new LayoutMemoSlot<Array<Array<BopomofoPlacementShape>>>();
     }
 }

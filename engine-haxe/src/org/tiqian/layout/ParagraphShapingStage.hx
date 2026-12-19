@@ -1,5 +1,7 @@
 package org.tiqian.layout;
 
+import std.ReadOnlyArray;
+
 using org.tiqian.layout.ProgressiveBreakTierPriority;
 
 import org.tiqian.core.LayoutInput;
@@ -394,7 +396,7 @@ class ParagraphShapingStage {
         return new ShapingResult([cluster], [], [decision]);
     }
 
-    public static function mapToClusterRange(glyphs:Array<Glyph>, cluster:Cluster):Array<Glyph> {
+    public static function mapToClusterRange(glyphs:ReadOnlyArray<Glyph>, cluster:Cluster):Array<Glyph> {
         final sourceTerms:Array<Float> = [];
         for (i in 0...glyphs.length) {
             sourceTerms.push(glyphs[i].advance);

@@ -37,9 +37,9 @@ class LayoutPresentationDecisions {
     /** The published no-argument default, used by LayoutResult's presentation parameter. */
     public static final Default:LayoutPresentationDecisions = new LayoutPresentationDecisions();
 
-    public function new(?metricDecisions:Array<MetricDecisionInfo>, ?geometryDecisions:Array<ClusterGeometryDecisionInfo>,
+    public function new(?metricDecisions:ReadOnlyArray<MetricDecisionInfo>, ?geometryDecisions:Array<ClusterGeometryDecisionInfo>,
             ?autoSpaceDecisions:Array<AutoSpaceDecisionInfo>, ?rubyDecisions:Array<RubyDecisionInfo>, ?bopomofoDecisions:Array<BopomofoDecisionInfo>,
-            ?fontDecisions:Array<FontDecisionInfo>, ?shapingDecisions:Array<ShapingDecisionInfo>, ?punctuationDecisions:Array<PunctuationDecisionInfo>,
+            ?fontDecisions:ReadOnlyArray<FontDecisionInfo>, ?shapingDecisions:Array<ShapingDecisionInfo>, ?punctuationDecisions:ReadOnlyArray<PunctuationDecisionInfo>,
             ?decorationDecisions:Array<DecorationDecisionInfo>, ?decorationSegments:Array<DecorationSegmentInfo>,
             ?zeroWidthBreakDecisions:Array<ZeroWidthBreakDecisionInfo>, ?lineSpacingDecision:Null<LineSpacingDecisionInfo>,
             ?spacingCarrierAdvanceDecisions:Array<SpacingCarrierAdvanceDecisionInfo>) {

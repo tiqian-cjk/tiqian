@@ -43,6 +43,7 @@ import org.tiqian.core.EmergencyTrackingEligibilityDecisionInfo;
 import org.tiqian.core.ShapingDecisionInfo;
 import org.tiqian.core.SpacingCarrierAdvanceDecisionInfo;
 import org.tiqian.core.ClusterGeometryDecisionInfo;
+import std.ReadOnlyArray;
 import org.tiqian.layout.LineGeometryStage.ClusterMetricDecision;
 import org.tiqian.layout.ProgressiveBreakDecisions.ProgressiveBreakOpportunity;
 import org.tiqian.layout.PunctuationModel.PunctuationAtom;
@@ -66,7 +67,7 @@ import org.tiqian.layout.cache.LayoutMemoSlot;
     public final punctuationGlyphSubstitutor:ClreqPunctuationGlyphSubstitutor;
     public final substitutionRollbacks:std.SortedMap<TextRange, String>;
     public final shapingDecisions:Array<ShapingDecisionInfo>;
-    public final metricDecisions:Array<ClusterMetricDecision>;
+    public final metricDecisions:ReadOnlyArray<ClusterMetricDecision>;
     public final punctuationAtoms:Array<PunctuationAtom>;
     public final geometryDecisions:Array<ClusterGeometryDecisionInfo>;
     public final spacingPlan:PunctuationSpacingCompressionResult;
@@ -101,7 +102,7 @@ import org.tiqian.layout.cache.LayoutMemoSlot;
     public final spacingCarrierAdvanceDecisions:Array<SpacingCarrierAdvanceDecisionInfo>;
 
     public function new(text:String, fontDecisions:Array<FontDecision>, punctuationGlyphSubstitutor:ClreqPunctuationGlyphSubstitutor,
-            substitutionRollbacks:std.SortedMap<TextRange, String>, shapingDecisions:Array<ShapingDecisionInfo>, metricDecisions:Array<ClusterMetricDecision>,
+            substitutionRollbacks:std.SortedMap<TextRange, String>, shapingDecisions:Array<ShapingDecisionInfo>, metricDecisions:ReadOnlyArray<ClusterMetricDecision>,
             punctuationAtoms:Array<PunctuationAtom>, geometryDecisions:Array<ClusterGeometryDecisionInfo>, spacingPlan:PunctuationSpacingCompressionResult,
             attachedPunctuationBoundary:AttachedInlinePunctuationBoundaryResult, roleOverrideInfos:Array<RoleOverrideInfo>, laidOutLines:Array<LineBox>,
             lineSolution:LineSolution, clusters:Array<Cluster>, justificationPlans:Array<Null<JustificationPlan>>,
@@ -222,7 +223,7 @@ class LayoutDebugAssembly {
      * The debug record of each font decision with its display substitution and rollback cause.
      * It depends only on the stage's text, font decisions, substitutor and substitution rollbacks.
      */
-    private static function fontDecisionInfos(stage:LayoutRecordStageInput):Array<FontDecisionInfo> {
+    private static function fontDecisionInfos(stage:LayoutRecordStageInput):ReadOnlyArray<FontDecisionInfo> {
         final fontDecisionsOut = new Array<FontDecisionInfo>();
         for (fIdx in 0...stage.fontDecisions.length) {
             final decision = stage.fontDecisions[fIdx];
@@ -246,7 +247,7 @@ class LayoutDebugAssembly {
     }
 
     /** The debug record of each metric decision. It depends only on the stage's `metricDecisions`. */
-    private static function metricDecisionInfos(stage:LayoutRecordStageInput):Array<MetricDecisionInfo> {
+    private static function metricDecisionInfos(stage:LayoutRecordStageInput):ReadOnlyArray<MetricDecisionInfo> {
         final metricDecisionsOut = new Array<MetricDecisionInfo>();
         for (mIdx in 0...stage.metricDecisions.length) {
             final decision = stage.metricDecisions[mIdx];
@@ -260,7 +261,7 @@ class LayoutDebugAssembly {
     }
 
     /** The debug record of each punctuation atom. It depends only on the stage's `punctuationAtoms`. */
-    private static function punctuationDecisionInfos(stage:LayoutRecordStageInput):Array<PunctuationDecisionInfo> {
+    private static function punctuationDecisionInfos(stage:LayoutRecordStageInput):ReadOnlyArray<PunctuationDecisionInfo> {
         final punctuationDecisionsOut = new Array<PunctuationDecisionInfo>();
         for (pIdx in 0...stage.punctuationAtoms.length) {
             final atom = stage.punctuationAtoms[pIdx];
@@ -274,18 +275,18 @@ class LayoutDebugAssembly {
     }
 
     /** The font-decision records from `slot`, built from `stage` and stored on the first call. */
-    private static function cachedFontDecisionInfos(stage:LayoutRecordStageInput, slot:LayoutMemoSlot<Array<FontDecisionInfo>>):Array<FontDecisionInfo> {
+    private static function cachedFontDecisionInfos(stage:LayoutRecordStageInput, slot:LayoutMemoSlot<ReadOnlyArray<FontDecisionInfo>>):ReadOnlyArray<FontDecisionInfo> {
         final cached = slot.value;
-        final value:Array<FontDecisionInfo> = cached != null ? cached : fontDecisionInfos(stage);
+        final value:ReadOnlyArray<FontDecisionInfo> = cached != null ? cached : fontDecisionInfos(stage);
         if (cached == null)
             slot.value = value;
         return value;
     }
 
     /** The metric-decision records from `slot`, built from `stage` and stored on the first call. */
-    private static function cachedMetricDecisionInfos(stage:LayoutRecordStageInput, slot:LayoutMemoSlot<Array<MetricDecisionInfo>>):Array<MetricDecisionInfo> {
+    private static function cachedMetricDecisionInfos(stage:LayoutRecordStageInput, slot:LayoutMemoSlot<ReadOnlyArray<MetricDecisionInfo>>):ReadOnlyArray<MetricDecisionInfo> {
         final cached = slot.value;
-        final value:Array<MetricDecisionInfo> = cached != null ? cached : metricDecisionInfos(stage);
+        final value:ReadOnlyArray<MetricDecisionInfo> = cached != null ? cached : metricDecisionInfos(stage);
         if (cached == null)
             slot.value = value;
         return value;
@@ -293,9 +294,9 @@ class LayoutDebugAssembly {
 
     /** The punctuation records from `slot`, built from `stage` and stored on the first call. */
     private static function cachedPunctuationDecisionInfos(stage:LayoutRecordStageInput,
-            slot:LayoutMemoSlot<Array<PunctuationDecisionInfo>>):Array<PunctuationDecisionInfo> {
+            slot:LayoutMemoSlot<ReadOnlyArray<PunctuationDecisionInfo>>):ReadOnlyArray<PunctuationDecisionInfo> {
         final cached = slot.value;
-        final value:Array<PunctuationDecisionInfo> = cached != null ? cached : punctuationDecisionInfos(stage);
+        final value:ReadOnlyArray<PunctuationDecisionInfo> = cached != null ? cached : punctuationDecisionInfos(stage);
         if (cached == null)
             slot.value = value;
         return value;
@@ -306,9 +307,9 @@ class LayoutDebugAssembly {
      * punctuation records come from the same memo slots as `buildLayoutDebugInfo` reads, so a
      * layout that also records debug information shares every list between both records.
      */
-    public static function buildPresentationDecisions(stage:LayoutRecordStageInput, fontDecisionInfosSlot:LayoutMemoSlot<Array<FontDecisionInfo>>,
-            metricDecisionInfosSlot:LayoutMemoSlot<Array<MetricDecisionInfo>>,
-            punctuationDecisionInfosSlot:LayoutMemoSlot<Array<PunctuationDecisionInfo>>):LayoutPresentationDecisions {
+    public static function buildPresentationDecisions(stage:LayoutRecordStageInput, fontDecisionInfosSlot:LayoutMemoSlot<ReadOnlyArray<FontDecisionInfo>>,
+            metricDecisionInfosSlot:LayoutMemoSlot<ReadOnlyArray<MetricDecisionInfo>>,
+            punctuationDecisionInfosSlot:LayoutMemoSlot<ReadOnlyArray<PunctuationDecisionInfo>>):LayoutPresentationDecisions {
         return new LayoutPresentationDecisions(cachedMetricDecisionInfos(stage, metricDecisionInfosSlot), stage.geometryDecisions,
             stage.autoSpaceDecisions, stage.rubyDecisions, stage.bopomofoDecisions, cachedFontDecisionInfos(stage, fontDecisionInfosSlot),
             stage.shapingDecisions, cachedPunctuationDecisionInfos(stage, punctuationDecisionInfosSlot), stage.decorationDecisions,
@@ -330,8 +331,8 @@ class LayoutDebugAssembly {
      * the engine of `LineAdjustmentStage.finishParagraphLayout`.
      */
     public static function buildLayoutDebugInfo(lineBreakerStrategyName:String, stage:LayoutRecordStageInput,
-            fontDecisionInfosSlot:LayoutMemoSlot<Array<FontDecisionInfo>>, metricDecisionInfosSlot:LayoutMemoSlot<Array<MetricDecisionInfo>>,
-            punctuationDecisionInfosSlot:LayoutMemoSlot<Array<PunctuationDecisionInfo>>):LayoutDebugInfo {
+            fontDecisionInfosSlot:LayoutMemoSlot<ReadOnlyArray<FontDecisionInfo>>, metricDecisionInfosSlot:LayoutMemoSlot<ReadOnlyArray<MetricDecisionInfo>>,
+            punctuationDecisionInfosSlot:LayoutMemoSlot<ReadOnlyArray<PunctuationDecisionInfo>>):LayoutDebugInfo {
         final fontDecisionsOut = cachedFontDecisionInfos(stage, fontDecisionInfosSlot);
         final metricDecisionsOut = cachedMetricDecisionInfos(stage, metricDecisionInfosSlot);
         final punctuationDecisionsOut = cachedPunctuationDecisionInfos(stage, punctuationDecisionInfosSlot);

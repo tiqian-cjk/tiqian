@@ -1,5 +1,7 @@
 package org.tiqian.layout;
 
+import std.ReadOnlyArray;
+
 using std.Functional;
 
 import org.tiqian.core.Cluster;
@@ -33,7 +35,7 @@ interface LineBreaker {
         ?cjkInterCharBoundaries:SortedSet<Int>, ?maxCjkStretchPerGap:Float, ?sinoWesternBoundaries:SortedSet<Int>, sinoWesternStretchCap:Float = 0.0,
         lineAdjustmentPushIn:Bool = false, lineAdjustmentCompressBias:Float = 1.0, ?hardBreakAfterClusters:SortedSet<Int>, ?nonRenderingControlClusters:SortedSet<Int>,
         ?progressiveBreakOpportunities:SortedMap<Int, ProgressiveBreakOpportunity>,
-            ?lineGapBoundaries:SortedSet<Int>, ?naturalClusterAdvances:Array<Float>, ?adjustedClusterAdvances:Array<Float>):LineSolution;
+            ?lineGapBoundaries:SortedSet<Int>, ?naturalClusterAdvances:ReadOnlyArray<Float>, ?adjustedClusterAdvances:ReadOnlyArray<Float>):LineSolution;
 }
 
 /**
@@ -69,7 +71,7 @@ class GreedyLineBreaker implements LineBreaker {
             ?cjkInterCharBoundaries:SortedSet<Int>, ?maxCjkStretchPerGap:Float, ?sinoWesternBoundaries:SortedSet<Int>, sinoWesternStretchCap:Float = 0.0,
             lineAdjustmentPushIn:Bool = false, lineAdjustmentCompressBias:Float = 1.0, ?hardBreakAfterClusters:SortedSet<Int>,
             ?nonRenderingControlClusters:SortedSet<Int>, ?progressiveBreakOpportunities:SortedMap<Int, ProgressiveBreakOpportunity>,
-            ?lineGapBoundaries:SortedSet<Int>, ?naturalClusterAdvances:Array<Float>, ?adjustedClusterAdvances:Array<Float>):LineSolution {
+            ?lineGapBoundaries:SortedSet<Int>, ?naturalClusterAdvances:ReadOnlyArray<Float>, ?adjustedClusterAdvances:ReadOnlyArray<Float>):LineSolution {
         if (a.length == 0)
             return new LineSolution([]);
         if (n.length != a.length)
@@ -101,7 +103,7 @@ class GreedyLineBreaker implements LineBreaker {
             pushInPenalty, gapBoundaries, progressive);
     }
 
-    function greedyFill(n:Array<Cluster>, a:Array<Cluster>, naturalAdvances:Array<Float>, adjustedAdvances:Array<Float>, maxWidth:Float, unbreakableRanges:UnbreakableRanges, firstLineIndent:Float,
+    function greedyFill(n:Array<Cluster>, a:Array<Cluster>, naturalAdvances:ReadOnlyArray<Float>, adjustedAdvances:ReadOnlyArray<Float>, maxWidth:Float, unbreakableRanges:UnbreakableRanges, firstLineIndent:Float,
             forbiddenLineEndClusters:SortedSet<Int>, hyphenBreakClusters:SortedSet<Int>, cjkInterCharBoundaries:SortedSet<Int>, maxCjkStretchPerGap:Float,
             sinoWesternBoundaries:SortedSet<Int>, sinoWesternStretchCap:Float, hardBreakAfterClusters:SortedSet<Int>,
             nonRenderingControlClusters:SortedSet<Int>, progressiveBreakOpportunities:SortedMap<Int, ProgressiveBreakOpportunity>):Array<LineCandidate> {
@@ -189,7 +191,7 @@ class LookaheadLineBreaker implements LineBreaker {
             ?cjkInterCharBoundaries:SortedSet<Int>, ?maxCjkStretchPerGap:Float, ?sinoWesternBoundaries:SortedSet<Int>, sinoWesternStretchCap:Float = 0.0,
             lineAdjustmentPushIn:Bool = false, lineAdjustmentCompressBias:Float = 1.0, ?hardBreakAfterClusters:SortedSet<Int>,
             ?nonRenderingControlClusters:SortedSet<Int>, ?progressiveBreakOpportunities:SortedMap<Int, ProgressiveBreakOpportunity>,
-            ?lineGapBoundaries:SortedSet<Int>, ?naturalClusterAdvances:Array<Float>, ?adjustedClusterAdvances:Array<Float>):LineSolution {
+            ?lineGapBoundaries:SortedSet<Int>, ?naturalClusterAdvances:ReadOnlyArray<Float>, ?adjustedClusterAdvances:ReadOnlyArray<Float>):LineSolution {
         if (adjustedClusters.length == 0)
             return new LineSolution([]);
         if (naturalClusters.length != adjustedClusters.length)
@@ -326,7 +328,7 @@ class LookaheadLineBreaker implements LineBreaker {
             forbiddenLineStartClusters, forbidEnd, ranges, pushInPenalty, gapBoundaries, progressive);
     }
 
-    function scoreCandidate(s:Int, e:Int, adjusted:Array<Cluster>, naturalAdvances:Array<Float>, adjustedAdvances:Array<Float>, maxWidth:Float, shrinkOpportunities:Array<ShrinkOpportunity>,
+    function scoreCandidate(s:Int, e:Int, adjusted:Array<Cluster>, naturalAdvances:ReadOnlyArray<Float>, adjustedAdvances:ReadOnlyArray<Float>, maxWidth:Float, shrinkOpportunities:Array<ShrinkOpportunity>,
             firstLineIndent:Float, hangableClusters:SortedSet<Int>, extendableHangRanges:Array<IntRange>, forbiddenLineStartClusters:Null<SortedSet<Int>>,
             hyphenBreakClusters:SortedSet<Int>, cjkInterCharBoundaries:SortedSet<Int>, maxCjkStretchPerGap:Float, sinoWesternBoundaries:SortedSet<Int>,
             sinoWesternStretchCap:Float, segmentEndExclusive:Int, prevCommittedDensity:Float, prevSyntheticHyphenRun:Int, gapBoundaries:SortedSet<Int>,
@@ -362,7 +364,7 @@ class LookaheadLineBreaker implements LineBreaker {
         return score;
     }
 
-    function rawGreedyLinesFrom(start:Int, adjusted:Array<Cluster>, naturalAdvances:Array<Float>, adjustedAdvances:Array<Float>, maxWidth:Float, hyphenBreakClusters:SortedSet<Int>,
+    function rawGreedyLinesFrom(start:Int, adjusted:Array<Cluster>, naturalAdvances:ReadOnlyArray<Float>, adjustedAdvances:ReadOnlyArray<Float>, maxWidth:Float, hyphenBreakClusters:SortedSet<Int>,
             cjkInterCharBoundaries:SortedSet<Int>, maxCjkStretchPerGap:Float, sinoWesternBoundaries:SortedSet<Int>, sinoWesternStretchCap:Float,
             endExclusive:Int, unbreakableRanges:UnbreakableRanges, nonRenderingControlClusters:SortedSet<Int>, maxLines:Int,
             progressiveBreakOpportunities:SortedMap<Int, ProgressiveBreakOpportunity>):Array<LineCandidate> {
@@ -444,8 +446,8 @@ class LineBreakerLines {
      * (line-end kinsoku), records CarryNext for the mark moved to the next
      * line.
      */
-    public static function closeFilledLine(range:IntRange, naturalBreakAt:Int, a:Array<Cluster>, naturalAdvances:Array<Float>,
-            adjustedAdvances:Array<Float>):LineCandidate {
+    public static function closeFilledLine(range:IntRange, naturalBreakAt:Int, a:Array<Cluster>, naturalAdvances:ReadOnlyArray<Float>,
+            adjustedAdvances:ReadOnlyArray<Float>):LineCandidate {
         final line = rebuildLine(range, a, naturalAdvances, adjustedAdvances);
         if (range.end + 1 == naturalBreakAt)
             return line;
@@ -459,7 +461,7 @@ class LineBreakerLines {
      * `adjustedAdvances` (`advancesOf` of the natural and adjusted clusters) from the range start
      * in index order.
      */
-    public static function rebuildLine(clusterRange:IntRange, a:Array<Cluster>, naturalAdvances:Array<Float>, adjustedAdvances:Array<Float>,
+    public static function rebuildLine(clusterRange:IntRange, a:Array<Cluster>, naturalAdvances:ReadOnlyArray<Float>, adjustedAdvances:ReadOnlyArray<Float>,
             ?endReason:Null<LineEndReason>, ?repair:Null<RepairOption>, ?repairCandidates:Null<Array<RepairCandidate>>):LineCandidate {
         if (clusterRange.isEmpty)
             throw new TiqianIllegalArgumentException(Message("Use emptyLineCandidate for an empty line."));
@@ -481,7 +483,7 @@ class LineBreakerLines {
      * or computes them once per `breakLines` call; `rebuildLine` then sums numbers instead of
      * reading each `Cluster` object.
      */
-    public static function advancesOf(clusters:Array<Cluster>):Array<Float> {
+    public static function advancesOf(clusters:Array<Cluster>):ReadOnlyArray<Float> {
         final out = new Array<Float>();
         for (i in 0...clusters.length)
             out.push(clusters[i].advance);

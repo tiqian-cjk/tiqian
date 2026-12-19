@@ -1,5 +1,7 @@
 package org.tiqian.layout;
 
+import std.ReadOnlyArray;
+
 using org.tiqian.layout.ProgressiveBreakTierPriority;
 
 import org.tiqian.core.Cluster;
@@ -58,7 +60,7 @@ class ParagraphDpLineBreaker implements LineBreaker {
             ?cjkInterCharBoundaries:SortedSet<Int>, ?maxCjkStretchPerGap:Float, ?sinoWesternBoundaries:SortedSet<Int>, sinoWesternStretchCap:Float = 0.0,
             lineAdjustmentPushIn:Bool = false, lineAdjustmentCompressBias:Float = 1.0, ?hardBreakAfterClusters:SortedSet<Int>,
             ?nonRenderingControlClusters:SortedSet<Int>, ?progressiveBreakOpportunities:SortedMap<Int, ProgressiveBreakOpportunity>,
-            ?lineGapBoundaries:SortedSet<Int>, ?naturalClusterAdvances:Array<Float>, ?adjustedClusterAdvances:Array<Float>):LineSolution {
+            ?lineGapBoundaries:SortedSet<Int>, ?naturalClusterAdvances:ReadOnlyArray<Float>, ?adjustedClusterAdvances:ReadOnlyArray<Float>):LineSolution {
         if (adjustedClusters.length == 0)
             return new LineSolution([]);
         if (naturalClusters.length != adjustedClusters.length)
@@ -404,8 +406,8 @@ class DpContext {
     public final naturalClusters:Array<Cluster>;
 
     /** `LineBreakerLines.advancesOf(naturalClusters)` and of `adjustedClusters`, for `LineBreakerLines.rebuildLine`. */
-    public final naturalAdvances:Array<Float>;
-    public final adjustedAdvances:Array<Float>;
+    public final naturalAdvances:ReadOnlyArray<Float>;
+    public final adjustedAdvances:ReadOnlyArray<Float>;
     public final adjustedClusters:Array<Cluster>;
     public final maxWidth:Float;
     public final shrinkOpportunities:Array<ShrinkOpportunity>;

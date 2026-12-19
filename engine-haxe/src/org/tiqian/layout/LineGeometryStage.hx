@@ -1,5 +1,7 @@
 package org.tiqian.layout;
 
+import std.ReadOnlyArray;
+
 using std.Functional;
 
 import org.tiqian.core.Cluster;
@@ -257,7 +259,7 @@ class LineGeometryStageFns {
         return new LineVerticalGeometryStageResult(rd, iod, baselines, tops, bottoms);
     }
 
-    public static function lineMetrics(self:Array<ClusterMetricDecision>, explicitLineHeight:Null<Float>, defaultLineHeight:Float,
+    public static function lineMetrics(self:ReadOnlyArray<ClusterMetricDecision>, explicitLineHeight:Null<Float>, defaultLineHeight:Float,
             ?spacingFloor:Null<Float>):ResolvedLineMetrics {
         var floorValue = 0.0;
         if (spacingFloor != null)
@@ -270,14 +272,23 @@ class LineGeometryStageFns {
             final h:Float = hValue;
             return new ResolvedLineMetrics(h * .75, h);
         }
-        var src = self.filter(x -> x.layoutMetrics.metricBox == MetricBox.IdeographicEmBox);
-        if (src.length == 0)
-            src = self;
-        var a = src[0].layoutMetrics.ascent;
-        var d = src[0].layoutMetrics.descent;
-        for (x in src) {
-            a = Math.max(a, x.layoutMetrics.ascent);
-            d = Math.max(d, x.layoutMetrics.descent);
+        var src:Array<ClusterMetricDecision> = [];
+        for (i in 0...self.length) {
+            if (self[i].layoutMetrics.metricBox == MetricBox.IdeographicEmBox)
+                src.push(self[i]);
+        }
+        var a = (src.length == 0 ? self[0] : src[0]).layoutMetrics.ascent;
+        var d = (src.length == 0 ? self[0] : src[0]).layoutMetrics.descent;
+        if (src.length == 0) {
+            for (i in 0...self.length) {
+                a = Math.max(a, self[i].layoutMetrics.ascent);
+                d = Math.max(d, self[i].layoutMetrics.descent);
+            }
+        } else {
+            for (x in src) {
+                a = Math.max(a, x.layoutMetrics.ascent);
+                d = Math.max(d, x.layoutMetrics.descent);
+            }
         }
         final natural = a + d;
         var requestedValue = defaultLineHeight;

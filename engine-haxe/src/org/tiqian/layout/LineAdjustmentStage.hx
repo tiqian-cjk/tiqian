@@ -1,5 +1,7 @@
 package org.tiqian.layout;
 
+import std.ReadOnlyArray;
+
 using org.tiqian.layout.ProgressiveBreakTierPriority;
 using std.Functional;
 
@@ -82,20 +84,20 @@ class LineAdjustmentStage {
         return hyphenOffsets.has(naturalClusters[nextFirst].range.start) ? hyphenAdvance : 0.0;
     }
 
-    private static function centerDashInk(glyphs:Array<Glyph>, cluster:Cluster, atomClass:Null<PunctuationClass>):Array<Glyph> {
+    private static function centerDashInk(glyphs:ReadOnlyArray<Glyph>, cluster:Cluster, atomClass:Null<PunctuationClass>):Null<Array<Glyph>> {
         final isDash = atomClass == null ? false : atomClass == PunctuationClass.Dash;
         if (!isDash) {
-            return glyphs;
+            return null;
         }
         if (glyphs.length != 1)
-            return glyphs;
+            return null;
         final glyph = glyphs[0];
         final ink = glyph.bounds;
         if (ink == null)
-            return glyphs;
+            return null;
         final inset = (cluster.advance - (ink.right - ink.left)) / 2.0 - ink.left;
         if (inset <= 0.5)
-            return glyphs;
+            return null;
         return [
             new Glyph(glyph.id, glyph.clusterRange, glyph.advance, glyph.x + inset, glyph.y, glyph.renderFontKey, glyph.bounds, glyph.haltAdvance,
                 glyph.haltPlacementX)
@@ -218,7 +220,7 @@ class LineAdjustmentStage {
             inlineObjectByClusterIndex:SortedMap<Int, InlineObjectSpan>, lineSolution:LineSolution, clreqProfile:ClreqProfile,
             geometryDecisions:Array<ClusterGeometryDecisionInfo>, autoSpaceDecisions:Array<AutoSpaceDecisionInfo>, visibleLineRanges:Array<IntRange>,
             lines:Array<LineBox>, finalClusters:Array<Cluster>, clusterRoles:Array<FontRole>, justifyDeltaByCluster:SortedMap<Int, Float>,
-            rubyAndBopomofoSpread:SortedMap<Int, Float>, metricDecisions:Array<ClusterMetricDecision>, pinyinSpans:Array<RubySpan>,
+            rubyAndBopomofoSpread:SortedMap<Int, Float>, metricDecisions:ReadOnlyArray<ClusterMetricDecision>, pinyinSpans:Array<RubySpan>,
             naturalClusters:Array<Cluster>, rubyFontGeometryBySpan:SortedMap<RubySpan, RubyFontGeometry>, rubyStackGap:Float, baseAscent:Float,
             rubyFontSize:Float, rubyFontWeight:Int, baseDescent:Float, bopomofoFontWeightAt:Int->Int,
             bopomofoShapes:Array<Array<BopomofoPlacementShape>>):AnnotationGeometryStageResult {
@@ -724,10 +726,19 @@ class LineAdjustmentStage {
                 final shaped = lookups.shapedGlyphs[naturalIndex];
                 if (shaped != null) {
                     final premapped = lookups.mappedShapedGlyphs[naturalIndex];
-                    final mapped = premapped == null ? ParagraphShapingStage.mapToClusterRange(shaped, cluster) : premapped;
+                    final mapped:ReadOnlyArray<Glyph> = if (premapped != null) {
+                        premapped;
+                    } else {
+                        FinishClusterLookups.toReadOnlyGlyphs(ParagraphShapingStage.mapToClusterRange(shaped, cluster));
+                    };
                     final centered = centerDashInk(mapped, cluster, lookups.punctuationClasses[naturalIndex]);
-                    for (g in centered)
-                        runGlyphs.push(g);
+                    if (centered != null) {
+                        for (gi in 0...centered.length)
+                            runGlyphs.push(centered[gi]);
+                    } else {
+                        for (gi in 0...mapped.length)
+                            runGlyphs.push(mapped[gi]);
+                    }
                 } else {
                     runGlyphs.push(new Glyph(clusterIdx, cluster.range, cluster.advance));
                 }

@@ -7,6 +7,7 @@ import org.tiqian.core.Cluster;
 import org.tiqian.core.TextRange;
 import org.tiqian.layout.LineBreakPlanningStage.ParagraphLayoutPrep;
 import org.tiqian.layout.LineGeometryStage.ClusterMetricDecision;
+import std.ReadOnlyArray;
 import std.SortedMap;
 
 /**
@@ -36,16 +37,16 @@ import std.SortedMap;
  * natural clusters are the groups of every layout.
  */
 class FinishClusterLookups {
-    public final shapedGlyphs:Array<Null<Array<Glyph>>>;
+    public final shapedGlyphs:Array<Null<ReadOnlyArray<Glyph>>>;
     public final openTypeFeatures:Array<Null<Array<String>>>;
     public final metricDecisions:Array<Null<ClusterMetricDecision>>;
     public final punctuationClasses:Array<Null<PunctuationClass>>;
-    public final mappedShapedGlyphs:Array<Null<Array<Glyph>>>;
-    public final glyphRunClusterIndices:Array<Array<Int>>;
+    public final mappedShapedGlyphs:Array<Null<ReadOnlyArray<Glyph>>>;
+    public final glyphRunClusterIndices:Array<ReadOnlyArray<Int>>;
 
-    public function new(shapedGlyphs:Array<Null<Array<Glyph>>>, openTypeFeatures:Array<Null<Array<String>>>,
+    public function new(shapedGlyphs:Array<Null<ReadOnlyArray<Glyph>>>, openTypeFeatures:Array<Null<Array<String>>>,
             metricDecisions:Array<Null<ClusterMetricDecision>>, punctuationClasses:Array<Null<PunctuationClass>>,
-            mappedShapedGlyphs:Array<Null<Array<Glyph>>>, glyphRunClusterIndices:Array<Array<Int>>) {
+            mappedShapedGlyphs:Array<Null<ReadOnlyArray<Glyph>>>, glyphRunClusterIndices:Array<ReadOnlyArray<Int>>) {
         this.shapedGlyphs = shapedGlyphs;
         this.openTypeFeatures = openTypeFeatures;
         this.metricDecisions = metricDecisions;
@@ -55,16 +56,16 @@ class FinishClusterLookups {
     }
 
     public static function build(prep:ParagraphLayoutPrep, metricDecisionByRange:SortedMap<TextRange, ClusterMetricDecision>):FinishClusterLookups {
-        final shapedGlyphs = new Array<Null<Array<Glyph>>>();
+        final shapedGlyphs = new Array<Null<ReadOnlyArray<Glyph>>>();
         final openTypeFeatures = new Array<Null<Array<String>>>();
         final metricDecisions = new Array<Null<ClusterMetricDecision>>();
         final punctuationClasses = new Array<Null<PunctuationClass>>();
-        final mappedShapedGlyphs = new Array<Null<Array<Glyph>>>();
+        final mappedShapedGlyphs = new Array<Null<ReadOnlyArray<Glyph>>>();
         for (i in 0...prep.naturalClusters.length) {
             final cluster = prep.naturalClusters[i];
             final range = cluster.range;
             final shaped = prep.shapedGlyphsByClusterRange.get(range);
-            shapedGlyphs.push(shaped);
+            shapedGlyphs.push(shaped == null ? null : toReadOnlyGlyphs(shaped));
             mappedShapedGlyphs.push(shaped == null ? null : mappedWhenAdvancePositive(shaped, cluster));
             openTypeFeatures.push(prep.openTypeFeaturesByClusterRange.get(range));
             metricDecisions.push(metricDecisionByRange.get(range));
@@ -75,18 +76,29 @@ class FinishClusterLookups {
     }
 
     /** `mapToClusterRange(glyphs, cluster)` when the glyphs' total advance is positive, else null. */
-    static function mappedWhenAdvancePositive(glyphs:Array<Glyph>, cluster:Cluster):Null<Array<Glyph>> {
+    static function mappedWhenAdvancePositive(glyphs:ReadOnlyArray<Glyph>, cluster:Cluster):Null<ReadOnlyArray<Glyph>> {
         final terms:Array<Float> = [];
         for (i in 0...glyphs.length)
             terms.push(glyphs[i].advance);
-        return AccurateSum.of(terms) > 0.0 ? ParagraphShapingStage.mapToClusterRange(glyphs, cluster) : null;
+        if (AccurateSum.of(terms) > 0.0) {
+            return toReadOnlyGlyphs(ParagraphShapingStage.mapToClusterRange(glyphs, cluster));
+        }
+        return null;
+    }
+
+    public static function toReadOnlyGlyphs(values:Array<Glyph>):ReadOnlyArray<Glyph> {
+        return values;
+    }
+
+    static function toReadOnlyInts(values:Array<Int>):ReadOnlyArray<Int> {
+        return values;
     }
 
     /**
      * Groups the renderable clusters into glyph runs. A group lists cluster indices; `clusters` and
      * `openTypeFeatures` are both indexed by natural cluster index.
      */
-    static function renderableGlyphRunClusters(clusters:Array<Cluster>, openTypeFeatures:Array<Null<Array<String>>>):Array<Array<Int>> {
+    static function renderableGlyphRunClusters(clusters:ReadOnlyArray<Cluster>, openTypeFeatures:Array<Null<Array<String>>>):Array<ReadOnlyArray<Int>> {
         final renderable = new Array<Int>();
         for (i in 0...clusters.length) {
             final c = clusters[i];
@@ -97,7 +109,7 @@ class FinishClusterLookups {
         if (renderable.length == 0)
             return [];
 
-        final groups = new Array<Array<Int>>();
+        final groups = new Array<ReadOnlyArray<Int>>();
         var currentGroup = [renderable[0]];
         for (r in 1...renderable.length) {
             final prevIndex = currentGroup[currentGroup.length - 1];
@@ -120,11 +132,11 @@ class FinishClusterLookups {
             if (prev.fontKey == curr.fontKey && prev.range.end == curr.range.start && sameFeatures) {
                 currentGroup.push(currIndex);
             } else {
-                groups.push(currentGroup);
+                groups.push(toReadOnlyInts(currentGroup));
                 currentGroup = [currIndex];
             }
         }
-        groups.push(currentGroup);
+        groups.push(toReadOnlyInts(currentGroup));
         return groups;
     }
 }
