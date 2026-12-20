@@ -1,4 +1,5 @@
 package org.tiqian.layout;
+import std.Result;
 import org.tiqian.shaping.TextShaper.ShapingIssue;
 
 import org.tiqian.core.*;
@@ -25,9 +26,9 @@ class ParagraphEmptyHyphenShaper implements TextShaper {
 
     public function new() {}
 
-    public function shape(i:ShapingInput):ShapingResult {
+    public function shape(i:ShapingInput):std.Result<ShapingResult, org.tiqian.shaping.TextShaper.ShapingError> {
         if (i.text == "-" || i.displayText == "-")
-            return new ShapingResult([], []);
+            return Ok(new ShapingResult([], []));
         return delegate.shape(i);
     }
 }
@@ -38,18 +39,18 @@ class ParagraphMultiClusterShaper implements TextShaper {
 
     public function new() {}
 
-    public function shape(i:ShapingInput):ShapingResult {
-        var r = delegate.shape(i);
+    public function shape(i:ShapingInput):std.Result<ShapingResult, org.tiqian.shaping.TextShaper.ShapingError> {
+        var r = std.Result.ResultTools.try_(delegate.shape(i));
         if (i.range.length <= 1)
-            return r;
+            return Ok(r);
         toggle = !toggle;
         if (!toggle)
-            return r;
+            return Ok(r);
         var m = Std.int((i.range.start + i.range.end) / 2);
-        return new ShapingResult([
+        return Ok(new ShapingResult([
             new Cluster(new TextRange(i.range.start, m), "a", "k", 100.0, "a"),
             new Cluster(new TextRange(m, i.range.end), "b", "k", 100.0, "b")
-        ], r.glyphRuns, r.decisions);
+        ], r.glyphRuns, r.decisions));
     }
 }
 
@@ -58,15 +59,15 @@ class ParagraphWordShaper implements TextShaper {
 
     public function new() {}
 
-    public function shape(i:ShapingInput):ShapingResult {
-        var r = delegate.shape(i);
+    public function shape(i:ShapingInput):std.Result<ShapingResult, org.tiqian.shaping.TextShaper.ShapingError> {
+        var r = std.Result.ResultTools.try_(delegate.shape(i));
         if (i.range.length == 2 && i.text.substring(i.range.start, i.range.end) == "em") {
-            return new ShapingResult([
+            return Ok(new ShapingResult([
                 new Cluster(new TextRange(i.range.start, i.range.start + 1), "e", "k", 10.0, "e"),
                 new Cluster(new TextRange(i.range.start + 1, i.range.end), "m", "k", 10.0, "m")
-            ], r.glyphRuns, r.decisions);
+            ], r.glyphRuns, r.decisions));
         }
-        return r;
+        return Ok(r);
     }
 }
 
@@ -75,31 +76,31 @@ class ParagraphEmptyClusterShaper implements TextShaper {
 
     public function new() {}
 
-    public function shape(i:ShapingInput):ShapingResult {
-        var r = delegate.shape(i);
+    public function shape(i:ShapingInput):std.Result<ShapingResult, org.tiqian.shaping.TextShaper.ShapingError> {
+        var r = std.Result.ResultTools.try_(delegate.shape(i));
         if (i.text == "singlecluster" || i.displayText == "singlecluster")
-            return new ShapingResult([], r.glyphRuns, r.decisions);
-        return r;
+            return Ok(new ShapingResult([], r.glyphRuns, r.decisions));
+        return Ok(r);
     }
 }
 
 class ParagraphDeficientDashShaper implements TextShaper {
     public function new() {}
 
-    public function shape(i:ShapingInput):ShapingResult {
+    public function shape(i:ShapingInput):std.Result<ShapingResult, org.tiqian.shaping.TextShaper.ShapingError> {
         var c = new Cluster(i.range, i.text.substring(i.range.start, i.range.end), "test", 32.0, i.displayText);
         var g = new Glyph(1, i.range, 32.0, 0.0, new Rect(0.0, 0.0, 20.0, 10.0));
-        return new ShapingResult([c], [new GlyphRun(i.range, "test", [g], 32.0)]);
+        return Ok(new ShapingResult([c], [new GlyphRun(i.range, "test", [g], 32.0)]));
     }
 }
 
 class ParagraphSufficientDashShaper implements TextShaper {
     public function new() {}
 
-    public function shape(i:ShapingInput):ShapingResult {
+    public function shape(i:ShapingInput):std.Result<ShapingResult, org.tiqian.shaping.TextShaper.ShapingError> {
         var c = new Cluster(i.range, i.text.substring(i.range.start, i.range.end), "test", 32.0, i.displayText);
         var g = new Glyph(1, i.range, 32.0, 0.0, new Rect(0.0, 0.0, 30.0, 10.0));
-        return new ShapingResult([c], [new GlyphRun(i.range, "test", [g], 32.0)]);
+        return Ok(new ShapingResult([c], [new GlyphRun(i.range, "test", [g], 32.0)]));
     }
 }
 
@@ -108,13 +109,13 @@ class ParagraphRollbackShaper implements TextShaper {
 
     public function new() {}
 
-    public function shape(i:ShapingInput):ShapingResult {
+    public function shape(i:ShapingInput):std.Result<ShapingResult, org.tiqian.shaping.TextShaper.ShapingError> {
         call++;
         var c = new Cluster(i.range, i.text.substring(i.range.start, i.range.end), "test", 16.0, i.displayText);
         var issue = call == 1 ? ShapingIssue.UNVERIFIED_DISPLAY_SUBSTITUTION_COVERAGE_ISSUE : null;
         var d = new ShapingDecisionInfo(i.range, i.text.substring(i.range.start, i.range.end), i.displayText, "test", 1, 16.0, "Test", "test", null,
             call == 2 ? 1 : 0, null, null, null, null, null, issue);
-        return new ShapingResult([c], [new GlyphRun(i.range, "test", [], 16.0)], [d]);
+        return Ok(new ShapingResult([c], [new GlyphRun(i.range, "test", [], 16.0)], [d]));
     }
 }
 
@@ -123,12 +124,12 @@ class ParagraphMultiGlyphShaper implements TextShaper {
 
     public function new() {}
 
-    public function shape(i:ShapingInput):ShapingResult {
+    public function shape(i:ShapingInput):std.Result<ShapingResult, org.tiqian.shaping.TextShaper.ShapingError> {
         count++;
         var c = new Cluster(i.range, i.text.substring(i.range.start, i.range.end), "test", 32.0, i.displayText);
         var gs:Array<Glyph> = count % 3 == 0 ? [] : (count % 3 == 1 ? [new Glyph(1, i.range, 16.0,
             0.0), new Glyph(2, i.range, 16.0, 16.0)] : [new Glyph(1, i.range, 32.0, 0.0)]);
-        return new ShapingResult([c], [new GlyphRun(i.range, "test", gs, 32.0)]);
+        return Ok(new ShapingResult([c], [new GlyphRun(i.range, "test", gs, 32.0)]));
     }
 }
 

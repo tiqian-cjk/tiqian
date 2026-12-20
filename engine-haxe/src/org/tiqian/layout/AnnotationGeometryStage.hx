@@ -634,7 +634,8 @@ class AnnotationGeometryStage {
                     new FontRequest(preferredFamilies, rubyLocale, FontRole.CjkText));
                 final styled:TextStyle = new TextStyle(preferredFamilies, replayFontSize, rubyLocale, placementWeight, false,
                     baseTextStyle.baselineShift, baseTextStyle.inlineAttachment);
-                final shaped = engine.textShaper.shape(UnicodeShapingScript.input(placement.text, range, styled, decision, placement.text, ["vert=1"]));
+                final shaped = org.tiqian.shaping.TextShaper.ShapingErrors.requireOk(
+                    engine.textShaper.shape(UnicodeShapingScript.input(placement.text, range, styled, decision, placement.text, ["vert=1"])));
                 final glyphs = new Array<Glyph>();
                 for (rri in 0...shaped.glyphRuns.length) {
                     final run = shaped.glyphRuns[rri];

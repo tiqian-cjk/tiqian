@@ -1,7 +1,9 @@
 package org.tiqian.shared.layout;
 
+import org.tiqian.protocol.NamedError;
 import org.tiqian.protocol.ParagraphRequest;
 import org.tiqian.protocol.ParagraphRequestChecks;
+import org.tiqian.protocol.ParagraphRequestException;
 import org.tiqian.protocol.TextSpanInput;
 import org.tiqian.protocol.LineBreakSpanInput;
 import org.tiqian.protocol.InlineBoxInput;
@@ -77,8 +79,15 @@ class PreparedParagraphRequest {
         };
     }
 
-    /** Validates the normalized request; the protocol check throws its named error. **/
+    /** Validates the normalized request; throws ParagraphRequestException on error. **/
     public static function validate(request:ParagraphRequest):Void {
-        ParagraphRequestChecks.validate(request);
+        var issue:Null<NamedError> = null;
+        switch (ParagraphRequestChecks.validate(request)) {
+            case Ok(_): issue = null;
+            case Err(error): issue = error;
+        }
+        if (issue != null) {
+            throw new ParagraphRequestException(issue);
+        }
     }
 }

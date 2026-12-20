@@ -1,5 +1,6 @@
 package org.tiqian.layout;
 
+import std.Result;
 import org.tiqian.core.*;
 import org.tiqian.shaping.TextShaper;
 import org.tiqian.shaping.TextShaper.ShapingInput;
@@ -167,14 +168,14 @@ class ZeroSpaceShaper implements TextShaper {
         delegate = new ExplainableStubTextShaper();
     }
 
-    public function shape(input:ShapingInput):ShapingResult {
-        final shaped = delegate.shape(input);
+    public function shape(input:ShapingInput):std.Result<ShapingResult, org.tiqian.shaping.TextShaper.ShapingError> {
+        final shaped = std.Result.ResultTools.try_(delegate.shape(input));
         final clusters:Array<Cluster> = [];
         for (i in 0...shaped.clusters.length) {
             final c = shaped.clusters[i];
             clusters.push(LineAdjustmentStageCoverageTestSupport.isAllSpaces(c.text) ? new Cluster(c.range, c.text, c.fontKey, 0.0, c.displayText,
                 c.baselineShift, c.leadingLayoutAdvance, c.glyphInlineShift) : c);
         }
-        return new ShapingResult(clusters, shaped.glyphRuns, shaped.decisions);
+        return Ok(new ShapingResult(clusters, shaped.glyphRuns, shaped.decisions));
     }
 }

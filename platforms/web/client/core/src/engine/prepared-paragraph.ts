@@ -10,7 +10,7 @@ import type { PlanWithDiagnostics } from "@tiqian/engine/org/tiqian/layout/Prepa
 import type { ShapingInput, ShapingResult } from "@tiqian/engine/org/tiqian/shaping/TextShaper";
 import type { FontMetricsRequest } from "@tiqian/engine/org/tiqian/font/FontMetrics";
 import type { RawFontMetrics } from "@tiqian/engine/org/tiqian/font/RawFontMetrics";
-import { ParagraphRequestException } from "@tiqian/protocol/org/tiqian/protocol/ParagraphRequestException";
+import { ParagraphRequestException } from "@tiqian/shared/org/tiqian/protocol/ParagraphRequestException";
 import type { ParagraphRequest } from "@tiqian/protocol/org/tiqian/protocol/ParagraphRequest";
 import type { Plan } from "@tiqian/protocol/org/tiqian/protocol/Plan";
 import { PreparedParagraphLayout } from "@tiqian/shared/org/tiqian/shared/layout/PreparedParagraphLayout";
@@ -47,6 +47,7 @@ class HostShapingFault extends IllegalStateException {
 }
 
 const engineCallbackStore = new WeakMap<EngineCallbacks, EngineCallbacks>();
+const lastHostErrorByCallbacks = new WeakMap<EngineCallbacks, { message: string; error: unknown } | null>();
 
 // Host shaping errors enter the engine as its shaping fault.
 function engineCallbacks(callbacks: EngineCallbacks): EngineCallbacks {
@@ -58,7 +59,9 @@ function engineCallbacks(callbacks: EngineCallbacks): EngineCallbacks {
           return callbacks.shape(input);
         } catch (error) {
           if (error instanceof IllegalStateException) throw error;
-          throw new HostShapingFault(error);
+          const fault = new HostShapingFault(error);
+          lastHostErrorByCallbacks.set(callbacks, { message: fault.message, error });
+          throw fault;
         }
       },
       resolve: callbacks.resolve,
@@ -96,7 +99,7 @@ function asProtocolRequest(request: PrepareParagraphRequest): ParagraphRequest {
 // The shared entry raises the protocol refusal for invalid requests and the
 // engine's illegal-argument exception for a reversed or negative range; the
 // layout callers catch the range kinds by name.
-function mapRefusal(error: unknown): never {
+function mapRefusal(error: unknown, callbacks?: EngineCallbacks): never {
   if (error instanceof HostShapingFault) {
     throw error.hostError;
   }
@@ -104,6 +107,10 @@ function mapRefusal(error: unknown): never {
     throw makeIllegalArgument(error.message);
   }
   if (error instanceof TiqianIllegalArgumentException) {
+    const lastHost = callbacks !== undefined ? lastHostErrorByCallbacks.get(callbacks) ?? null : null;
+    if (lastHost !== null && error.message === lastHost.message) {
+      throw lastHost.error;
+    }
     const kind = error.error.kind;
     if (kind === "NegativeStart" || kind === "StartGreaterThanEnd") {
       const named = new Error(error.message);
@@ -121,6 +128,7 @@ export function preparedParagraphWithDiagnostics(
   zeroAdvanceEpsilonPx: number,
   callbacks: EngineCallbacks,
 ): PlanWithDiagnostics {
+  lastHostErrorByCallbacks.set(callbacks, null);
   try {
     return PreparedParagraphLayout.toPlanWithDiagnostics(
       asProtocolRequest(request),
@@ -130,7 +138,9 @@ export function preparedParagraphWithDiagnostics(
       request.renderEvidenceOverride ?? null,
     );
   } catch (error) {
-    mapRefusal(error);
+    mapRefusal(error, callbacks);
+  } finally {
+    lastHostErrorByCallbacks.set(callbacks, null);
   }
 }
 
@@ -139,6 +149,7 @@ export function preparedParagraphPlan(
   request: PrepareParagraphRequest,
   callbacks: EngineCallbacks,
 ): Plan {
+  lastHostErrorByCallbacks.set(callbacks, null);
   try {
     return PreparedParagraphLayout.toPlan(
       asProtocolRequest(request),
@@ -147,6 +158,8 @@ export function preparedParagraphPlan(
       request.renderEvidenceOverride ?? null,
     );
   } catch (error) {
-    mapRefusal(error);
+    mapRefusal(error, callbacks);
+  } finally {
+    lastHostErrorByCallbacks.set(callbacks, null);
   }
 }

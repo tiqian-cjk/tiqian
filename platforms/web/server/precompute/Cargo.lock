@@ -715,10 +715,6 @@ version = "0.1.0"
 [[package]]
 name = "tiqian-shared"
 version = "0.1.0"
-dependencies = [
- "tiqian-engine",
- "tiqian-protocol",
-]
 
 [[package]]
 name = "typenum"

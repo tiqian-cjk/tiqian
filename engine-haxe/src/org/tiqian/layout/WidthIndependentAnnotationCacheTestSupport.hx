@@ -26,7 +26,7 @@ class CountingTextShaper implements TextShaper {
         this.delegate = delegate;
     }
 
-    public function shape(input:ShapingInput):ShapingResult {
+    public function shape(input:ShapingInput):std.Result<ShapingResult, org.tiqian.shaping.TextShaper.ShapingError> {
         shapeCallCount += 1;
         final d = delegate == null ? new ExplainableStubTextShaper() : delegate;
         return d.shape(input);

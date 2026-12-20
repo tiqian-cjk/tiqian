@@ -1,5 +1,6 @@
 package org.tiqian.layout;
 
+import std.Result;
 using org.tiqian.layout.ProgressiveBreakTierPriority;
 
 import org.tiqian.core.*;
@@ -188,13 +189,13 @@ class TiqianClreqFixedResolver implements ClreqProfileResolver {
 class ConflictingOpenTypeFeaturesShaper implements TextShaper {
     public function new() {}
 
-    public function shape(input:ShapingInput):ShapingResult {
+    public function shape(input:ShapingInput):std.Result<ShapingResult, org.tiqian.shaping.TextShaper.ShapingError> {
         final cluster = new Cluster(input.range, input.text.substring(input.range.start, input.range.end), "test", 16.0, input.displayText);
         final glyph1 = new Glyph(1, input.range, 8.0, 0.0);
         final glyph2 = new Glyph(2, input.range, 8.0, 8.0);
         final run1 = new GlyphRun(input.range, "test", [glyph1], 8.0, ["feat1"]);
         final run2 = new GlyphRun(input.range, "test", [glyph2], 8.0, ["feat2"]);
-        return new ShapingResult([cluster], [run1, run2]);
+        return Ok(new ShapingResult([cluster], [run1, run2]));
     }
 }
 
@@ -206,8 +207,8 @@ class NarrowInkShaper implements TextShaper {
     public function new()
         delegate = new ExplainableStubTextShaper();
 
-    public function shape(input:ShapingInput):ShapingResult {
-        final r = delegate.shape(input);
+    public function shape(input:ShapingInput):std.Result<ShapingResult, org.tiqian.shaping.TextShaper.ShapingError> {
+        final r = std.Result.ResultTools.try_(delegate.shape(input));
         final runs:Array<GlyphRun> = [];
         for (ri in 0...r.glyphRuns.length) {
             final run = r.glyphRuns[ri];
@@ -219,6 +220,6 @@ class NarrowInkShaper implements TextShaper {
             }
             runs.push(new GlyphRun(run.range, run.fontKey, glyphs, run.advance));
         }
-        return new ShapingResult(r.clusters, runs, r.decisions);
+        return Ok(new ShapingResult(r.clusters, runs, r.decisions));
     }
 }

@@ -1,5 +1,6 @@
 package org.tiqian.layout;
 
+import std.Result;
 import org.tiqian.core.*;
 import org.tiqian.clreq.*;
 import org.tiqian.shaping.TextShaper;
@@ -30,8 +31,8 @@ class InterpunctHaltShaper implements TextShaper {
     public function new()
         delegate = new ExplainableStubTextShaper();
 
-    public function shape(input:ShapingInput):ShapingResult {
-        final res = delegate.shape(input);
+    public function shape(input:ShapingInput):std.Result<ShapingResult, org.tiqian.shaping.TextShaper.ShapingError> {
+        final res = std.Result.ResultTools.try_(delegate.shape(input));
         final source = input.text.substring(input.range.start, input.range.end);
         final inter = source == "·" || source == "・";
         final ellipsis = source == "…";
@@ -47,6 +48,6 @@ class InterpunctHaltShaper implements TextShaper {
             }
             runs.push(new GlyphRun(run.range, run.fontKey, glyphs, run.advance, null));
         }
-        return new ShapingResult(res.clusters, runs, res.decisions);
+        return Ok(new ShapingResult(res.clusters, runs, res.decisions));
     }
 }

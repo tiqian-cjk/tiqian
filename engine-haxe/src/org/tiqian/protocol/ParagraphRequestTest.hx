@@ -13,8 +13,8 @@ class ParagraphRequestTest {
     public static function validRequestPasses():Void {
         final recorder = new org.tiqian.test.trace.TestTraceRecorder("ParagraphRequestTest");
         recorder.section("validRequestPasses");
-        ParagraphRequestChecks.validate(ParagraphRequestTestSupport.request());
-        recorder.record("validate returned silently");
+        org.tiqian.test.trace.TracedAssertions.assertEqualsString("", ParagraphRequestTestSupport.issueOf(ParagraphRequestTestSupport.request()));
+        recorder.record("validate returned Ok");
         org.tiqian.test.trace.TracedAssertions.assertTrue(true, "the plain request validates");
     }
 
@@ -39,11 +39,11 @@ class ParagraphRequestTest {
     public static function absentGapAndNonBlankExoticSpacePass():Void {
         final recorder = new org.tiqian.test.trace.TestTraceRecorder("ParagraphRequestTest");
         recorder.section("absentGapAndNonBlankExoticSpacePass");
-        ParagraphRequestChecks.validate(ParagraphRequestTestSupport.request());
+        org.tiqian.test.trace.TracedAssertions.assertEqualsString("", ParagraphRequestTestSupport.issueOf(ParagraphRequestTestSupport.request()));
         // U+00A0 is NOT Kotlin whitespace: a family made of it is non-blank
         // and the request validates (ParagraphWireCodec.kt:279 isNotBlank).
         final nbsp = ParagraphRequestTestSupport.withFamilies([std.UString.fromCodePoint(0x00A0)]);
-        ParagraphRequestChecks.validate(nbsp);
+        org.tiqian.test.trace.TracedAssertions.assertEqualsString("", ParagraphRequestTestSupport.issueOf(nbsp));
         recorder.record("absent gap and U+00A0 family validated");
         org.tiqian.test.trace.TracedAssertions.assertTrue(true, "absent gap and U+00A0 family validate");
     }
@@ -66,7 +66,7 @@ class ParagraphRequestTest {
         org.tiqian.test.trace.TracedAssertions.assertEqualsString("MissingTextSpanFontFamilies", ParagraphRequestTestSupport.issueOf(familiesBase));
         final zeroWidthBase = ParagraphRequestTestSupport.request();
         zeroWidthBase.textSpans = [{ start: 0, end: 2, families: [std.UString.fromCodePoint(0x200B)], fontSizePx: 16.0, fontWeight: 400, italic: false, baselineShift: 0.0 }];
-        ParagraphRequestChecks.validate(zeroWidthBase);
+        org.tiqian.test.trace.TracedAssertions.assertEqualsString("", ParagraphRequestTestSupport.issueOf(zeroWidthBase));
         final fontSizeBase = ParagraphRequestTestSupport.request();
         fontSizeBase.textSpans = [{ start: 0, end: 2, families: ["Fake CJK"], fontSizePx: 0.0, fontWeight: 400, italic: false, baselineShift: 0.0 }];
         org.tiqian.test.trace.TracedAssertions.assertEqualsString("InvalidTextSpanFontSize", ParagraphRequestTestSupport.issueOf(fontSizeBase));
@@ -86,7 +86,7 @@ class ParagraphRequestTest {
         // units (stdlib/06-std-modules.md:318).
         final astral = ParagraphRequestTestSupport.withText(std.UString.fromCodePoint(0x1F600) + "字");
         astral.sourceBoundaries = [3];
-        ParagraphRequestChecks.validate(astral);
+        org.tiqian.test.trace.TracedAssertions.assertEqualsString("", ParagraphRequestTestSupport.issueOf(astral));
         astral.sourceBoundaries = [4];
         org.tiqian.test.trace.TracedAssertions.assertEqualsString("InvalidSourceBoundary", ParagraphRequestTestSupport.issueOf(astral));
         final breaks = ParagraphRequestTestSupport.request();
@@ -112,9 +112,9 @@ class ParagraphRequestTest {
         org.tiqian.test.trace.TracedAssertions.assertEqualsString("EmptyParagraph", ParagraphRequestTestSupport.issueOf(ParagraphRequestTestSupport.withText(std.UString.fromCodePoint(0x3000))));
         // U+00A0, U+202F and U+200B are not: the text is non-blank, so the
         // request validates (families stay intact).
-        ParagraphRequestChecks.validate(ParagraphRequestTestSupport.withText(std.UString.fromCodePoint(0x00A0)));
-        ParagraphRequestChecks.validate(ParagraphRequestTestSupport.withText(std.UString.fromCodePoint(0x202F)));
-        ParagraphRequestChecks.validate(ParagraphRequestTestSupport.withText(std.UString.fromCodePoint(0x200B)));
+        org.tiqian.test.trace.TracedAssertions.assertEqualsString("", ParagraphRequestTestSupport.issueOf(ParagraphRequestTestSupport.withText(std.UString.fromCodePoint(0x00A0))));
+        org.tiqian.test.trace.TracedAssertions.assertEqualsString("", ParagraphRequestTestSupport.issueOf(ParagraphRequestTestSupport.withText(std.UString.fromCodePoint(0x202F))));
+        org.tiqian.test.trace.TracedAssertions.assertEqualsString("", ParagraphRequestTestSupport.issueOf(ParagraphRequestTestSupport.withText(std.UString.fromCodePoint(0x200B))));
         recorder.record("space/U+3000 blank; U+00A0/U+202F/U+200B non-blank");
         org.tiqian.test.trace.TracedAssertions.assertTrue(true, "the whitespace edge set matches Character.isWhitespace");
     }

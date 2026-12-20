@@ -94,6 +94,7 @@ impl ParagraphRequest {
     /// NamedError whose name is the generated Display string.
     pub fn validate(&self) -> Result<(), NamedError> {
         ParagraphRequestChecks::paragraph_request_checks_validate(self.to_generated())
+            .map(|_| ())
             .map_err(|error| NamedError(error.to_string()))
     }
 

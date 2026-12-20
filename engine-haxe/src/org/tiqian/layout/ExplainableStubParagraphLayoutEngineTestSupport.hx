@@ -1,5 +1,6 @@
 package org.tiqian.layout;
 
+import std.Result;
 import org.tiqian.core.*;
 import org.tiqian.linebreak.Hyphenator.NoHyphenator;
 import org.tiqian.shaping.TextShaper;
@@ -72,17 +73,17 @@ class ExplainableStubParagraphLayoutEngineTestSupport {
 class EmptyTextShaper implements TextShaper {
     public function new() {}
 
-    public function shape(input:ShapingInput):ShapingResult
-        return new ShapingResult([], []);
+    public function shape(input:ShapingInput):std.Result<ShapingResult, org.tiqian.shaping.TextShaper.ShapingError>
+        return Ok(new ShapingResult([], []));
 }
 
 class FixedBoundsTextShaper implements TextShaper {
     public function new() {}
 
-    public function shape(input:ShapingInput):ShapingResult {
+    public function shape(input:ShapingInput):std.Result<ShapingResult, org.tiqian.shaping.TextShaper.ShapingError> {
         var text = input.text.substring(input.range.start, input.range.end);
         var c = new Cluster(input.range, text, input.fontDecision.candidate.key, input.range.end - input.range.start == 0 ? 0 : 20, input.displayText);
         var g = new Glyph(42, input.range, 20, null, null, null, new Rect(1, -10, 12, 2));
-        return new ShapingResult([c], [new GlyphRun(input.range, input.fontDecision.candidate.key, [g], 20)]);
+        return Ok(new ShapingResult([c], [new GlyphRun(input.range, input.fontDecision.candidate.key, [g], 20)]));
     }
 }

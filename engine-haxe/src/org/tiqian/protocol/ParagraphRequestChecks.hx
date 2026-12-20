@@ -1,5 +1,7 @@
 package org.tiqian.protocol;
 
+import std.Result;
+
 /**
  * The domain validation of one host layout request. Checks run in the
  * documented order, so the first failure names the same issue on both
@@ -11,28 +13,28 @@ class ParagraphRequestChecks {
     public static inline var DEFAULT_EMPHASIS_DOT_GAP_EM:Float = 0.1;
 
     /**
-     * Runs every domain check in the documented order and throws the
-     * ParagraphRequestException of the first failure. A request that comes
-     * back silently satisfies both lanes' published contracts.
+     * Runs every domain check in the documented order and returns
+     * Err(error) for the first failure, or Ok(true) if the request
+     * satisfies both lanes' published contracts.
      */
-    public static function validate(request:ParagraphRequest):Void {
+    public static function validate(request:ParagraphRequest):Result<Bool, NamedError> {
         if (request.text.length == 0 || isBlankText(request.text)) {
-            throw new ParagraphRequestException(EmptyParagraph);
+            return Err(EmptyParagraph);
         }
         if (!Math.isFinite(request.maxWidthPx) || request.maxWidthPx <= 0.0) {
-            throw new ParagraphRequestException(InvalidMaximumMeasure);
+            return Err(InvalidMaximumMeasure);
         }
         if (!Math.isFinite(request.fontSizePx) || request.fontSizePx <= 0.0) {
-            throw new ParagraphRequestException(InvalidFontSize);
+            return Err(InvalidFontSize);
         }
         if (!Math.isFinite(request.lineHeightPx) || request.lineHeightPx <= 0.0) {
-            throw new ParagraphRequestException(InvalidLineHeight);
+            return Err(InvalidLineHeight);
         }
         if (!Math.isFinite(request.firstLineIndentIc)) {
-            throw new ParagraphRequestException(InvalidFirstLineIndent);
+            return Err(InvalidFirstLineIndent);
         }
         if (request.fontWeight < 1 || request.fontWeight > 1000) {
-            throw new ParagraphRequestException(InvalidFontWeight);
+            return Err(InvalidFontWeight);
         }
         // The field is bound to a local before the null test: the Kotlin
         // emitter's expression-if (KotlinExpr.hx:821) cannot smart-cast a
@@ -42,29 +44,29 @@ class ParagraphRequestChecks {
             ? DEFAULT_EMPHASIS_DOT_GAP_EM
             : (rawGapEm : Float);
         if (!Math.isFinite(gapEm) || gapEm < 0.0) {
-            throw new ParagraphRequestException(InvalidEmphasisDotGapEm);
+            return Err(InvalidEmphasisDotGapEm);
         }
         if (!hasNonBlankFamily(request.fontFamilies)) {
-            throw new ParagraphRequestException(MissingExplicitFontFamilies);
+            return Err(MissingExplicitFontFamilies);
         }
         final textLength = request.text.length;
         var spanIndexIdx:Int = 0;
         while (spanIndexIdx < request.textSpans.length) {
             final span = request.textSpans[spanIndexIdx];
             if (!validRange(span.start, span.end, textLength)) {
-                throw new ParagraphRequestException(InvalidTextSpanRange);
+                return Err(InvalidTextSpanRange);
             }
             if (!hasNonBlankFamily(span.families)) {
-                throw new ParagraphRequestException(MissingTextSpanFontFamilies);
+                return Err(MissingTextSpanFontFamilies);
             }
             if (!Math.isFinite(span.fontSizePx) || span.fontSizePx <= 0.0) {
-                throw new ParagraphRequestException(InvalidTextSpanFontSize);
+                return Err(InvalidTextSpanFontSize);
             }
             if (span.fontWeight < 1 || span.fontWeight > 1000) {
-                throw new ParagraphRequestException(InvalidTextSpanFontWeight);
+                return Err(InvalidTextSpanFontWeight);
             }
             if (!Math.isFinite(span.baselineShift)) {
-                throw new ParagraphRequestException(InvalidTextSpanBaselineShift);
+                return Err(InvalidTextSpanBaselineShift);
             }
             spanIndexIdx++;
         }
@@ -72,7 +74,7 @@ class ParagraphRequestChecks {
         while (boundaryIndexIdx < request.sourceBoundaries.length) {
             final boundary = request.sourceBoundaries[boundaryIndexIdx];
             if (boundary < 0 || boundary > textLength) {
-                throw new ParagraphRequestException(InvalidSourceBoundary);
+                return Err(InvalidSourceBoundary);
             }
             boundaryIndexIdx++;
         }
@@ -80,7 +82,7 @@ class ParagraphRequestChecks {
         while (breakIndexIdx < request.lineBreakSpans.length) {
             final span = request.lineBreakSpans[breakIndexIdx];
             if (!validRange(span.start, span.end, textLength)) {
-                throw new ParagraphRequestException(InvalidLineBreakSpanRange);
+                return Err(InvalidLineBreakSpanRange);
             }
             breakIndexIdx++;
         }
@@ -88,10 +90,10 @@ class ParagraphRequestChecks {
         while (boxIndexIdx < request.inlineBoxes.length) {
             final box = request.inlineBoxes[boxIndexIdx];
             if (!validRange(box.start, box.end, textLength)) {
-                throw new ParagraphRequestException(InvalidInlineBoxRange);
+                return Err(InvalidInlineBoxRange);
             }
             if (!Math.isFinite(box.inlineStart) || !Math.isFinite(box.inlineEnd)) {
-                throw new ParagraphRequestException(InvalidInlineBoxGeometry);
+                return Err(InvalidInlineBoxGeometry);
             }
             boxIndexIdx++;
         }
@@ -99,13 +101,13 @@ class ParagraphRequestChecks {
         while (objectIndexIdx < request.inlineObjects.length) {
             final object = request.inlineObjects[objectIndexIdx];
             if (!validRange(object.start, object.end, textLength)) {
-                throw new ParagraphRequestException(InvalidInlineObjectRange);
+                return Err(InvalidInlineObjectRange);
             }
             if (!Math.isFinite(object.advance) || object.advance < 0.0) {
-                throw new ParagraphRequestException(InvalidInlineObjectAdvance);
+                return Err(InvalidInlineObjectAdvance);
             }
             if (!Math.isFinite(object.ascent) || !Math.isFinite(object.descent)) {
-                throw new ParagraphRequestException(InvalidInlineObjectVerticalGeometry);
+                return Err(InvalidInlineObjectVerticalGeometry);
             }
             objectIndexIdx++;
         }
@@ -113,10 +115,11 @@ class ParagraphRequestChecks {
         while (decorationIndexIdx < request.decorations.length) {
             final decoration = request.decorations[decorationIndexIdx];
             if (!validRange(decoration.start, decoration.end, textLength)) {
-                throw new ParagraphRequestException(InvalidDecorationRange);
+                return Err(InvalidDecorationRange);
             }
             decorationIndexIdx++;
         }
+        return Ok(true);
     }
 
     /** start in 0 until end, end within the UTF-16 length (paragraph.rs:209-211). */

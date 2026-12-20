@@ -1,5 +1,6 @@
 package org.tiqian.layout;
 
+import std.Result;
 import org.tiqian.core.Cluster;
 import org.tiqian.core.Glyph;
 import org.tiqian.core.GlyphRun;
@@ -16,8 +17,8 @@ class InkBoundsTextShaper implements TextShaper {
         this.delegate = delegate == null ? new ExplainableStubTextShaper() : delegate;
     }
 
-    public function shape(input:ShapingInput):ShapingResult {
-        final res = delegate.shape(input);
+    public function shape(input:ShapingInput):std.Result<ShapingResult, org.tiqian.shaping.TextShaper.ShapingError> {
+        final res = std.Result.ResultTools.try_(delegate.shape(input));
         final runs:Array<GlyphRun> = [];
         for (i in 0...res.glyphRuns.length) {
             final run = res.glyphRuns[i];
@@ -31,7 +32,7 @@ class InkBoundsTextShaper implements TextShaper {
                 features.push(run.openTypeFeatures[k]);
             runs.push(new GlyphRun(run.range, run.fontKey, gs, run.advance, features));
         }
-        return new ShapingResult(res.clusters, runs, res.decisions);
+        return Ok(new ShapingResult(res.clusters, runs, res.decisions));
     }
 }
 
@@ -42,8 +43,8 @@ class MultiGlyphMinMaxShaper implements TextShaper {
         delegate = new ExplainableStubTextShaper();
     }
 
-    public function shape(input:ShapingInput):ShapingResult {
-        final res = delegate.shape(input);
+    public function shape(input:ShapingInput):std.Result<ShapingResult, org.tiqian.shaping.TextShaper.ShapingError> {
+        final res = std.Result.ResultTools.try_(delegate.shape(input));
         final runs:Array<GlyphRun> = [];
         for (i in 0...res.glyphRuns.length) {
             final run = res.glyphRuns[i];
@@ -52,7 +53,7 @@ class MultiGlyphMinMaxShaper implements TextShaper {
             final g3 = new Glyph(3, input.range, 4.0, 8.0, null, null, new Rect(10.0, 10.0, 0.0, 0.0));
             runs.push(new GlyphRun(run.range, run.fontKey, [g1, g2, g3], run.advance, null));
         }
-        return new ShapingResult(res.clusters, runs, res.decisions);
+        return Ok(new ShapingResult(res.clusters, runs, res.decisions));
     }
 }
 
@@ -63,7 +64,7 @@ class MultiGlyphBoundsShaper implements TextShaper {
         callCount = 0;
     }
 
-    public function shape(input:ShapingInput):ShapingResult {
+    public function shape(input:ShapingInput):std.Result<ShapingResult, org.tiqian.shaping.TextShaper.ShapingError> {
         callCount += 1;
         final cluster = new Cluster(input.range, input.text.substring(input.range.start, input.range.end), "test", 16.0, input.displayText);
         final glyphs:Array<Glyph> = [];
@@ -72,6 +73,6 @@ class MultiGlyphBoundsShaper implements TextShaper {
             glyphs.push(new Glyph(2, input.range, 5.0, 5.0, null, null, new Rect(5.0, 5.0, 25.0, 25.0)));
             glyphs.push(new Glyph(3, input.range, 6.0, 10.0, null, null, new Rect(15.0, 15.0, 15.0, 15.0)));
         }
-        return new ShapingResult([cluster], [new GlyphRun(input.range, "test", glyphs, 16.0)], null);
+        return Ok(new ShapingResult([cluster], [new GlyphRun(input.range, "test", glyphs, 16.0)], null));
     }
 }

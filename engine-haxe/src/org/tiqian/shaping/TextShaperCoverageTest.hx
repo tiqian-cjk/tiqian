@@ -56,38 +56,44 @@ class TextShaperCoverageTest {
 
     @:test public static function unimplementedTextShaperThrowsOnShape():Void {
         new TestTraceRecorder("TextShaperCoverageTest").section("unimplementedTextShaperThrowsOnShape");
-        var error = TracedAssertions.assertFailsWith(null, function() new UnimplementedTextShaper().shape(TextShaperCoverageTestSupport.input("test")));
-        TracedAssertions.assertTrue(error.message.indexOf("platform-specific") >= 0);
+        var errorMessage = "";
+        switch (new UnimplementedTextShaper().shape(TextShaperCoverageTestSupport.input("test"))) {
+            case Ok(_):
+                errorMessage = "";
+            case Err(error):
+                errorMessage = org.tiqian.shaping.TextShaper.ShapingErrors.message(error);
+        }
+        TracedAssertions.assertTrue(errorMessage.indexOf("platform-specific") >= 0);
     }
 
     @:test public static function explainableStubNominalAdvanceBranches():Void {
         new TestTraceRecorder("TextShaperCoverageTest").section("explainableStubNominalAdvanceBranches");
         var shaper = new ExplainableStubTextShaper();
-        TracedAssertions.assertEqualsFloat(32.0, shaper.shape(TextShaperCoverageTestSupport.input("\u2E3A", FontRole.CjkPunctuation)).clusters[0].advance);
+        TracedAssertions.assertEqualsFloat(32.0, org.tiqian.shaping.TextShaper.ShapingErrors.requireOk(shaper.shape(TextShaperCoverageTestSupport.input("\u2E3A", FontRole.CjkPunctuation))).clusters[0].advance);
         TracedAssertions.assertEqualsFloat(32.0,
-            shaper.shape(TextShaperCoverageTestSupport.input("——", FontRole.CjkPunctuation, "\u2E3A")).clusters[0].advance);
-        TracedAssertions.assertEqualsFloat(8.0, shaper.shape(TextShaperCoverageTestSupport.input(" ")).clusters[0].advance);
-        TracedAssertions.assertEqualsFloat(24.0, shaper.shape(TextShaperCoverageTestSupport.input("   ")).clusters[0].advance);
-        var empty = shaper.shape(TextShaperCoverageTestSupport.input(""));
+            org.tiqian.shaping.TextShaper.ShapingErrors.requireOk(shaper.shape(TextShaperCoverageTestSupport.input("——", FontRole.CjkPunctuation, "\u2E3A"))).clusters[0].advance);
+        TracedAssertions.assertEqualsFloat(8.0, org.tiqian.shaping.TextShaper.ShapingErrors.requireOk(shaper.shape(TextShaperCoverageTestSupport.input(" "))).clusters[0].advance);
+        TracedAssertions.assertEqualsFloat(24.0, org.tiqian.shaping.TextShaper.ShapingErrors.requireOk(shaper.shape(TextShaperCoverageTestSupport.input("   "))).clusters[0].advance);
+        var empty = org.tiqian.shaping.TextShaper.ShapingErrors.requireOk(shaper.shape(TextShaperCoverageTestSupport.input("")));
         TracedAssertions.assertEqualsFloat(0.0, empty.clusters[0].advance);
         TracedAssertions.assertEqualsInt(1, empty.glyphRuns[0].glyphs.length);
-        TracedAssertions.assertEqualsFloat(32.0, shaper.shape(TextShaperCoverageTestSupport.input(" a")).clusters[0].advance);
-        TracedAssertions.assertEqualsFloat(32.0, shaper.shape(TextShaperCoverageTestSupport.input("a ")).clusters[0].advance);
+        TracedAssertions.assertEqualsFloat(32.0, org.tiqian.shaping.TextShaper.ShapingErrors.requireOk(shaper.shape(TextShaperCoverageTestSupport.input(" a"))).clusters[0].advance);
+        TracedAssertions.assertEqualsFloat(32.0, org.tiqian.shaping.TextShaper.ShapingErrors.requireOk(shaper.shape(TextShaperCoverageTestSupport.input("a "))).clusters[0].advance);
     }
 
     @:test(except = ["swift"]) public static function surrogatePairHandlingInCodePointCount():Void {
         new TestTraceRecorder("TextShaperCoverageTest").section("surrogatePairHandlingInCodePointCount");
         var shaper = new ExplainableStubTextShaper();
-        var one = shaper.shape(TextShaperCoverageTestSupport.input(TextShaperCoverageTestSupport.surrogateText([0xD83D, 0xDE00])));
+        var one = org.tiqian.shaping.TextShaper.ShapingErrors.requireOk(shaper.shape(TextShaperCoverageTestSupport.input(TextShaperCoverageTestSupport.surrogateText([0xD83D, 0xDE00]))));
         TracedAssertions.assertEqualsInt(1, one.decisions[0].glyphCount);
         TracedAssertions.assertEqualsFloat(16.0, one.clusters[0].advance);
-        var two = shaper.shape(TextShaperCoverageTestSupport.input(TextShaperCoverageTestSupport.surrogateText([0xD83D, 0xDE00, 0xD840, 0xDC0B])));
+        var two = org.tiqian.shaping.TextShaper.ShapingErrors.requireOk(shaper.shape(TextShaperCoverageTestSupport.input(TextShaperCoverageTestSupport.surrogateText([0xD83D, 0xDE00, 0xD840, 0xDC0B]))));
         TracedAssertions.assertEqualsInt(2, two.decisions[0].glyphCount);
         TracedAssertions.assertEqualsFloat(32.0, two.clusters[0].advance);
-        var high = shaper.shape(TextShaperCoverageTestSupport.input(TextShaperCoverageTestSupport.surrogateText([0xD83D])));
+        var high = org.tiqian.shaping.TextShaper.ShapingErrors.requireOk(shaper.shape(TextShaperCoverageTestSupport.input(TextShaperCoverageTestSupport.surrogateText([0xD83D]))));
         TracedAssertions.assertEqualsInt(1, high.decisions[0].glyphCount);
         TracedAssertions.assertEqualsFloat(16.0, high.clusters[0].advance);
-        var invalid = shaper.shape(TextShaperCoverageTestSupport.input(TextShaperCoverageTestSupport.surrogateText([0xD83D, 0x41])));
+        var invalid = org.tiqian.shaping.TextShaper.ShapingErrors.requireOk(shaper.shape(TextShaperCoverageTestSupport.input(TextShaperCoverageTestSupport.surrogateText([0xD83D, 0x41]))));
         TracedAssertions.assertEqualsInt(2, invalid.decisions[0].glyphCount);
         TracedAssertions.assertEqualsFloat(32.0, invalid.clusters[0].advance);
     }
@@ -107,7 +113,7 @@ class TextShaperCoverageTest {
         var inputValue = TextShaperCoverageTestSupport.input("Test", null, null, ["fwid=1", "vert=1"]);
         TracedAssertions.assertEqualsStringArray(["fwid=1", "vert=1"], inputValue.openTypeFeatures);
         TracedAssertions.assertEqualsString("Test", inputValue.displayText);
-        var result = new ExplainableStubTextShaper().shape(inputValue);
+        var result = org.tiqian.shaping.TextShaper.ShapingErrors.requireOk(new ExplainableStubTextShaper().shape(inputValue));
         TracedAssertions.assertEqualsInt(4, result.decisions[0].glyphCount);
         TracedAssertions.assertEqualsInt(4, result.decisions[0].glyphsWithoutInkBounds);
         TracedAssertions.assertEqualsString("ExplainableStubTextShaper:nominal-em-advance", result.decisions[0].reason);
