@@ -13,17 +13,17 @@
         "swift-system": "swift-system"
       },
       "locked": {
-        "lastModified": 1797735015,
-        "narHash": "sha256-ISp6EZkEwzafS71rFCsTDEuPwk5OnwCGlbH3e5oOpiw=",
+        "lastModified": 1797757409,
+        "narHash": "sha256-RLK1vgKQ3GtQeV3EkB7s3gz19Se+o3HUSHQq930Ik34=",
         "owner": "Losses",
         "repo": "boring",
-        "rev": "644868d9910a21332e30ec1091dd06e10ac186ca",
+        "rev": "b6d04e65fe3b3c1290d79c65b93d7f53849599ea",
         "type": "github"
       },
       "original": {
         "owner": "Losses",
         "repo": "boring",
-        "rev": "644868d9910a21332e30ec1091dd06e10ac186ca",
+        "rev": "b6d04e65fe3b3c1290d79c65b93d7f53849599ea",
         "type": "github"
       }
     },
