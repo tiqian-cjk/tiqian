@@ -500,7 +500,7 @@ fn technical_break_spans(
     }
 
     // Only technical ranges override ordinary engine word breaking.
-    let ranges = TechnicalBreaks::technical_breaks_resolve(UString::from(text).as_ustr(), spans);
+    let ranges = TechnicalBreaks::technical_breaks_resolve(UString::from(text).as_ustr(), &spans);
     ranges.into_iter()
         .map(|range| {
             Ok(LineBreakSpanInput {
