@@ -1,5 +1,6 @@
 package org.tiqian.layout;
 
+import org.tiqian.core.CoreTestSupport;
 import org.tiqian.core.Cluster;
 import org.tiqian.core.EastAsianSpacingEdges;
 import org.tiqian.core.IntRange;
@@ -21,38 +22,38 @@ class JustifierTestSupport {
     public static var em:Float = 16.0;
 
     public static function cjk(at:Int):Cluster {
-        return new Cluster(new TextRange(at, at + 1), "\u4E2D", "cjk", em);
+        return new Cluster(CoreTestSupport.textRange(at, at + 1), "\u4E2D", "cjk", em);
     }
 
     public static function space(at:Int):Cluster {
-        return new Cluster(new TextRange(at, at + 1), " ", "latin", 0.25 * em);
+        return new Cluster(CoreTestSupport.textRange(at, at + 1), " ", "latin", 0.25 * em);
     }
 
     public static function latin(at:Int, w:Float):Cluster {
-        return new Cluster(new TextRange(at, at + 2), "Hi", "latin", w);
+        return new Cluster(CoreTestSupport.textRange(at, at + 2), "Hi", "latin", w);
     }
 
     public static function slashLatin(at:Int, w:Float):Cluster {
-        return new Cluster(new TextRange(at, at + 3), "/Hi", "latin", w);
+        return new Cluster(CoreTestSupport.textRange(at, at + 3), "/Hi", "latin", w);
     }
 
     public static function punctuation(at:Int, ?text:String):Cluster {
-        return new Cluster(new TextRange(at, at + 1), text == null ? "\uFF08" : text, "cjk", em);
+        return new Cluster(CoreTestSupport.textRange(at, at + 1), text == null ? "\uFF08" : text, "cjk", em);
     }
 
     public static function westernBracket(at:Int, text:String):Cluster {
-        return new Cluster(new TextRange(at, at + 1), text, "latin", 0.5 * em);
+        return new Cluster(CoreTestSupport.textRange(at, at + 1), text, "latin", 0.5 * em);
     }
 
     public static function inlineObject(at:Int, text:String):Cluster {
-        return new Cluster(new TextRange(at, at + text.length), text, "inline-object", 2.0 * em, "");
+        return new Cluster(CoreTestSupport.textRange(at, at + text.length), text, "inline-object", 2.0 * em, "");
     }
 
     public static function spacingEdges(clusters:Array<Cluster>):Array<EastAsianSpacingEdges> {
         var a:Array<EastAsianSpacingEdges> = [];
         var i = 0;
         while (i < clusters.length) {
-            a.push(UnicodeEastAsianSpacing.resolvedEdges(clusters[i].text, "zh-Hans"));
+            a.push(CoreTestSupport.expectOk(UnicodeEastAsianSpacing.resolvedEdges(clusters[i].text, "zh-Hans"), "JustifierTest.hx:56"));
             i++;
         }
         return a;
@@ -155,8 +156,8 @@ class JustifierTest {
             natural += clusters[ni].advance;
             ni++;
         }
-        final plan = new Justifier().justify(clusters, roles, JustifierTestSupport.spacingEdges(clusters), new IntRange(0, clusters.length - 1),
-            natural + 2.0 * JustifierTestSupport.em, JustifierTestSupport.em, false, null, true, 0.25 * JustifierTestSupport.em, 0.5 * JustifierTestSupport.em);
+        final plan = CoreTestSupport.expectOk(new Justifier().justify(clusters, roles, JustifierTestSupport.spacingEdges(clusters), new IntRange(0, clusters.length - 1),
+            natural + 2.0 * JustifierTestSupport.em, JustifierTestSupport.em, false, null, true, 0.25 * JustifierTestSupport.em, 0.5 * JustifierTestSupport.em), "JustifierTest.hx:159");
         var noneCjkInterChar = true;
         var ai = 0;
         while (ai < plan.allocations.length) {
@@ -178,8 +179,8 @@ class JustifierTest {
         var b = SortedSet.builder();
         b.put(0);
         b.put(1);
-        var p = new Justifier().justify(c, [FontRole.Unknown, FontRole.Unknown, FontRole.Unknown], S.spacingEdges(c), new IntRange(0, 2), S.natural(c) + S.em,
-            S.em, false, null, true, .25, .5, null, null, null, null, null, null, b.build());
+        var p = CoreTestSupport.expectOk(new Justifier().justify(c, [FontRole.Unknown, FontRole.Unknown, FontRole.Unknown], S.spacingEdges(c), new IntRange(0, 2), S.natural(c) + S.em,
+            S.em, false, null, true, .25, .5, null, null, null, null, null, null, b.build()), "JustifierTest.hx:182");
         TracedAssertions.assertEqualsFloatTolerance(0, p.unfilledDeficit, .001);
         TracedAssertions.assertEqualsRendered("[0, 1]", S.renderTargetIndexes(p, GlueKind.InlineObjectBoundary));
         TracedAssertions.assertTrue(p.allocations.length == 2);
@@ -200,13 +201,13 @@ class JustifierTest {
             S.inlineObject(6, "d")
         ];
         var b = SortedMap.builder();
-        b.put(1, new InlineObjectPreferredStretch(InlineObjectPreferredStretchKind.PunctuationTrailing, 1, 8));
-        b.put(2, new InlineObjectPreferredStretch(InlineObjectPreferredStretchKind.Relation, 2, 8));
-        b.put(3, new InlineObjectPreferredStretch(InlineObjectPreferredStretchKind.Relation, 2, 8));
-        b.put(4, new InlineObjectPreferredStretch(InlineObjectPreferredStretchKind.BinaryOperator, 3, 8));
-        b.put(5, new InlineObjectPreferredStretch(InlineObjectPreferredStretchKind.BinaryOperator, 3, 8));
-        var p = new Justifier().justify(c, S.roles(7, FontRole.Unknown), S.spacingEdges(c), new IntRange(0, 6), S.natural(c) + 24, S.em, false, null, true,
-            .25, .5, null, null, null, null, null, null, null, b.build());
+        b.put(1, CoreTestSupport.inlineObjectPreferredStretch(InlineObjectPreferredStretchKind.PunctuationTrailing, 1, 8));
+        b.put(2, CoreTestSupport.inlineObjectPreferredStretch(InlineObjectPreferredStretchKind.Relation, 2, 8));
+        b.put(3, CoreTestSupport.inlineObjectPreferredStretch(InlineObjectPreferredStretchKind.Relation, 2, 8));
+        b.put(4, CoreTestSupport.inlineObjectPreferredStretch(InlineObjectPreferredStretchKind.BinaryOperator, 3, 8));
+        b.put(5, CoreTestSupport.inlineObjectPreferredStretch(InlineObjectPreferredStretchKind.BinaryOperator, 3, 8));
+        var p = CoreTestSupport.expectOk(new Justifier().justify(c, S.roles(7, FontRole.Unknown), S.spacingEdges(c), new IntRange(0, 6), S.natural(c) + 24, S.em, false, null, true,
+            .25, .5, null, null, null, null, null, null, null, b.build()), "JustifierTest.hx:209");
         TracedAssertions.assertEqualsRendered("[InlineObjectPunctuationTrailing, InlineObjectRelation, InlineObjectRelation, InlineObjectBinaryOperator, InlineObjectBinaryOperator]",
             S.renderKinds(p));
         TracedAssertions.assertEqualsRendered("[7, 6, 6, 2.500000, 2.500000]", S.renderDeltas(p));
@@ -218,8 +219,8 @@ class JustifierTest {
         TracedAssertions.assertEqualsFloatTolerance(p.allocations[1].delta, p.allocations[2].delta, .001,
             "both relation sides must stretch by exactly the same amount");
         TracedAssertions.assertEqualsFloat(0, p.unfilledDeficit);
-        var q = new Justifier().justify(c, S.roles(7, FontRole.Unknown), S.spacingEdges(c), new IntRange(0, 6), S.natural(c) + 34, S.em, false, null, true,
-            .25, .5, null, null, null, null, null, null, S.setInts([1, 2, 3, 4, 5]), b.build());
+        var q = CoreTestSupport.expectOk(new Justifier().justify(c, S.roles(7, FontRole.Unknown), S.spacingEdges(c), new IntRange(0, 6), S.natural(c) + 34, S.em, false, null, true,
+            .25, .5, null, null, null, null, null, null, S.setInts([1, 2, 3, 4, 5]), b.build()), "JustifierTest.hx:222");
         var sum = 0.0;
         i = 0;
         while (i < 5) {
@@ -260,8 +261,8 @@ class JustifierTest {
         new TestTraceRecorder("JustifierTest").section("mixedCjkLineStillStretchesPunctuationWesternBoundary");
         var S = JustifierTestSupport;
         var c = [S.latin(0, 2 * S.em), S.punctuation(2), S.cjk(3)];
-        var p = new Justifier().justify(c, [FontRole.WesternText, FontRole.CjkPunctuation, FontRole.CjkText], S.spacingEdges(c), new IntRange(0, 2),
-            S.natural(c) + .5 * S.em, S.em, false, null, true, .25, .5);
+        var p = CoreTestSupport.expectOk(new Justifier().justify(c, [FontRole.WesternText, FontRole.CjkPunctuation, FontRole.CjkText], S.spacingEdges(c), new IntRange(0, 2),
+            S.natural(c) + .5 * S.em, S.em, false, null, true, .25, .5), "JustifierTest.hx:264");
         var has = false;
         var i = 0;
         while (i < p.allocations.length) {
@@ -279,8 +280,8 @@ class JustifierTest {
         new TestTraceRecorder("JustifierTest").section("typedSinoWesternSpaceStretchesInTierTwo");
         var S = JustifierTestSupport;
         var c = [S.cjk(0), S.space(1), S.latin(2, 2 * S.em)];
-        var p = new Justifier().justify(c, [FontRole.CjkText, FontRole.WesternText, FontRole.WesternText], S.spacingEdges(c), new IntRange(0, 2),
-            S.natural(c) + .2 * S.em, S.em, false, null, true, .25, .5);
+        var p = CoreTestSupport.expectOk(new Justifier().justify(c, [FontRole.CjkText, FontRole.WesternText, FontRole.WesternText], S.spacingEdges(c), new IntRange(0, 2),
+            S.natural(c) + .2 * S.em, S.em, false, null, true, .25, .5), "JustifierTest.hx:283");
         TracedAssertions.assertEqualsFloat(0, p.unfilledDeficit);
         var a = p.allocations[0];
         TracedAssertions.assertEquals(1, a.targetClusterIndex);
@@ -292,14 +293,14 @@ class JustifierTest {
         new TestTraceRecorder("JustifierTest").section("typedSinoWesternSpaceIsCappedAtHalfEm");
         var S = JustifierTestSupport;
         var c = [S.cjk(0), S.space(1), S.latin(2, 2 * S.em), S.cjk(3), S.cjk(4)];
-        var p = new Justifier().justify(c, [
+        var p = CoreTestSupport.expectOk(new Justifier().justify(c, [
             FontRole.CjkText,
             FontRole.WesternText,
             FontRole.WesternText,
             FontRole.CjkText,
             FontRole.CjkText
         ], S.spacingEdges(c), new IntRange(0, 4),
-            S.natural(c) + 2 * S.em, S.em, false, null, true, .25, .5);
+            S.natural(c) + 2 * S.em, S.em, false, null, true, .25, .5), "JustifierTest.hx:296");
         var sinoIdx:Array<Int> = [];
         var si = 0;
         while (si < p.allocations.length) {
@@ -350,7 +351,7 @@ class JustifierTest {
             S.cjk(6),
             S.cjk(7)
         ];
-        var p = new Justifier().justify(c, [
+        var p = CoreTestSupport.expectOk(new Justifier().justify(c, [
             FontRole.CjkText,
             FontRole.WesternText,
             FontRole.WesternText,
@@ -358,7 +359,7 @@ class JustifierTest {
             FontRole.CjkText,
             FontRole.CjkText
         ], S.spacingEdges(c), new IntRange(0, 5),
-            S.natural(c) + 2.25 * S.em, S.em, false, null, true, .25, .5);
+            S.natural(c) + 2.25 * S.em, S.em, false, null, true, .25, .5), "JustifierTest.hx:354");
         var a:Array<Int> = [];
         var i = 0;
         while (i < p.allocations.length) {
@@ -407,14 +408,14 @@ class JustifierTest {
             b.put(i);
             i++;
         }
-        var p = new Justifier().justify(c, [
+        var p = CoreTestSupport.expectOk(new Justifier().justify(c, [
             FontRole.CjkText,
             FontRole.WesternText,
             FontRole.CjkText,
             FontRole.WesternText,
             FontRole.CjkText
         ], S.spacingEdges(c), new IntRange(0, 4),
-            S.natural(c) + S.em, S.em, false, null, true, .25, .5, null, null, b.build());
+            S.natural(c) + S.em, S.em, false, null, true, .25, .5, null, null, b.build()), "JustifierTest.hx:411");
         var a:Array<Int> = [];
         i = 0;
         while (i < p.allocations.length) {
@@ -444,25 +445,25 @@ class JustifierTest {
         ];
         var b = SortedMap.builder();
         b.put(3, 0);
-        var p = new Justifier().justify(c, [
+        var p = CoreTestSupport.expectOk(new Justifier().justify(c, [
             FontRole.CjkText,
             FontRole.WesternText,
             FontRole.WesternText,
             FontRole.WesternText,
             FontRole.CjkText
         ], S.spacingEdges(c),
-            new IntRange(0, 4), S.natural(c) + S.em, S.em, false, null, true, .25, .5, null, null, null, null, b.build());
+            new IntRange(0, 4), S.natural(c) + S.em, S.em, false, null, true, .25, .5, null, null, null, null, b.build()), "JustifierTest.hx:448");
         TracedAssertions.assertEquals(3, p.allocations[0].targetClusterIndex);
         TracedAssertions.assertEqualsString("AttachedInlineVirtualInterChar", p.allocations[0].reason);
         TracedAssertions.assertEqualsFloatTolerance(S.em, p.allocations[0].delta, .001);
-        var q = new Justifier().justify(c, [
+        var q = CoreTestSupport.expectOk(new Justifier().justify(c, [
             FontRole.CjkText,
             FontRole.WesternText,
             FontRole.WesternText,
             FontRole.WesternText,
             FontRole.CjkText
         ],
-            S.spacingEdges(c), new IntRange(0, 3), S.natural(c) - c[4].advance + S.em, S.em, false, null, true, .25, .5, null, null, null, null, b.build());
+            S.spacingEdges(c), new IntRange(0, 3), S.natural(c) - c[4].advance + S.em, S.em, false, null, true, .25, .5, null, null, null, null, b.build()), "JustifierTest.hx:459");
         TracedAssertions.assertTrue(q.allocations.length == 0);
     }
 
@@ -472,14 +473,14 @@ class JustifierTest {
         var c = [S.cjk(0), S.latin(1, 2 * S.em), S.punctuation(3, "%"), S.cjk(4), S.cjk(5)];
         var b = SortedSet.builder();
         b.put(1);
-        var p = new Justifier().justify(c, [
+        var p = CoreTestSupport.expectOk(new Justifier().justify(c, [
             FontRole.CjkText,
             FontRole.WesternText,
             FontRole.CjkPunctuation,
             FontRole.CjkText,
             FontRole.CjkText
         ], S.spacingEdges(c), new IntRange(0, 4),
-            S.natural(c) + S.em, S.em, false, null, true, .25, .5, null, b.build());
+            S.natural(c) + S.em, S.em, false, null, true, .25, .5, null, b.build()), "JustifierTest.hx:476");
         TracedAssertions.assertTrue(p.allocations.length > 0);
         var ok = true;
         var i = 0;
@@ -503,8 +504,8 @@ class JustifierTest {
         new TestTraceRecorder("JustifierTest").section("fixedSinoWesternGapDoesNotJoinFinalUniformSpacing");
         var S = JustifierTestSupport;
         var c = [S.cjk(0), S.latin(1, 2 * S.em), S.cjk(3), S.cjk(4)];
-        var p = new Justifier().justify(c, [FontRole.CjkText, FontRole.WesternText, FontRole.CjkText, FontRole.CjkText], S.spacingEdges(c), new IntRange(0, 3),
-            S.natural(c) + S.em, S.em, false, null, false, .25, .5);
+        var p = CoreTestSupport.expectOk(new Justifier().justify(c, [FontRole.CjkText, FontRole.WesternText, FontRole.CjkText, FontRole.CjkText], S.spacingEdges(c), new IntRange(0, 3),
+            S.natural(c) + S.em, S.em, false, null, false, .25, .5), "JustifierTest.hx:507");
         TracedAssertions.assertEquals(1, p.allocations.length);
         TracedAssertions.assertEqualsRendered("CjkInterChar", Std.string(p.allocations[0].kind));
         TracedAssertions.assertEquals(2, p.allocations[0].targetClusterIndex);
@@ -516,8 +517,8 @@ class JustifierTest {
         new TestTraceRecorder("JustifierTest").section("virtualSinoWesternStretchRequiresAlphaNumericBoundaryChar");
         var S = JustifierTestSupport;
         var c = [S.cjk(0), S.slashLatin(1, 2 * S.em), S.cjk(4)];
-        var p = new Justifier().justify(c, [FontRole.CjkText, FontRole.WesternText, FontRole.CjkText], S.spacingEdges(c), new IntRange(0, 2),
-            S.natural(c) + .2 * S.em, S.em, false, null, true, .25, .5);
+        var p = CoreTestSupport.expectOk(new Justifier().justify(c, [FontRole.CjkText, FontRole.WesternText, FontRole.CjkText], S.spacingEdges(c), new IntRange(0, 2),
+            S.natural(c) + .2 * S.em, S.em, false, null, true, .25, .5), "JustifierTest.hx:520");
         TracedAssertions.assertEqualsRendered("[1]", S.renderTargetIndexes(p, GlueKind.CjkLatinSpace));
     }
 
@@ -525,8 +526,8 @@ class JustifierTest {
         new TestTraceRecorder("JustifierTest").section("typedSpaceBeforeSlashLedLatinRunIsNotSinoWesternGap");
         var S = JustifierTestSupport;
         var c = [S.cjk(0), S.space(1), S.slashLatin(2, 2 * S.em)];
-        var p = new Justifier().justify(c, [FontRole.CjkText, FontRole.WesternText, FontRole.WesternText], S.spacingEdges(c), new IntRange(0, 2),
-            S.natural(c) + .2 * S.em, S.em, false, null, true, .25, .5);
+        var p = CoreTestSupport.expectOk(new Justifier().justify(c, [FontRole.CjkText, FontRole.WesternText, FontRole.WesternText], S.spacingEdges(c), new IntRange(0, 2),
+            S.natural(c) + .2 * S.em, S.em, false, null, true, .25, .5), "JustifierTest.hx:529");
         var ok = true;
         var i = 0;
         while (i < p.allocations.length) {
@@ -541,8 +542,8 @@ class JustifierTest {
         new TestTraceRecorder("JustifierTest").section("sinoWesternStretchRespectsThirdEmCapWhenStyleSetsIt");
         var S = JustifierTestSupport;
         var c = [S.cjk(0), S.space(1), S.latin(2, 2 * S.em)];
-        var p = new Justifier().justify(c, [FontRole.CjkText, FontRole.WesternText, FontRole.WesternText], S.spacingEdges(c), new IntRange(0, 2),
-            S.natural(c) + S.em, S.em, false, null, true, .25, 1.0 / 3.0);
+        var p = CoreTestSupport.expectOk(new Justifier().justify(c, [FontRole.CjkText, FontRole.WesternText, FontRole.WesternText], S.spacingEdges(c), new IntRange(0, 2),
+            S.natural(c) + S.em, S.em, false, null, true, .25, 1.0 / 3.0), "JustifierTest.hx:545");
         TracedAssertions.assertEqualsFloatTolerance((1.0 / 3.0 - .25) * S.em, p.allocations[0].delta, .001);
     }
 

@@ -1,5 +1,7 @@
 package org.tiqian.layout;
 
+import org.tiqian.layout.LayoutTestSupport;
+import org.tiqian.core.CoreTestSupport;
 import org.tiqian.core.*;
 import org.tiqian.linebreak.*;
 import org.tiqian.linebreak.Hyphenator.NoHyphenator;
@@ -156,9 +158,9 @@ class LineBreakRepairEngineTest {
         final t = new TestTraceRecorder("LineBreakRepairEngineTest");
         t.section("progressiveTechnicalBreakFallsThroughStructuralTierBeforeOverstretchingOutsideText");
         final text = "中 ab/cdefghijk";
-        final technical = new LineBreakSpan(new TextRange(2, 14), LineBreakPolicy.ProgressiveTechnical);
+        final technical = new LineBreakSpan(CoreTestSupport.textRange(2, 14), LineBreakPolicy.ProgressiveTechnical);
         final syllables = new SyllableHyphenator([2, 4, 6]);
-        final breakers:Array<LineBreaker> = [new GreedyLineBreaker(), new LookaheadLineBreaker(), new ParagraphDpLineBreaker()];
+        final breakers:Array<LineBreaker> = [new GreedyLineBreaker(), new LookaheadLineBreaker(), LayoutTestSupport.paragraphDpLineBreaker()];
         for (i in 0...breakers.length) {
             final breaker = breakers[i];
             final result = LineBreakRepairEngineTestSupport.layoutWithGrid(text, 100, false, breaker, syllables, [technical]);
@@ -196,9 +198,9 @@ class LineBreakRepairEngineTest {
         final t = new TestTraceRecorder("LineBreakRepairEngineTest");
         t.section("progressiveTechnicalBreakKeepsCjkBodyUnstretchedInEveryStrategy");
         final text = "中文abcdefghij";
-        final technical = new LineBreakSpan(new TextRange(2, 12), LineBreakPolicy.ProgressiveTechnical);
+        final technical = new LineBreakSpan(CoreTestSupport.textRange(2, 12), LineBreakPolicy.ProgressiveTechnical);
         final syllables = new SyllableHyphenator([4, 7]);
-        final breakers:Array<LineBreaker> = [new GreedyLineBreaker(), new LookaheadLineBreaker(), new ParagraphDpLineBreaker()];
+        final breakers:Array<LineBreaker> = [new GreedyLineBreaker(), new LookaheadLineBreaker(), LayoutTestSupport.paragraphDpLineBreaker()];
         for (i in 0...breakers.length) {
             final breaker = breakers[i];
             final result = LineBreakRepairEngineTestSupport.layoutWithGrid(text, 104, false, breaker, syllables, [technical]);
@@ -247,7 +249,7 @@ class LineBreakRepairEngineTest {
         final t = new TestTraceRecorder("LineBreakRepairEngineTest");
         t.section("progressiveTechnicalCleanBreakMayNotStretchEarlierOpaqueToken");
         final text = "deadbeef1234deadbeef1234 ab.cdEfghijklmnop";
-        final terminalTechnicalRange = new TextRange(25, text.length);
+        final terminalTechnicalRange = CoreTestSupport.textRange(25, text.length);
         final result = LineBreakRepairEngineTestSupport.layoutWithGrid(text, 300, false, new LookaheadLineBreaker(), new SyllableHyphenator([2, 4, 6]),
             [new LineBreakSpan(terminalTechnicalRange, LineBreakPolicy.ProgressiveTechnical)]);
 
@@ -313,10 +315,10 @@ class LineBreakRepairEngineTest {
         t.section("progressiveTechnicalEmergencyIsExposedByCurrentLineStretchNotFullMeasure");
         final text = "Swift 这边是我最有体感的。JSONDecoder 慢是个老问题，" + "SR-6252[36] 那个 issue 里挖出的根因是底层走 NSJSONSerialization "
             + "再桥接回 Objective-C，swift_dynamicCast 吃掉大量时间。";
-        final swiftRange = new TextRange(104, 121);
+        final swiftRange = CoreTestSupport.textRange(104, 121);
         final result = LineBreakRepairEngineTestSupport.layoutWithGrid(text, 579, false, new LookaheadLineBreaker(), new NoHyphenator(), [
-            new LineBreakSpan(new TextRange(16, 27), LineBreakPolicy.ProgressiveTechnical),
-            new LineBreakSpan(new TextRange(67, 86), LineBreakPolicy.ProgressiveTechnical),
+            new LineBreakSpan(CoreTestSupport.textRange(16, 27), LineBreakPolicy.ProgressiveTechnical),
+            new LineBreakSpan(CoreTestSupport.textRange(67, 86), LineBreakPolicy.ProgressiveTechnical),
             new LineBreakSpan(swiftRange, LineBreakPolicy.ProgressiveTechnical)
         ]);
 
@@ -391,8 +393,8 @@ class LineBreakRepairEngineTest {
         final t = new TestTraceRecorder("LineBreakRepairEngineTest");
         t.section("progressiveTechnicalHardBreakOverridesNumberRunCohesion");
         final text = "aaaaa1234567890bbbb";
-        final technical = new LineBreakSpan(new TextRange(0, text.length), LineBreakPolicy.ProgressiveTechnical);
-        final breakers:Array<LineBreaker> = [new GreedyLineBreaker(), new LookaheadLineBreaker(), new ParagraphDpLineBreaker()];
+        final technical = new LineBreakSpan(CoreTestSupport.textRange(0, text.length), LineBreakPolicy.ProgressiveTechnical);
+        final breakers:Array<LineBreaker> = [new GreedyLineBreaker(), new LookaheadLineBreaker(), LayoutTestSupport.paragraphDpLineBreaker()];
 
         for (i in 0...breakers.length) {
             final breaker = breakers[i];
@@ -411,7 +413,7 @@ class LineBreakRepairEngineTest {
         final t = new TestTraceRecorder("LineBreakRepairEngineTest");
         t.section("progressiveTechnicalStructuralBreakFallsThroughToEmergencyBeforeTracking");
         final text = "中文ab.cdEfghij";
-        final technical = new LineBreakSpan(new TextRange(2, 13), LineBreakPolicy.ProgressiveTechnical);
+        final technical = new LineBreakSpan(CoreTestSupport.textRange(2, 13), LineBreakPolicy.ProgressiveTechnical);
         final result = LineBreakRepairEngineTestSupport.layoutWithGrid(text, 124, false, new LookaheadLineBreaker(), new SyllableHyphenator([2, 4, 6]),
             [technical]);
 
@@ -462,7 +464,7 @@ class LineBreakRepairEngineTest {
         final t = new TestTraceRecorder("LineBreakRepairEngineTest");
         t.section("unbrokenProgressiveSpanUsesSourceSpaceThenKeepsBodyOpportunitiesAvailable");
         final text = "甲乙ab cd丙丁戊己";
-        final technical = new LineBreakSpan(new TextRange(2, 7), LineBreakPolicy.ProgressiveTechnical);
+        final technical = new LineBreakSpan(CoreTestSupport.textRange(2, 7), LineBreakPolicy.ProgressiveTechnical);
         final result = LineBreakRepairEngineTestSupport.layoutWithGrid(text, 129, false, null, new NoHyphenator(), [technical]);
         final baseline = LineBreakRepairEngineTestSupport.layoutWithGrid(text, 129, false, null, new NoHyphenator());
 

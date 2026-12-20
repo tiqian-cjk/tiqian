@@ -1,5 +1,6 @@
 package org.tiqian.layout;
 
+import org.tiqian.core.CoreTestSupport;
 import org.tiqian.core.*;
 import org.tiqian.linebreak.Hyphenator.NoHyphenator;
 import org.tiqian.test.trace.*;
@@ -13,7 +14,7 @@ import org.tiqian.layout.ExplainableStubParagraphLayoutEngineTestSupport.FixedBo
 class ExplainableStubParagraphLayoutEngineTest {
     @:test public static function returnsDebuggableSingleLineResult():Void {
         var t = ExplainableStubParagraphLayoutEngineTestSupport.start("returnsDebuggableSingleLineResult");
-        var r = new ExplainableStubParagraphLayoutEngine().layout(ExplainableStubParagraphLayoutEngineTestSupport.input("提椠", 240));
+        var r = CoreTestSupport.expectOk(new ExplainableStubParagraphLayoutEngine().layout(ExplainableStubParagraphLayoutEngineTestSupport.input("提椠", 240)), "layout");
         TracedAssertions.assertEqualsInt(2, r.clusters.length);
         TracedAssertions.assertEqualsInt(1, r.lines.length);
         TracedAssertions.assertEqualsString("greedy", r.debug.lineDecisions[0].kind);
@@ -21,15 +22,15 @@ class ExplainableStubParagraphLayoutEngineTest {
 
     @:test public static function recordsInjectedLineBreakerStrategyInDebugDecisions():Void {
         var t = ExplainableStubParagraphLayoutEngineTestSupport.start("recordsInjectedLineBreakerStrategyInDebugDecisions");
-        var r = ExplainableStubParagraphLayoutEngineTestSupport.engine(null, new LookaheadLineBreaker())
-            .layout(ExplainableStubParagraphLayoutEngineTestSupport.input("提椠", 240));
+        var r = CoreTestSupport.expectOk(ExplainableStubParagraphLayoutEngineTestSupport.engine(null, new LookaheadLineBreaker())
+            .layout(ExplainableStubParagraphLayoutEngineTestSupport.input("提椠", 240)), "layout");
         TracedAssertions.assertEqualsString("lookahead", r.debug.lineDecisions[0].kind);
     }
 
     @:test public static function mandatoryLineBreakClustersAreZeroWidthAndNotShaped():Void {
         var t = ExplainableStubParagraphLayoutEngineTestSupport.start("mandatoryLineBreakClustersAreZeroWidthAndNotShaped");
-        var r = ExplainableStubParagraphLayoutEngineTestSupport.engine(null, new LookaheadLineBreaker())
-            .layout(ExplainableStubParagraphLayoutEngineTestSupport.input("第一行\n第二行", 240));
+        var r = CoreTestSupport.expectOk(ExplainableStubParagraphLayoutEngineTestSupport.engine(null, new LookaheadLineBreaker())
+            .layout(ExplainableStubParagraphLayoutEngineTestSupport.input("第一行\n第二行", 240)), "layout");
         TracedAssertions.assertEqualsInt(2, r.lines.length);
         TracedAssertions.assertEqualsEnum(LineEndReason.MandatoryBreak, r.lines[0].endReason);
         TracedAssertions.assertEqualsEnum(LineEndReason.ParagraphEnd, r.lines[1].endReason);
@@ -50,13 +51,13 @@ class ExplainableStubParagraphLayoutEngineTest {
         }
         TracedAssertions.assertTrue(!found);
         var pair:Array<TextRange> = [r.glyphRuns[0].range, r.glyphRuns[1].range];
-        TracedAssertions.assertEqualsTextRangeArray([new TextRange(0, 3), new TextRange(4, 7)], pair);
+        TracedAssertions.assertEqualsTextRangeArray([CoreTestSupport.textRange(0, 3), CoreTestSupport.textRange(4, 7)], pair);
         TracedAssertions.assertEqualsRendered(Std.string(b.range), Std.string(r.debug.mandatoryBreakDecisions[0].range));
     }
 
     @:test public static function consecutiveMandatoryLineBreaksCreateOneEmptyLineBox():Void {
         var t = ExplainableStubParagraphLayoutEngineTestSupport.start("consecutiveMandatoryLineBreaksCreateOneEmptyLineBox");
-        var r = new ExplainableStubParagraphLayoutEngine().layout(ExplainableStubParagraphLayoutEngineTestSupport.input("第一行\n\n第二行", 240));
+        var r = CoreTestSupport.expectOk(new ExplainableStubParagraphLayoutEngine().layout(ExplainableStubParagraphLayoutEngineTestSupport.input("第一行\n\n第二行", 240)), "layout");
         TracedAssertions.assertEqualsInt(3, r.lines.length);
         TracedAssertions.assertEqualsEnum(LineEndReason.MandatoryBreak, r.lines[0].endReason);
         TracedAssertions.assertEqualsEnum(LineEndReason.MandatoryBreak, r.lines[1].endReason);
@@ -74,8 +75,8 @@ class ExplainableStubParagraphLayoutEngineTest {
     @:test public static function singleMandatoryBreakAfterWrappedLineDoesNotCreateEmptyLine():Void {
         var t = ExplainableStubParagraphLayoutEngineTestSupport.start("singleMandatoryBreakAfterWrappedLineDoesNotCreateEmptyLine");
         var text = "很久以前，曾经有一个名叫小红帽的孩子，生活在大森林的边上，大森林里充满了濒临灭绝的猫头鹰和珍稀植物，如果有人愿意花时间研究它们，就会发现癌症的治疗方法。\n小红帽和一位称为母亲的养育者一起生活";
-        var r = ExplainableStubParagraphLayoutEngineTestSupport.engine(null, new LookaheadLineBreaker())
-            .layout(ExplainableStubParagraphLayoutEngineTestSupport.input(text, 1200, null, null, new TextStyle(null, 48)));
+        var r = CoreTestSupport.expectOk(ExplainableStubParagraphLayoutEngineTestSupport.engine(null, new LookaheadLineBreaker())
+            .layout(ExplainableStubParagraphLayoutEngineTestSupport.input(text, 1200, null, null, new TextStyle(null, 48))), "layout");
         // The legacy test builds this message with joinToString(separator =
         // "\n"), so the last line carries no trailing separator
         // (ExplainableStubParagraphLayoutEngineTest.kt:142-145).
@@ -106,8 +107,8 @@ class ExplainableStubParagraphLayoutEngineTest {
 
     @:test public static function crlfIsOneMandatoryBreakCluster():Void {
         var t = ExplainableStubParagraphLayoutEngineTestSupport.start("crlfIsOneMandatoryBreakCluster");
-        var r = ExplainableStubParagraphLayoutEngineTestSupport.engine(null, new LookaheadLineBreaker())
-            .layout(ExplainableStubParagraphLayoutEngineTestSupport.input("甲\r\n乙", 240));
+        var r = CoreTestSupport.expectOk(ExplainableStubParagraphLayoutEngineTestSupport.engine(null, new LookaheadLineBreaker())
+            .layout(ExplainableStubParagraphLayoutEngineTestSupport.input("甲\r\n乙", 240)), "layout");
         var b:Cluster = null;
         for (c in r.clusters)
             if (c.text == "\r\n")
@@ -120,8 +121,8 @@ class ExplainableStubParagraphLayoutEngineTest {
 
     @:test public static function consecutiveAndTrailingMandatoryBreaksPreserveBlankLines():Void {
         var t = ExplainableStubParagraphLayoutEngineTestSupport.start("consecutiveAndTrailingMandatoryBreaksPreserveBlankLines");
-        var r = ExplainableStubParagraphLayoutEngineTestSupport.engine(null, new LookaheadLineBreaker())
-            .layout(ExplainableStubParagraphLayoutEngineTestSupport.input("甲\n\n乙\n", 240));
+        var r = CoreTestSupport.expectOk(ExplainableStubParagraphLayoutEngineTestSupport.engine(null, new LookaheadLineBreaker())
+            .layout(ExplainableStubParagraphLayoutEngineTestSupport.input("甲\n\n乙\n", 240)), "layout");
         TracedAssertions.assertEqualsInt(4, r.lines.length);
         for (i in 0...3)
             TracedAssertions.assertEqualsEnum(LineEndReason.MandatoryBreak, r.lines[i].endReason);
@@ -132,8 +133,8 @@ class ExplainableStubParagraphLayoutEngineTest {
 
     @:test public static function mandatoryBreakLineIsNotJustified():Void {
         var t = ExplainableStubParagraphLayoutEngineTestSupport.start("mandatoryBreakLineIsNotJustified");
-        var r = ExplainableStubParagraphLayoutEngineTestSupport.engine(null, new LookaheadLineBreaker())
-            .layout(ExplainableStubParagraphLayoutEngineTestSupport.input("短\n中文中文中文中文中文", 128));
+        var r = CoreTestSupport.expectOk(ExplainableStubParagraphLayoutEngineTestSupport.engine(null, new LookaheadLineBreaker())
+            .layout(ExplainableStubParagraphLayoutEngineTestSupport.input("短\n中文中文中文中文中文", 128)), "layout");
         var l = r.lines[0];
         TracedAssertions.assertEqualsEnum(LineEndReason.MandatoryBreak, l.endReason);
         TracedAssertions.assertEqualsFloat(l.naturalWidth, l.adjustedWidth);
@@ -142,18 +143,14 @@ class ExplainableStubParagraphLayoutEngineTest {
 
     @:test public static function rejectsShaperClustersThatDoNotCoverFontDecisionRange():Void {
         var t = ExplainableStubParagraphLayoutEngineTestSupport.start("rejectsShaperClustersThatDoNotCoverFontDecisionRange");
-        var f:Void->Void = function() {
-            ExplainableStubParagraphLayoutEngineTestSupport.engine(new EmptyTextShaper())
-                .layout(ExplainableStubParagraphLayoutEngineTestSupport.input("提椠", 240));
-            return;
-        };
-        TracedAssertions.assertFailsWith(null, f);
+        TracedAssertions.assertFailsWith(null, () -> ExplainableStubParagraphLayoutEngineTestSupport.engine(new EmptyTextShaper())
+            .layout(ExplainableStubParagraphLayoutEngineTestSupport.input("提椠", 240)));
     }
 
     @:test public static function preservesShaperGlyphBoundsInLayoutGlyphRuns():Void {
         var t = ExplainableStubParagraphLayoutEngineTestSupport.start("preservesShaperGlyphBoundsInLayoutGlyphRuns");
-        var r = ExplainableStubParagraphLayoutEngineTestSupport.engine(new FixedBoundsTextShaper())
-            .layout(ExplainableStubParagraphLayoutEngineTestSupport.input("A", 240));
+        var r = CoreTestSupport.expectOk(ExplainableStubParagraphLayoutEngineTestSupport.engine(new FixedBoundsTextShaper())
+            .layout(ExplainableStubParagraphLayoutEngineTestSupport.input("A", 240)), "layout");
         var g = r.glyphRuns[0].glyphs[0];
         TracedAssertions.assertEqualsInt(42, g.id);
         // The legacy test asserts the Rect value the shaper was built with
@@ -167,8 +164,8 @@ class ExplainableStubParagraphLayoutEngineTest {
 
     @:test public static function recordsFallbackDecisionsPerCluster():Void {
         var t = ExplainableStubParagraphLayoutEngineTestSupport.start("recordsFallbackDecisionsPerCluster");
-        var r = new ExplainableStubParagraphLayoutEngine(null, null, null, null, null, null, null, null, null, null,
-            new NoHyphenator()).layout(ExplainableStubParagraphLayoutEngineTestSupport.input("提椠……English——世界。", 320));
+        var r = CoreTestSupport.expectOk(new ExplainableStubParagraphLayoutEngine(null, null, null, null, null, null, null, null, null, null,
+            new NoHyphenator()).layout(ExplainableStubParagraphLayoutEngineTestSupport.input("提椠……English——世界。", 320)), "layout");
         var a = false;
         for (d in r.debug.fontDecisions)
             if (d.sourceText == "……" && d.displayText == "⋯⋯" && d.role == "CjkPunctuation" && d.fontKey == "cjk-primary")
@@ -198,8 +195,8 @@ class ExplainableStubParagraphLayoutEngineTest {
 
     @:test public static function combiningMarksStayInTheirBaseShapingRuns():Void {
         var t = ExplainableStubParagraphLayoutEngineTestSupport.start("combiningMarksStayInTheirBaseShapingRuns");
-        var r = new ExplainableStubParagraphLayoutEngine(null, null, null, null, null, null, null, null, null, null,
-            new NoHyphenator()).layout(ExplainableStubParagraphLayoutEngineTestSupport.input("༎ຶ Ỏ̷", 320));
+        var r = CoreTestSupport.expectOk(new ExplainableStubParagraphLayoutEngine(null, null, null, null, null, null, null, null, null, null,
+            new NoHyphenator()).layout(ExplainableStubParagraphLayoutEngineTestSupport.input("༎ຶ Ỏ̷", 320)), "layout");
         var a = false;
         for (d in r.debug.shapingDecisions)
             if (d.sourceText == "༎ຶ")
@@ -221,8 +218,8 @@ class ExplainableStubParagraphLayoutEngineTest {
         var t = ExplainableStubParagraphLayoutEngineTestSupport.start("complexEmojiGraphemesStayAtomicAcrossGeometryOnlyBoundaries");
         var text = "👩🏽‍💻";
         var content = new TiqianTextContent(text, null, [2]);
-        var r = new ExplainableStubParagraphLayoutEngine().layout(new LayoutInput(content, null, new ParagraphStyle(null, null, null, Ic.Zero),
-            new LayoutConstraints(320)));
+        var r = CoreTestSupport.expectOk(new ExplainableStubParagraphLayoutEngine().layout(new LayoutInput(content, null, new ParagraphStyle(null, null, null, Ic.Zero),
+            CoreTestSupport.layoutConstraints(320))), "layout");
         var a:Array<TextRange> = [];
         for (d in r.debug.fontDecisions)
             if (d.role == "Emoji")
@@ -234,7 +231,7 @@ class ExplainableStubParagraphLayoutEngineTest {
 
     @:test public static function complexEmojiSequencesReachTheShaperAsCompleteEmojiRanges():Void {
         var t = ExplainableStubParagraphLayoutEngineTestSupport.start("complexEmojiSequencesReachTheShaperAsCompleteEmojiRanges");
-        var r = new ExplainableStubParagraphLayoutEngine().layout(ExplainableStubParagraphLayoutEngineTestSupport.input("前👩🏽‍💻后🇨🇳与1️⃣和❤️。", 320));
+        var r = CoreTestSupport.expectOk(new ExplainableStubParagraphLayoutEngine().layout(ExplainableStubParagraphLayoutEngineTestSupport.input("前👩🏽‍💻后🇨🇳与1️⃣和❤️。", 320)), "layout");
         var a:Array<String> = [];
         for (d in r.debug.shapingDecisions)
             if (d.fontKey == "symbol-fallback")
@@ -272,7 +269,7 @@ class ExplainableStubParagraphLayoutEngineTest {
         ];
         var mismatches:Array<String> = [];
         for (text in cases) {
-            var r = new ExplainableStubParagraphLayoutEngine().layout(ExplainableStubParagraphLayoutEngineTestSupport.input(text, 320));
+            var r = CoreTestSupport.expectOk(new ExplainableStubParagraphLayoutEngine().layout(ExplainableStubParagraphLayoutEngineTestSupport.input(text, 320)), "layout");
             if (r.debug.fontDecisions.length == 0)
                 mismatches.push(text);
         }
@@ -287,7 +284,7 @@ class ExplainableStubParagraphLayoutEngineTest {
 
     @:test public static function recordsUnicodeEmojiSequenceRolePromotions():Void {
         var t = ExplainableStubParagraphLayoutEngineTestSupport.start("recordsUnicodeEmojiSequenceRolePromotions");
-        var r = new ExplainableStubParagraphLayoutEngine().layout(ExplainableStubParagraphLayoutEngineTestSupport.input("❤️与1️⃣", 320));
+        var r = CoreTestSupport.expectOk(new ExplainableStubParagraphLayoutEngine().layout(ExplainableStubParagraphLayoutEngineTestSupport.input("❤️与1️⃣", 320)), "layout");
         var a:Array<String> = [];
         var b:Array<String> = [];
         for (d in r.debug.roleOverrides)
@@ -308,10 +305,10 @@ class ExplainableStubParagraphLayoutEngineTest {
         var t = ExplainableStubParagraphLayoutEngineTestSupport.start("complexEmojiGraphemesHonorTextSpanStyleBoundaries");
         var text = "👩🏽‍💻";
         var content = new TiqianTextContent(text, [
-            new TextSpan(new TextRange(2, ExplainableStubParagraphLayoutEngineTestSupport.textLength(text)), new TextStyle(null, null, null, 700))
+            new TextSpan(CoreTestSupport.textRange(2, ExplainableStubParagraphLayoutEngineTestSupport.textLength(text)), new TextStyle(null, null, null, 700))
         ], [2]);
-        var r = new ExplainableStubParagraphLayoutEngine().layout(new LayoutInput(content, null, new ParagraphStyle(null, null, null, Ic.Zero),
-            new LayoutConstraints(320)));
+        var r = CoreTestSupport.expectOk(new ExplainableStubParagraphLayoutEngine().layout(new LayoutInput(content, null, new ParagraphStyle(null, null, null, Ic.Zero),
+            CoreTestSupport.layoutConstraints(320))), "layout");
         var a:Array<TextRange> = [];
         for (d in r.debug.fontDecisions)
             if (d.role == "Emoji")

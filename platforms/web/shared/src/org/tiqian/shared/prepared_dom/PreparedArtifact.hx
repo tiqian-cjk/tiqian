@@ -1,5 +1,7 @@
 package org.tiqian.shared.prepared_dom;
 
+import std.Result;
+
 /**
  * Prepared paragraph artifact lowering (prepared-dom.ts:641-1024), the shared
  * web/TS-only surface behind the prepared DOM snapshot and the browser
@@ -25,7 +27,7 @@ class PreparedArtifact {
      * renderPreparedParagraphArtifact, minus the glue-owned validation and
      * serialization).
      */
-    public static function renderPreparedParagraphArtifact(plan:PreparedPlan, locale:String, options:PreparedArtifactOptions):PreparedArtifactResult {
+    public static function renderPreparedParagraphArtifact(plan:PreparedPlan, locale:String, options:PreparedArtifactOptions):Result<PreparedArtifactResult, PreparedDomError> {
         final semantics = options.semantics;
         final renderTextSpans = options.renderTextSpans;
         final emphasisRanges = plan.emphasisRanges;
@@ -44,7 +46,7 @@ class PreparedArtifact {
             final flowStart = first != null ? first.drawX - first.leadingLayoutAdvance : 0.0;
             final firstInlineStart = first != null ? inlineStartAt(inlineBoxes, first.rangeStart) : 0.0;
             if (first != null && Math.abs(first.leadingLayoutAdvance - firstInlineStart) > PreparedDom.RENDER_FLOW_EPSILON_PX) {
-                throw new PreparedDomException(SnapshotRenderFlowMismatch("line=" + lineIndex + ";leading-layout-advance"));
+                return Err(SnapshotRenderFlowMismatch("line=" + lineIndex + ";leading-layout-advance"));
             }
             final cells:Array<PreparedRunTyped> = [];
             var cellIndex = 0;
@@ -72,6 +74,14 @@ class PreparedArtifact {
                 final carrierAdvance = inlineCarrierEligible(next != null, cell.renderFontFamily != null)
                     ? spacingCarrierAdvanceFor(spacingCarrierAdvances, cell.rangeStart, cell.rangeEnd)
                     : null;
+                var cellRenderFontFamilies:Array<String> = [];
+                var familiesErr:Null<PreparedDomError> = null;
+                switch (renderFontFamiliesFor(renderTextSpans, cell.rangeStart, cell.rangeEnd)) {
+                    case Ok(families): cellRenderFontFamilies = families;
+                    case Err(err): familiesErr = err;
+                }
+                if (familiesErr != null)
+                    return Err(familiesErr);
                 final run:PreparedRunTyped = {
                     rangeStart: cell.rangeStart,
                     rangeEnd: cell.rangeEnd,
@@ -81,7 +91,7 @@ class PreparedArtifact {
                     naturalWidth: cell.naturalWidth,
                     shapingBoundary: cell.shapingBoundary,
                     openTypeFeatures: cell.openTypeFeatures,
-                    renderFontFamilies: renderFontFamiliesFor(renderTextSpans, cell.rangeStart, cell.rangeEnd),
+                    renderFontFamilies: cellRenderFontFamilies,
                     trailingGap: trailingGap,
                     spacing: PreparedDom.preparedSpacing(trailingGap, dustEpsilon),
                     semanticPath: semanticsFor(semantics, cell.rangeStart, cell.rangeEnd),
@@ -228,7 +238,7 @@ class PreparedArtifact {
                     dustEpsilon = PreparedDom.FALLBACK_SPACING_DUST_EPSILON;
                     continue;
                 }
-                throw new PreparedDomException(SnapshotRenderFlowMismatch("line=" + lineIndex));
+                return Err(SnapshotRenderFlowMismatch("line=" + lineIndex));
             }
             dustEpsilon = PreparedDom.SPACING_DUST_EPSILON;
             final markerStyles:Array<String> = [
@@ -288,7 +298,10 @@ class PreparedArtifact {
                         spacingCarrierAdvance: run.spacingCarrierAdvance,
                         evidenceRenderFontFamily: run.evidenceRenderFontFamily
                     };
-                    container.appendChild(PreparedDom.renderRun(renderInput, styleClassFor, spacingBoundary));
+                    switch (PreparedDom.renderRun(renderInput, styleClassFor, spacingBoundary)) {
+                        case Ok(node): container.appendChild(node);
+                        case Err(err): return Err(err);
+                    }
                 } else if (child.kind == "inlineObject") {
                     final cell:PreparedRunTyped = child.cell;
                     final placeholder:InlineObjectPlaceholderCell = {
@@ -383,7 +396,13 @@ class PreparedArtifact {
             height: plan.height
         };
         final overlayOptions:EvidenceOverlayOptions = { emphasisDotColor: options.emphasisDotColor };
-        Evidence.appendEvidenceOverlays(nodes, overlayPlan, overlayOptions);
+        var overlayErr:Null<PreparedDomError> = null;
+        switch (Evidence.appendEvidenceOverlays(nodes, overlayPlan, overlayOptions)) {
+            case Ok(_): overlayErr = null;
+            case Err(err): overlayErr = err;
+        }
+        if (overlayErr != null)
+            return Err(overlayErr);
         final artifacts:Array<MarkupArtifact> = [];
         var htmlOut = "";
         var nodeIndex = 0;
@@ -393,13 +412,13 @@ class PreparedArtifact {
             artifacts.push(node.artifact);
             nodeIndex += 1;
         }
-        return {
+        return Ok({
             html: htmlOut,
             artifact: artifacts,
             liveSemanticCount: options.liveSource ? semantics.length : 0,
             inlineObjectCount: inlineObjectCount,
             markerCount: plan.lines.length
-        };
+        });
     }
 
     private static function currentContainer(root:RenderedMarkupContainer, open:Array<OpenSemanticContainer>):RenderedMarkupContainer {
@@ -594,7 +613,7 @@ class PreparedArtifact {
     }
 
     /** Font families of the innermost render-text span owner (prepared-dom.ts:731). */
-    private static function renderFontFamiliesFor(spans:Array<PreparedRenderTextSpan>, rangeStart:Float, rangeEnd:Float):Array<String> {
+    private static function renderFontFamiliesFor(spans:Array<PreparedRenderTextSpan>, rangeStart:Float, rangeEnd:Float):Result<Array<String>, PreparedDomError> {
         final owners:Array<PreparedRenderTextSpan> = [];
         var index = 0;
         while (index < spans.length) {
@@ -605,17 +624,17 @@ class PreparedArtifact {
             index += 1;
         }
         if (owners.length == 0) {
-            return [];
+            return Ok([]);
         }
         final signature = owners[0].signature;
         var ownerIndex = 1;
         while (ownerIndex < owners.length) {
             if (owners[ownerIndex].signature != signature) {
-                throw new PreparedDomException(ConflictingPreparedRenderTextSpan);
+                return Err(ConflictingPreparedRenderTextSpan);
             }
             ownerIndex += 1;
         }
-        return owners[0].fontFamilies;
+        return Ok(owners[0].fontFamilies);
     }
 
     /** Whether offset falls inside one emphasis range. */

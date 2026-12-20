@@ -211,7 +211,7 @@ class CjkTextRenderTest {
         val source = "预排正文"
         val preparedInput = LayoutInput(
             content = org.tiqian.core.TiqianTextContent(source),
-            constraints = org.tiqian.core.LayoutConstraints(maxWidth = 160f),
+            constraints = org.tiqian.core.LayoutConstraints.create(maxWidth = 160f),
         )
         val prepared = LayoutResult(
             input = preparedInput,

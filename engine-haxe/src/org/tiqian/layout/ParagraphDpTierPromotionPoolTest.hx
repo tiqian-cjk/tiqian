@@ -1,5 +1,7 @@
 package org.tiqian.layout;
 
+import org.tiqian.layout.LayoutTestSupport;
+import org.tiqian.core.CoreTestSupport;
 import org.tiqian.core.IntRange;
 import org.tiqian.core.TextRange;
 import org.tiqian.layout.LineOptimization.RepairOption;
@@ -15,13 +17,13 @@ class ParagraphDpTierPromotionPoolTest {
         final t = new TestTraceRecorder("ParagraphDpTierPromotionPoolTest");
         t.section("foreignSpanCandidateSurvivesThePromotionPoolPurge");
         final c = ParagraphDpTierPromotionPoolTestSupport.latinClusters();
-        final span = new TextRange(0, c.length);
-        final s = new ParagraphDpLineBreaker().breakLines(c, c, 80, [new ShrinkOpportunity(2, 2, 5, ShrinkChannel.RawAdvance)], null, 0.0, null, null, null,
+        final span = CoreTestSupport.textRange(0, c.length);
+        final s = CoreTestSupport.expectOk(LayoutTestSupport.paragraphDpLineBreaker().breakLines(c, c, 80, [new ShrinkOpportunity(2, 2, 5, ShrinkChannel.RawAdvance)], null, 0.0, null, null, null,
             null, null, null, null, null, 0.0, true, 1.0, null, null, ParagraphDpTierPromotionPoolTestSupport.opp([1, 2, 3], [
-                new ProgressiveBreakOpportunity(ProgressiveBreakTier.Emergency, new TextRange(0, 1)),
+                new ProgressiveBreakOpportunity(ProgressiveBreakTier.Emergency, CoreTestSupport.textRange(0, 1)),
                 new ProgressiveBreakOpportunity(ProgressiveBreakTier.Emergency, span),
                 new ProgressiveBreakOpportunity(ProgressiveBreakTier.Whitespace, span)
-            ]));
+            ])), "ParagraphDpTierPromotionPoolTest.hx:21");
         TracedAssertions.assertTrue(ParagraphDpTierPromotionPoolTestSupport.repairReason(s.lines[0].repair).indexOf("ProgressiveTechnicalTierPromotion") == 0,
             ParagraphDpLineBreakerTestSupport.repairsString(s));
     }
@@ -32,8 +34,8 @@ class ParagraphDpTierPromotionPoolTest {
         final c = ParagraphDpTierPromotionPoolTestSupport.hanClusters(4);
         final s = ParagraphDpLineBreakerTestSupport.solve(c, 44, [new ShrinkOpportunity(2, 1, 4, ShrinkChannel.TrailingGlue, true)], null, true, null,
             ParagraphDpTierPromotionPoolTestSupport.opp([2, 3], [
-                new ProgressiveBreakOpportunity(ProgressiveBreakTier.Emergency, new TextRange(0, 2)),
-                new ProgressiveBreakOpportunity(ProgressiveBreakTier.Whitespace, new TextRange(2, 4))
+                new ProgressiveBreakOpportunity(ProgressiveBreakTier.Emergency, CoreTestSupport.textRange(0, 2)),
+                new ProgressiveBreakOpportunity(ProgressiveBreakTier.Whitespace, CoreTestSupport.textRange(2, 4))
             ]), null, [1], 8);
         final repairs:Array<Null<RepairOption>> = [for (l in s.lines) l.repair];
         TracedAssertions.assertEqualsIntRange(new IntRange(0, 2), s.lines[0].clusterRange, ParagraphDpLineBreakerTestSupport.linesString(s));
@@ -47,7 +49,7 @@ class ParagraphDpTierPromotionPoolTest {
         final c = ParagraphDpTierPromotionPoolTestSupport.hanClusters(4);
         final s = ParagraphDpLineBreakerTestSupport.solve(c, 44, [new ShrinkOpportunity(2, 1, 4, ShrinkChannel.TrailingGlue, true)], null, true, null,
             ParagraphDpTierPromotionPoolTestSupport.opp([2], [
-                new ProgressiveBreakOpportunity(ProgressiveBreakTier.Emergency, new TextRange(0, 2))
+                new ProgressiveBreakOpportunity(ProgressiveBreakTier.Emergency, CoreTestSupport.textRange(0, 2))
             ]), null, [1], 8);
         final repairs:Array<Null<RepairOption>> = [for (l in s.lines) l.repair];
         TracedAssertions.assertEqualsIntRange(new IntRange(0, 2), s.lines[0].clusterRange, ParagraphDpLineBreakerTestSupport.linesString(s));

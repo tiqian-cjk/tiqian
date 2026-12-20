@@ -1,5 +1,6 @@
 package org.tiqian.layout;
 
+import org.tiqian.core.CoreTestSupport;
 import org.tiqian.core.*;
 import org.tiqian.test.trace.TestTraceRecorder;
 import org.tiqian.test.trace.TracedAssertions;
@@ -9,7 +10,7 @@ class RubyLayoutTest {
         var t = new TestTraceRecorder("RubyLayoutTest");
         t.section("rubyDoesNotChangeLineBoxAndCentresOverBase");
         var plain = RubyLayoutTestSupport.layout([]);
-        var ruby = RubyLayoutTestSupport.layout([new RubySpan(new TextRange(0, 1), "zh\u014Dng")]);
+        var ruby = RubyLayoutTestSupport.layout([new RubySpan(CoreTestSupport.textRange(0, 1), "zh\u014Dng")]);
         TracedAssertions.assertEqualsFloatTolerance(plain.lines[0].top, ruby.lines[0].top, 0.001);
         TracedAssertions.assertEqualsFloatTolerance(plain.lines[0].baseline, ruby.lines[0].baseline, 0.001);
         TracedAssertions.assertEqualsFloatTolerance(plain.lines[0].bottom, ruby.lines[0].bottom, 0.001);
@@ -39,7 +40,7 @@ class RubyLayoutTest {
         var t = new TestTraceRecorder("RubyLayoutTest");
         t.section("rubyOnOneLineKeepsTheWholeBaselineGridStable");
         var plain = RubyLayoutTestSupport.layoutEight([]);
-        var annotated = RubyLayoutTestSupport.layoutEight([new RubySpan(new TextRange(4, 5), "w\u00F9")]);
+        var annotated = RubyLayoutTestSupport.layoutEight([new RubySpan(CoreTestSupport.textRange(4, 5), "w\u00F9")]);
         TracedAssertions.assertEquals(plain.lines.length, annotated.lines.length);
         TracedAssertions.assertEqualsFloatTolerance(plain.size.height, annotated.size.height, 0.001);
         for (i in 0...plain.lines.length) {
@@ -56,7 +57,7 @@ class RubyLayoutTest {
         var t = new TestTraceRecorder("RubyLayoutTest");
         t.section("tightLineHeightRaisesOnlyTheAnnotatedLineByDefault");
         var plain = RubyLayoutTestSupport.layoutTwelve([]);
-        var annotated = RubyLayoutTestSupport.layoutTwelve([new RubySpan(new TextRange(4, 5), "w\u00F9")]);
+        var annotated = RubyLayoutTestSupport.layoutTwelve([new RubySpan(CoreTestSupport.textRange(4, 5), "w\u00F9")]);
         TracedAssertions.assertEquals(3, annotated.lines.length);
         TracedAssertions.assertEqualsFloatTolerance(plain.size.height + 6, annotated.size.height, 0.001);
         TracedAssertions.assertEqualsFloatTolerance(18, annotated.lines[0].bottom - annotated.lines[0].top, 0.001);
@@ -74,7 +75,7 @@ class RubyLayoutTest {
     @:test public static function uniformModeAddsTheSameDeficitToEveryLine():Void {
         var t = new TestTraceRecorder("RubyLayoutTest");
         t.section("uniformModeAddsTheSameDeficitToEveryLine");
-        var result = RubyLayoutTestSupport.layoutUniform([new RubySpan(new TextRange(4, 5), "w\u00F9")]);
+        var result = RubyLayoutTestSupport.layoutUniform([new RubySpan(CoreTestSupport.textRange(4, 5), "w\u00F9")]);
         TracedAssertions.assertEquals(3, result.lines.length);
         for (i in 0...result.lines.length) {
             var line = result.lines[i];

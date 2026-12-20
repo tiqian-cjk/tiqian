@@ -1,5 +1,6 @@
 package org.tiqian.layout;
 
+import org.tiqian.core.CoreTestSupport;
 import org.tiqian.core.*;
 import org.tiqian.test.trace.*;
 import org.tiqian.layout.ProgressiveBreakDecisions.ShrinkOpportunity;
@@ -39,8 +40,8 @@ class ParagraphDpLineBreakerCoverage2Test {
     @:test public static function testProgressiveTierPromotionBranches():Void {
         ParagraphDpLineBreakerCoverage2TestSupport.rec("testProgressiveTierPromotionBranches");
         var c = ParagraphDpLineBreakerCoverage2TestSupport.latin();
-        var span = new TextRange(0, 5);
-        var other = new TextRange(1, 3);
+        var span = CoreTestSupport.textRange(0, 5);
+        var other = CoreTestSupport.textRange(1, 3);
         var a = ParagraphDpLineBreakerCoverage2TestSupport.solve(c, 80, [new ShrinkOpportunity(2, 2, 5, ShrinkChannel.RawAdvance)], null, true, null,
             ParagraphDpLineBreakerCoverage2TestSupport.opp([2, 3], [span, span], [ProgressiveBreakTier.Whitespace, ProgressiveBreakTier.Emergency]));
         TracedAssertions.assertTrue(a.lines.length > 0);
@@ -56,7 +57,7 @@ class ParagraphDpLineBreakerCoverage2Test {
         ParagraphDpLineBreakerCoverage2TestSupport.rec("testCommitSegmentOriginalBreakNotNullResultingBreakNull");
         var c = ParagraphDpLineBreakerCoverage2TestSupport.latin();
         var s = ParagraphDpLineBreakerCoverage2TestSupport.solve(c, 80, [new ShrinkOpportunity(2, 2, 5, ShrinkChannel.RawAdvance)], null, true, null,
-            ParagraphDpLineBreakerCoverage2TestSupport.opp([2], [new TextRange(0, 5)], [ProgressiveBreakTier.Whitespace]));
+            ParagraphDpLineBreakerCoverage2TestSupport.opp([2], [CoreTestSupport.textRange(0, 5)], [ProgressiveBreakTier.Whitespace]));
         TracedAssertions.assertTrue(s.lines.length > 0);
     }
 

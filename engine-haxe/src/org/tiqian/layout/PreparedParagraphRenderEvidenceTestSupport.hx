@@ -1,5 +1,7 @@
 package org.tiqian.layout;
 
+import org.tiqian.core.CoreTestSupport;
+
 import org.tiqian.core.*;
 import org.tiqian.test.trace.TracedAssertions;
 import org.tiqian.layout.ParagraphLayoutEngine.ExplainableStubParagraphLayoutEngine;
@@ -8,11 +10,11 @@ import org.tiqian.layout.PreparedParagraph.PreparedParagraphFns;
 
 class PreparedParagraphRenderEvidenceTestSupport {
     public static function layout(input:LayoutInput):LayoutResult
-        return new ExplainableStubParagraphLayoutEngine(new LookaheadLineBreaker()).layout(input);
+        return CoreTestSupport.expectOk(new ExplainableStubParagraphLayoutEngine(new LookaheadLineBreaker()).layout(input), "layout");
 
     public static function layoutWithSpacingCarrierProbe(input:LayoutInput):LayoutResult
-        return new ExplainableStubParagraphLayoutEngine(null, null, null, null, null, null, null, null, new LookaheadLineBreaker(), null, null, null,
-            null, true).layout(input);
+        return CoreTestSupport.expectOk(new ExplainableStubParagraphLayoutEngine(null, null, null, null, null, null, null, null, new LookaheadLineBreaker(), null, null, null,
+            null, true).layout(input), "layout");
 
     public static function evidence(r:LayoutResult):String
         return PreparedParagraphFns.toPreparedParagraphJson(r, true);

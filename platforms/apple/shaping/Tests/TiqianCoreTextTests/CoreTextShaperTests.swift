@@ -125,7 +125,7 @@ final class CoreTextShaperTests: XCTestCase {
         features: [String] = [],
     ) throws -> ShapingInput {
         let units = text.engineText
-        let range = try TextRange(0, Int32(units.count))
+        let range = try TextRange.create(0, Int32(units.count))
         let key = "test-\(role.rawValue)".engineText
         return ShapingInput(
             units,

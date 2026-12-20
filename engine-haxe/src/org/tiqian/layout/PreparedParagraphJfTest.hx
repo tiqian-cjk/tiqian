@@ -1,5 +1,6 @@
 package org.tiqian.layout;
 
+import org.tiqian.core.CoreTestSupport;
 import org.tiqian.core.*;
 import org.tiqian.protocol.PlanJsonNumber;
 import org.tiqian.layout.PreparedParagraph.PreparedParagraphFns;
@@ -12,12 +13,12 @@ class PreparedParagraphJfTest {
         final t = new TestTraceRecorder("PreparedParagraphJfTest");
         t.section("dashShapingDecisionWithGlyphIds");
         final c = new TiqianTextContent("——");
-        final r = new LayoutResult(new LayoutInput(c, null, null, new LayoutConstraints(200)), new Size(200, 24),
-            [new Cluster(new TextRange(0, 2), "——", "k", 32)], [
-                new GlyphRun(new TextRange(0, 2), "k", [new Glyph(42, new TextRange(0, 2), 32)], 32)
+        final r = new LayoutResult(new LayoutInput(c, null, null, CoreTestSupport.layoutConstraints(200)), new Size(200, 24),
+            [new Cluster(CoreTestSupport.textRange(0, 2), "——", "k", 32)], [
+                new GlyphRun(CoreTestSupport.textRange(0, 2), "k", [CoreTestSupport.glyph(42, CoreTestSupport.textRange(0, 2), 32)], 32)
             ],
-            [PreparedParagraphJfTestSupport.line(new TextRange(0, 2), new IntRange(0, 0), 32)], null, new LayoutPresentationDecisions(null, null, null, null, null, null, [
-                new ShapingDecisionInfo(new TextRange(0, 2), "——", "——", "k", 1, 32, "test", "DashRule", null, null, "NotoSansCJK", null, "zh",
+            [PreparedParagraphJfTestSupport.line(CoreTestSupport.textRange(0, 2), new IntRange(0, 0), 32)], null, new LayoutPresentationDecisions(null, null, null, null, null, null, [
+                new ShapingDecisionInfo(CoreTestSupport.textRange(0, 2), "——", "——", "k", 1, 32, "test", "DashRule", null, null, "NotoSansCJK", null, "zh",
                     "DashTwoEmLigature")
             ]));
         final json = PreparedParagraphFns.toPreparedParagraphJson(r, true);
@@ -73,22 +74,22 @@ class PreparedParagraphJfTest {
         t.section("inlineBoxEdgesAndEmphasisDotsFilter");
         final c = new TiqianTextContent("甲乙");
         final cs = [
-            new Cluster(new TextRange(0, 1), "甲", "k", 16),
-            new Cluster(new TextRange(1, 2), "乙", "k", 16)
+            new Cluster(CoreTestSupport.textRange(0, 1), "甲", "k", 16),
+            new Cluster(CoreTestSupport.textRange(1, 2), "乙", "k", 16)
         ];
         final presentation = new LayoutPresentationDecisions(null, null, null, null, null, null, null, null, [
-            new DecorationDecisionInfo(new TextRange(0, 1), "甲", "Emphasis", false, "test", null, null, 4),
-            new DecorationDecisionInfo(new TextRange(0, 1), "甲", "ProperNoun", true, "test", null, null, 4),
-            new DecorationDecisionInfo(new TextRange(0, 1), "甲", "Emphasis", true, "test", null, null, 0),
-            new DecorationDecisionInfo(new TextRange(0, 1), "甲", "Emphasis", true, "test", 8, 20, 4)
+            new DecorationDecisionInfo(CoreTestSupport.textRange(0, 1), "甲", "Emphasis", false, "test", null, null, 4),
+            new DecorationDecisionInfo(CoreTestSupport.textRange(0, 1), "甲", "ProperNoun", true, "test", null, null, 4),
+            new DecorationDecisionInfo(CoreTestSupport.textRange(0, 1), "甲", "Emphasis", true, "test", null, null, 0),
+            new DecorationDecisionInfo(CoreTestSupport.textRange(0, 1), "甲", "Emphasis", true, "test", 8, 20, 4)
         ]);
-        final r = new LayoutResult(new LayoutInput(c, null, null, new LayoutConstraints(200), null, null, null, [
-            new InlineBoxSpan(new TextRange(0, 1), 4, 0),
-            new InlineBoxSpan(new TextRange(1, 2), 0, 6)
+        final r = new LayoutResult(new LayoutInput(c, null, null, CoreTestSupport.layoutConstraints(200), null, null, null, [
+            new InlineBoxSpan(CoreTestSupport.textRange(0, 1), 4, 0),
+            new InlineBoxSpan(CoreTestSupport.textRange(1, 2), 0, 6)
         ]), new Size(200, 24), cs, [
-            new GlyphRun(new TextRange(0, 2), "k", [new Glyph(1, new TextRange(0, 1), 16), new Glyph(2, new TextRange(1, 2), 16)], 32)
+            new GlyphRun(CoreTestSupport.textRange(0, 2), "k", [CoreTestSupport.glyph(1, CoreTestSupport.textRange(0, 1), 16), CoreTestSupport.glyph(2, CoreTestSupport.textRange(1, 2), 16)], 32)
         ],
-            [PreparedParagraphJfTestSupport.line(new TextRange(0, 2), new IntRange(0, 1), 32)], null, presentation);
+            [PreparedParagraphJfTestSupport.line(CoreTestSupport.textRange(0, 2), new IntRange(0, 1), 32)], null, presentation);
         final json = PreparedParagraphFns.toPreparedParagraphJson(r, true);
         TracedAssertions.assertTrue(json.indexOf("\"inlineStart\":4") >= 0);
         TracedAssertions.assertTrue(json.indexOf("\"inlineEnd\":6") >= 0);
@@ -99,19 +100,19 @@ class PreparedParagraphJfTest {
         final t = new TestTraceRecorder("PreparedParagraphJfTest");
         t.section("styleAtAndStyleDeltasInPreparedParagraphJson");
         final content = new TiqianTextContent("甲乙丙丁戊己", [
-            new TextSpan(new TextRange(1, 3), new TextStyle(null, 20, null, 700, true)),
-            new TextSpan(new TextRange(2, 4), new TextStyle(null, 16, null, 700, false)),
-            new TextSpan(new TextRange(4, 5), new TextStyle(null, 16, null, 400, true))
+            new TextSpan(CoreTestSupport.textRange(1, 3), new TextStyle(null, 20, null, 700, true)),
+            new TextSpan(CoreTestSupport.textRange(2, 4), new TextStyle(null, 16, null, 700, false)),
+            new TextSpan(CoreTestSupport.textRange(4, 5), new TextStyle(null, 16, null, 400, true))
         ]);
         final texts = ["甲", "乙", "丙", "丁", "戊", "己"];
         final clusters = [
             for (i in 0...6)
-                new Cluster(new TextRange(i, i + 1), texts[i], "k", i == 1 ? 20 : 16)
+                new Cluster(CoreTestSupport.textRange(i, i + 1), texts[i], "k", i == 1 ? 20 : 16)
         ];
-        final glyphs = [for (i in 0...6) new Glyph(i + 1, new TextRange(i, i + 1), i == 1 ? 20 : 16)];
-        final r = new LayoutResult(new LayoutInput(content, new TextStyle(), null, new LayoutConstraints(200)), new Size(200, 24), clusters,
-            [new GlyphRun(new TextRange(0, 6), "k", glyphs, 100, ["liga", "dlig"])], [
-                PreparedParagraphJfTestSupport.line(new TextRange(0, 6), new IntRange(0, 5), 100)
+        final glyphs = [for (i in 0...6) CoreTestSupport.glyph(i + 1, CoreTestSupport.textRange(i, i + 1), i == 1 ? 20 : 16)];
+        final r = new LayoutResult(new LayoutInput(content, new TextStyle(), null, CoreTestSupport.layoutConstraints(200)), new Size(200, 24), clusters,
+            [new GlyphRun(CoreTestSupport.textRange(0, 6), "k", glyphs, 100, ["liga", "dlig"])], [
+                PreparedParagraphJfTestSupport.line(CoreTestSupport.textRange(0, 6), new IntRange(0, 5), 100)
             ], null, new LayoutPresentationDecisions());
         final json = PreparedParagraphFns.toPreparedParagraphJson(r, true);
         TracedAssertions.assertTrue(json.indexOf("\"openTypeFeatures\":[\"liga\",\"dlig\"]") >= 0);

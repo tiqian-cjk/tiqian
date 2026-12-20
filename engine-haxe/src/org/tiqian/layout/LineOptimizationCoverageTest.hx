@@ -1,5 +1,7 @@
 package org.tiqian.layout;
 
+import org.tiqian.layout.LayoutTestSupport;
+import org.tiqian.core.CoreTestSupport;
 import org.tiqian.core.IntRange;
 import org.tiqian.core.TextRange;
 import org.tiqian.linebreak.BreakKind;
@@ -38,16 +40,16 @@ class LineOptimizationCoverageTest {
 
     @:test public static function lineCandidateRejectsHangingThatIsNotATrailingSuffix():Void {
         LineOptimizationCoverageSupport.start("lineCandidateRejectsHangingThatIsNotATrailingSuffix");
-        TracedAssertions.assertFailsWith(null, function() LineOptimizationCoverageSupport.line(LineOptimizationCoverageSupport.set([0, 1])));
+        TracedAssertions.assertFailsWith(null, function() return LineCandidate.create(new IntRange(0, 4), CoreTestSupport.textRange(0, 5), 80.0, 80.0, null, null, null, LineOptimizationCoverageSupport.set([0, 1])));
         // In range but not reaching the last cluster: same invariant.
-        TracedAssertions.assertFailsWith(null, function() LineOptimizationCoverageSupport.line(LineOptimizationCoverageSupport.set([2, 3])));
+        TracedAssertions.assertFailsWith(null, function() return LineCandidate.create(new IntRange(0, 4), CoreTestSupport.textRange(0, 5), 80.0, 80.0, null, null, null, LineOptimizationCoverageSupport.set([2, 3])));
         // Outside the line entirely: the first conjunct rejects it.
-        TracedAssertions.assertFailsWith(null, function() LineOptimizationCoverageSupport.line(LineOptimizationCoverageSupport.set([7])));
+        TracedAssertions.assertFailsWith(null, function() return LineCandidate.create(new IntRange(0, 4), CoreTestSupport.textRange(0, 5), 80.0, 80.0, null, null, null, LineOptimizationCoverageSupport.set([7])));
     }
 
     @:test public static function lineCandidateRejectsDiscontiguousHanging():Void {
         LineOptimizationCoverageSupport.start("lineCandidateRejectsDiscontiguousHanging");
-        TracedAssertions.assertFailsWith(null, function() LineOptimizationCoverageSupport.line(LineOptimizationCoverageSupport.set([2, 4])));
+        TracedAssertions.assertFailsWith(null, function() return LineCandidate.create(new IntRange(0, 4), CoreTestSupport.textRange(0, 5), 80.0, 80.0, null, null, null, LineOptimizationCoverageSupport.set([2, 4])));
     }
 
     @:test public static function lineCandidateAcceptsAContiguousTrailingHangingSuffix():Void {
@@ -126,7 +128,7 @@ class LineOptimizationCoverageSupport {
     }
 
     public static function line(?hanging:Null<SortedSet<Int>>, ?repair:Null<RepairOption>):LineCandidate {
-        return new LineCandidate(new IntRange(0, 4), new TextRange(0, 5), 80.0, 80.0, null, repair, null, hanging);
+        return LayoutTestSupport.lineCandidate(new IntRange(0, 4), CoreTestSupport.textRange(0, 5), 80.0, 80.0, null, repair, null, hanging);
     }
 
     public static function movedIndex(o:RepairOption):Int

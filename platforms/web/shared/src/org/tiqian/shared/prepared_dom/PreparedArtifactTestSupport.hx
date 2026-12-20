@@ -1,5 +1,8 @@
 package org.tiqian.shared.prepared_dom;
 
+import std.Result;
+import org.tiqian.test.trace.TracedAssertions;
+
 /**
  * Typed plan and option builders for PreparedArtifactTest, generated from the
  * committed prepared-dom corpus fixture. Each wire plan is converted with the
@@ -8,6 +11,17 @@ package org.tiqian.shared.prepared_dom;
  * expectations stay the corpus bytes rather than a second implementation.
  */
 class PreparedArtifactTestSupport {
+
+    public static function expectOkArtifact(result:Result<PreparedArtifactResult, PreparedDomError>, label:String):PreparedArtifactResult {
+        var out:PreparedArtifactResult = { html: "", artifact: [], liveSemanticCount: 0, inlineObjectCount: 0, markerCount: 0 };
+        switch (result) {
+            case Ok(value):
+                out = value;
+            case Err(err):
+                TracedAssertions.assertTrue(false, label + " failed: " + Std.string(err));
+        }
+        return out;
+    }
 
     public static function artifactJson(artifacts:Array<MarkupArtifact>):String {
         var out = "[";

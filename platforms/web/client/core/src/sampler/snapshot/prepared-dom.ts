@@ -677,6 +677,21 @@ function lowerPreparedParagraph(
   } catch (error) {
     // D3: the generated core throws its enum-carrying exception; the API keeps
     // the plain Error contract callers already handle.
+    if (error !== null && typeof error === "object" && "payload" in error) {
+      const payload = (error as { payload?: { kind?: unknown; detail?: unknown; signature?: unknown } }).payload;
+      if (payload !== null && payload !== undefined && typeof payload === "object") {
+        switch (payload.kind) {
+          case "UnsupportedOpenTypeFeatures":
+            throw new Error("UnsupportedPreparedOpenTypeFeatures: " + String(payload.signature ?? ""));
+          case "InvalidPreparedOverlayGeometry":
+            throw new Error("InvalidPreparedOverlayGeometry");
+          case "SnapshotRenderFlowMismatch":
+            throw new Error("SnapshotRenderFlowMismatch:" + String(payload.detail ?? ""));
+          case "ConflictingPreparedRenderTextSpan":
+            throw new Error("ConflictingPreparedRenderTextSpan");
+        }
+      }
+    }
     throw error instanceof Error ? new Error(error.message) : error;
   }
 }

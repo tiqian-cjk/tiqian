@@ -1,5 +1,6 @@
 package org.tiqian.layout;
 
+import org.tiqian.core.CoreTestSupport;
 import std.Result;
 import org.tiqian.core.*;
 import org.tiqian.core.RoleOverrideInfo;
@@ -28,10 +29,10 @@ class QuoteClassificationEngineTestSupport {
     }
 
     public static function input(text:String, width:Float):LayoutInput
-        return new LayoutInput(new TiqianTextContent(text), null, new ParagraphStyle(null, null, null, Ic.Zero), new LayoutConstraints(width));
+        return new LayoutInput(new TiqianTextContent(text), null, new ParagraphStyle(null, null, null, Ic.Zero), CoreTestSupport.layoutConstraints(width));
 
     public static function layout(text:String, width:Float, ?engine:ExplainableStubParagraphLayoutEngine):LayoutResult
-        return (engine == null ? new ExplainableStubParagraphLayoutEngine() : engine).layout(input(text, width));
+        return CoreTestSupport.expectOk((engine == null ? new ExplainableStubParagraphLayoutEngine() : engine).layout(input(text, width)), "layout");
 
     public static function set(values:Array<Int>):SortedSet<Int> {
         var b = SortedSet.builder();
@@ -102,7 +103,7 @@ class QuoteClassificationEngineTestSupport {
     public static function fullWidthTest():Void {
         var t = begin("requestsFullWidthCjkQuotesAndSynthesizesTheCellWhenTheFontStaysProportional");
         var e = new ExplainableStubParagraphLayoutEngine(null, null, null, null, null, null, null, null, null, null, new ProportionalQuoteTextShaper());
-        var r = e.layout(input("中“文”中", 320));
+        var r = CoreTestSupport.expectOk(e.layout(input("中“文”中", 320)), "layout");
         var o:Null<Cluster> = null;
         var c:Null<Cluster> = null;
         for (i in 0...r.clusters.length) {
@@ -142,7 +143,7 @@ class QuoteClassificationEngineTestSupport {
         }
         TracedAssertions.assertEqualsFloat(po.left + 10, po.drawX);
         TracedAssertions.assertEqualsFloat(pc.left, pc.drawX);
-        var q = e.layout(input("“文", 320));
+        var q = CoreTestSupport.expectOk(e.layout(input("“文", 320)), "layout");
         TracedAssertions.assertEqualsFloat(8, q.clusters[0].advance);
         var qp = LayoutQueries.positionedClusters(q);
         TracedAssertions.assertEqualsFloat(2, qp[0].drawX);
@@ -182,8 +183,8 @@ class ProportionalQuoteTextShaper implements TextShaper {
     public function new()
         delegate = new ExplainableStubTextShaper();
 
-    public function shape(input:ShapingInput):std.Result<ShapingResult, org.tiqian.shaping.TextShaper.ShapingError> {
-        final result = std.Result.ResultTools.try_(delegate.shape(input));
+    public function shape(input:ShapingInput):Result<ShapingResult, org.tiqian.shaping.TextShaper.ShapingError> {
+        final result = ResultTools.try_(delegate.shape(input));
         if (input.displayText != "\u201C" && input.displayText != "\u201D")
             return Ok(result);
         org.tiqian.test.trace.TracedAssertions.assertEqualsStringArray(["fwid=1"], input.openTypeFeatures);
@@ -198,7 +199,12 @@ class ProportionalQuoteTextShaper implements TextShaper {
             var gs:Array<Glyph> = [];
             for (gi in 0...run.glyphs.length) {
                 var g = run.glyphs[gi];
-                gs.push(new Glyph(g.id, g.clusterRange, 6.0, g.x, g.y, g.renderFontKey, new Rect(1, -10, 5, 0), g.haltAdvance, g.haltPlacementX));
+                var ng:Glyph = null;
+                switch (Glyph.create(g.id, g.clusterRange, 6.0, g.x, g.y, g.renderFontKey, new Rect(1, -10, 5, 0), g.haltAdvance, g.haltPlacementX)) {
+                    case Ok(v): ng = v;
+                    case Err(e): return Err(org.tiqian.shaping.TextShaper.ShapingError.Failed(org.tiqian.core.TiqianError.TiqianErrors.message(e)));
+                }
+                gs.push(ng);
             }
             var features:Array<String> = [];
             for (fi in 0...run.openTypeFeatures.length)

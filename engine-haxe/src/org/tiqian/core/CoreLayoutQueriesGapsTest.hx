@@ -26,13 +26,13 @@ class CoreLayoutQueriesGapsTest {
     public static function getLineForOffsetUsesNearestLineWhenGapBetweenLines():Void {
         new TestTraceRecorder("CoreLayoutQueriesGapsTest").section("getLineForOffsetUsesNearestLineWhenGapBetweenLines");
         final result:LayoutResult = CoreLayoutQueriesGapsTestHelpers.resultWith("abcde", 100.0, null, new Size(10.0, 40.0), [
-            CoreLayoutQueriesGapsTestHelpers.cluster(new TextRange(0, 1), "a", "cjk", 10.0),
-            CoreLayoutQueriesGapsTestHelpers.cluster(new TextRange(1, 2), "b", "cjk", 10.0),
-            CoreLayoutQueriesGapsTestHelpers.cluster(new TextRange(2, 3), "c", "cjk", 10.0),
-            CoreLayoutQueriesGapsTestHelpers.cluster(new TextRange(4, 5), "e", "cjk", 10.0)
+            CoreLayoutQueriesGapsTestHelpers.cluster(CoreTestSupport.textRange(0, 1), "a", "cjk", 10.0),
+            CoreLayoutQueriesGapsTestHelpers.cluster(CoreTestSupport.textRange(1, 2), "b", "cjk", 10.0),
+            CoreLayoutQueriesGapsTestHelpers.cluster(CoreTestSupport.textRange(2, 3), "c", "cjk", 10.0),
+            CoreLayoutQueriesGapsTestHelpers.cluster(CoreTestSupport.textRange(4, 5), "e", "cjk", 10.0)
         ], [], [
-            CoreLayoutQueriesGapsTestHelpers.line(new TextRange(0, 2), 0, 1, 15.0, 0.0, 20.0, 20.0, null),
-            CoreLayoutQueriesGapsTestHelpers.line(new TextRange(4, 5), 2, 3, 35.0, 25.0, 45.0, 10.0, null)
+            CoreLayoutQueriesGapsTestHelpers.line(CoreTestSupport.textRange(0, 2), 0, 1, 15.0, 0.0, 20.0, 20.0, null),
+            CoreLayoutQueriesGapsTestHelpers.line(CoreTestSupport.textRange(4, 5), 2, 3, 35.0, 25.0, 45.0, 10.0, null)
         ], null);
         TracedAssertions.assertEqualsInt(0, LayoutQueries.getLineForOffset(result, 3));
     }
@@ -41,8 +41,8 @@ class CoreLayoutQueriesGapsTest {
     public static function getBoundingBoxesIntDelegatesToTextRange():Void {
         new TestTraceRecorder("CoreLayoutQueriesGapsTest").section("getBoundingBoxesIntDelegatesToTextRange");
         final result:LayoutResult = CoreLayoutQueriesGapsTestHelpers.sampleResult();
-        final fromInt:Array<Rect> = LayoutQueries.getBoundingBoxesInt(result, 2, 4);
-        final fromRange:Array<Rect> = LayoutQueries.getBoundingBoxes(result, new TextRange(2, 4));
+        final fromInt:Array<Rect> = CoreTestSupport.expectOk(LayoutQueries.getBoundingBoxesInt(result, 2, 4), "getBoundingBoxesInt");
+        final fromRange:Array<Rect> = LayoutQueries.getBoundingBoxes(result, CoreTestSupport.textRange(2, 4));
         TracedAssertions.assertEqualsRendered(CoreLayoutQueriesGapsTestHelpers.renderRects(fromRange), CoreLayoutQueriesGapsTestHelpers.renderRects(fromInt));
     }
 
@@ -51,12 +51,12 @@ class CoreLayoutQueriesGapsTest {
         new TestTraceRecorder("CoreLayoutQueriesGapsTest").section("richTextBackgroundUsesHorizontalPadding");
         final result:LayoutResult = CoreLayoutQueriesGapsTestHelpers.resultWith("AB", 100.0, CoreLayoutQueriesGapsTestHelpers.style(10.0),
             new Size(20.0, 20.0), [
-                CoreLayoutQueriesGapsTestHelpers.cluster(new TextRange(0, 1), "A", "latin", 10.0),
-                CoreLayoutQueriesGapsTestHelpers.cluster(new TextRange(1, 2), "B", "latin", 10.0)
+                CoreLayoutQueriesGapsTestHelpers.cluster(CoreTestSupport.textRange(0, 1), "A", "latin", 10.0),
+                CoreLayoutQueriesGapsTestHelpers.cluster(CoreTestSupport.textRange(1, 2), "B", "latin", 10.0)
             ], [], [
-                CoreLayoutQueriesGapsTestHelpers.line(new TextRange(0, 2), 0, 1, 15.0, 0.0, 20.0, 20.0, null)
+                CoreLayoutQueriesGapsTestHelpers.line(CoreTestSupport.textRange(0, 2), 0, 1, 15.0, 0.0, 20.0, 20.0, null)
             ], CoreLayoutQueriesGapsTestHelpers.emptyPresentation());
-        final span:RichTextSpan = new RichTextSpan(new TextRange(0, 2), Background.instance,
+        final span:RichTextSpan = new RichTextSpan(CoreTestSupport.textRange(0, 2), Background.instance,
             RichTextPaint.withBackground(RichTextBackgroundPaint.withHorizontalPadding(5.0)));
         final occupied:Array<RichTextLineSegment> = LayoutQueries.positionedRichTextSegments(result, [span]);
         final segments:Array<RichTextLineSegment> = LayoutQueries.richTextBackgroundSegments(result, occupied);
@@ -68,12 +68,12 @@ class CoreLayoutQueriesGapsTest {
         new TestTraceRecorder("CoreLayoutQueriesGapsTest").section("richTextBackgroundTrailingPaddingWhenSpanEndsAtSegmentEnd");
         final result:LayoutResult = CoreLayoutQueriesGapsTestHelpers.resultWith("AB", 100.0, CoreLayoutQueriesGapsTestHelpers.style(10.0),
             new Size(20.0, 20.0), [
-                CoreLayoutQueriesGapsTestHelpers.cluster(new TextRange(0, 1), "A", "latin", 10.0),
-                CoreLayoutQueriesGapsTestHelpers.cluster(new TextRange(1, 2), "B", "latin", 10.0)
+                CoreLayoutQueriesGapsTestHelpers.cluster(CoreTestSupport.textRange(0, 1), "A", "latin", 10.0),
+                CoreLayoutQueriesGapsTestHelpers.cluster(CoreTestSupport.textRange(1, 2), "B", "latin", 10.0)
             ], [], [
-                CoreLayoutQueriesGapsTestHelpers.line(new TextRange(0, 2), 0, 1, 15.0, 0.0, 20.0, 20.0, null)
+                CoreLayoutQueriesGapsTestHelpers.line(CoreTestSupport.textRange(0, 2), 0, 1, 15.0, 0.0, 20.0, 20.0, null)
             ], CoreLayoutQueriesGapsTestHelpers.emptyPresentation());
-        final span:RichTextSpan = new RichTextSpan(new TextRange(0, 2), Background.instance,
+        final span:RichTextSpan = new RichTextSpan(CoreTestSupport.textRange(0, 2), Background.instance,
             RichTextPaint.withBackground(RichTextBackgroundPaint.withHorizontalPadding(5.0)));
         final occupied:Array<RichTextLineSegment> = LayoutQueries.positionedRichTextSegments(result, [span]);
         final segments:Array<RichTextLineSegment> = LayoutQueries.richTextBackgroundSegments(result, occupied);
@@ -86,14 +86,14 @@ class CoreLayoutQueriesGapsTest {
         new TestTraceRecorder("CoreLayoutQueriesGapsTest").section("richTextBackgroundUniformParagraphStyleUsesParagraphStyle");
         final result:LayoutResult = CoreLayoutQueriesGapsTestHelpers.resultWith("AB", 100.0, CoreLayoutQueriesGapsTestHelpers.style(12.0),
             new Size(20.0, 20.0), [
-                CoreLayoutQueriesGapsTestHelpers.cluster(new TextRange(0, 1), "A", "latin", 10.0),
-                CoreLayoutQueriesGapsTestHelpers.cluster(new TextRange(1, 2), "B", "latin", 10.0)
+                CoreLayoutQueriesGapsTestHelpers.cluster(CoreTestSupport.textRange(0, 1), "A", "latin", 10.0),
+                CoreLayoutQueriesGapsTestHelpers.cluster(CoreTestSupport.textRange(1, 2), "B", "latin", 10.0)
             ], [], [
-                CoreLayoutQueriesGapsTestHelpers.line(new TextRange(0, 2), 0, 1, 15.0, 0.0, 20.0, 20.0, null)
+                CoreLayoutQueriesGapsTestHelpers.line(CoreTestSupport.textRange(0, 2), 0, 1, 15.0, 0.0, 20.0, 20.0, null)
             ], new LayoutPresentationDecisions([], [], []));
-        final paint:RichTextPaint = RichTextPaint.withBackground(new RichTextBackgroundPaint(0.0, 0.0, 0.0, 0.0,
+        final paint:RichTextPaint = RichTextPaint.withBackground(CoreTestSupport.richTextBackgroundPaint(0.0, 0.0, 0.0, 0.0,
             RichTextBackgroundMetricPolicy.UniformParagraphStyle, Fill.instance));
-        final span:RichTextSpan = new RichTextSpan(new TextRange(0, 2), Background.instance, paint);
+        final span:RichTextSpan = new RichTextSpan(CoreTestSupport.textRange(0, 2), Background.instance, paint);
         final occupied:Array<RichTextLineSegment> = LayoutQueries.positionedRichTextSegments(result, [span]);
         final segments:Array<RichTextLineSegment> = LayoutQueries.richTextBackgroundSegments(result, occupied);
         TracedAssertions.assertEqualsInt(1, segments.length);
@@ -102,17 +102,17 @@ class CoreLayoutQueriesGapsTest {
     @:test
     public static function markedFaceVerticalBoundsUsesFallbackWhenNoMetricMatches():Void {
         new TestTraceRecorder("CoreLayoutQueriesGapsTest").section("markedFaceVerticalBoundsUsesFallbackWhenNoMetricMatches");
-        final metric:MetricDecisionInfo = new MetricDecisionInfo(new TextRange(0, 1), "test", "test", "test", 8.0, 2.0, 0.0, "test", 8.0, 2.0, "test", "test",
+        final metric:MetricDecisionInfo = new MetricDecisionInfo(CoreTestSupport.textRange(0, 1), "test", "test", "test", 8.0, 2.0, 0.0, "test", 8.0, 2.0, "test", "test",
             "test", "test");
         final result:LayoutResult = CoreLayoutQueriesGapsTestHelpers.resultWith("AB", 100.0, CoreLayoutQueriesGapsTestHelpers.style(10.0),
             new Size(20.0, 20.0), [
-                CoreLayoutQueriesGapsTestHelpers.cluster(new TextRange(0, 2), "AB", "latin", 20.0)
+                CoreLayoutQueriesGapsTestHelpers.cluster(CoreTestSupport.textRange(0, 2), "AB", "latin", 20.0)
             ], [], [
-                CoreLayoutQueriesGapsTestHelpers.line(new TextRange(0, 2), 0, 0, 15.0, 0.0, 20.0, 20.0, null)
+                CoreLayoutQueriesGapsTestHelpers.line(CoreTestSupport.textRange(0, 2), 0, 0, 15.0, 0.0, 20.0, 20.0, null)
             ], new LayoutPresentationDecisions([metric], [], []));
-        final span:RichTextSpan = new RichTextSpan(new TextRange(0, 2), Background.instance,
-            new RichTextPaint(null, Solid.instance,
-                new RichTextBackgroundPaint(0.0, 0.0, 0.0, 0.0, RichTextBackgroundMetricPolicy.MarkedFaces, Fill.instance), 0.0));
+        final span:RichTextSpan = new RichTextSpan(CoreTestSupport.textRange(0, 2), Background.instance,
+            CoreTestSupport.richTextPaint(null, Solid.instance,
+                CoreTestSupport.richTextBackgroundPaint(0.0, 0.0, 0.0, 0.0, RichTextBackgroundMetricPolicy.MarkedFaces, Fill.instance), 0.0));
         final occupied:Array<RichTextLineSegment> = LayoutQueries.positionedRichTextSegments(result, [span]);
         final segments:Array<RichTextLineSegment> = LayoutQueries.richTextBackgroundSegments(result, occupied);
         TracedAssertions.assertEqualsInt(1, segments.length);
@@ -136,7 +136,7 @@ class CoreLayoutQueriesGapsTest {
     public static function getSelectionOffsetForPositionReturnsStartOfLineWhenClustersEmpty():Void {
         new TestTraceRecorder("CoreLayoutQueriesGapsTest").section("getSelectionOffsetForPositionReturnsStartOfLineWhenClustersEmpty");
         final result:LayoutResult = CoreLayoutQueriesGapsTestHelpers.resultWith("", 100.0, null, new Size(0.0, 20.0), [], [], [
-            CoreLayoutQueriesGapsTestHelpers.line(new TextRange(0, 0), 0, -1, 15.0, 0.0, 20.0, 0.0, null)
+            CoreLayoutQueriesGapsTestHelpers.line(CoreTestSupport.textRange(0, 0), 0, -1, 15.0, 0.0, 20.0, 0.0, null)
         ], null);
         TracedAssertions.assertEqualsInt(0, LayoutQueries.getSelectionOffsetForPosition(result, 5.0, 10.0));
     }
@@ -146,36 +146,36 @@ class CoreLayoutQueriesGapsTest {
         new TestTraceRecorder("CoreLayoutQueriesGapsTest").section("getSelectionWordBoundaryForEmojiZwjSequence");
         final text:String = TestHelpers.surrogateText([0xD83D, 0xDC69, 0x200D, 0xD83D, 0xDC69]);
         final result:LayoutResult = CoreLayoutQueriesGapsTestHelpers.resultWith(text, 100.0, null, new Size(50.0, 20.0), [
-            CoreLayoutQueriesGapsTestHelpers.cluster(new TextRange(0, 5), text, "emoji", 50.0)
+            CoreLayoutQueriesGapsTestHelpers.cluster(CoreTestSupport.textRange(0, 5), text, "emoji", 50.0)
         ], [], [
-            CoreLayoutQueriesGapsTestHelpers.line(new TextRange(0, 5), 0, 0, 15.0, 0.0, 20.0, 50.0, null)
+            CoreLayoutQueriesGapsTestHelpers.line(CoreTestSupport.textRange(0, 5), 0, 0, 15.0, 0.0, 20.0, 50.0, null)
         ], null);
         final boundary:TextRange = LayoutQueries.getSelectionWordBoundary(result, 5);
-        TracedAssertions.assertEqualsRendered(new TextRange(0, 5).toString(), boundary.toString());
+        TracedAssertions.assertEqualsRendered(CoreTestSupport.textRange(0, 5).toString(), boundary.toString());
     }
 
     @:test
     public static function getSelectionWordBoundaryForPunctuationReturnsSingle():Void {
         new TestTraceRecorder("CoreLayoutQueriesGapsTest").section("getSelectionWordBoundaryForPunctuationReturnsSingle");
         final result:LayoutResult = CoreLayoutQueriesGapsTestHelpers.resultWith("A,B", 100.0, null, new Size(30.0, 20.0), [
-            CoreLayoutQueriesGapsTestHelpers.cluster(new TextRange(0, 1), "A", "latin", 10.0),
-            CoreLayoutQueriesGapsTestHelpers.cluster(new TextRange(1, 2), ",", "latin", 10.0),
-            CoreLayoutQueriesGapsTestHelpers.cluster(new TextRange(2, 3), "B", "latin", 10.0)
+            CoreLayoutQueriesGapsTestHelpers.cluster(CoreTestSupport.textRange(0, 1), "A", "latin", 10.0),
+            CoreLayoutQueriesGapsTestHelpers.cluster(CoreTestSupport.textRange(1, 2), ",", "latin", 10.0),
+            CoreLayoutQueriesGapsTestHelpers.cluster(CoreTestSupport.textRange(2, 3), "B", "latin", 10.0)
         ], [], [
-            CoreLayoutQueriesGapsTestHelpers.line(new TextRange(0, 3), 0, 2, 15.0, 0.0, 20.0, 30.0, null)
+            CoreLayoutQueriesGapsTestHelpers.line(CoreTestSupport.textRange(0, 3), 0, 2, 15.0, 0.0, 20.0, 30.0, null)
         ], null);
         final boundary:TextRange = LayoutQueries.getSelectionWordBoundary(result, 1);
-        TracedAssertions.assertEqualsRendered(new TextRange(1, 2).toString(), boundary.toString());
+        TracedAssertions.assertEqualsRendered(CoreTestSupport.textRange(1, 2).toString(), boundary.toString());
     }
 
     @:test
     public static function positionedClustersProducesSourceStopsForLatinRun():Void {
         new TestTraceRecorder("CoreLayoutQueriesGapsTest").section("positionedClustersProducesSourceStopsForLatinRun");
         final text:String = "Hi";
-        final glyphRange:TextRange = new TextRange(0, 2);
+        final glyphRange:TextRange = CoreTestSupport.textRange(0, 2);
         final glyphs:Array<Glyph> = [
-            new Glyph(1, glyphRange, 10.0, 0.0, 0.0, null, null, null, null),
-            new Glyph(2, glyphRange, 10.0, 0.0, 0.0, null, null, null, null)
+            CoreTestSupport.glyph(1, glyphRange, 10.0, 0.0, 0.0, null, null, null, null),
+            CoreTestSupport.glyph(2, glyphRange, 10.0, 0.0, 0.0, null, null, null, null)
         ];
         final result:LayoutResult = CoreLayoutQueriesGapsTestHelpers.resultWith(text, 100.0, CoreLayoutQueriesGapsTestHelpers.style(10.0),
             new Size(20.0, 20.0), [CoreLayoutQueriesGapsTestHelpers.cluster(glyphRange, text, "latin", 20.0)],
@@ -192,10 +192,10 @@ class CoreLayoutQueriesGapsTest {
     public static function offsetForXUsesSourceStopsWhenAvailable():Void {
         new TestTraceRecorder("CoreLayoutQueriesGapsTest").section("offsetForXUsesSourceStopsWhenAvailable");
         final text:String = "Hi";
-        final glyphRange:TextRange = new TextRange(0, 2);
+        final glyphRange:TextRange = CoreTestSupport.textRange(0, 2);
         final glyphs:Array<Glyph> = [
-            new Glyph(1, glyphRange, 10.0, 5.0, 0.0, null, null, null, null),
-            new Glyph(2, glyphRange, 10.0, 15.0, 0.0, null, null, null, null)
+            CoreTestSupport.glyph(1, glyphRange, 10.0, 5.0, 0.0, null, null, null, null),
+            CoreTestSupport.glyph(2, glyphRange, 10.0, 15.0, 0.0, null, null, null, null)
         ];
         final result:LayoutResult = CoreLayoutQueriesGapsTestHelpers.resultWith(text, 100.0, CoreLayoutQueriesGapsTestHelpers.style(10.0),
             new Size(20.0, 20.0), [CoreLayoutQueriesGapsTestHelpers.cluster(glyphRange, text, "latin", 20.0)],
@@ -211,7 +211,7 @@ class CoreLayoutQueriesGapsTest {
     public static function getBoundingBoxesEmptyRangeReturnsEmptyList():Void {
         new TestTraceRecorder("CoreLayoutQueriesGapsTest").section("getBoundingBoxesEmptyRangeReturnsEmptyList");
         final result:LayoutResult = CoreLayoutQueriesGapsTestHelpers.sampleResult();
-        final boxes:Array<Rect> = LayoutQueries.getBoundingBoxes(result, new TextRange(2, 2));
+        final boxes:Array<Rect> = LayoutQueries.getBoundingBoxes(result, CoreTestSupport.textRange(2, 2));
         var renderedBoxes:String = "[";
         var boxIndex:Int = 0;
         while (boxIndex < boxes.length) {
@@ -228,12 +228,12 @@ class CoreLayoutQueriesGapsTest {
     public static function getLineForOffsetReturnsNearestLine():Void {
         new TestTraceRecorder("CoreLayoutQueriesGapsTest").section("getLineForOffsetReturnsNearestLine");
         final result:LayoutResult = CoreLayoutQueriesGapsTestHelpers.resultWith("abc", 100.0, null, new Size(30.0, 40.0), [
-            CoreLayoutQueriesGapsTestHelpers.cluster(new TextRange(0, 1), "a", "cjk", 10.0),
-            CoreLayoutQueriesGapsTestHelpers.cluster(new TextRange(1, 2), "b", "cjk", 10.0),
-            CoreLayoutQueriesGapsTestHelpers.cluster(new TextRange(2, 3), "c", "cjk", 10.0)
+            CoreLayoutQueriesGapsTestHelpers.cluster(CoreTestSupport.textRange(0, 1), "a", "cjk", 10.0),
+            CoreLayoutQueriesGapsTestHelpers.cluster(CoreTestSupport.textRange(1, 2), "b", "cjk", 10.0),
+            CoreLayoutQueriesGapsTestHelpers.cluster(CoreTestSupport.textRange(2, 3), "c", "cjk", 10.0)
         ], [], [
-            CoreLayoutQueriesGapsTestHelpers.line(new TextRange(0, 1), 0, 0, 15.0, 0.0, 20.0, 10.0, null),
-            CoreLayoutQueriesGapsTestHelpers.line(new TextRange(1, 2), 1, 1, 35.0, 25.0, 45.0, 10.0, null)
+            CoreLayoutQueriesGapsTestHelpers.line(CoreTestSupport.textRange(0, 1), 0, 0, 15.0, 0.0, 20.0, 10.0, null),
+            CoreLayoutQueriesGapsTestHelpers.line(CoreTestSupport.textRange(1, 2), 1, 1, 35.0, 25.0, 45.0, 10.0, null)
         ], null);
         TracedAssertions.assertEqualsInt(1, LayoutQueries.getLineForOffset(result, 10));
     }
@@ -241,7 +241,7 @@ class CoreLayoutQueriesGapsTest {
     @:test
     public static function getCursorRectReturnsCaretInCluster():Void {
         new TestTraceRecorder("CoreLayoutQueriesGapsTest").section("getCursorRectReturnsCaretInCluster");
-        final rect:Rect = LayoutQueries.getCursorRect(CoreLayoutQueriesGapsTestHelpers.sampleResult(), 2);
+        final rect:Rect = CoreTestSupport.expectOk(LayoutQueries.getCursorRect(CoreLayoutQueriesGapsTestHelpers.sampleResult(), 2), "getCursorRect");
         TracedAssertions.assertEqualsRendered(new Rect(24.0, 0.0, 25.0, 20.0).toString(), rect.toString());
     }
 
@@ -256,7 +256,7 @@ class CoreLayoutQueriesGapsTest {
         new TestTraceRecorder("CoreLayoutQueriesGapsTest").section("getSelectionWordBoundaryReturnsEmptyForEmptyText");
         final result:LayoutResult = CoreLayoutQueriesGapsTestHelpers.resultWith("", 100.0, null, new Size(0.0, 20.0), [], [], [], null);
         final boundary:TextRange = LayoutQueries.getSelectionWordBoundary(result, 0);
-        TracedAssertions.assertEqualsRendered(new TextRange(0, 0).toString(), boundary.toString());
+        TracedAssertions.assertEqualsRendered(CoreTestSupport.textRange(0, 0).toString(), boundary.toString());
     }
 
     public static function flushTestTrace():Void {
@@ -270,7 +270,7 @@ class CoreLayoutQueriesGapsTestHelpers {
     }
 
     public static function constraints(maxWidth:Float):LayoutConstraints {
-        return new LayoutConstraints(maxWidth, Math.POSITIVE_INFINITY, 2147483647);
+        return CoreTestSupport.layoutConstraints(maxWidth, Math.POSITIVE_INFINITY, 2147483647);
     }
 
     public static function style(fontSize:Float):TextStyle {
@@ -327,14 +327,14 @@ class CoreLayoutQueriesGapsTestHelpers {
 
     public static function sampleResult():LayoutResult {
         final text:String = "甲——乙";
-        final dashRange:TextRange = new TextRange(1, 3);
+        final dashRange:TextRange = CoreTestSupport.textRange(1, 3);
         return CoreLayoutQueriesGapsTestHelpers.resultWith(text, 40.0, CoreLayoutQueriesGapsTestHelpers.style(10.0), new Size(34.0, 40.0), [
-            CoreLayoutQueriesGapsTestHelpers.cluster(new TextRange(0, 1), "甲", "cjk", 10.0),
+            CoreLayoutQueriesGapsTestHelpers.cluster(CoreTestSupport.textRange(0, 1), "甲", "cjk", 10.0),
             CoreLayoutQueriesGapsTestHelpers.substitutedCluster(dashRange, "——", "⸺", "cjk", 20.0),
-            CoreLayoutQueriesGapsTestHelpers.cluster(new TextRange(3, 4), "乙", "cjk", 10.0)
+            CoreLayoutQueriesGapsTestHelpers.cluster(CoreTestSupport.textRange(3, 4), "乙", "cjk", 10.0)
         ], [], [
-            CoreLayoutQueriesGapsTestHelpers.line(new TextRange(0, 3), 0, 1, 15.0, 0.0, 20.0, 30.0, 4.0),
-            CoreLayoutQueriesGapsTestHelpers.line(new TextRange(3, 4), 2, 2, 35.0, 20.0, 40.0, 10.0, null)
+            CoreLayoutQueriesGapsTestHelpers.line(CoreTestSupport.textRange(0, 3), 0, 1, 15.0, 0.0, 20.0, 30.0, 4.0),
+            CoreLayoutQueriesGapsTestHelpers.line(CoreTestSupport.textRange(3, 4), 2, 2, 35.0, 20.0, 40.0, 10.0, null)
         ], null);
     }
 }

@@ -1,5 +1,6 @@
 package org.tiqian.layout;
 
+import org.tiqian.core.CoreTestSupport;
 import org.tiqian.core.*;
 import org.tiqian.test.trace.TestTraceRecorder;
 import org.tiqian.test.trace.TestTraceRender;
@@ -13,7 +14,7 @@ class VerbatimRangeAutoSpaceTest {
         final control = VerbatimRangeAutoSpaceTestSupport.layout(text, []);
         TracedAssertions.assertEqualsInt(4, VerbatimRangeAutoSpaceTestSupport.count(control, "TextAutoSpaceInsert:east-asian-spacing-W-N"),
             Std.string(control) + ".debug.autoSpaceDecisions");
-        final result = VerbatimRangeAutoSpaceTestSupport.layout(text, [new TextRange(1, 13)]);
+        final result = VerbatimRangeAutoSpaceTestSupport.layout(text, [CoreTestSupport.textRange(1, 13)]);
         final decisions = result.debug.autoSpaceDecisions;
         // The reference interpolates the List into the message, so the operand
         // is the list printed with ", " between elements. Std.string of a
@@ -39,7 +40,7 @@ class VerbatimRangeAutoSpaceTest {
         final control = VerbatimRangeAutoSpaceTestSupport.layout(text, []);
         TracedAssertions.assertEqualsInt(1, VerbatimRangeAutoSpaceTestSupport.count(control, "TextAutoSpaceReplace:east-asian-spacing-W-space-N"),
             Std.string(control) + ".debug.autoSpaceDecisions");
-        final result = VerbatimRangeAutoSpaceTestSupport.layout(text, [new TextRange(1, 5)]);
+        final result = VerbatimRangeAutoSpaceTestSupport.layout(text, [CoreTestSupport.textRange(1, 5)]);
         TracedAssertions.assertEqualsInt(0, VerbatimRangeAutoSpaceTestSupport.count(result, "TextAutoSpaceReplace:east-asian-spacing-W-space-N"),
             Std.string(result) + ".debug.autoSpaceDecisions");
     }
@@ -52,7 +53,7 @@ class VerbatimRangeAutoSpaceTest {
         final plain = VerbatimRangeAutoSpaceTestSupport.layoutWith(engine, text, []);
         TracedAssertions.assertEqualsInt(4, VerbatimRangeAutoSpaceTestSupport.count(plain, "TextAutoSpaceInsert:east-asian-spacing-W-N"),
             Std.string(plain) + ".debug.autoSpaceDecisions");
-        final result = VerbatimRangeAutoSpaceTestSupport.layoutWith(engine, text, [new TextRange(1, 13)]);
+        final result = VerbatimRangeAutoSpaceTestSupport.layoutWith(engine, text, [CoreTestSupport.textRange(1, 13)]);
         TracedAssertions.assertEqualsInt(2, VerbatimRangeAutoSpaceTestSupport.count(result, "TextAutoSpaceInsert:east-asian-spacing-W-N"),
             Std.string(result) + ".debug.autoSpaceDecisions");
         TracedAssertions.assertEqualsInt(2, VerbatimRangeAutoSpaceTestSupport.count(result, "VerbatimRangeAutoSpace:east-asian-spacing-W-N-suppressed"),
@@ -64,7 +65,7 @@ class VerbatimRangeAutoSpaceTest {
         t.section("oneEngineInsertsAfterASuppressedLayoutOfTheSameText");
         final text = "跑print你好print跑";
         final engine = VerbatimRangeAutoSpaceTestSupport.newEngine();
-        VerbatimRangeAutoSpaceTestSupport.layoutWith(engine, text, [new TextRange(1, 13)]);
+        VerbatimRangeAutoSpaceTestSupport.layoutWith(engine, text, [CoreTestSupport.textRange(1, 13)]);
         final result = VerbatimRangeAutoSpaceTestSupport.layoutWith(engine, text, []);
         TracedAssertions.assertEqualsInt(4, VerbatimRangeAutoSpaceTestSupport.count(result, "TextAutoSpaceInsert:east-asian-spacing-W-N"),
             Std.string(result) + ".debug.autoSpaceDecisions");

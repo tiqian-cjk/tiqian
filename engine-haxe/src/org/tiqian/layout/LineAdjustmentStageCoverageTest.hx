@@ -1,5 +1,6 @@
 package org.tiqian.layout;
 
+import org.tiqian.core.CoreTestSupport;
 import org.tiqian.core.*;
 import org.tiqian.test.TestHelpers;
 import org.tiqian.test.trace.*;
@@ -11,11 +12,11 @@ class LineAdjustmentStageCoverageTest {
         t.section("attachedFootnoteTrailingGlueTrimsWhenTheLineEndsAtTheRun");
         final text = "\u6B63\u6587\uFF1A\u201C\u5185\u5BB9\u3002\u201D[1]\u540E\u6587";
         final r = LineAdjustmentStageCoverageTestSupport.layout(text, 164.0, [
-            new TextSpan(new TextRange(8, 11), new TextStyle(null, null, null, null, null, null, InlineAttachment.Previous))
+            new TextSpan(CoreTestSupport.textRange(8, 11), new TextStyle(null, null, null, null, null, null, InlineAttachment.Previous))
         ]);
         TracedAssertions.assertEqualsIntRange(new IntRange(0, 8), r.lines[0].clusterRange, LineAdjustmentStageCoverageTestSupport.renderLines(r.lines));
         final trim = LineAdjustmentStageCoverageTestSupport.trimByReason(r, "AttachedInlineVirtualBoundaryLineEndTrim");
-        TracedAssertions.assertEqualsRendered(new TextRange(8, 11).toString(), trim.clusterRange.toString());
+        TracedAssertions.assertEqualsRendered(CoreTestSupport.textRange(8, 11).toString(), trim.clusterRange.toString());
         TracedAssertions.assertEqualsFloat(8.0, trim.trimAmount);
         TracedAssertions.assertEqualsString("trailing", trim.side);
     }
@@ -24,7 +25,7 @@ class LineAdjustmentStageCoverageTest {
         final t = new TestTraceRecorder("LineAdjustmentStageCoverageTest");
         t.section("attachedObjectMarkHangsInsteadOfLeavingTheSeparatorAtAnEdge");
         final text = "\u4E2D" + InlineObjectSpan.INLINE_OBJECT_REPLACEMENT_CHAR + " \uFF0C\u4E2D";
-        final r = LineAdjustmentStageCoverageTestSupport.layout(text, 48.0, null, [new InlineObjectSpan(new TextRange(1, 2), 100.0, 12.0, 12.0)]);
+        final r = LineAdjustmentStageCoverageTestSupport.layout(text, 48.0, null, [new InlineObjectSpan(CoreTestSupport.textRange(1, 2), 100.0, 12.0, 12.0)]);
         var hung = r.lines[0];
         for (i in 0...r.lines.length)
             if (r.lines[i].hangingPunctuationAdvance > 0.0) {
@@ -45,7 +46,7 @@ class LineAdjustmentStageCoverageTest {
         final t = new TestTraceRecorder("LineAdjustmentStageCoverageTest");
         t.section("baselineShiftSpanRaisesTheFinalClusterShift");
         final r = LineAdjustmentStageCoverageTestSupport.layout("\u4E2D\u6587\u6B63\u6587", 200.0, [
-            new TextSpan(new TextRange(0, 2), new TextStyle(null, null, null, null, null, 4.0))
+            new TextSpan(CoreTestSupport.textRange(0, 2), new TextStyle(null, null, null, null, null, 4.0))
         ]);
         TracedAssertions.assertEqualsFloat(4.0, r.clusters[0].baselineShift);
         TracedAssertions.assertEqualsFloat(4.0, r.clusters[1].baselineShift);
@@ -92,7 +93,7 @@ class LineAdjustmentStageCoverageTest {
         t.section("emergencySelectedBreakOpensThePreferredTrackingSpan");
         final text = "deadbeefcafebabefeedfaceabcdefabcdef";
         final r = LineAdjustmentStageCoverageTestSupport.layout(text, 101.0, null, null, [
-            new LineBreakSpan(new TextRange(0, LineAdjustmentStageCoverageTestSupport.textLength(text)), LineBreakPolicy.ProgressiveTechnical)
+            new LineBreakSpan(CoreTestSupport.textRange(0, LineAdjustmentStageCoverageTestSupport.textLength(text)), LineBreakPolicy.ProgressiveTechnical)
         ]);
         TracedAssertions.assertTrue(r.lines.length > 1, LineAdjustmentStageCoverageTestSupport.renderLines(r.lines));
         final tracking = LineAdjustmentStageCoverageTestSupport.allocationDeltas(r, "EmergencyGraphemeTracking");
@@ -113,7 +114,7 @@ class LineAdjustmentStageCoverageTest {
         t.section("formulaLineEndDiscardsTheTrailingBoundaryAdvance");
         final text = "\u7532" + InlineObjectSpan.INLINE_OBJECT_REPLACEMENT_CHAR + "\u4E59\u4E19\u4E01\u620A";
         final r = LineAdjustmentStageCoverageTestSupport.layout(text, 48.0, null, [
-            new InlineObjectSpan(new TextRange(1, 2), 24.0, 12.0, 12.0, null, new InlineObjectBoundaryAdjustment(null, null, null, 6.0))
+            new InlineObjectSpan(CoreTestSupport.textRange(1, 2), 24.0, 12.0, 12.0, null, CoreTestSupport.inlineObjectBoundaryAdjustment(null, null, null, 6.0))
         ]);
         TracedAssertions.assertEqualsIntRange(new IntRange(0, 1), r.lines[0].clusterRange, LineAdjustmentStageCoverageTestSupport.renderLines(r.lines));
         final discard = LineAdjustmentStageCoverageTestSupport.trimByReason(r, "InlineObjectLineEndDiscardableGlue");
@@ -126,7 +127,7 @@ class LineAdjustmentStageCoverageTest {
         final t = new TestTraceRecorder("LineAdjustmentStageCoverageTest");
         t.section("formulaObjectWithoutBoundaryDiscardsNothingAtLineEnd");
         final text = "\u7532" + InlineObjectSpan.INLINE_OBJECT_REPLACEMENT_CHAR + "\u4E59\u4E19\u4E01\u620A";
-        final r = LineAdjustmentStageCoverageTestSupport.layout(text, 48.0, null, [new InlineObjectSpan(new TextRange(1, 2), 24.0, 12.0, 12.0)]);
+        final r = LineAdjustmentStageCoverageTestSupport.layout(text, 48.0, null, [new InlineObjectSpan(CoreTestSupport.textRange(1, 2), 24.0, 12.0, 12.0)]);
         TracedAssertions.assertEqualsIntRange(new IntRange(0, 1), r.lines[0].clusterRange, LineAdjustmentStageCoverageTestSupport.renderLines(r.lines));
         var noneDiscard = true;
         for (i in 0...r.debug.lineEdgeTrimDecisions.length)
@@ -244,7 +245,7 @@ class LineAdjustmentStageCoverageTest {
         t.section("technicalLineBodyStretchRejectsTheCleanTierAndReplays");
         final text = "\u4E2D\u6587\u4E2D aa bb \u4E2D\u6587\u4E2D\u6587\u4E2D\u6587\u4E2D\u6587\u4E2D\u6587\u4E2D\u6587";
         final r = LineAdjustmentStageCoverageTestSupport.layout(text, 96.0, null, null, [
-            new LineBreakSpan(new TextRange(0, LineAdjustmentStageCoverageTestSupport.textLength(text)), LineBreakPolicy.ProgressiveTechnical)
+            new LineBreakSpan(CoreTestSupport.textRange(0, LineAdjustmentStageCoverageTestSupport.textLength(text)), LineBreakPolicy.ProgressiveTechnical)
         ]);
         TracedAssertions.assertTrue(r.lines.length > 1, LineAdjustmentStageCoverageTestSupport.renderLines(r.lines));
         final reasons = LineAdjustmentStageCoverageTestSupport.emergencyReasons(r);
@@ -270,7 +271,7 @@ class LineAdjustmentStageCoverageTest {
         t.section("tinyTechnicalTrackingStaysBelowTheRejectionThreshold");
         final text = "\u4E2D\u4E2D\u4E2D\u4E2D\u4E2D\u4E2D aaaa";
         final span = [
-            new LineBreakSpan(new TextRange(0, LineAdjustmentStageCoverageTestSupport.textLength(text)), LineBreakPolicy.ProgressiveTechnical)
+            new LineBreakSpan(CoreTestSupport.textRange(0, LineAdjustmentStageCoverageTestSupport.textLength(text)), LineBreakPolicy.ProgressiveTechnical)
         ];
         final tiny = LineAdjustmentStageCoverageTestSupport.layout(text, TestHelpers.f32Literal(96.004), null, null, span);
         TracedAssertions.assertEqualsIntRange(new IntRange(0, 5), tiny.lines[0].clusterRange, LineAdjustmentStageCoverageTestSupport.renderLines(tiny.lines));

@@ -1,5 +1,6 @@
 package org.tiqian.layout;
 
+import org.tiqian.core.CoreTestSupport;
 import org.tiqian.core.*;
 import org.tiqian.layout.ParagraphLayoutEngine.ExplainableStubParagraphLayoutEngine;
 import std.ReadOnlyArray;
@@ -9,7 +10,7 @@ class LayoutDebugRecordingTestSupport {
     public static function layout(recordsDebugInfo:Bool):LayoutResult {
         final engine = new ExplainableStubParagraphLayoutEngine(null, null, null, null, null, null, null, null, null, null, null, null, null,
             null, recordsDebugInfo);
-        return engine.layout(new LayoutInput(new TiqianTextContent("中文，“提椠”排版English。再来一句话。"), null, null, new LayoutConstraints(120.0)));
+        return CoreTestSupport.expectOk(engine.layout(new LayoutInput(new TiqianTextContent("中文，“提椠”排版English。再来一句话。"), null, null, CoreTestSupport.layoutConstraints(120.0))), "layout");
     }
 
     /** `result` with the debug record and every line's `LineBox.debug` replaced by their defaults. */

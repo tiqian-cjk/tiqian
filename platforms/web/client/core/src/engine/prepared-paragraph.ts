@@ -3,7 +3,8 @@
 // @tiqian/shared; core owns the host request shape, the two host callbacks and
 // the error-name normalization the layout callers rely on.
 
-import { LruWidthIndependentAnnotationCache } from "@tiqian/engine/org/tiqian/layout/WidthIndependentAnnotationCache";
+import { LruWidthIndependentAnnotationCache } from "@tiqian/shared/org/tiqian/layout/WidthIndependentAnnotationCache";
+import { _BoringErr } from "@tiqian/shared/runtime";
 import { TiqianIllegalArgumentException } from "@tiqian/engine/org/tiqian/core/TiqianIllegalArgumentException";
 import { IllegalStateException } from "@tiqian/engine/org/tiqian/core/IllegalStateException";
 import type { PlanWithDiagnostics } from "@tiqian/engine/org/tiqian/layout/PreparedParagraph";
@@ -61,7 +62,7 @@ function engineCallbacks(callbacks: EngineCallbacks): EngineCallbacks {
           if (error instanceof IllegalStateException) throw error;
           const fault = new HostShapingFault(error);
           lastHostErrorByCallbacks.set(callbacks, { message: fault.message, error });
-          throw fault;
+          throw new _BoringErr({ kind: "Failed", message: fault.message }, "prepared-paragraph.ts");
         }
       },
       resolve: callbacks.resolve,
@@ -102,6 +103,21 @@ function asProtocolRequest(request: PrepareParagraphRequest): ParagraphRequest {
 function mapRefusal(error: unknown, callbacks?: EngineCallbacks): never {
   if (error instanceof HostShapingFault) {
     throw error.hostError;
+  }
+  if (error instanceof _BoringErr) {
+    const lastHost = callbacks !== undefined ? lastHostErrorByCallbacks.get(callbacks) ?? null : null;
+    if (lastHost !== null) {
+      throw lastHost.error;
+    }
+    const payload = error.payload as { kind?: unknown; message?: unknown } | null;
+    if (payload !== null && typeof payload === "object") {
+      if (typeof payload.message === "string") {
+        throw makeIllegalArgument(payload.message);
+      }
+      if (typeof payload.kind === "string") {
+        throw makeIllegalArgument(payload.kind);
+      }
+    }
   }
   if (error instanceof ParagraphRequestException) {
     throw makeIllegalArgument(error.message);

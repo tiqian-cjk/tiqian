@@ -11,7 +11,13 @@ class ContextualQuoteRoleResolverCoverageSupport {
         new TestTraceRecorder("ContextualQuoteRoleResolverCoverageTest").section(n);
 
     public static function decisions(text:String, pairs:Null<Array<QuotePairAnalyzer.QuotePair>>):Array<QuoteRoleDecision> {
-        return new QuotePairAnalyzer().classifyQuoteRoles(text, pairs == null ? [] : pairs);
+        switch (new QuotePairAnalyzer().classifyQuoteRoles(text, pairs == null ? [] : pairs)) {
+            case Ok(ds):
+                return ds;
+            case Err(e):
+                TracedAssertions.fail(Std.string(e));
+                return [];
+        }
     }
 
     public static function anyRole(ds:Array<QuoteRoleDecision>, role:FontRole):Bool {
@@ -40,8 +46,14 @@ class ContextualQuoteRoleResolverCoverageSupport {
     public static function execute(n:String, text:String, paired:Bool = true):Array<QuoteRoleDecision> {
         start(n);
         final a = new QuotePairAnalyzer();
-        final p = paired ? a.analyze(text) : [];
-        return a.classifyQuoteRoles(text, p);
+        final p = paired ? QuotePairAnalyzerTestSupport.analyzeOk(text) : [];
+        switch (a.classifyQuoteRoles(text, p)) {
+            case Ok(ds):
+                return ds;
+            case Err(e):
+                TracedAssertions.fail(Std.string(e));
+                return [];
+        }
     }
 
     public static function surrogateText(codes:Array<Int>):String {
@@ -251,7 +263,7 @@ class ContextualQuoteRoleResolverCoverageTest {
     @:test public static function nonCjkInWordApostrophePaired():Void {
         final d = ContextualQuoteRoleResolverCoverageSupport.execute("nonCjkInWordApostrophePaired", "\u2018it\u2019s");
         final a = new QuotePairAnalyzer();
-        TracedAssertions.assertTrue(a.analyze("\u2018it\u2019s").length == 0);
+        TracedAssertions.assertTrue(QuotePairAnalyzerTestSupport.analyzeOk("\u2018it\u2019s").length == 0);
     }
 
     @:test public static function codePointLengthAtSurrogatePairInContent():Void {

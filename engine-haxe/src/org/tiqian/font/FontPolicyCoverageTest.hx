@@ -1,5 +1,7 @@
 package org.tiqian.font;
 
+import org.tiqian.core.CoreTestSupport;
+
 import org.tiqian.font.FontPolicy.FontRequest;
 import org.tiqian.font.FontPolicy.FontRoleFns;
 import org.tiqian.font.FontPolicy.FontCandidate;
@@ -17,17 +19,17 @@ class FontPolicyCoverageTest {
         final t = new TestTraceRecorder("FontPolicyCoverageTest");
         t.section("testCjkFontRoleClassifierAllRanges");
         final classifier = new CjkFontRoleClassifier();
-        TracedAssertions.assertEqualsFontRole(CjkText, classifier.classify("\u3105", new TextRange(0, 1)));
-        TracedAssertions.assertEqualsFontRole(CjkText, classifier.classify("\u31A0", new TextRange(0, 1)));
-        TracedAssertions.assertEqualsFontRole(CjkText, classifier.classify("\u3400", new TextRange(0, 1)));
-        TracedAssertions.assertEqualsFontRole(CjkText, classifier.classify("\u4E00", new TextRange(0, 1)));
-        TracedAssertions.assertEqualsFontRole(CjkText, classifier.classify("\uF900", new TextRange(0, 1)));
-        TracedAssertions.assertEqualsFontRole(CjkText, classifier.classify(FontPolicyCoverageTestSupport.surrogateText([0xD840, 0xDC00]), new TextRange(0, 2)));
-        TracedAssertions.assertEqualsFontRole(CjkText, classifier.classify(FontPolicyCoverageTestSupport.surrogateText([0xD869, 0xDF00]), new TextRange(0, 2)));
-        TracedAssertions.assertEqualsFontRole(CjkText, classifier.classify(FontPolicyCoverageTestSupport.surrogateText([0xD86D, 0xDF40]), new TextRange(0, 2)));
-        TracedAssertions.assertEqualsFontRole(CjkText, classifier.classify(FontPolicyCoverageTestSupport.surrogateText([0xD86E, 0xDC20]), new TextRange(0, 2)));
-        TracedAssertions.assertEqualsFontRole(CjkText, classifier.classify(FontPolicyCoverageTestSupport.surrogateText([0xD880, 0xDC00]), new TextRange(0, 2)));
-        TracedAssertions.assertEqualsFontRole(CjkText, classifier.classify(FontPolicyCoverageTestSupport.surrogateText([0xD888, 0xDC00]), new TextRange(0, 2)));
+        TracedAssertions.assertEqualsFontRole(CjkText, classifier.classify("\u3105", CoreTestSupport.textRange(0, 1)));
+        TracedAssertions.assertEqualsFontRole(CjkText, classifier.classify("\u31A0", CoreTestSupport.textRange(0, 1)));
+        TracedAssertions.assertEqualsFontRole(CjkText, classifier.classify("\u3400", CoreTestSupport.textRange(0, 1)));
+        TracedAssertions.assertEqualsFontRole(CjkText, classifier.classify("\u4E00", CoreTestSupport.textRange(0, 1)));
+        TracedAssertions.assertEqualsFontRole(CjkText, classifier.classify("\uF900", CoreTestSupport.textRange(0, 1)));
+        TracedAssertions.assertEqualsFontRole(CjkText, classifier.classify(FontPolicyCoverageTestSupport.surrogateText([0xD840, 0xDC00]), CoreTestSupport.textRange(0, 2)));
+        TracedAssertions.assertEqualsFontRole(CjkText, classifier.classify(FontPolicyCoverageTestSupport.surrogateText([0xD869, 0xDF00]), CoreTestSupport.textRange(0, 2)));
+        TracedAssertions.assertEqualsFontRole(CjkText, classifier.classify(FontPolicyCoverageTestSupport.surrogateText([0xD86D, 0xDF40]), CoreTestSupport.textRange(0, 2)));
+        TracedAssertions.assertEqualsFontRole(CjkText, classifier.classify(FontPolicyCoverageTestSupport.surrogateText([0xD86E, 0xDC20]), CoreTestSupport.textRange(0, 2)));
+        TracedAssertions.assertEqualsFontRole(CjkText, classifier.classify(FontPolicyCoverageTestSupport.surrogateText([0xD880, 0xDC00]), CoreTestSupport.textRange(0, 2)));
+        TracedAssertions.assertEqualsFontRole(CjkText, classifier.classify(FontPolicyCoverageTestSupport.surrogateText([0xD888, 0xDC00]), CoreTestSupport.textRange(0, 2)));
         final punct = [
             "\u3000", "\u2014", "\u2013", "\u203C", "\u2047", "\u2026", "\u2027", "\u22EF", "\u30FB", "\u2E3A", "\u00B7", "\u2022", "\uFF01", "\uFF1F",
             "\uFF0C", "\uFF0E", "\uFF0F", "\uFF1A", "\uFF1B", "\uFF08", "\uFF09", "\uFF5E"
@@ -35,50 +37,50 @@ class FontPolicyCoverageTest {
         var i = 0;
         while (i < punct.length) {
             var ch = punct[i];
-            TracedAssertions.assertEqualsFontRole(CjkPunctuation, classifier.classify(ch, new TextRange(0, ch.length)), "Expected CjkPunctuation for " + ch);
+            TracedAssertions.assertEqualsFontRole(CjkPunctuation, classifier.classify(ch, CoreTestSupport.textRange(0, ch.length)), "Expected CjkPunctuation for " + ch);
             i++;
         }
-        TracedAssertions.assertEqualsFontRole(WesternText, classifier.classify("a\u2019b", new TextRange(1, 2)));
-        TracedAssertions.assertEqualsFontRole(WesternText, classifier.classify("a\u201Db", new TextRange(1, 2)));
-        TracedAssertions.assertEqualsFontRole(CjkPunctuation, classifier.classify("\u2019b", new TextRange(0, 1)));
-        TracedAssertions.assertEqualsFontRole(CjkPunctuation, classifier.classify("a\u2019", new TextRange(1, 2)));
-        TracedAssertions.assertEqualsFontRole(CjkPunctuation, classifier.classify("\u4E2D\u2019\u6587", new TextRange(1, 2)));
+        TracedAssertions.assertEqualsFontRole(WesternText, classifier.classify("a\u2019b", CoreTestSupport.textRange(1, 2)));
+        TracedAssertions.assertEqualsFontRole(WesternText, classifier.classify("a\u201Db", CoreTestSupport.textRange(1, 2)));
+        TracedAssertions.assertEqualsFontRole(CjkPunctuation, classifier.classify("\u2019b", CoreTestSupport.textRange(0, 1)));
+        TracedAssertions.assertEqualsFontRole(CjkPunctuation, classifier.classify("a\u2019", CoreTestSupport.textRange(1, 2)));
+        TracedAssertions.assertEqualsFontRole(CjkPunctuation, classifier.classify("\u4E2D\u2019\u6587", CoreTestSupport.textRange(1, 2)));
         TracedAssertions.assertEqualsFontRole(CjkPunctuation,
-            classifier.classify(FontPolicyCoverageTestSupport.surrogateText([0xD83D, 0xDE00, 0x2019, 'b'.code]), new TextRange(2, 3)));
+            classifier.classify(FontPolicyCoverageTestSupport.surrogateText([0xD83D, 0xDE00, 0x2019, 'b'.code]), CoreTestSupport.textRange(2, 3)));
         TracedAssertions.assertEqualsFontRole(CjkPunctuation,
-            classifier.classify(FontPolicyCoverageTestSupport.surrogateText(['A'.code, 0xDC00, 0x2019, 'b'.code]), new TextRange(2, 3)));
+            classifier.classify(FontPolicyCoverageTestSupport.surrogateText(['A'.code, 0xDC00, 0x2019, 'b'.code]), CoreTestSupport.textRange(2, 3)));
         TracedAssertions.assertEqualsFontRole(CjkPunctuation,
-            classifier.classify(FontPolicyCoverageTestSupport.surrogateText([0xE000, 0xDC00, 0x2019, 'b'.code]), new TextRange(2, 3)));
+            classifier.classify(FontPolicyCoverageTestSupport.surrogateText([0xE000, 0xDC00, 0x2019, 'b'.code]), CoreTestSupport.textRange(2, 3)));
         TracedAssertions.assertEqualsFontRole(CjkPunctuation,
-            classifier.classify(FontPolicyCoverageTestSupport.surrogateText([0xDC00, 0x2019, 'b'.code]), new TextRange(1, 2)));
-        TracedAssertions.assertEqualsFontRole(CjkPunctuation, classifier.classify("\uE000\u2019b", new TextRange(1, 2)));
+            classifier.classify(FontPolicyCoverageTestSupport.surrogateText([0xDC00, 0x2019, 'b'.code]), CoreTestSupport.textRange(1, 2)));
+        TracedAssertions.assertEqualsFontRole(CjkPunctuation, classifier.classify("\uE000\u2019b", CoreTestSupport.textRange(1, 2)));
         TracedAssertions.assertEqualsFontRole(CjkPunctuation,
-            classifier.classify(FontPolicyCoverageTestSupport.surrogateText(['a'.code, 0x2019, 0xD83D, 0xDE00]), new TextRange(1, 2)));
-        TracedAssertions.assertEqualsFontRole(Unknown, classifier.classify("\uE000", new TextRange(0, 1)));
-        TracedAssertions.assertEqualsFontRole(WesternText, classifier.classify(FontPolicyCoverageTestSupport.surrogateText([0xD804, 0xDC00]), new TextRange(0, 2)));
-        TracedAssertions.assertEqualsFontRole(WesternText, classifier.classify("A", new TextRange(0, 1)));
-        TracedAssertions.assertEqualsFontRole(WesternText, classifier.classify("z", new TextRange(0, 1)));
-        TracedAssertions.assertEqualsFontRole(WesternText, classifier.classify("0", new TextRange(0, 1)));
-        TracedAssertions.assertEqualsFontRole(WesternText, classifier.classify(" ", new TextRange(0, 1)));
-        TracedAssertions.assertEqualsFontRole(WesternText, classifier.classify("+", new TextRange(0, 1)));
-        TracedAssertions.assertEqualsFontRole(WesternText, classifier.classify("\u00C0", new TextRange(0, 1)));
-        TracedAssertions.assertEqualsFontRole(WesternText, classifier.classify("\u0150", new TextRange(0, 1)));
-        TracedAssertions.assertEqualsFontRole(Emoji, classifier.classify(FontPolicyCoverageTestSupport.surrogateText([0xD83D, 0xDE00]), new TextRange(0, 2)));
-        TracedAssertions.assertEqualsFontRole(Symbol, classifier.classify("\u2260", new TextRange(0, 1)));
-        TracedAssertions.assertEqualsFontRole(Symbol, classifier.classify("\u20AC", new TextRange(0, 1)));
-        TracedAssertions.assertEqualsFontRole(Symbol, classifier.classify("\u02D8", new TextRange(0, 1)));
-        TracedAssertions.assertEqualsFontRole(Symbol, classifier.classify("\u00A9", new TextRange(0, 1)));
-        TracedAssertions.assertEqualsFontRole(Unknown, classifier.classify("\u0001", new TextRange(0, 1)));
+            classifier.classify(FontPolicyCoverageTestSupport.surrogateText(['a'.code, 0x2019, 0xD83D, 0xDE00]), CoreTestSupport.textRange(1, 2)));
+        TracedAssertions.assertEqualsFontRole(Unknown, classifier.classify("\uE000", CoreTestSupport.textRange(0, 1)));
+        TracedAssertions.assertEqualsFontRole(WesternText, classifier.classify(FontPolicyCoverageTestSupport.surrogateText([0xD804, 0xDC00]), CoreTestSupport.textRange(0, 2)));
+        TracedAssertions.assertEqualsFontRole(WesternText, classifier.classify("A", CoreTestSupport.textRange(0, 1)));
+        TracedAssertions.assertEqualsFontRole(WesternText, classifier.classify("z", CoreTestSupport.textRange(0, 1)));
+        TracedAssertions.assertEqualsFontRole(WesternText, classifier.classify("0", CoreTestSupport.textRange(0, 1)));
+        TracedAssertions.assertEqualsFontRole(WesternText, classifier.classify(" ", CoreTestSupport.textRange(0, 1)));
+        TracedAssertions.assertEqualsFontRole(WesternText, classifier.classify("+", CoreTestSupport.textRange(0, 1)));
+        TracedAssertions.assertEqualsFontRole(WesternText, classifier.classify("\u00C0", CoreTestSupport.textRange(0, 1)));
+        TracedAssertions.assertEqualsFontRole(WesternText, classifier.classify("\u0150", CoreTestSupport.textRange(0, 1)));
+        TracedAssertions.assertEqualsFontRole(Emoji, classifier.classify(FontPolicyCoverageTestSupport.surrogateText([0xD83D, 0xDE00]), CoreTestSupport.textRange(0, 2)));
+        TracedAssertions.assertEqualsFontRole(Symbol, classifier.classify("\u2260", CoreTestSupport.textRange(0, 1)));
+        TracedAssertions.assertEqualsFontRole(Symbol, classifier.classify("\u20AC", CoreTestSupport.textRange(0, 1)));
+        TracedAssertions.assertEqualsFontRole(Symbol, classifier.classify("\u02D8", CoreTestSupport.textRange(0, 1)));
+        TracedAssertions.assertEqualsFontRole(Symbol, classifier.classify("\u00A9", CoreTestSupport.textRange(0, 1)));
+        TracedAssertions.assertEqualsFontRole(Unknown, classifier.classify("\u0001", CoreTestSupport.textRange(0, 1)));
     }
 
     @:test(except = ["swift", "rust"]) public static function testCjkFontRoleClassifierLoneHighSurrogates():Void {
         final t = new TestTraceRecorder("FontPolicyCoverageTest");
         t.section("testCjkFontRoleClassifierLoneHighSurrogates");
         final classifier = new CjkFontRoleClassifier();
-        TracedAssertions.assertEqualsFontRole(Unknown, classifier.classify(FontPolicyCoverageTestSupport.surrogateText([0xD800]), new TextRange(0, 1)));
+        TracedAssertions.assertEqualsFontRole(Unknown, classifier.classify(FontPolicyCoverageTestSupport.surrogateText([0xD800]), CoreTestSupport.textRange(0, 1)));
         TracedAssertions.assertEqualsFontRole(Unknown,
-            classifier.classify(FontPolicyCoverageTestSupport.surrogateText([0xD800, 'A'.code]), new TextRange(0, 2)));
-        TracedAssertions.assertEqualsFontRole(Unknown, classifier.classify(FontPolicyCoverageTestSupport.surrogateText([0xD800, 0xE000]), new TextRange(0, 2)));
+            classifier.classify(FontPolicyCoverageTestSupport.surrogateText([0xD800, 'A'.code]), CoreTestSupport.textRange(0, 2)));
+        TracedAssertions.assertEqualsFontRole(Unknown, classifier.classify(FontPolicyCoverageTestSupport.surrogateText([0xD800, 0xE000]), CoreTestSupport.textRange(0, 2)));
     }
 
     @:test public static function testFontEnumsAndModels():Void {
@@ -191,7 +193,7 @@ class FontPolicyCoverageTest {
         final candidateCopy = new FontCandidate(candidate.key, candidate.family, candidate.role);
         TracedAssertions.assertEqualsRendered(Std.string(candidate), Std.string(candidateCopy));
         TracedAssertions.assertTrue(Std.string(candidate) == Std.string(candidateCopy));
-        final decision = new FontDecision(new TextRange(0, 1), candidate, CjkText, "reason");
+        final decision = new FontDecision(CoreTestSupport.textRange(0, 1), candidate, CjkText, "reason");
         TracedAssertions.assertEqualsRendered("TextRange(start=0, end=1)", Std.string(decision.range));
         TracedAssertions.assertEqualsRendered(Std.string(candidate), Std.string(decision.candidate));
         TracedAssertions.assertEqualsFontRole(CjkText, decision.role);
@@ -211,18 +213,18 @@ class FontPolicyCoverageTest {
         final t = new TestTraceRecorder("FontPolicyCoverageTest");
         t.section("testPreferCjkForAmbiguousPunctuationResolver");
         final resolver = new PreferCjkForAmbiguousPunctuationResolver("cjk-key", "latin-key", "symbol-key");
-        var d = resolver.resolve("\u4E2D", new TextRange(0, 1), new FontRequest(["CustomCjk"], "zh-Hans", CjkText));
+        var d = resolver.resolve("\u4E2D", CoreTestSupport.textRange(0, 1), new FontRequest(["CustomCjk"], "zh-Hans", CjkText));
         TracedAssertions.assertEqualsString("cjk-key", d.candidate.key);
         TracedAssertions.assertEqualsString("CustomCjk", d.candidate.family);
-        d = resolver.resolve("\u4E2D", new TextRange(0, 1), new FontRequest([], "zh-Hans", CjkPunctuation));
+        d = resolver.resolve("\u4E2D", CoreTestSupport.textRange(0, 1), new FontRequest([], "zh-Hans", CjkPunctuation));
         TracedAssertions.assertEqualsString("cjk-key", d.candidate.family);
-        d = resolver.resolve("A", new TextRange(0, 1), new FontRequest([], "en", WesternText));
+        d = resolver.resolve("A", CoreTestSupport.textRange(0, 1), new FontRequest([], "en", WesternText));
         TracedAssertions.assertEqualsString("latin-key", d.candidate.key);
-        d = resolver.resolve("\u00A9", new TextRange(0, 1), new FontRequest([], "en", Symbol));
+        d = resolver.resolve("\u00A9", CoreTestSupport.textRange(0, 1), new FontRequest([], "en", Symbol));
         TracedAssertions.assertEqualsString("symbol-key", d.candidate.key);
-        d = resolver.resolve(FontPolicyCoverageTestSupport.surrogateText([0xD83D, 0xDE00]), new TextRange(0, 2), new FontRequest([], "en", Emoji));
+        d = resolver.resolve(FontPolicyCoverageTestSupport.surrogateText([0xD83D, 0xDE00]), CoreTestSupport.textRange(0, 2), new FontRequest([], "en", Emoji));
         TracedAssertions.assertEqualsString("symbol-key", d.candidate.key);
-        d = resolver.resolve("\u0001", new TextRange(0, 1), new FontRequest([], "en", Unknown));
+        d = resolver.resolve("\u0001", CoreTestSupport.textRange(0, 1), new FontRequest([], "en", Unknown));
         TracedAssertions.assertEqualsString("symbol-key", d.candidate.key);
     }
 

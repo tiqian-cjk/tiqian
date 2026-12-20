@@ -1,8 +1,7 @@
 package org.tiqian.test;
 
 import org.tiqian.core.Rect;
-import org.tiqian.core.TextRangeError;
-import org.tiqian.core.TiqianIllegalArgumentException;
+import org.tiqian.core.TiqianError;
 import org.tiqian.test.ShapingEvidence.MetricsEvidenceEntry;
 import org.tiqian.test.ShapingEvidence.MetricsEvidenceKey;
 import org.tiqian.test.ShapingEvidence.RecordedFontMetrics;
@@ -11,6 +10,7 @@ import org.tiqian.test.ShapingEvidence.RecordedShapingDecision;
 import org.tiqian.test.ShapingEvidence.RecordedShapingResult;
 import org.tiqian.test.ShapingEvidence.ShapingEvidenceEntry;
 import org.tiqian.test.ShapingEvidence.ShapingEvidenceKey;
+import std.Result;
 import std.SortedMap;
 
 /**
@@ -125,7 +125,7 @@ class ShapingEvidenceJson {
 
     // --- typed accessors (loud failures mirror Kotlin getValue semantics) ---
 
-    private static function field(obj:Array<JsonMember>, name:String):JsonValue {
+    private static function field(obj:Array<JsonMember>, name:String):Result<JsonValue, TiqianError> {
         var found:Null<JsonValue> = null;
         for (i in 0...obj.length) {
             if (obj[i].name == name) {
@@ -134,12 +134,12 @@ class ShapingEvidenceJson {
             }
         }
         if (found == null) {
-            throw new TiqianIllegalArgumentException(TextRangeError.Message("Missing JSON field: " + name));
+            return Err(InvalidArgument("Missing JSON field: " + name));
         }
-        return found;
+        return Ok(found);
     }
 
-    private static function strRequired(v:JsonValue, name:String):String {
+    private static function strRequired(v:JsonValue, name:String):Result<String, TiqianError> {
         var value:Null<String> = null;
         switch (v) {
             case JStr(s):
@@ -156,12 +156,12 @@ class ShapingEvidenceJson {
                 value = null;
         }
         if (value == null) {
-            throw new TiqianIllegalArgumentException(TextRangeError.Message("Field " + name + ": expected string"));
+            return Err(InvalidArgument("Field " + name + ": expected string"));
         }
-        return value;
+        return Ok(value);
     }
 
-    private static function numRequired(v:JsonValue, name:String):Float {
+    private static function numRequired(v:JsonValue, name:String):Result<Float, TiqianError> {
         var matched = false;
         var value = 0.0;
         switch (v) {
@@ -180,16 +180,19 @@ class ShapingEvidenceJson {
                 matched = false;
         }
         if (!matched) {
-            throw new TiqianIllegalArgumentException(TextRangeError.Message("Field " + name + ": expected number"));
+            return Err(InvalidArgument("Field " + name + ": expected number"));
         }
-        return value;
+        return Ok(value);
     }
 
-    private static function intRequired(v:JsonValue, name:String):Int {
-        return Std.int(numRequired(v, name));
+    private static function intRequired(v:JsonValue, name:String):Result<Int, TiqianError> {
+        return switch (numRequired(v, name)) {
+            case Ok(n): Ok(Std.int(n));
+            case Err(e): Err(e);
+        };
     }
 
-    private static function boolRequired(v:JsonValue, name:String):Bool {
+    private static function boolRequired(v:JsonValue, name:String):Result<Bool, TiqianError> {
         var matched = false;
         var value = false;
         switch (v) {
@@ -208,21 +211,27 @@ class ShapingEvidenceJson {
                 matched = false;
         }
         if (!matched) {
-            throw new TiqianIllegalArgumentException(TextRangeError.Message("Field " + name + ": expected bool"));
+            return Err(InvalidArgument("Field " + name + ": expected bool"));
         }
-        return value;
+        return Ok(value);
     }
 
-    private static function strArrayRequired(v:JsonValue, name:String):Array<String> {
-        final values = arrRequired(v, name);
+    private static function strArrayRequired(v:JsonValue, name:String):Result<Array<String>, TiqianError> {
+        final values = switch (arrRequired(v, name)) {
+            case Ok(a): a;
+            case Err(e): return Err(e);
+        };
         final out:Array<String> = [];
         for (i in 0...values.length) {
-            out.push(strRequired(values[i], name + "[" + i + "]"));
+            switch (strRequired(values[i], name + "[" + i + "]")) {
+                case Ok(s): out.push(s);
+                case Err(e): return Err(e);
+            }
         }
-        return out;
+        return Ok(out);
     }
 
-    private static function strOrNull(v:JsonValue, name:String):Null<String> {
+    private static function strOrNull(v:JsonValue, name:String):Result<Null<String>, TiqianError> {
         var nullKind = false;
         var value:Null<String> = null;
         switch (v) {
@@ -240,12 +249,12 @@ class ShapingEvidenceJson {
                 value = null;
         }
         if (!nullKind && value == null) {
-            throw new TiqianIllegalArgumentException(TextRangeError.Message("Field " + name + ": expected string or null"));
+            return Err(InvalidArgument("Field " + name + ": expected string or null"));
         }
-        return value;
+        return Ok(value);
     }
 
-    private static function floatOrNull(v:JsonValue, name:String):Null<Float> {
+    private static function floatOrNull(v:JsonValue, name:String):Result<Null<Float>, TiqianError> {
         var nullKind = false;
         var value:Null<Float> = null;
         switch (v) {
@@ -263,24 +272,42 @@ class ShapingEvidenceJson {
                 value = null;
         }
         if (!nullKind && value == null) {
-            throw new TiqianIllegalArgumentException(TextRangeError.Message("Field " + name + ": expected number or null"));
+            return Err(InvalidArgument("Field " + name + ": expected number or null"));
         }
-        return value;
+        return Ok(value);
     }
 
-    private static function rectOrNull(v:JsonValue, name:String):Null<Rect> {
-        final values = arrOrNull(v, name);
+    private static function rectOrNull(v:JsonValue, name:String):Result<Null<Rect>, TiqianError> {
+        final values = switch (arrOrNull(v, name)) {
+            case Ok(a): a;
+            case Err(e): return Err(e);
+        };
         if (values == null) {
-            return null;
+            return Ok(null);
         }
         if (values.length != 4) {
-            throw new TiqianIllegalArgumentException(TextRangeError.Message("Field " + name + ": expected 4 bounds values, got " + values.length));
+            return Err(InvalidArgument("Field " + name + ": expected 4 bounds values, got " + values.length));
         }
-        return new Rect(numRequired(values[0], name + "[0]"), numRequired(values[1], name + "[1]"), numRequired(values[2], name + "[2]"),
-            numRequired(values[3], name + "[3]"));
+        final a0 = switch (numRequired(values[0], name + "[0]")) {
+            case Ok(n): n;
+            case Err(e): return Err(e);
+        };
+        final a1 = switch (numRequired(values[1], name + "[1]")) {
+            case Ok(n): n;
+            case Err(e): return Err(e);
+        };
+        final a2 = switch (numRequired(values[2], name + "[2]")) {
+            case Ok(n): n;
+            case Err(e): return Err(e);
+        };
+        final a3 = switch (numRequired(values[3], name + "[3]")) {
+            case Ok(n): n;
+            case Err(e): return Err(e);
+        };
+        return Ok(new Rect(a0, a1, a2, a3));
     }
 
-    private static function arrOrNull(v:JsonValue, name:String):Null<Array<JsonValue>> {
+    private static function arrOrNull(v:JsonValue, name:String):Result<Null<Array<JsonValue>>, TiqianError> {
         var nullKind = false;
         var value:Null<Array<JsonValue>> = null;
         switch (v) {
@@ -298,12 +325,12 @@ class ShapingEvidenceJson {
                 value = null;
         }
         if (!nullKind && value == null) {
-            throw new TiqianIllegalArgumentException(TextRangeError.Message("Field " + name + ": expected array or null"));
+            return Err(InvalidArgument("Field " + name + ": expected array or null"));
         }
-        return value;
+        return Ok(value);
     }
 
-    private static function arrRequired(v:JsonValue, name:String):Array<JsonValue> {
+    private static function arrRequired(v:JsonValue, name:String):Result<Array<JsonValue>, TiqianError> {
         var value:Null<Array<JsonValue>> = null;
         switch (v) {
             case JArr(a):
@@ -320,12 +347,12 @@ class ShapingEvidenceJson {
                 value = null;
         }
         if (value == null) {
-            throw new TiqianIllegalArgumentException(TextRangeError.Message("Field " + name + ": expected array"));
+            return Err(InvalidArgument("Field " + name + ": expected array"));
         }
-        return value;
+        return Ok(value);
     }
 
-    private static function objRequired(v:JsonValue, name:String):Array<JsonMember> {
+    private static function objRequired(v:JsonValue, name:String):Result<Array<JsonMember>, TiqianError> {
         var value:Null<Array<JsonMember>> = null;
         switch (v) {
             case JObj(o):
@@ -342,9 +369,9 @@ class ShapingEvidenceJson {
                 value = null;
         }
         if (value == null) {
-            throw new TiqianIllegalArgumentException(TextRangeError.Message("Field " + name + ": expected object"));
+            return Err(InvalidArgument("Field " + name + ": expected object"));
         }
-        return value;
+        return Ok(value);
     }
 
     // --- recursive-descent parser (no Dynamic; corpus is kotlinx output) ---
@@ -365,34 +392,46 @@ class ShapingEvidenceJson {
         }
     }
 
-    private static function parseValue(cur:JsonCursor, text:String):JsonValue {
+    private static function parseValue(cur:JsonCursor, text:String):Result<JsonValue, TiqianError> {
         skipWs(cur, text);
         final c = text.charCodeAt(cur.pos);
         if (c == "{".code) {
-            return JObj(parseObject(cur, text));
+            return switch (parseObject(cur, text)) {
+                case Ok(o): Ok(JObj(o));
+                case Err(e): Err(e);
+            };
         }
         if (c == "[".code) {
-            return JArr(parseArray(cur, text));
+            return switch (parseArray(cur, text)) {
+                case Ok(a): Ok(JArr(a));
+                case Err(e): Err(e);
+            };
         }
         if (c == '"'.code) {
-            return JStr(parseString(cur, text));
+            return switch (parseString(cur, text)) {
+                case Ok(s): Ok(JStr(s));
+                case Err(e): Err(e);
+            };
         }
         if (text.substr(cur.pos, 4) == "true") {
             cur.pos += 4;
-            return JBool(true);
+            return Ok(JBool(true));
         }
         if (text.substr(cur.pos, 5) == "false") {
             cur.pos += 5;
-            return JBool(false);
+            return Ok(JBool(false));
         }
         if (text.substr(cur.pos, 4) == "null") {
             cur.pos += 4;
-            return JNull;
+            return Ok(JNull);
         }
-        return JNum(parseNumber(cur, text));
+        return switch (parseNumber(cur, text)) {
+            case Ok(n): Ok(JNum(n));
+            case Err(e): Err(e);
+        };
     }
 
-    private static function parseObject(cur:JsonCursor, text:String):Array<JsonMember> {
+    private static function parseObject(cur:JsonCursor, text:String):Result<Array<JsonMember>, TiqianError> {
         final members:Array<JsonMember> = [];
         cur.pos++; // consume '{'
         skipWs(cur, text);
@@ -404,16 +443,23 @@ class ShapingEvidenceJson {
         while (!closed) {
             skipWs(cur, text);
             if (text.charCodeAt(cur.pos) != '"'.code) {
-                throw new TiqianIllegalArgumentException(TextRangeError.Message("Malformed JSON: expected member name at offset " + cur.pos));
+                return Err(InvalidArgument("Malformed JSON: expected member name at offset " + cur.pos));
             }
-            final name = parseString(cur, text);
+            final name = switch (parseString(cur, text)) {
+                case Ok(s): s;
+                case Err(e): return Err(e);
+            };
             skipWs(cur, text);
             if (text.charCodeAt(cur.pos) != ":".code) {
-                throw new TiqianIllegalArgumentException(TextRangeError.Message("Malformed JSON: expected ':' at offset " + cur.pos));
+                return Err(InvalidArgument("Malformed JSON: expected ':' at offset " + cur.pos));
             }
             cur.pos++;
             skipWs(cur, text);
-            members.push(new JsonMember(name, parseValue(cur, text)));
+            final val = switch (parseValue(cur, text)) {
+                case Ok(v): v;
+                case Err(e): return Err(e);
+            };
+            members.push(new JsonMember(name, val));
             skipWs(cur, text);
             final c = text.charCodeAt(cur.pos);
             if (c == ",".code) {
@@ -422,13 +468,13 @@ class ShapingEvidenceJson {
                 cur.pos++;
                 closed = true;
             } else {
-                throw new TiqianIllegalArgumentException(TextRangeError.Message("Malformed JSON: expected ',' or '}' at offset " + cur.pos));
+                return Err(InvalidArgument("Malformed JSON: expected ',' or '}' at offset " + cur.pos));
             }
         }
-        return members;
+        return Ok(members);
     }
 
-    private static function parseArray(cur:JsonCursor, text:String):Array<JsonValue> {
+    private static function parseArray(cur:JsonCursor, text:String):Result<Array<JsonValue>, TiqianError> {
         final values:Array<JsonValue> = [];
         cur.pos++; // consume '['
         skipWs(cur, text);
@@ -439,7 +485,10 @@ class ShapingEvidenceJson {
         }
         while (!closed) {
             skipWs(cur, text);
-            values.push(parseValue(cur, text));
+            switch (parseValue(cur, text)) {
+                case Ok(v): values.push(v);
+                case Err(e): return Err(e);
+            }
             skipWs(cur, text);
             final c = text.charCodeAt(cur.pos);
             if (c == ",".code) {
@@ -448,13 +497,13 @@ class ShapingEvidenceJson {
                 cur.pos++;
                 closed = true;
             } else {
-                throw new TiqianIllegalArgumentException(TextRangeError.Message("Malformed JSON: expected ',' or ']' at offset " + cur.pos));
+                return Err(InvalidArgument("Malformed JSON: expected ',' or ']' at offset " + cur.pos));
             }
         }
-        return values;
+        return Ok(values);
     }
 
-    private static function parseString(cur:JsonCursor, text:String):String {
+    private static function parseString(cur:JsonCursor, text:String):Result<String, TiqianError> {
         cur.pos++; // consume '"'
         final buf = new StringBuf();
         var done = false;
@@ -491,20 +540,23 @@ class ShapingEvidenceJson {
                     buf.addChar(9);
                     cur.pos++;
                 } else if (e == "u".code) {
-                    buf.addChar(parseHex4(text, cur.pos + 1));
+                    switch (parseHex4(text, cur.pos + 1)) {
+                        case Ok(h): buf.addChar(h);
+                        case Err(err): return Err(err);
+                    }
                     cur.pos += 5;
                 } else {
-                    throw new TiqianIllegalArgumentException(TextRangeError.Message("Malformed JSON: unsupported escape at offset " + cur.pos));
+                    return Err(InvalidArgument("Malformed JSON: unsupported escape at offset " + cur.pos));
                 }
             } else {
                 buf.addChar(c);
                 cur.pos++;
             }
         }
-        return buf.toString();
+        return Ok(buf.toString());
     }
 
-    private static function parseHex4(text:String, start:Int):Int {
+    private static function parseHex4(text:String, start:Int):Result<Int, TiqianError> {
         var value = 0;
         for (i in 0...4) {
             final c = text.charCodeAt(start + i);
@@ -516,14 +568,14 @@ class ShapingEvidenceJson {
             } else if (c >= "A".code && c <= "F".code) {
                 digit = c - "A".code + 10;
             } else {
-                throw new TiqianIllegalArgumentException(TextRangeError.Message("Malformed JSON: bad \\u escape at offset " + start));
+                return Err(InvalidArgument("Malformed JSON: bad \\u escape at offset " + start));
             }
             value = value * 16 + digit;
         }
-        return value;
+        return Ok(value);
     }
 
-    private static function parseNumber(cur:JsonCursor, text:String):Float {
+    private static function parseNumber(cur:JsonCursor, text:String):Result<Float, TiqianError> {
         final start = cur.pos;
         var scanning = true;
         while (scanning) {
@@ -539,8 +591,8 @@ class ShapingEvidenceJson {
             }
         }
         if (cur.pos == start) {
-            throw new TiqianIllegalArgumentException(TextRangeError.Message("Malformed JSON: expected value at offset " + start));
+            return Err(InvalidArgument("Malformed JSON: expected value at offset " + start));
         }
-        return Std.parseFloat(text.substring(start, cur.pos));
+        return Ok(Std.parseFloat(text.substring(start, cur.pos)));
     }
 }

@@ -535,7 +535,7 @@ class AndroidNativeFontBackendTest {
                 content = TiqianTextContent(paragraph),
                 textStyle = TextStyle(fontSize = 28f, locale = "zh-Hans"),
                 paragraphStyle = ParagraphStyle(),
-                constraints = LayoutConstraints(maxWidth = 560f),
+                constraints = LayoutConstraints.create(maxWidth = 560f),
             ),
         )
         val elapsedMs = (SystemClock.elapsedRealtimeNanos() - start) / 1_000_000
@@ -605,7 +605,7 @@ class AndroidNativeFontBackendTest {
             val input = LayoutInput(
                 content = TiqianTextContent(text),
                 textStyle = style,
-                constraints = LayoutConstraints(maxWidth = 224f),
+                constraints = LayoutConstraints.create(maxWidth = 224f),
             )
             val nativeEngine = ExplainableStubParagraphLayoutEngine(
                 textShaper = native,

@@ -1,5 +1,7 @@
 package org.tiqian.core;
 
+import std.Result;
+
 /**
  * End-anchored dash and dot fitting for line patterns. The handwritten engine
  * published these two functions from org.tiqian.core; the port had dropped
@@ -14,15 +16,15 @@ class FittedLinePatternGeometry {
      */
     @:topLevel
     public static function fittedDottedLineCenters(spanLeft:Float, spanRight:Float, keptLeft:Float, keptRight:Float, dotDiameter:Float,
-            gapLength:Float):Array<Float> {
+            gapLength:Float):Result<Array<Float>, TiqianError> {
         if (!Math.isFinite(spanLeft) || !Math.isFinite(spanRight) || !Math.isFinite(keptLeft) || !Math.isFinite(keptRight))
-            throw new TiqianIllegalArgumentException(Message("Failed requirement."));
+            return Err(InvalidArgument("Failed requirement."));
         if (!Math.isFinite(dotDiameter) || dotDiameter <= 0.0)
-            throw new TiqianIllegalArgumentException(Message("Failed requirement."));
+            return Err(InvalidArgument("Failed requirement."));
         if (!Math.isFinite(gapLength) || gapLength < 0.0)
-            throw new TiqianIllegalArgumentException(Message("Failed requirement."));
+            return Err(InvalidArgument("Failed requirement."));
         if (spanRight <= spanLeft || keptRight <= keptLeft)
-            return [];
+            return Ok([]);
 
         final dottedCenterEpsilon:Float = 0.001;
         final radius:Float = dotDiameter / 2.0;
@@ -42,7 +44,7 @@ class FittedLinePatternGeometry {
                 && center + radius <= keptRight + dottedCenterEpsilon;
             final shortSpanIsFullyKept:Bool = spanWidth < dotDiameter && keptLeft <= spanLeft + dottedCenterEpsilon
                 && keptRight >= spanRight - dottedCenterEpsilon;
-            return completeDotFits || shortSpanIsFullyKept ? [center] : [];
+            return Ok(completeDotFits || shortSpanIsFullyKept ? [center] : []);
         }
 
         final firstCenter:Float = spanLeft + radius;
@@ -55,7 +57,7 @@ class FittedLinePatternGeometry {
                 centers.push(center);
             index += 1;
         }
-        return centers;
+        return Ok(centers);
     }
 
     /**
@@ -66,19 +68,20 @@ class FittedLinePatternGeometry {
      * an unmatched end gap.
      */
     @:topLevel
-    public static function fittedDashedLineSegments(spanLeft:Float, spanRight:Float, dashLength:Float, gapLength:Float):Array<Float> {
+    public static function fittedDashedLineSegments(spanLeft:Float, spanRight:Float, dashLength:Float,
+            gapLength:Float):Result<Array<Float>, TiqianError> {
         if (!Math.isFinite(spanLeft) || !Math.isFinite(spanRight))
-            throw new TiqianIllegalArgumentException(Message("Failed requirement."));
+            return Err(InvalidArgument("Failed requirement."));
         if (!Math.isFinite(dashLength) || dashLength <= 0.0)
-            throw new TiqianIllegalArgumentException(Message("Failed requirement."));
+            return Err(InvalidArgument("Failed requirement."));
         if (!Math.isFinite(gapLength) || gapLength < 0.0)
-            throw new TiqianIllegalArgumentException(Message("Failed requirement."));
+            return Err(InvalidArgument("Failed requirement."));
         if (spanRight <= spanLeft)
-            return [];
+            return Ok([]);
 
         final spanWidth:Float = spanRight - spanLeft;
         if (spanWidth < dashLength * 2.0)
-            return [spanLeft, spanRight];
+            return Ok([spanLeft, spanRight]);
 
         var fittedCount:Int = Math.round((spanWidth + gapLength) / (dashLength + gapLength));
         if (fittedCount < 2)
@@ -97,6 +100,6 @@ class FittedLinePatternGeometry {
             segments.push(coordinateIndex % 2 == 0 ? dashLeft : dashLeft + dashLength);
             coordinateIndex += 1;
         }
-        return segments;
+        return Ok(segments);
     }
 }

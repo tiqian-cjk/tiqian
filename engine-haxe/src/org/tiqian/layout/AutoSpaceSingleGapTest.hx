@@ -1,5 +1,7 @@
 package org.tiqian.layout;
 
+import org.tiqian.core.CoreTestSupport;
+
 import org.tiqian.core.*;
 import org.tiqian.test.trace.TestTraceRecorder;
 import org.tiqian.test.trace.TracedAssertions;
@@ -9,7 +11,7 @@ class AutoSpaceSingleGapTest {
         final t = new TestTraceRecorder("AutoSpaceSingleGapTest");
         t.section("attachedReferenceBetweenCjkTextDoesNotInventAnAutospaceGap");
         final r = AutoSpaceSingleGapTestSupport.layout("正文1后文", [
-            new TextSpan(new TextRange(2, 3), new TextStyle(null, null, null, null, null, null, InlineAttachment.Previous))
+            new TextSpan(CoreTestSupport.textRange(2, 3), new TextStyle(null, null, null, null, null, null, InlineAttachment.Previous))
         ]);
         TracedAssertions.assertTrue(r.debug.autoSpaceDecisions.length == 0, AutoSpaceSingleGapTestSupport.renderAutoSpaceDecisions(r.debug.autoSpaceDecisions));
     }
@@ -18,7 +20,7 @@ class AutoSpaceSingleGapTest {
         final t = new TestTraceRecorder("AutoSpaceSingleGapTest");
         t.section("attachedReferenceBeforeWesternTextGetsTheVirtualCjkLatinGap");
         final r = AutoSpaceSingleGapTestSupport.layout("正文1ABC", [
-            new TextSpan(new TextRange(2, 3), new TextStyle(null, null, null, null, null, null, InlineAttachment.Previous))
+            new TextSpan(CoreTestSupport.textRange(2, 3), new TextStyle(null, null, null, null, null, null, InlineAttachment.Previous))
         ]);
         final d = r.debug.autoSpaceDecisions[0];
         TracedAssertions.assertEqualsString("trailing", d.side);
@@ -30,7 +32,7 @@ class AutoSpaceSingleGapTest {
         final t = new TestTraceRecorder("AutoSpaceSingleGapTest");
         t.section("attachedReferenceAtParagraphEndHasNoAutospaceGap");
         final r = AutoSpaceSingleGapTestSupport.layout("正文1", [
-            new TextSpan(new TextRange(2, 3), new TextStyle(null, null, null, null, null, null, InlineAttachment.Previous))
+            new TextSpan(CoreTestSupport.textRange(2, 3), new TextStyle(null, null, null, null, null, null, InlineAttachment.Previous))
         ]);
         TracedAssertions.assertTrue(r.debug.autoSpaceDecisions.length == 0, AutoSpaceSingleGapTestSupport.renderAutoSpaceDecisions(r.debug.autoSpaceDecisions));
     }

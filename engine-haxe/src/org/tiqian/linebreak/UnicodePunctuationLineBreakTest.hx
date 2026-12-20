@@ -1,6 +1,7 @@
 package org.tiqian.linebreak;
 
 import org.tiqian.test.trace.TestTraceRecorder;
+import org.tiqian.core.CoreTestSupport;
 import org.tiqian.linebreak.UnicodePunctuationLineBreak.UnicodePunctuationLineBreakClass;
 import org.tiqian.test.trace.TracedAssertions;
 
@@ -25,15 +26,15 @@ class UnicodePunctuationLineBreakTest {
         ];
         var i = 0;
         while (i < cps.length) {
-            TracedAssertions.assertEqualsRendered(Std.string(k[i]), Std.string(UnicodePunctuationLineBreak.classOf(cps[i])), String.fromCharCode(cps[i]));
+            TracedAssertions.assertEqualsRendered(Std.string(k[i]), Std.string(CoreTestSupport.expectOk(UnicodePunctuationLineBreak.classOf(cps[i]), "UnicodePunctuationLineBreak.classOf")), String.fromCharCode(cps[i]));
             i++;
         }
     }
 
     @:test public static function ordinaryLettersAreOutsideThePunctuationSubset():Void {
         new TestTraceRecorder("UnicodePunctuationLineBreakTest").section("ordinaryLettersAreOutsideThePunctuationSubset");
-        TracedAssertions.assertEqualsRendered("Other", Std.string(UnicodePunctuationLineBreak.classOf(65)));
-        TracedAssertions.assertEqualsRendered("Other", Std.string(UnicodePunctuationLineBreak.classOf(0x4E2D)));
+        TracedAssertions.assertEqualsRendered("Other", Std.string(CoreTestSupport.expectOk(UnicodePunctuationLineBreak.classOf(65), "UnicodePunctuationLineBreak.classOf")));
+        TracedAssertions.assertEqualsRendered("Other", Std.string(CoreTestSupport.expectOk(UnicodePunctuationLineBreak.classOf(0x4E2D), "UnicodePunctuationLineBreak.classOf")));
     }
 
     public static function flushTestTrace():Void {

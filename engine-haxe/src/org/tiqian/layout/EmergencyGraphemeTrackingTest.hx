@@ -1,5 +1,6 @@
 package org.tiqian.layout;
 
+import org.tiqian.core.CoreTestSupport;
 import org.tiqian.core.*;
 import org.tiqian.clreq.*;
 import org.tiqian.test.trace.*;
@@ -14,7 +15,7 @@ class EmergencyGraphemeTrackingTest {
         final hash = "deadbeefcafebabefeedfaceabcdefabcdef";
         final text = "https://example.com/commit/" + hash;
         final hashStart = text.indexOf(hash);
-        final result = EmergencyGraphemeTrackingTestSupport.layout(text, 192, [new LineBreakSpan(new TextRange(0, text.length), ProgressiveTechnical)]);
+        final result = EmergencyGraphemeTrackingTestSupport.layout(text, 192, [new LineBreakSpan(CoreTestSupport.textRange(0, text.length), ProgressiveTechnical)]);
         final syllableOffsets = EmergencyGraphemeTrackingTestSupport.breakOffsetsForTier(result.debug.breakOpportunityDecisions, "Syllable");
         var none = true;
         for (i in 0...syllableOffsets.length) {
@@ -87,7 +88,7 @@ class EmergencyGraphemeTrackingTest {
         final t = new TestTraceRecorder("EmergencyGraphemeTrackingTest");
         t.section("rejectedLetterDigitStructuralOffsetsRemainAvailableAsEmergencyCuts");
         final text = "Machine2Machine";
-        final result = EmergencyGraphemeTrackingTestSupport.layout(text, 120, [new LineBreakSpan(new TextRange(0, text.length), ProgressiveTechnical)]);
+        final result = EmergencyGraphemeTrackingTestSupport.layout(text, 120, [new LineBreakSpan(CoreTestSupport.textRange(0, text.length), ProgressiveTechnical)]);
         final emergency = EmergencyGraphemeTrackingTestSupport.breakOffsetsForTier(result.debug.breakOpportunityDecisions, "Emergency");
         var has7 = false;
         var has8 = false;
@@ -134,7 +135,7 @@ class EmergencyGraphemeTrackingTest {
         final t = new TestTraceRecorder("EmergencyGraphemeTrackingTest");
         t.section("standaloneTechnicalHashUsesTrackingToFillEveryAutoWrappedLine");
         final text = "deadbeefcafebabefeedfaceabcdefabcdef";
-        final result = EmergencyGraphemeTrackingTestSupport.layout(text, 101, [new LineBreakSpan(new TextRange(0, text.length), ProgressiveTechnical)]);
+        final result = EmergencyGraphemeTrackingTestSupport.layout(text, 101, [new LineBreakSpan(CoreTestSupport.textRange(0, text.length), ProgressiveTechnical)]);
         var autoCount = 0;
         for (i in 0...result.lines.length) {
             if (result.lines[i].endReason == AutoWrap)
@@ -162,8 +163,8 @@ class EmergencyGraphemeTrackingTest {
         t.section("technicalIdentifierRelabelsLooseLetterDigitBoundaryAsEmergency");
         final text = "Machine2Machine";
         final result = EmergencyGraphemeTrackingTestSupport.layoutWithShaper(text, 85, new UniformAdvanceShaper(),
-            [new LineBreakSpan(new TextRange(0, text.length), ProgressiveTechnical)]);
-        EmergencyGraphemeTrackingTestSupport.assertEqualsTextRange(new TextRange(0, 8), result.lines[0].range);
+            [new LineBreakSpan(CoreTestSupport.textRange(0, text.length), ProgressiveTechnical)]);
+        EmergencyGraphemeTrackingTestSupport.assertEqualsTextRange(CoreTestSupport.textRange(0, 8), result.lines[0].range);
         var foundNote = false;
         final notes = result.debug.lineDecisions[0].notes;
         for (i in 0...notes.length) {
@@ -182,10 +183,10 @@ class EmergencyGraphemeTrackingTest {
         final objectAs = "aaaaaaaaaaaa";
         final objectBs = "bbbbbbbbbbbb";
         final objectText = objectAs + "\uFFFC" + objectBs;
-        final objectRange = new TextRange(objectAs.length, objectAs.length + 1);
+        final objectRange = CoreTestSupport.textRange(objectAs.length, objectAs.length + 1);
         final objectLen = objectAs.length + 1 + objectBs.length;
         final objectResult = EmergencyGraphemeTrackingTestSupport.layoutWithObjects(objectText, 300, [new InlineObjectSpan(objectRange, 16, 12, 4)],
-            [new LineBreakSpan(new TextRange(0, objectLen), ProgressiveTechnical)]);
+            [new LineBreakSpan(CoreTestSupport.textRange(0, objectLen), ProgressiveTechnical)]);
         final objectAllocations = EmergencyGraphemeTrackingTestSupport.allocationsForKind(objectResult.debug.justificationDecisions,
             "EmergencyGraphemeTracking");
         TracedAssertions.assertTrue(objectAllocations.length > 0);
@@ -201,10 +202,10 @@ class EmergencyGraphemeTrackingTest {
         final zeroWidthAs = "aaaaaaaaaaaa";
         final zeroWidthBs = "bbbbbbbbbbbb";
         final zeroWidthText = zeroWidthAs + "\u200B" + zeroWidthBs;
-        final zeroWidthRange = new TextRange(zeroWidthAs.length, zeroWidthAs.length + 1);
+        final zeroWidthRange = CoreTestSupport.textRange(zeroWidthAs.length, zeroWidthAs.length + 1);
         final zeroWidthLen = zeroWidthAs.length + 1 + zeroWidthBs.length;
         final zeroWidthResult = EmergencyGraphemeTrackingTestSupport.layoutWithObjects(zeroWidthText, 300, [],
-            [new LineBreakSpan(new TextRange(0, zeroWidthLen), ProgressiveTechnical)]);
+            [new LineBreakSpan(CoreTestSupport.textRange(0, zeroWidthLen), ProgressiveTechnical)]);
         final zeroWidthAllocations = EmergencyGraphemeTrackingTestSupport.allocationsForKind(zeroWidthResult.debug.justificationDecisions,
             "EmergencyGraphemeTracking");
         TracedAssertions.assertTrue(zeroWidthAllocations.length > 0);
@@ -229,7 +230,7 @@ class EmergencyGraphemeTrackingTest {
         for (i in 0...result.debug.emergencyTrackingEligibilityDecisions.length) {
             actualRanges.push(result.debug.emergencyTrackingEligibilityDecisions[i].range);
         }
-        TracedAssertions.assertEqualsTextRangeArray([new TextRange(identityStart, text.length)], actualRanges);
+        TracedAssertions.assertEqualsTextRangeArray([CoreTestSupport.textRange(identityStart, text.length)], actualRanges);
         final trackAllocations = EmergencyGraphemeTrackingTestSupport.allocationsForKind(result.debug.justificationDecisions, "EmergencyGraphemeTracking");
         var allGte = true;
         for (i in 0...trackAllocations.length) {

@@ -1,5 +1,7 @@
 package org.tiqian.layout;
 
+import org.tiqian.layout.LayoutTestSupport;
+import org.tiqian.core.CoreTestSupport;
 import org.tiqian.core.Cluster;
 import org.tiqian.core.TextRange;
 import org.tiqian.core.IntRange;
@@ -21,7 +23,7 @@ import org.tiqian.test.trace.TestTraceRecorder;
 
 class ParagraphDpLineBreakerTestSupport {
     public static function cluster(i:Int, ?text:String, ?advance:Float):Cluster
-        return new Cluster(new TextRange(i, i + 1), text == null ? "中" : text, "test", advance == null ? 16.0 : advance);
+        return new Cluster(CoreTestSupport.textRange(i, i + 1), text == null ? "中" : text, "test", advance == null ? 16.0 : advance);
 
     public static function han(n:Int, ?advance:Float):Array<Cluster> {
         var a = [];
@@ -59,10 +61,10 @@ class ParagraphDpLineBreakerTestSupport {
     public static function solve(c:Array<Cluster>, width:Float, ?shrink:Array<ShrinkOpportunity>, ?hard:Array<Int>, ?push:Bool, ?ranges:UnbreakableRanges,
             ?progressive:SortedMap<Int, ProgressiveBreakOpportunity>, ?window:Int, ?cjk:Array<Int>, ?maxStretch:Null<Float>,
             ?forbidStart:Array<Int>):LineSolution {
-        var x = new ParagraphDpLineBreaker(window == null ? 8 : window);
-        return x.breakLines(c, c, width, shrink, ranges, 0.0, null, null, forbidStart == null ? null : ints(forbidStart), null, null,
+        var x = LayoutTestSupport.paragraphDpLineBreaker(window == null ? 8 : window);
+        return CoreTestSupport.expectOk(x.breakLines(c, c, width, shrink, ranges, 0.0, null, null, forbidStart == null ? null : ints(forbidStart), null, null,
             ints(cjk == null ? [] : cjk), maxStretch == null ? Math.POSITIVE_INFINITY : maxStretch, null, 0.0, push, 1.0, ints(hard == null ? [] : hard),
-            null, progressive);
+            null, progressive), "ParagraphDpLineBreakerTestSupport.hx:65");
     }
 
     // Mirrors the breakLines helper in ParagraphDpLineBreakerTest.kt: every

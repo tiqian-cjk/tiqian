@@ -1,5 +1,6 @@
 package org.tiqian.layout;
 
+import org.tiqian.core.CoreTestSupport;
 import org.tiqian.core.*;
 import org.tiqian.test.trace.*;
 import org.tiqian.layout.ParagraphLayoutEngine.ExplainableStubParagraphLayoutEngine;
@@ -45,21 +46,21 @@ class LayoutDebugRecordingTest {
         new TestTraceRecorder("LayoutDebugRecordingTest").section("sharedCacheRebuildsKinsokuDebugDecisionsAfterNoDebugLayout");
         final sharedCache = new WidthIndependentAnnotationCache.LruWidthIndependentAnnotationCache();
         final text = "\u524Dx \uFF0C\u540E\u6587";
-        final input = new LayoutInput(new TiqianTextContent(text), new TextStyle(16), null, new LayoutConstraints(120.0), null, null, null, null, [
-            new InlineObjectSpan(new TextRange(1, 2), 24, 16, 4, new InlineObjectBoundaryAdjustment(true), new InlineObjectBoundaryAdjustment(true))
+        final input = new LayoutInput(new TiqianTextContent(text), new TextStyle(16), null, CoreTestSupport.layoutConstraints(120.0), null, null, null, null, [
+            new InlineObjectSpan(CoreTestSupport.textRange(1, 2), 24, 16, 4, CoreTestSupport.inlineObjectBoundaryAdjustment(true), CoreTestSupport.inlineObjectBoundaryAdjustment(true))
         ]);
         final noDebugEngine = new ExplainableStubParagraphLayoutEngine(null, null, null, null, null, null, null, null, null, null, null, null,
             sharedCache, null, false);
-        final skipped = noDebugEngine.layout(input);
+        final skipped = CoreTestSupport.expectOk(noDebugEngine.layout(input), "layout");
         TracedAssertions.assertEqualsString(LayoutDebugInfo.Default.toString(), skipped.debug.toString());
 
         final debugEngine = new ExplainableStubParagraphLayoutEngine(null, null, null, null, null, null, null, null, null, null, null, null,
             sharedCache, null, true);
-        final afterNoDebug = debugEngine.layout(input);
+        final afterNoDebug = CoreTestSupport.expectOk(debugEngine.layout(input), "layout");
 
         final freshDebugEngine = new ExplainableStubParagraphLayoutEngine(null, null, null, null, null, null, null, null, null, null, null, null,
             null, null, true);
-        final freshDebug = freshDebugEngine.layout(input);
+        final freshDebug = CoreTestSupport.expectOk(freshDebugEngine.layout(input), "layout");
 
         TracedAssertions.assertTrue(freshDebug.debug.inlineObjectPunctuationAttachmentDecisions.length > 0);
         TracedAssertions.assertEqualsString(freshDebug.debug.toString(), afterNoDebug.debug.toString());

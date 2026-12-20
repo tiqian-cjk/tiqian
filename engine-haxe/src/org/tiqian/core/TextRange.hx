@@ -1,17 +1,26 @@
 package org.tiqian.core;
 
+import std.Result;
+
 @:dataClass
 class TextRange {
+    public static function empty():TextRange {
+        return new TextRange(0, 0);
+    }
     public final start:Int;
     public final end:Int;
 
-    public function new(start:Int, end:Int) {
+    public static function create(start:Int, end:Int):Result<TextRange, TiqianError> {
         if (start > end) {
-            throw new TiqianIllegalArgumentException(StartGreaterThanEnd);
+            return Err(InvalidArgument("Start must not be greater than end."));
         }
         if (start < 0) {
-            throw new TiqianIllegalArgumentException(NegativeStart);
+            return Err(InvalidArgument("Start must not be negative."));
         }
+        return Ok(new TextRange(start, end));
+    }
+
+    private function new(start:Int, end:Int) {
         this.start = start;
         this.end = end;
     }

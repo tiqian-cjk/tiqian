@@ -1,5 +1,6 @@
 package org.tiqian.layout;
 
+import org.tiqian.core.CoreTestSupport;
 import org.tiqian.core.Ic;
 import org.tiqian.core.LayoutConstraints;
 import org.tiqian.core.LayoutInput;
@@ -14,9 +15,9 @@ class InterpunctShrinkOpportunityTest {
         final t = new TestTraceRecorder("InterpunctShrinkOpportunityTest");
         t.section("interpunctInkEvidenceFreesPairedGlueForTierThreeShrink");
         final text = "正文·间隔号·后文…结尾";
-        final result = new ExplainableStubParagraphLayoutEngine(null, null, null, null, null, null, null, null, null, null,
+        final result = CoreTestSupport.expectOk(new ExplainableStubParagraphLayoutEngine(null, null, null, null, null, null, null, null, null, null,
             InterpunctShrinkOpportunityTestSupport.haltInkShaper()).layout(new LayoutInput(new TiqianTextContent(text), null,
-                new ParagraphStyle(null, null, null, Ic.Zero), new LayoutConstraints(320.0)));
+                new ParagraphStyle(null, null, null, Ic.Zero), CoreTestSupport.layoutConstraints(320.0))), "layout");
         final dots = [];
         for (i in 0...result.debug.punctuationDecisions.length)
             if (result.debug.punctuationDecisions[i].char == "·")
@@ -38,10 +39,10 @@ class InterpunctShrinkOpportunityTest {
         final t = new TestTraceRecorder("InterpunctShrinkOpportunityTest");
         t.section("preservedInterpunctCodepointKeepsInterpunctClassForTierThreeShrink");
         final text = "正文・间隔・后文";
-        final result = new ExplainableStubParagraphLayoutEngine(null, null, InterpunctShrinkOpportunityTestSupport.preserveResolver(), null, null, null, null,
+        final result = CoreTestSupport.expectOk(new ExplainableStubParagraphLayoutEngine(null, null, InterpunctShrinkOpportunityTestSupport.preserveResolver(), null, null, null, null,
             null, null, null,
             InterpunctShrinkOpportunityTestSupport.haltInkShaper()).layout(new LayoutInput(new TiqianTextContent(text), null,
-                new ParagraphStyle(null, null, null, Ic.Zero), new LayoutConstraints(320.0)));
+                new ParagraphStyle(null, null, null, Ic.Zero), CoreTestSupport.layoutConstraints(320.0))), "layout");
         final interpuncts = [];
         for (i in 0...result.debug.punctuationDecisions.length)
             if (result.debug.punctuationDecisions[i].punctuationClass == "Interpunct")

@@ -38,7 +38,7 @@ class AndroidMissingGlyphTofuTest {
                 content = TiqianTextContent("中􏿽文"),
                 textStyle = TextStyle(fontSize = fontSize, locale = "zh-Hans"),
                 paragraphStyle = ParagraphStyle(firstLineIndent = Ic.Zero),
-                constraints = LayoutConstraints(maxWidth = 2000f),
+                constraints = LayoutConstraints.create(maxWidth = 2000f),
             ),
         )
         val cjk = r.clusters.first { it.text == "中" }

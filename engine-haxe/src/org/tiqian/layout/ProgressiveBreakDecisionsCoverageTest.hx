@@ -1,5 +1,6 @@
 package org.tiqian.layout;
 
+import org.tiqian.core.CoreTestSupport;
 import org.tiqian.core.Cluster;
 import org.tiqian.core.TextRange;
 import org.tiqian.test.trace.TestTraceRecorder;
@@ -58,7 +59,7 @@ class ProgressiveBreakDecisionsCoverageTest {
     @:test public static function spanEdgeAndWhitespaceClustersDoNotCountAsTechnicalUnits():Void
         ProgressiveBreakDecisionsCoverageTestSupport.run("spanEdgeAndWhitespaceClustersDoNotCountAsTechnicalUnits", function() {
             final bo = SortedMap.builder();
-            var s = new TextRange(1, 4);
+            var s = CoreTestSupport.textRange(1, 4);
             bo.put(2, ProgressiveBreakDecisionsCoverageTestSupport.op(ProgressiveBreakTier.Whitespace, s));
             bo.put(3, ProgressiveBreakDecisionsCoverageTestSupport.op(ProgressiveBreakTier.Emergency, s));
             final o = bo.build();
@@ -69,7 +70,7 @@ class ProgressiveBreakDecisionsCoverageTest {
     @:test public static function singleTechnicalUnitFallsBackToTheCjkGapDensity():Void
         ProgressiveBreakDecisionsCoverageTestSupport.run("singleTechnicalUnitFallsBackToTheCjkGapDensity", function() {
             final bo = SortedMap.builder();
-            var s = new TextRange(0, 1);
+            var s = CoreTestSupport.textRange(0, 1);
             bo.put(1, ProgressiveBreakDecisionsCoverageTestSupport.op(ProgressiveBreakTier.Whitespace, s));
             bo.put(2, ProgressiveBreakDecisionsCoverageTestSupport.op(ProgressiveBreakTier.Emergency, s));
             final o = bo.build();
@@ -87,17 +88,17 @@ class ProgressiveBreakDecisionsCoverageTest {
     @:test public static function candidatesOutsideTheActiveSpanAreAllowed():Void
         ProgressiveBreakDecisionsCoverageTestSupport.run("candidatesOutsideTheActiveSpanAreAllowed", function() {
             var cs = [ProgressiveBreakDecisionsCoverageTestSupport.c(0), ProgressiveBreakDecisionsCoverageTestSupport.c(1), ProgressiveBreakDecisionsCoverageTestSupport.c(2), ProgressiveBreakDecisionsCoverageTestSupport.c(3)];
-            var a = new TextRange(5, 10);
+            var a = CoreTestSupport.textRange(5, 10);
             final bo = SortedMap.builder();
             bo.put(1, ProgressiveBreakDecisionsCoverageTestSupport.op(ProgressiveBreakTier.Emergency, a));
             final o = bo.build();
             TracedAssertions.assertTrue(ProgressiveBreakDecisions.progressiveCandidateAllowed(0, 1, 2, o, cs));
             final bt = SortedMap.builder();
-            bt.put(1, ProgressiveBreakDecisionsCoverageTestSupport.op(ProgressiveBreakTier.Emergency, new TextRange(0, 2)));
+            bt.put(1, ProgressiveBreakDecisionsCoverageTestSupport.op(ProgressiveBreakTier.Emergency, CoreTestSupport.textRange(0, 2)));
             final t = bt.build();
             TracedAssertions.assertTrue(ProgressiveBreakDecisions.progressiveCandidateAllowed(0, 1, 2, t, cs));
             final bz = SortedMap.builder();
-            bz.put(1, ProgressiveBreakDecisionsCoverageTestSupport.op(ProgressiveBreakTier.Emergency, new TextRange(0, 4)));
+            bz.put(1, ProgressiveBreakDecisionsCoverageTestSupport.op(ProgressiveBreakTier.Emergency, CoreTestSupport.textRange(0, 4)));
             final z = bz.build();
             TracedAssertions.assertFalse(ProgressiveBreakDecisions.progressiveCandidateAllowed(0, 1, 2, z, cs));
         });
@@ -105,8 +106,8 @@ class ProgressiveBreakDecisionsCoverageTest {
     @:test public static function candidatesOfADifferentSpanAreAllowed():Void
         ProgressiveBreakDecisionsCoverageTestSupport.run("candidatesOfADifferentSpanAreAllowed", function() {
             final bo = SortedMap.builder();
-            bo.put(1, ProgressiveBreakDecisionsCoverageTestSupport.op(ProgressiveBreakTier.Emergency, new TextRange(0, 2)));
-            bo.put(3, ProgressiveBreakDecisionsCoverageTestSupport.op(ProgressiveBreakTier.Whitespace, new TextRange(2, 6)));
+            bo.put(1, ProgressiveBreakDecisionsCoverageTestSupport.op(ProgressiveBreakTier.Emergency, CoreTestSupport.textRange(0, 2)));
+            bo.put(3, ProgressiveBreakDecisionsCoverageTestSupport.op(ProgressiveBreakTier.Whitespace, CoreTestSupport.textRange(2, 6)));
             final o = bo.build();
             TracedAssertions.assertTrue(ProgressiveBreakDecisions.progressiveCandidateAllowed(0, 1, 3, o));
         });

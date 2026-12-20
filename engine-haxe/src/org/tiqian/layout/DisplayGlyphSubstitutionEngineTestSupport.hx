@@ -1,5 +1,8 @@
 package org.tiqian.layout;
 
+import org.tiqian.core.TiqianError;
+import org.tiqian.test.trace.TracedAssertions;
+import org.tiqian.core.CoreTestSupport;
 import std.Result;
 import org.tiqian.clreq.*;
 import org.tiqian.core.*;
@@ -32,17 +35,17 @@ class DisplayGlyphSubstitutionEngineTestSupport {
     }
 
     public static function layout320(engine:ExplainableStubParagraphLayoutEngine, text:String):LayoutResult {
-        return engine.layout(new LayoutInput(new TiqianTextContent(text), null, new ParagraphStyle(null, null, null, Ic.Zero), new LayoutConstraints(320)));
+        return CoreTestSupport.expectOk(engine.layout(new LayoutInput(new TiqianTextContent(text), null, new ParagraphStyle(null, null, null, Ic.Zero), CoreTestSupport.layoutConstraints(320))), "layout");
     }
 
     public static function layout320WithSpans(engine:ExplainableStubParagraphLayoutEngine, text:String, spans:Array<TextSpan>):LayoutResult {
-        return engine.layout(new LayoutInput(new TiqianTextContent(text, spans), null, new ParagraphStyle(null, null, null, Ic.Zero),
-            new LayoutConstraints(320)));
+        return CoreTestSupport.expectOk(engine.layout(new LayoutInput(new TiqianTextContent(text, spans), null, new ParagraphStyle(null, null, null, Ic.Zero),
+            CoreTestSupport.layoutConstraints(320))), "layout");
     }
 
     public static function layoutWithoutGrid(engine:ExplainableStubParagraphLayoutEngine, text:String, maxWidth:Float):LayoutResult {
-        return engine.layout(new LayoutInput(new TiqianTextContent(text), null,
-            new ParagraphStyle(null, null, null, Ic.Zero, null, null, new LineLengthGrid(false)), new LayoutConstraints(maxWidth)));
+        return CoreTestSupport.expectOk(engine.layout(new LayoutInput(new TiqianTextContent(text), null,
+            new ParagraphStyle(null, null, null, Ic.Zero, null, null, new LineLengthGrid(false)), CoreTestSupport.layoutConstraints(maxWidth))), "layout");
     }
 
     public static function findJustifiedDashHit(engine:ExplainableStubParagraphLayoutEngine, text:String):JustifiedDashHit {
@@ -57,7 +60,7 @@ class DisplayGlyphSubstitutionEngineTestSupport {
             }
             cells++;
         }
-        throw new IllegalStateException("no width produced a justified line containing the dash");
+        TracedAssertions.assertTrue(false, "findJustifiedDashHit failed: " + Std.string(TiqianError.InvalidState("no width produced a justified line containing the dash"))); return null;
     }
 
     public static function firstClusterWithText(r:LayoutResult, s:String):Cluster {
@@ -66,12 +69,12 @@ class DisplayGlyphSubstitutionEngineTestSupport {
                 return r.clusters[i];
             }
         }
-        throw new IllegalStateException("No cluster with text " + s);
+        TracedAssertions.assertTrue(false, "firstClusterWithText failed: " + Std.string(TiqianError.InvalidState("No cluster with text " + s))); return null;
     }
 
     public static function singleCluster(r:LayoutResult):Cluster {
         if (r.clusters.length != 1) {
-            throw new IllegalStateException("Expected a single cluster, found " + r.clusters.length);
+            TracedAssertions.assertTrue(false, "singleCluster failed: " + Std.string(TiqianError.InvalidState("Expected a single cluster, found " + r.clusters.length))); return null;
         }
         return r.clusters[0];
     }
@@ -86,7 +89,7 @@ class DisplayGlyphSubstitutionEngineTestSupport {
             }
         }
         if (count != 1) {
-            throw new IllegalStateException("Expected a single cluster with text " + s + ", found " + count);
+            TracedAssertions.assertTrue(false, "singleClusterWithText failed: " + Std.string(TiqianError.InvalidState("Expected a single cluster with text " + s + ", found " + count))); return null;
         }
         return found;
     }
@@ -101,14 +104,14 @@ class DisplayGlyphSubstitutionEngineTestSupport {
             }
         }
         if (count != 1) {
-            throw new IllegalStateException("Expected a single font decision with source text " + s + ", found " + count);
+            TracedAssertions.assertTrue(false, "singleFontDecisionWithSourceText failed: " + Std.string(TiqianError.InvalidState("Expected a single font decision with source text " + s + ", found " + count))); return null;
         }
         return found;
     }
 
     public static function singlePunctuationDecision(r:LayoutResult):PunctuationDecisionInfo {
         if (r.debug.punctuationDecisions.length != 1) {
-            throw new IllegalStateException("Expected a single punctuation decision, found " + r.debug.punctuationDecisions.length);
+            TracedAssertions.assertTrue(false, "singlePunctuationDecision failed: " + Std.string(TiqianError.InvalidState("Expected a single punctuation decision, found " + r.debug.punctuationDecisions.length))); return null;
         }
         return r.debug.punctuationDecisions[0];
     }
@@ -126,7 +129,7 @@ class DisplayGlyphSubstitutionEngineTestSupport {
             }
         }
         if (count != 1) {
-            throw new IllegalStateException("Expected a single glyph for range " + range.toString() + ", found " + count);
+            TracedAssertions.assertTrue(false, "singleGlyphWithClusterRange failed: " + Std.string(TiqianError.InvalidState("Expected a single glyph for range " + range.toString() + ", found " + count))); return null;
         }
         return found;
     }
@@ -181,14 +184,19 @@ class PerGlyphQuoteRunShaper implements TextShaper {
         delegate = new ExplainableStubTextShaper();
     }
 
-    public function shape(input:ShapingInput):std.Result<ShapingResult, org.tiqian.shaping.TextShaper.ShapingError> {
+    public function shape(input:ShapingInput):Result<ShapingResult, org.tiqian.shaping.TextShaper.ShapingError> {
         if (input.displayText != "A\u2019B") {
             return delegate.shape(input);
         }
         final clusters:Array<Cluster> = [];
         var index = input.range.start;
         while (index < input.range.end) {
-            clusters.push(new Cluster(new TextRange(index, index + 1), input.text.substring(index, index + 1), input.fontDecision.candidate.key, 16,
+            var clusterRange:org.tiqian.core.TextRange = null;
+            switch (org.tiqian.core.TextRange.create(index, index + 1)) {
+                case Ok(r): clusterRange = r;
+                case Err(e): return Err(org.tiqian.shaping.TextShaper.ShapingError.Failed(org.tiqian.core.TiqianError.TiqianErrors.message(e)));
+            }
+            clusters.push(new Cluster(clusterRange, input.text.substring(index, index + 1), input.fontDecision.candidate.key, 16,
                 input.displayText.substring(index - input.range.start, index + 1 - input.range.start)));
             index++;
         }
@@ -196,7 +204,12 @@ class PerGlyphQuoteRunShaper implements TextShaper {
         for (glyphId in 0...clusters.length) {
             final cluster = clusters[glyphId];
             final features:Array<String> = cluster.text == "\u2019" ? ["pwid", "palt"] : [];
-            runs.push(new GlyphRun(cluster.range, cluster.fontKey, [new Glyph(glyphId, cluster.range, cluster.advance)], cluster.advance, features));
+            var g:Glyph = null;
+            switch (Glyph.create(glyphId, cluster.range, cluster.advance)) {
+                case Ok(v): g = v;
+                case Err(e): return Err(org.tiqian.shaping.TextShaper.ShapingError.Failed(org.tiqian.core.TiqianError.TiqianErrors.message(e)));
+            }
+            runs.push(new GlyphRun(cluster.range, cluster.fontKey, [g], cluster.advance, features));
         }
         return Ok(new ShapingResult(clusters, runs));
     }
@@ -205,11 +218,16 @@ class PerGlyphQuoteRunShaper implements TextShaper {
 class SingleClusterNoBoundsShaper implements TextShaper {
     public function new() {}
 
-    public function shape(input:ShapingInput):std.Result<ShapingResult, org.tiqian.shaping.TextShaper.ShapingError> {
+    public function shape(input:ShapingInput):Result<ShapingResult, org.tiqian.shaping.TextShaper.ShapingError> {
+        var g:Glyph = null;
+        switch (Glyph.create(0, input.range, 16)) {
+            case Ok(v): g = v;
+            case Err(e): return Err(org.tiqian.shaping.TextShaper.ShapingError.Failed(org.tiqian.core.TiqianError.TiqianErrors.message(e)));
+        }
         return Ok(new ShapingResult([
             new Cluster(input.range, input.text.substring(input.range.start, input.range.end), input.fontDecision.candidate.key, 16, input.displayText)
         ], [
-            new GlyphRun(input.range, input.fontDecision.candidate.key, [new Glyph(0, input.range, 16)], 16)
+            new GlyphRun(input.range, input.fontDecision.candidate.key, [g], 16)
         ]));
     }
 }
@@ -217,11 +235,16 @@ class SingleClusterNoBoundsShaper implements TextShaper {
 class SingleClusterAmbiguousShaper implements TextShaper {
     public function new() {}
 
-    public function shape(input:ShapingInput):std.Result<ShapingResult, org.tiqian.shaping.TextShaper.ShapingError> {
+    public function shape(input:ShapingInput):Result<ShapingResult, org.tiqian.shaping.TextShaper.ShapingError> {
+        var g:Glyph = null;
+        switch (Glyph.create(0, input.range, 32, null, null, null, new Rect(2, -10, 30, -6))) {
+            case Ok(v): g = v;
+            case Err(e): return Err(org.tiqian.shaping.TextShaper.ShapingError.Failed(org.tiqian.core.TiqianError.TiqianErrors.message(e)));
+        }
         return Ok(new ShapingResult([
             new Cluster(input.range, input.text.substring(input.range.start, input.range.end), input.fontDecision.candidate.key, 32, input.displayText)
         ], [
-            new GlyphRun(input.range, input.fontDecision.candidate.key, [new Glyph(0, input.range, 32, null, null, null, new Rect(2, -10, 30, -6))], 32)
+            new GlyphRun(input.range, input.fontDecision.candidate.key, [g], 32)
         ]));
     }
 }
@@ -233,8 +256,8 @@ class MissingGlyphReportingShaper implements TextShaper {
         delegate = new ExplainableStubTextShaper();
     }
 
-    public function shape(input:ShapingInput):std.Result<ShapingResult, org.tiqian.shaping.TextShaper.ShapingError> {
-        final res = std.Result.ResultTools.try_(delegate.shape(input));
+    public function shape(input:ShapingInput):Result<ShapingResult, org.tiqian.shaping.TextShaper.ShapingError> {
+        final res = ResultTools.try_(delegate.shape(input));
         if (input.displayText.indexOf("\u2E3A") < 0) {
             return Ok(res);
         }
@@ -255,8 +278,8 @@ class UnverifiedCoverageReportingShaper implements TextShaper {
         delegate = new ExplainableStubTextShaper();
     }
 
-    public function shape(input:ShapingInput):std.Result<ShapingResult, org.tiqian.shaping.TextShaper.ShapingError> {
-        final res = std.Result.ResultTools.try_(delegate.shape(input));
+    public function shape(input:ShapingInput):Result<ShapingResult, org.tiqian.shaping.TextShaper.ShapingError> {
+        final res = ResultTools.try_(delegate.shape(input));
         if (input.displayText.indexOf("\u22EF") < 0) {
             return Ok(res);
         }
@@ -284,50 +307,45 @@ class DashInkOverrideShaper implements TextShaper {
         this.fullOverride = fullOverride;
     }
 
-    public function shape(input:ShapingInput):std.Result<ShapingResult, org.tiqian.shaping.TextShaper.ShapingError> {
-        final res = std.Result.ResultTools.try_(delegate.shape(input));
+    public function shape(input:ShapingInput):Result<ShapingResult, org.tiqian.shaping.TextShaper.ShapingError> {
+        final res = ResultTools.try_(delegate.shape(input));
         if (input.displayText.indexOf("\u2E3A") < 0) {
             return Ok(res);
         }
-        var out:Null<ShapingResult> = null;
-        try {
-            if (!fullOverride) {
-                out = new ShapingResult(res.clusters, overrideRuns(res), res.decisions);
-            } else {
-                final clusters:Array<Cluster> = [];
-                for (i in 0...res.clusters.length) {
-                    final c = res.clusters[i];
-                    clusters.push(new Cluster(c.range, c.text, c.fontKey, overrideAdvance, c.displayText, c.baselineShift, c.leadingLayoutAdvance, c.glyphInlineShift));
-                }
-                final decisions:Array<ShapingDecisionInfo> = [];
-                for (i in 0...res.decisions.length) {
-                    final d = res.decisions[i];
-                    decisions.push(new ShapingDecisionInfo(d.range, d.sourceText, d.displayText, d.fontKey, d.glyphCount, overrideAdvance, d.source, d.reason,
-                        d.glyphsWithoutInkBounds, d.missingGlyphs, d.resolvedFace, d.script, d.language, d.strategy, d.featureEvidence, d.capabilityIssue));
-                }
-                out = new ShapingResult(clusters, overrideRuns(res), decisions);
-            }
-        } catch (_:org.tiqian.core.IllegalStateException) {
-            return Err(Failed("override failed"));
+        if (!fullOverride) {
+            return Ok(new ShapingResult(res.clusters, ResultTools.try_(overrideRuns(res)), res.decisions));
         }
-        if (out != null) {
-            return Ok(out);
+        final clusters:Array<Cluster> = [];
+        for (i in 0...res.clusters.length) {
+            final c = res.clusters[i];
+            clusters.push(new Cluster(c.range, c.text, c.fontKey, overrideAdvance, c.displayText, c.baselineShift, c.leadingLayoutAdvance, c.glyphInlineShift));
         }
-        return Err(Failed("override failed"));
+        final decisions:Array<ShapingDecisionInfo> = [];
+        for (i in 0...res.decisions.length) {
+            final d = res.decisions[i];
+            decisions.push(new ShapingDecisionInfo(d.range, d.sourceText, d.displayText, d.fontKey, d.glyphCount, overrideAdvance, d.source, d.reason,
+                d.glyphsWithoutInkBounds, d.missingGlyphs, d.resolvedFace, d.script, d.language, d.strategy, d.featureEvidence, d.capabilityIssue));
+        }
+        return Ok(new ShapingResult(clusters, ResultTools.try_(overrideRuns(res)), decisions));
     }
 
-    function overrideRuns(res:ShapingResult):Array<GlyphRun> {
+    function overrideRuns(res:ShapingResult):Result<std.ReadOnlyArray<GlyphRun>, org.tiqian.shaping.TextShaper.ShapingError> {
         final runs:Array<GlyphRun> = [];
         for (ri in 0...res.glyphRuns.length) {
             final run = res.glyphRuns[ri];
             final glyphs:Array<Glyph> = [];
             for (gi in 0...run.glyphs.length) {
                 final g = run.glyphs[gi];
-                glyphs.push(new Glyph(g.id, g.clusterRange, overrideAdvance, g.x, g.y, g.renderFontKey, ink, g.haltAdvance, g.haltPlacementX));
+                var ng:Glyph = null;
+                switch (Glyph.create(g.id, g.clusterRange, overrideAdvance, g.x, g.y, g.renderFontKey, ink, g.haltAdvance, g.haltPlacementX)) {
+                    case Ok(v): ng = v;
+                    case Err(e): return Err(org.tiqian.shaping.TextShaper.ShapingError.Failed(org.tiqian.core.TiqianError.TiqianErrors.message(e)));
+                }
+                glyphs.push(ng);
             }
             runs.push(new GlyphRun(run.range, run.fontKey, glyphs, fullOverride ? overrideAdvance : run.advance, null));
         }
-        return runs;
+        return Ok(runs);
     }
 }
 
@@ -338,17 +356,24 @@ class TwoGlyphEllipsisShaper implements TextShaper {
         delegate = new ExplainableStubTextShaper();
     }
 
-    public function shape(input:ShapingInput):std.Result<ShapingResult, org.tiqian.shaping.TextShaper.ShapingError> {
+    public function shape(input:ShapingInput):Result<ShapingResult, org.tiqian.shaping.TextShaper.ShapingError> {
         if (input.displayText != "\u22EF\u22EF") {
             return delegate.shape(input);
+        }
+        var g1:Glyph = null;
+        switch (Glyph.create(1, input.range, 16, 0, null, null, new Rect(1.5, -7, 14.5, -5))) {
+            case Ok(v): g1 = v;
+            case Err(e): return Err(org.tiqian.shaping.TextShaper.ShapingError.Failed(org.tiqian.core.TiqianError.TiqianErrors.message(e)));
+        }
+        var g2:Glyph = null;
+        switch (Glyph.create(2, input.range, 16, 16, null, null, new Rect(1.5, -7, 14.5, -5))) {
+            case Ok(v): g2 = v;
+            case Err(e): return Err(org.tiqian.shaping.TextShaper.ShapingError.Failed(org.tiqian.core.TiqianError.TiqianErrors.message(e)));
         }
         return Ok(new ShapingResult([
             new Cluster(input.range, input.text.substring(input.range.start, input.range.end), input.fontDecision.candidate.key, 32, input.displayText)
         ], [
-            new GlyphRun(input.range, input.fontDecision.candidate.key, [
-                new Glyph(1, input.range, 16, 0, null, null, new Rect(1.5, -7, 14.5, -5)),
-                new Glyph(2, input.range, 16, 16, null, null, new Rect(1.5, -7, 14.5, -5))
-            ], 32)
+            new GlyphRun(input.range, input.fontDecision.candidate.key, [g1, g2], 32)
         ]));
     }
 }

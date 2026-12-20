@@ -1,5 +1,7 @@
 package org.tiqian.layout;
 
+import org.tiqian.layout.LayoutTestSupport;
+import org.tiqian.core.CoreTestSupport;
 import org.tiqian.test.trace.TestTraceRecorder;
 import org.tiqian.test.trace.TracedAssertions;
 import org.tiqian.test.trace.TestTraceRender;
@@ -27,22 +29,22 @@ using std.RecordCopy;
 class PunctuationModelCoverageTest {
     @:test public static function glueRejectsInvertedBounds():Void {
         PunctuationModelCoverageSupport.start("glueRejectsInvertedBounds");
-        TracedAssertions.assertFailsWith(null, function() new Glue(PunctuationTrailing, 2, 1, 3, 0, 0));
-        TracedAssertions.assertFailsWith(null, function() new Glue(PunctuationTrailing, 0, 3, 1, 0, 0));
+        TracedAssertions.assertFailsWith(null, function() return Glue.create(PunctuationTrailing, 2, 1, 3, 0, 0));
+        TracedAssertions.assertFailsWith(null, function() return Glue.create(PunctuationTrailing, 0, 3, 1, 0, 0));
     }
 
     @:test public static function adjustmentOpportunityCarriesRangeAndGlue():Void {
         PunctuationModelCoverageSupport.start("adjustmentOpportunityCarriesRangeAndGlue");
-        final o = new AdjustmentOpportunity(new TextRange(1, 2), PunctuationModelCoverageSupport.glue(4));
-        PunctuationModelCoverageSupport.eqr(Std.string(new TextRange(1, 2)), Std.string(o.range));
+        final o = new AdjustmentOpportunity(CoreTestSupport.textRange(1, 2), PunctuationModelCoverageSupport.glue(4));
+        PunctuationModelCoverageSupport.eqr(Std.string(CoreTestSupport.textRange(1, 2)), Std.string(o.range));
         PunctuationModelCoverageSupport.eqf(4, o.glue.natural);
     }
 
     @:test public static function compressionResultSumsAdjustmentReductions():Void {
         PunctuationModelCoverageSupport.start("compressionResultSumsAdjustmentReductions");
         final r = new PunctuationSpacingCompressionResult([
-            new PunctuationSpacingAdjustment(new TextRange(0, 2), new TextRange(0, 1), "。", "「", 16, 8, 8, "test-a"),
-            new PunctuationSpacingAdjustment(new TextRange(2, 4), new TextRange(2, 3), "，", "「", 8, 4, 4, "test-b")
+            new PunctuationSpacingAdjustment(CoreTestSupport.textRange(0, 2), CoreTestSupport.textRange(0, 1), "。", "「", 16, 8, 8, "test-a"),
+            new PunctuationSpacingAdjustment(CoreTestSupport.textRange(2, 4), CoreTestSupport.textRange(2, 3), "，", "「", 8, 4, 4, "test-b")
         ]);
         PunctuationModelCoverageSupport.eqf(12, r.totalReduction);
         PunctuationModelCoverageSupport.eqf(0, new PunctuationSpacingCompressionResult([]).totalReduction);
@@ -61,7 +63,7 @@ class PunctuationModelCoverageTest {
         PunctuationModelCoverageSupport.eqs("。", a.leftChar);
         PunctuationModelCoverageSupport.eqs("「", a.rightChar);
         PunctuationModelCoverageSupport.eqs("collapse-adjacent-punctuation-inner-glue", a.reason);
-        PunctuationModelCoverageSupport.eqr(Std.string(new TextRange(0, 2)), Std.string(a.range));
+        PunctuationModelCoverageSupport.eqr(Std.string(CoreTestSupport.textRange(0, 2)), Std.string(a.range));
     }
 
     @:test public static function adjacentPunctuationTargetsTheWiderSide():Void {
@@ -89,7 +91,7 @@ class PunctuationModelCoverageTest {
         PunctuationModelCoverageSupport.start("cjkClosingBeforeAsciiPointMarkCollapsesTrailingGlue");
         final c = PunctuationModelCoverageSupport.atomOrFail("」", 0);
         final a = new PunctuationSpacingCompressor().compressCjkClosingBeforeAsciiPointMark([c], "」, rest", PunctuationModelCoverageSupport.em).adjustments[0];
-        PunctuationModelCoverageSupport.eqr(Std.string(new TextRange(0, 2)), Std.string(a.range));
+        PunctuationModelCoverageSupport.eqr(Std.string(CoreTestSupport.textRange(0, 2)), Std.string(a.range));
         PunctuationModelCoverageSupport.eqr(Std.string(c.range), Std.string(a.reductionTargetRange));
         PunctuationModelCoverageSupport.eqf(8, a.naturalInnerGlue);
         PunctuationModelCoverageSupport.eqf(0, a.adjustedInnerGlue);
@@ -115,7 +117,7 @@ class PunctuationModelCoverageTest {
         PunctuationModelCoverageSupport.nul(PunctuationModelCoverageSupport.builder.buildAtIndex("，", 5, PunctuationModelCoverageSupport.em));
         final a = PunctuationModelCoverageSupport.builder.buildAtIndex("，", 0, PunctuationModelCoverageSupport.em);
         PunctuationModelCoverageSupport.nn(a);
-        PunctuationModelCoverageSupport.eqr(Std.string(new TextRange(0, 1)), Std.string(a.range));
+        PunctuationModelCoverageSupport.eqr(Std.string(CoreTestSupport.textRange(0, 1)), Std.string(a.range));
         PunctuationModelCoverageSupport.eqs("，", a.char);
     }
 
@@ -142,7 +144,7 @@ class PunctuationModelCoverageTest {
         PunctuationModelCoverageSupport.eqf(8, o.leadingGlue.natural);
         PunctuationModelCoverageSupport.eqf(0, o.trailingGlue.natural);
         PunctuationModelCoverageSupport.eqr(Std.string(PunctuationAnchor.Trailing), Std.string(o.anchor));
-        final t = PunctuationModelCoverageSupport.builder.build("，", new TextRange(0, 1), PunctuationModelCoverageSupport.em, null,
+        final t = PunctuationModelCoverageSupport.builder.build("，", CoreTestSupport.textRange(0, 1), PunctuationModelCoverageSupport.em, null,
             PunctuationGluePlacement.Traditional);
         PunctuationModelCoverageSupport.eqf(4, t.leadingGlue.natural);
         PunctuationModelCoverageSupport.eqf(4, t.trailingGlue.natural);
@@ -235,16 +237,16 @@ class PunctuationModelCoverageTest {
         TracedAssertions.assertTrue(StringTools.endsWith(h.geometrySource, "FixedHalfWidth"));
         PunctuationModelCoverageSupport.eqf(0, h.leadingGlueInitiallyConsumed);
         PunctuationModelCoverageSupport.eqf(0, h.trailingGlueInitiallyConsumed);
-        final d = PunctuationModelCoverageSupport.builder.build("·", new TextRange(0, 1), PunctuationModelCoverageSupport.em, null, null,
+        final d = PunctuationModelCoverageSupport.builder.build("·", CoreTestSupport.textRange(0, 1), PunctuationModelCoverageSupport.em, null, null,
             new PunctuationWidthPolicy(null, true));
         TracedAssertions.assertTrue(StringTools.endsWith(d.geometrySource, "FixedHalfWidth"));
         PunctuationModelCoverageSupport.eqf(4, d.leadingGlueInitiallyConsumed);
         PunctuationModelCoverageSupport.eqf(4, d.trailingGlueInitiallyConsumed);
-        final k = PunctuationModelCoverageSupport.builder.build("，", new TextRange(0, 1), PunctuationModelCoverageSupport.em, null, null,
+        final k = PunctuationModelCoverageSupport.builder.build("，", CoreTestSupport.textRange(0, 1), PunctuationModelCoverageSupport.em, null, null,
             new PunctuationWidthPolicy(Kaiming));
         TracedAssertions.assertTrue(StringTools.endsWith(k.geometrySource, "FixedHalfWidth"));
         PunctuationModelCoverageSupport.eqf(8, k.trailingGlueInitiallyConsumed);
-        final ks = PunctuationModelCoverageSupport.builder.build("。", new TextRange(0, 1), PunctuationModelCoverageSupport.em, null, null,
+        final ks = PunctuationModelCoverageSupport.builder.build("。", CoreTestSupport.textRange(0, 1), PunctuationModelCoverageSupport.em, null, null,
             new PunctuationWidthPolicy(Kaiming));
         TracedAssertions.assertFalse(StringTools.endsWith(ks.geometrySource, "FixedHalfWidth"));
     }
@@ -282,11 +284,11 @@ class PunctuationModelCoverageSupport {
         new TestTraceRecorder("PunctuationModelCoverageTest").section(n);
 
     public static function glue(n:Float):Glue
-        return new Glue(PunctuationTrailing, 0, n, n, 0, 0);
+        return LayoutTestSupport.glue(PunctuationTrailing, 0, n, n, 0, 0);
 
     public static function atom(c:String, ?s:Int, ?ink:PunctuationInkInput):Null<PunctuationAtom> {
         final i = s == null ? 0 : s;
-        return builder.build(c, new TextRange(i, i + 1), em, ink);
+        return builder.build(c, CoreTestSupport.textRange(i, i + 1), em, ink);
     }
 
     /**

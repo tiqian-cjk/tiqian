@@ -320,9 +320,29 @@ interface ProcessInlineShapingDecisionResult {
         }
       }
     } catch (error) {
+      const payload: unknown =
+        error !== null && typeof error === 'object' && 'payload' in error
+          ? (error as { payload?: unknown }).payload
+          : null;
+      const payloadObj =
+        payload !== null && typeof payload === 'object'
+          ? (payload as { kind?: unknown; message?: unknown })
+          : null;
+      const detail =
+        (error && (error as { message?: string }).message) ||
+        (typeof payload === 'string' && payload.length > 0
+          ? payload
+          : payloadObj !== null
+            ? (typeof payloadObj.message === 'string' && payloadObj.message.length > 0
+                ? payloadObj.message
+                : typeof payloadObj.kind === 'string' && payloadObj.kind.length > 0
+                  ? payloadObj.kind
+                  : null)
+            : null) ||
+        'unexpected layout or DOM rendering failure';
       layoutIssue = {
         name: 'WebEnhancementFailure',
-        detail: (error && (error as { message?: string }).message) || 'unexpected layout or DOM rendering failure',
+        detail,
         element: paragraph,
         reportToConsole: true,
       };

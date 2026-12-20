@@ -1,5 +1,6 @@
 package org.tiqian.layout;
 
+import org.tiqian.core.CoreTestSupport;
 import org.tiqian.core.*;
 import org.tiqian.clreq.*;
 import org.tiqian.test.trace.*;
@@ -65,8 +66,8 @@ class HyphenationLayoutTest {
     @:test public static function hyphenationIsOnByDefault():Void {
         final t = new TestTraceRecorder("HyphenationLayoutTest");
         t.section("hyphenationIsOnByDefault");
-        final r:LayoutResult = new ExplainableStubParagraphLayoutEngine().layout(new LayoutInput(new TiqianTextContent("中文中 coffee"), null,
-            new ParagraphStyle(null, null, null, Ic.Zero), new LayoutConstraints(112)));
+        final r:LayoutResult = CoreTestSupport.expectOk(new ExplainableStubParagraphLayoutEngine().layout(new LayoutInput(new TiqianTextContent("中文中 coffee"), null,
+            new ParagraphStyle(null, null, null, Ic.Zero), CoreTestSupport.layoutConstraints(112))), "layout");
         var cof = false;
         var fee = false;
         var hy = false;
@@ -87,9 +88,9 @@ class HyphenationLayoutTest {
     @:test public static function hyphenationIsSkippedWhenStretchingCjkStaysTight():Void {
         final t = new TestTraceRecorder("HyphenationLayoutTest");
         t.section("hyphenationIsSkippedWhenStretchingCjkStaysTight");
-        final r:LayoutResult = new ExplainableStubParagraphLayoutEngine(null, null,
+        final r:LayoutResult = CoreTestSupport.expectOk(new ExplainableStubParagraphLayoutEngine(null, null,
             HyphenationLayoutTestSupport.pushOutResolver()).layout(new LayoutInput(new TiqianTextContent("中文中文中文中文 coffee"), null,
-                new ParagraphStyle(null, null, null, Ic.Zero, null, null, new LineLengthGrid(false)), new LayoutConstraints(180)));
+                new ParagraphStyle(null, null, null, Ic.Zero, null, null, new LineLengthGrid(false)), CoreTestSupport.layoutConstraints(180))), "layout");
         var hy = false;
         for (i in 0...r.lines.length)
             if (r.lines[i].hyphenAdvance > 0)

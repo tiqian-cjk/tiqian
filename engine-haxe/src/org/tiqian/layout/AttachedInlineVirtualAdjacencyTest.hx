@@ -1,5 +1,7 @@
 package org.tiqian.layout;
 
+import org.tiqian.core.CoreTestSupport;
+
 import org.tiqian.core.*;
 import org.tiqian.test.trace.TestTraceRecorder;
 import org.tiqian.test.trace.TracedAssertions;
@@ -76,7 +78,7 @@ class AttachedInlineVirtualAdjacencyTest {
         var t = new TestTraceRecorder("AttachedInlineVirtualAdjacencyTest");
         t.section("attachedReferenceNeverStartsAWrappedLine");
         var text = "\u7532\u4E591\u4E19";
-        var referenceRange = new TextRange(2, 3);
+        var referenceRange = CoreTestSupport.textRange(2, 3);
         var breakers = AttachedInlineVirtualAdjacencyTestSupport.breakers();
         for (bi in 0...breakers.length) {
             var choice = breakers[bi];

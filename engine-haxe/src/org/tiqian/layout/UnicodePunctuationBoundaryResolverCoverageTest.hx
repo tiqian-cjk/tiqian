@@ -1,5 +1,6 @@
 package org.tiqian.layout;
 
+import org.tiqian.core.CoreTestSupport;
 import org.tiqian.core.Cluster;
 import org.tiqian.core.ContextualKinsokuDecisionInfo;
 import org.tiqian.core.EastAsianSpacingEdges;
@@ -23,7 +24,7 @@ class UnicodePunctuationBoundaryResolverCoverageSupport {
         var i = 0;
         while (i < t.length) {
             final s = t.substring(i, i + 1);
-            a.push(new Cluster(new TextRange(i, i + 1), s, "cjk", 16.0));
+            a.push(new Cluster(CoreTestSupport.textRange(i, i + 1), s, "cjk", 16.0));
             i++;
         }
         return a;
@@ -34,7 +35,7 @@ class UnicodePunctuationBoundaryResolverCoverageSupport {
         var i = 0;
         while (i < t.length) {
             final s = t.substring(i, i + 1);
-            a.push(new Cluster(new TextRange(i, i + 1), s, "latin", 8.0));
+            a.push(new Cluster(CoreTestSupport.textRange(i, i + 1), s, "latin", 8.0));
             i++;
         }
         return a;
@@ -184,9 +185,9 @@ class UnicodePunctuationBoundaryResolverCoverageTest {
         UnicodePunctuationBoundaryResolverCoverageSupport.start("resolveUnicodePunctuationBoundariesWithExclamationMark");
         final text = "\u4E2D!\u4E2D";
         final clusters:Array<Cluster> = [
-            new Cluster(new TextRange(0, 1), "\u4E2D", "cjk", 16.0),
-            new Cluster(new TextRange(1, 2), "!", "latin", 16.0),
-            new Cluster(new TextRange(2, 3), "\u4E2D", "cjk", 16.0)
+            new Cluster(CoreTestSupport.textRange(0, 1), "\u4E2D", "cjk", 16.0),
+            new Cluster(CoreTestSupport.textRange(1, 2), "!", "latin", 16.0),
+            new Cluster(CoreTestSupport.textRange(2, 3), "\u4E2D", "cjk", 16.0)
         ];
         final r = UnicodePunctuationBoundaryResolver.resolveUnicodePunctuationBoundaries(text, clusters,
             UnicodePunctuationBoundaryResolverCoverageSupport.cjkRoles(text), []);
@@ -263,9 +264,9 @@ class UnicodePunctuationBoundaryResolverCoverageTest {
         UnicodePunctuationBoundaryResolverCoverageSupport.start("resolveUnicodePunctuationBoundariesWithWesternClosingForbidLineStart");
         final text = "\u4E2D)\u4E2D";
         final c:Array<Cluster> = [
-            new Cluster(new TextRange(0, 1), "\u4E2D", "cjk", 16.0),
-            new Cluster(new TextRange(1, 2), ")", "latin", 16.0),
-            new Cluster(new TextRange(2, 3), "\u4E2D", "cjk", 16.0)
+            new Cluster(CoreTestSupport.textRange(0, 1), "\u4E2D", "cjk", 16.0),
+            new Cluster(CoreTestSupport.textRange(1, 2), ")", "latin", 16.0),
+            new Cluster(CoreTestSupport.textRange(2, 3), "\u4E2D", "cjk", 16.0)
         ];
         final r = UnicodePunctuationBoundaryResolver.resolveUnicodePunctuationBoundaries(text, c,
             UnicodePunctuationBoundaryResolverCoverageSupport.cjkRoles(text), []);
@@ -299,9 +300,9 @@ class UnicodePunctuationBoundaryResolverCoverageTest {
         UnicodePunctuationBoundaryResolverCoverageSupport.start("resolveUnicodePunctuationBoundariesWithPunctuationAndSpace");
         final text = "\u4E2D \u3002";
         final c:Array<Cluster> = [
-            new Cluster(new TextRange(0, 1), "\u4E2D", "cjk", 16.0),
-            new Cluster(new TextRange(1, 2), " ", "latin", 16.0),
-            new Cluster(new TextRange(2, 3), "\u3002", "cjk", 16.0)
+            new Cluster(CoreTestSupport.textRange(0, 1), "\u4E2D", "cjk", 16.0),
+            new Cluster(CoreTestSupport.textRange(1, 2), " ", "latin", 16.0),
+            new Cluster(CoreTestSupport.textRange(2, 3), "\u3002", "cjk", 16.0)
         ];
         final r = UnicodePunctuationBoundaryResolver.resolveUnicodePunctuationBoundaries(text, c,
             UnicodePunctuationBoundaryResolverCoverageSupport.cjkRoles(text), []);
@@ -344,9 +345,9 @@ class UnicodePunctuationBoundaryResolverCoverageTest {
         UnicodePunctuationBoundaryResolverCoverageSupport.start("resolveUnicodePunctuationBoundariesWithInfixNumericSeparator");
         final text = "1\uFF0C2";
         final c:Array<Cluster> = [
-            new Cluster(new TextRange(0, 1), "1", "latin", 8.0),
-            new Cluster(new TextRange(1, 2), "\uFF0C", "cjk", 16.0),
-            new Cluster(new TextRange(2, 3), "2", "latin", 8.0)
+            new Cluster(CoreTestSupport.textRange(0, 1), "1", "latin", 8.0),
+            new Cluster(CoreTestSupport.textRange(1, 2), "\uFF0C", "cjk", 16.0),
+            new Cluster(CoreTestSupport.textRange(2, 3), "2", "latin", 8.0)
         ];
         final roles:Array<FontRole> = [FontRole.WesternText, FontRole.CjkPunctuation, FontRole.WesternText];
         final r = UnicodePunctuationBoundaryResolver.resolveUnicodePunctuationBoundaries(text, c, roles, []);
@@ -357,10 +358,10 @@ class UnicodePunctuationBoundaryResolverCoverageTest {
         UnicodePunctuationBoundaryResolverCoverageSupport.start("resolveUnicodePunctuationBoundariesWithDecimalMarkAfterSpace");
         final text = "1 \uFF0C2";
         final c:Array<Cluster> = [
-            new Cluster(new TextRange(0, 1), "1", "latin", 8.0),
-            new Cluster(new TextRange(1, 2), " ", "latin", 8.0),
-            new Cluster(new TextRange(2, 3), "\uFF0C", "cjk", 16.0),
-            new Cluster(new TextRange(3, 4), "2", "latin", 8.0)
+            new Cluster(CoreTestSupport.textRange(0, 1), "1", "latin", 8.0),
+            new Cluster(CoreTestSupport.textRange(1, 2), " ", "latin", 8.0),
+            new Cluster(CoreTestSupport.textRange(2, 3), "\uFF0C", "cjk", 16.0),
+            new Cluster(CoreTestSupport.textRange(3, 4), "2", "latin", 8.0)
         ];
         final roles:Array<FontRole> = [
             FontRole.WesternText,
@@ -398,9 +399,9 @@ class UnicodePunctuationBoundaryResolverCoverageTest {
             new EastAsianSpacingEdges(EastAsianSpacingValue.Narrow, EastAsianSpacingValue.Wide, false)
         ];
         final a:Array<InlineAttachment> = [InlineAttachment.None, InlineAttachment.None];
-        final r = UnicodePunctuationBoundaryResolver.resolveAttachedInlineInterCharBoundaries(text,
+        final r = CoreTestSupport.expectOk(UnicodePunctuationBoundaryResolver.resolveAttachedInlineInterCharBoundaries(text,
             UnicodePunctuationBoundaryResolverCoverageSupport.cjkClusters(text), UnicodePunctuationBoundaryResolverCoverageSupport.cjkRoles(text), e,
-            SortedSet.builder().build(), a);
+            SortedSet.builder().build(), a), "UPBRCT:402");
         TracedAssertions.assertEquals(0, r.virtualBoundaryAfterClusters.size());
     }
 
@@ -408,8 +409,8 @@ class UnicodePunctuationBoundaryResolverCoverageTest {
         UnicodePunctuationBoundaryResolverCoverageSupport.start("resolveAttachedInlineInterCharBoundariesWithWesternBracket");
         final text = "(\u4E2D";
         final c:Array<Cluster> = [
-            new Cluster(new TextRange(0, 1), "(", "latin", 8.0),
-            new Cluster(new TextRange(1, 2), "\u4E2D", "cjk", 16.0)
+            new Cluster(CoreTestSupport.textRange(0, 1), "(", "latin", 8.0),
+            new Cluster(CoreTestSupport.textRange(1, 2), "\u4E2D", "cjk", 16.0)
         ];
         final roles:Array<FontRole> = [FontRole.WesternText, FontRole.CjkText];
         final e:Array<EastAsianSpacingEdges> = [
@@ -417,7 +418,7 @@ class UnicodePunctuationBoundaryResolverCoverageTest {
             new EastAsianSpacingEdges(EastAsianSpacingValue.Wide, EastAsianSpacingValue.Wide, false)
         ];
         final a:Array<InlineAttachment> = [InlineAttachment.None, InlineAttachment.None];
-        final r = UnicodePunctuationBoundaryResolver.resolveAttachedInlineInterCharBoundaries(text, c, roles, e, SortedSet.builder().build(), a);
+        final r = CoreTestSupport.expectOk(UnicodePunctuationBoundaryResolver.resolveAttachedInlineInterCharBoundaries(text, c, roles, e, SortedSet.builder().build(), a), "UPBRCT:421");
         TracedAssertions.assertEquals(0, r.virtualBoundaryAfterClusters.size());
     }
 
@@ -425,8 +426,8 @@ class UnicodePunctuationBoundaryResolverCoverageTest {
         UnicodePunctuationBoundaryResolverCoverageSupport.start("resolveAttachedInlineInterCharBoundariesWithCjkBodyWesternBracket");
         final text = "\u4E2D)";
         final c:Array<Cluster> = [
-            new Cluster(new TextRange(0, 1), "\u4E2D", "cjk", 16.0),
-            new Cluster(new TextRange(1, 2), ")", "latin", 8.0)
+            new Cluster(CoreTestSupport.textRange(0, 1), "\u4E2D", "cjk", 16.0),
+            new Cluster(CoreTestSupport.textRange(1, 2), ")", "latin", 8.0)
         ];
         final roles:Array<FontRole> = [FontRole.CjkText, FontRole.WesternText];
         final e:Array<EastAsianSpacingEdges> = [
@@ -434,13 +435,13 @@ class UnicodePunctuationBoundaryResolverCoverageTest {
             new EastAsianSpacingEdges(EastAsianSpacingValue.Wide, EastAsianSpacingValue.Wide, false)
         ];
         final a:Array<InlineAttachment> = [InlineAttachment.None, InlineAttachment.None];
-        final r = UnicodePunctuationBoundaryResolver.resolveAttachedInlineInterCharBoundaries(text, c, roles, e, SortedSet.builder().build(), a);
+        final r = CoreTestSupport.expectOk(UnicodePunctuationBoundaryResolver.resolveAttachedInlineInterCharBoundaries(text, c, roles, e, SortedSet.builder().build(), a), "UPBRCT:438");
         TracedAssertions.assertEquals(0, r.ordinaryWesternBoundaryAfterClusters.size());
     }
 
     @:test public static function resolveAttachedInlineInterCharBoundariesRequiresMatchingClusterRoleEdgeSizes():Void {
         UnicodePunctuationBoundaryResolverCoverageSupport.start("resolveAttachedInlineInterCharBoundariesRequiresMatchingClusterRoleEdgeSizes");
-        final c:Array<Cluster> = [new Cluster(new TextRange(0, 1), "a", "latin", 8.0)];
+        final c:Array<Cluster> = [new Cluster(CoreTestSupport.textRange(0, 1), "a", "latin", 8.0)];
         final e:Array<EastAsianSpacingEdges> = [
             new EastAsianSpacingEdges(EastAsianSpacingValue.Wide, EastAsianSpacingValue.Wide, false)
         ];
@@ -467,9 +468,9 @@ class UnicodePunctuationBoundaryResolverCoverageTest {
         UnicodePunctuationBoundaryResolverCoverageSupport.start("resolveAttachedInlineInterCharBoundariesPunctuationWesternNarrowTrailing");
         final text = "a,\u3002";
         final c:Array<Cluster> = [
-            new Cluster(new TextRange(0, 1), "a", "latin", 8.0),
-            new Cluster(new TextRange(1, 2), ",", "latin", 8.0),
-            new Cluster(new TextRange(2, 3), "\u3002", "cjk", 16.0)
+            new Cluster(CoreTestSupport.textRange(0, 1), "a", "latin", 8.0),
+            new Cluster(CoreTestSupport.textRange(1, 2), ",", "latin", 8.0),
+            new Cluster(CoreTestSupport.textRange(2, 3), "\u3002", "cjk", 16.0)
         ];
         final roles:Array<FontRole> = [FontRole.WesternText, FontRole.CjkPunctuation, FontRole.CjkPunctuation];
         final e:Array<EastAsianSpacingEdges> = [
@@ -478,7 +479,7 @@ class UnicodePunctuationBoundaryResolverCoverageTest {
             new EastAsianSpacingEdges(EastAsianSpacingValue.Wide, EastAsianSpacingValue.Wide, false)
         ];
         final a:Array<InlineAttachment> = [InlineAttachment.None, InlineAttachment.Previous, InlineAttachment.None];
-        final r = UnicodePunctuationBoundaryResolver.resolveAttachedInlineInterCharBoundaries(text, c, roles, e, SortedSet.builder().build(), a);
+        final r = CoreTestSupport.expectOk(UnicodePunctuationBoundaryResolver.resolveAttachedInlineInterCharBoundaries(text, c, roles, e, SortedSet.builder().build(), a), "UPBRCT:482");
         TracedAssertions.assertTrue(r.virtualBoundaryAfterClusters.size() > 0);
     }
 
@@ -486,9 +487,9 @@ class UnicodePunctuationBoundaryResolverCoverageTest {
         UnicodePunctuationBoundaryResolverCoverageSupport.start("resolveUnicodePunctuationBoundariesPreviousContentClusterReturnsNull");
         final text = "  !";
         final c:Array<Cluster> = [
-            new Cluster(new TextRange(0, 1), " ", "test", 8.0),
-            new Cluster(new TextRange(1, 2), " ", "test", 8.0),
-            new Cluster(new TextRange(2, 3), "!", "test", 8.0)
+            new Cluster(CoreTestSupport.textRange(0, 1), " ", "test", 8.0),
+            new Cluster(CoreTestSupport.textRange(1, 2), " ", "test", 8.0),
+            new Cluster(CoreTestSupport.textRange(2, 3), "!", "test", 8.0)
         ];
         final r = UnicodePunctuationBoundaryResolver.resolveUnicodePunctuationBoundaries(text, c,
             UnicodePunctuationBoundaryResolverCoverageSupport.latinRoles(text), []);
@@ -499,9 +500,9 @@ class UnicodePunctuationBoundaryResolverCoverageTest {
         UnicodePunctuationBoundaryResolverCoverageSupport.start("resolveAttachedInlineInterCharBoundariesPunctuationWesternTrailingNotNarrow");
         final text = "a,\u4E2D";
         final c:Array<Cluster> = [
-            new Cluster(new TextRange(0, 1), "a", "latin", 8.0),
-            new Cluster(new TextRange(1, 2), ",", "latin", 8.0),
-            new Cluster(new TextRange(2, 3), "\u4E2D", "cjk", 16.0)
+            new Cluster(CoreTestSupport.textRange(0, 1), "a", "latin", 8.0),
+            new Cluster(CoreTestSupport.textRange(1, 2), ",", "latin", 8.0),
+            new Cluster(CoreTestSupport.textRange(2, 3), "\u4E2D", "cjk", 16.0)
         ];
         final roles:Array<FontRole> = [FontRole.CjkPunctuation, FontRole.CjkPunctuation, FontRole.CjkText];
         final e:Array<EastAsianSpacingEdges> = [
@@ -510,7 +511,7 @@ class UnicodePunctuationBoundaryResolverCoverageTest {
             new EastAsianSpacingEdges(EastAsianSpacingValue.Wide, EastAsianSpacingValue.Wide, false)
         ];
         final a:Array<InlineAttachment> = [InlineAttachment.None, InlineAttachment.Previous, InlineAttachment.None];
-        final r = UnicodePunctuationBoundaryResolver.resolveAttachedInlineInterCharBoundaries(text, c, roles, e, SortedSet.builder().build(), a);
+        final r = CoreTestSupport.expectOk(UnicodePunctuationBoundaryResolver.resolveAttachedInlineInterCharBoundaries(text, c, roles, e, SortedSet.builder().build(), a), "UPBRCT:514");
         TracedAssertions.assertTrue(r.virtualBoundaryAfterClusters.size() > 0);
     }
 
@@ -518,9 +519,9 @@ class UnicodePunctuationBoundaryResolverCoverageTest {
         UnicodePunctuationBoundaryResolverCoverageSupport.start("resolveAttachedInlineInterCharBoundariesPunctuationWesternTrailingNarrowNotCjkPunct");
         final text = "a,\u4E2D";
         final c:Array<Cluster> = [
-            new Cluster(new TextRange(0, 1), "a", "latin", 8.0),
-            new Cluster(new TextRange(1, 2), ",", "latin", 8.0),
-            new Cluster(new TextRange(2, 3), "\u4E2D", "cjk", 16.0)
+            new Cluster(CoreTestSupport.textRange(0, 1), "a", "latin", 8.0),
+            new Cluster(CoreTestSupport.textRange(1, 2), ",", "latin", 8.0),
+            new Cluster(CoreTestSupport.textRange(2, 3), "\u4E2D", "cjk", 16.0)
         ];
         final roles:Array<FontRole> = [FontRole.WesternText, FontRole.CjkPunctuation, FontRole.CjkText];
         final e:Array<EastAsianSpacingEdges> = [
@@ -529,7 +530,7 @@ class UnicodePunctuationBoundaryResolverCoverageTest {
             new EastAsianSpacingEdges(EastAsianSpacingValue.Wide, EastAsianSpacingValue.Wide, false)
         ];
         final a:Array<InlineAttachment> = [InlineAttachment.None, InlineAttachment.Previous, InlineAttachment.None];
-        final r = UnicodePunctuationBoundaryResolver.resolveAttachedInlineInterCharBoundaries(text, c, roles, e, SortedSet.builder().build(), a);
+        final r = CoreTestSupport.expectOk(UnicodePunctuationBoundaryResolver.resolveAttachedInlineInterCharBoundaries(text, c, roles, e, SortedSet.builder().build(), a), "UPBRCT:533");
         TracedAssertions.assertTrue(r.virtualBoundaryAfterClusters.size() > 0);
     }
 
@@ -537,8 +538,8 @@ class UnicodePunctuationBoundaryResolverCoverageTest {
         UnicodePunctuationBoundaryResolverCoverageSupport.start("resolveUnicodePunctuationBoundariesWithInfixNumericSeparatorNotDecimalMark");
         final text = "1\uFF0C";
         final c:Array<Cluster> = [
-            new Cluster(new TextRange(0, 1), "1", "latin", 8.0),
-            new Cluster(new TextRange(1, 2), "\uFF0C", "cjk", 16.0)
+            new Cluster(CoreTestSupport.textRange(0, 1), "1", "latin", 8.0),
+            new Cluster(CoreTestSupport.textRange(1, 2), "\uFF0C", "cjk", 16.0)
         ];
         final r = UnicodePunctuationBoundaryResolver.resolveUnicodePunctuationBoundaries(text, c, [FontRole.WesternText, FontRole.WesternText], []);
         TracedAssertions.assertTrue(r.forbiddenLineStartClusters.size() > 0);
@@ -548,10 +549,10 @@ class UnicodePunctuationBoundaryResolverCoverageTest {
         UnicodePunctuationBoundaryResolverCoverageSupport.start("resolveUnicodePunctuationBoundariesWithDecimalMarkAfterNonSpace");
         final text = "1,\uFF0C2";
         final c:Array<Cluster> = [
-            new Cluster(new TextRange(0, 1), "1", "latin", 8.0),
-            new Cluster(new TextRange(1, 2), ",", "latin", 8.0),
-            new Cluster(new TextRange(2, 3), "\uFF0C", "cjk", 16.0),
-            new Cluster(new TextRange(3, 4), "2", "latin", 8.0)
+            new Cluster(CoreTestSupport.textRange(0, 1), "1", "latin", 8.0),
+            new Cluster(CoreTestSupport.textRange(1, 2), ",", "latin", 8.0),
+            new Cluster(CoreTestSupport.textRange(2, 3), "\uFF0C", "cjk", 16.0),
+            new Cluster(CoreTestSupport.textRange(3, 4), "2", "latin", 8.0)
         ];
         final roles:Array<FontRole> = [
             FontRole.WesternText,
@@ -740,9 +741,9 @@ class UnicodePunctuationBoundaryResolverCoverageTest {
         UnicodePunctuationBoundaryResolverCoverageSupport.start("resolveAttachedInlineInterCharBoundariesWithSinoWesternPair");
         final text = "\u4E2D\uFF0C\u4E2D";
         final c:Array<Cluster> = [
-            new Cluster(new TextRange(0, 1), "\u4E2D", "cjk", 16.0),
-            new Cluster(new TextRange(1, 2), "\uFF0C", "cjk", 16.0),
-            new Cluster(new TextRange(2, 3), "\u4E2D", "cjk", 16.0)
+            new Cluster(CoreTestSupport.textRange(0, 1), "\u4E2D", "cjk", 16.0),
+            new Cluster(CoreTestSupport.textRange(1, 2), "\uFF0C", "cjk", 16.0),
+            new Cluster(CoreTestSupport.textRange(2, 3), "\u4E2D", "cjk", 16.0)
         ];
         final roles:Array<FontRole> = [FontRole.CjkText, FontRole.CjkPunctuation, FontRole.CjkText];
         final e:Array<EastAsianSpacingEdges> = [
@@ -751,7 +752,7 @@ class UnicodePunctuationBoundaryResolverCoverageTest {
             new EastAsianSpacingEdges(EastAsianSpacingValue.Narrow, EastAsianSpacingValue.Wide, false)
         ];
         final a:Array<InlineAttachment> = [InlineAttachment.None, InlineAttachment.Previous, InlineAttachment.None];
-        final r = UnicodePunctuationBoundaryResolver.resolveAttachedInlineInterCharBoundaries(text, c, roles, e, SortedSet.builder().build(), a);
+        final r = CoreTestSupport.expectOk(UnicodePunctuationBoundaryResolver.resolveAttachedInlineInterCharBoundaries(text, c, roles, e, SortedSet.builder().build(), a), "UPBRCT:755");
         TracedAssertions.assertTrue(r.virtualSinoWesternBoundaryAfterClusters.size() > 0);
     }
 
@@ -767,8 +768,8 @@ class UnicodePunctuationBoundaryResolverCoverageTest {
         UnicodePunctuationBoundaryResolverCoverageSupport.start("resolveUnicodePunctuationBoundariesWithEmptyRange");
         final text = "\u4E2D";
         final c:Array<Cluster> = [
-            new Cluster(new TextRange(0, 0), "", "cjk", 0.0),
-            new Cluster(new TextRange(0, 1), "\u4E2D", "cjk", 16.0)
+            new Cluster(CoreTestSupport.textRange(0, 0), "", "cjk", 0.0),
+            new Cluster(CoreTestSupport.textRange(0, 1), "\u4E2D", "cjk", 16.0)
         ];
         final r = UnicodePunctuationBoundaryResolver.resolveUnicodePunctuationBoundaries(text, c, [FontRole.CjkText, FontRole.CjkText], []);
         TracedAssertions.assertEquals(0, r.decisions.length);
@@ -817,10 +818,10 @@ class UnicodePunctuationBoundaryResolverCoverageTest {
         UnicodePunctuationBoundaryResolverCoverageSupport.start("resolveUnicodePunctuationBoundariesWithDecimalMarkFollowingInsideDigit");
         final text = " 1\uFF0C23";
         final c:Array<Cluster> = [
-            new Cluster(new TextRange(0, 1), " ", "latin", 8.0),
-            new Cluster(new TextRange(1, 2), "1", "latin", 8.0),
-            new Cluster(new TextRange(2, 3), "\uFF0C", "cjk", 16.0),
-            new Cluster(new TextRange(3, 5), "23", "latin", 8.0)
+            new Cluster(CoreTestSupport.textRange(0, 1), " ", "latin", 8.0),
+            new Cluster(CoreTestSupport.textRange(1, 2), "1", "latin", 8.0),
+            new Cluster(CoreTestSupport.textRange(2, 3), "\uFF0C", "cjk", 16.0),
+            new Cluster(CoreTestSupport.textRange(3, 5), "23", "latin", 8.0)
         ];
         final roles:Array<FontRole> = [
             FontRole.WesternText,
@@ -836,10 +837,10 @@ class UnicodePunctuationBoundaryResolverCoverageTest {
         UnicodePunctuationBoundaryResolverCoverageSupport.start("resolveUnicodePunctuationBoundariesWithDecimalMarkFollowingOutsideDigit");
         final text = " a\uFF0C2";
         final c:Array<Cluster> = [
-            new Cluster(new TextRange(0, 1), " ", "latin", 8.0),
-            new Cluster(new TextRange(1, 2), "a", "latin", 8.0),
-            new Cluster(new TextRange(2, 3), "\uFF0C", "cjk", 16.0),
-            new Cluster(new TextRange(3, 4), "2", "latin", 8.0)
+            new Cluster(CoreTestSupport.textRange(0, 1), " ", "latin", 8.0),
+            new Cluster(CoreTestSupport.textRange(1, 2), "a", "latin", 8.0),
+            new Cluster(CoreTestSupport.textRange(2, 3), "\uFF0C", "cjk", 16.0),
+            new Cluster(CoreTestSupport.textRange(3, 4), "2", "latin", 8.0)
         ];
         final roles:Array<FontRole> = [FontRole.WesternText, FontRole.WesternText, FontRole.WesternText, FontRole.WesternText];
         final r = UnicodePunctuationBoundaryResolver.resolveUnicodePunctuationBoundaries(text, c, roles, []);
@@ -865,7 +866,7 @@ class UnicodePunctuationBoundaryResolverCoverageTest {
     @:test public static function resolveUnicodePunctuationBoundariesWithIsWhitespaceCodePointNonBmp():Void {
         UnicodePunctuationBoundaryResolverCoverageSupport.start("resolveUnicodePunctuationBoundariesWithIsWhitespaceCodePointNonBmp");
         final text = UnicodePunctuationBoundaryResolverCoverageSupport.surrogate([0xD83D, 0xDE00]);
-        final c:Array<Cluster> = [new Cluster(new TextRange(0, 2), text, "latin", 8.0)];
+        final c:Array<Cluster> = [new Cluster(CoreTestSupport.textRange(0, 2), text, "latin", 8.0)];
         final r = UnicodePunctuationBoundaryResolver.resolveUnicodePunctuationBoundaries(text, c, [FontRole.WesternText], []);
         TracedAssertions.assertEquals(0, r.decisions.length);
     }
@@ -882,9 +883,9 @@ class UnicodePunctuationBoundaryResolverCoverageTest {
         UnicodePunctuationBoundaryResolverCoverageSupport.start("resolveAttachedInlineInterCharBoundariesWithBothCjkPunctuation");
         final text = "\u3001\u3002\u4E2D";
         final clusters:Array<Cluster> = [
-            new Cluster(new TextRange(0, 1), "\u3001", "cjk", 16.0),
-            new Cluster(new TextRange(1, 2), "\u3002", "cjk", 16.0),
-            new Cluster(new TextRange(2, 3), "\u4E2D", "cjk", 16.0)
+            new Cluster(CoreTestSupport.textRange(0, 1), "\u3001", "cjk", 16.0),
+            new Cluster(CoreTestSupport.textRange(1, 2), "\u3002", "cjk", 16.0),
+            new Cluster(CoreTestSupport.textRange(2, 3), "\u4E2D", "cjk", 16.0)
         ];
         final roles:Array<FontRole> = [FontRole.CjkPunctuation, FontRole.CjkPunctuation, FontRole.CjkText];
         final edges:Array<EastAsianSpacingEdges> = [
@@ -892,8 +893,8 @@ class UnicodePunctuationBoundaryResolverCoverageTest {
             new EastAsianSpacingEdges(EastAsianSpacingValue.Wide, EastAsianSpacingValue.Wide, false),
             new EastAsianSpacingEdges(EastAsianSpacingValue.Wide, EastAsianSpacingValue.Wide, false)
         ];
-        final result = UnicodePunctuationBoundaryResolver.resolveAttachedInlineInterCharBoundaries(text, clusters, roles, edges, SortedSet.builder().build(),
-            [InlineAttachment.None, InlineAttachment.Previous, InlineAttachment.None]);
+        final result = CoreTestSupport.expectOk(UnicodePunctuationBoundaryResolver.resolveAttachedInlineInterCharBoundaries(text, clusters, roles, edges, SortedSet.builder().build(),
+            [InlineAttachment.None, InlineAttachment.Previous, InlineAttachment.None]), "UPBRCT:896");
         TracedAssertions.assertTrue(result.virtualBoundaryAfterClusters.size() > 0);
     }
 
@@ -916,7 +917,7 @@ class UnicodePunctuationBoundaryResolverCoverageTest {
     @:test public static function resolveUnicodePunctuationBoundariesWithPreviousContentClusterEmpty():Void {
         UnicodePunctuationBoundaryResolverCoverageSupport.start("resolveUnicodePunctuationBoundariesWithPreviousContentClusterEmpty");
         final text = "\u201C";
-        final clusters:Array<Cluster> = [new Cluster(new TextRange(0, 1), "\u201C", "latin", 16.0)];
+        final clusters:Array<Cluster> = [new Cluster(CoreTestSupport.textRange(0, 1), "\u201C", "latin", 16.0)];
         final result = UnicodePunctuationBoundaryResolver.resolveUnicodePunctuationBoundaries(text, clusters, [FontRole.WesternText], []);
         TracedAssertions.assertTrue(result.decisions.length > 0
             || result.forbiddenLineStartClusters.size() > 0
@@ -935,8 +936,8 @@ class UnicodePunctuationBoundaryResolverCoverageTest {
         UnicodePunctuationBoundaryResolverCoverageSupport.start("resolveUnicodePunctuationBoundariesWithCodePointAtOrNullSurrogate");
         final text = "\u201C" + UnicodePunctuationBoundaryResolverCoverageSupport.surrogate([0xD83D, 0xDE00]);
         final clusters:Array<Cluster> = [
-            new Cluster(new TextRange(0, 1), "\u201C", "latin", 16.0),
-            new Cluster(new TextRange(1, 3), UnicodePunctuationBoundaryResolverCoverageSupport.surrogate([0xD83D, 0xDE00]), "emoji", 16.0)
+            new Cluster(CoreTestSupport.textRange(0, 1), "\u201C", "latin", 16.0),
+            new Cluster(CoreTestSupport.textRange(1, 3), UnicodePunctuationBoundaryResolverCoverageSupport.surrogate([0xD83D, 0xDE00]), "emoji", 16.0)
         ];
         final result = UnicodePunctuationBoundaryResolver.resolveUnicodePunctuationBoundaries(text, clusters, [FontRole.WesternText, FontRole.Emoji], []);
         TracedAssertions.assertTrue(result.decisions.length > 0 || result.forbiddenLineStartClusters.size() > 0);
@@ -954,8 +955,8 @@ class UnicodePunctuationBoundaryResolverCoverageTest {
         UnicodePunctuationBoundaryResolverCoverageSupport.start("resolveUnicodePunctuationBoundariesWithCodePointBeforeSurrogatePair");
         final text = UnicodePunctuationBoundaryResolverCoverageSupport.surrogate([0xD83D, 0xDE00]) + "\u201D";
         final clusters:Array<Cluster> = [
-            new Cluster(new TextRange(0, 2), UnicodePunctuationBoundaryResolverCoverageSupport.surrogate([0xD83D, 0xDE00]), "emoji", 16.0),
-            new Cluster(new TextRange(2, 3), "\u201D", "latin", 16.0)
+            new Cluster(CoreTestSupport.textRange(0, 2), UnicodePunctuationBoundaryResolverCoverageSupport.surrogate([0xD83D, 0xDE00]), "emoji", 16.0),
+            new Cluster(CoreTestSupport.textRange(2, 3), "\u201D", "latin", 16.0)
         ];
         final result = UnicodePunctuationBoundaryResolver.resolveUnicodePunctuationBoundaries(text, clusters, [FontRole.Emoji, FontRole.WesternText], []);
         TracedAssertions.assertTrue(result.decisions.length > 0 || result.forbiddenLineStartClusters.size() > 0);
@@ -965,8 +966,8 @@ class UnicodePunctuationBoundaryResolverCoverageTest {
         UnicodePunctuationBoundaryResolverCoverageSupport.start("resolveUnicodePunctuationBoundariesWithCodePointAtOrNullSupplementary");
         final text = UnicodePunctuationBoundaryResolverCoverageSupport.surrogate([0xD83D, 0xDE00]) + "\u201C";
         final clusters:Array<Cluster> = [
-            new Cluster(new TextRange(0, 2), UnicodePunctuationBoundaryResolverCoverageSupport.surrogate([0xD83D, 0xDE00]), "emoji", 16.0),
-            new Cluster(new TextRange(2, 3), "\u201C", "latin", 16.0)
+            new Cluster(CoreTestSupport.textRange(0, 2), UnicodePunctuationBoundaryResolverCoverageSupport.surrogate([0xD83D, 0xDE00]), "emoji", 16.0),
+            new Cluster(CoreTestSupport.textRange(2, 3), "\u201C", "latin", 16.0)
         ];
         final result = UnicodePunctuationBoundaryResolver.resolveUnicodePunctuationBoundaries(text, clusters, [FontRole.Emoji, FontRole.WesternText], []);
         TracedAssertions.assertTrue(result.decisions.length > 0 || result.forbiddenLineStartClusters.size() > 0);
@@ -980,7 +981,7 @@ class UnicodePunctuationBoundaryResolverCoverageTest {
 
     @:test public static function resolveAttachedInlineInterCharBoundariesRequiresMatchingEdgesSize():Void {
         UnicodePunctuationBoundaryResolverCoverageSupport.start("resolveAttachedInlineInterCharBoundariesRequiresMatchingEdgesSize");
-        final clusters:Array<Cluster> = [new Cluster(new TextRange(0, 1), "a", "latin", 8.0)];
+        final clusters:Array<Cluster> = [new Cluster(CoreTestSupport.textRange(0, 1), "a", "latin", 8.0)];
         final edges:Array<EastAsianSpacingEdges> = [
             new EastAsianSpacingEdges(EastAsianSpacingValue.Wide, EastAsianSpacingValue.Wide, false),
             new EastAsianSpacingEdges(EastAsianSpacingValue.Wide, EastAsianSpacingValue.Wide, false)
@@ -994,18 +995,18 @@ class UnicodePunctuationBoundaryResolverCoverageTest {
         UnicodePunctuationBoundaryResolverCoverageSupport.start("resolveAttachedInlineInterCharBoundariesPunctuationWesternLeadingNotNarrow");
         final text = ",\u4E2Da";
         final clusters:Array<Cluster> = [
-            new Cluster(new TextRange(0, 1), ",", "cjk", 16.0),
-            new Cluster(new TextRange(1, 2), "\u4E2D", "cjk", 16.0),
-            new Cluster(new TextRange(2, 3), "a", "latin", 8.0)
+            new Cluster(CoreTestSupport.textRange(0, 1), ",", "cjk", 16.0),
+            new Cluster(CoreTestSupport.textRange(1, 2), "\u4E2D", "cjk", 16.0),
+            new Cluster(CoreTestSupport.textRange(2, 3), "a", "latin", 8.0)
         ];
         final edges:Array<EastAsianSpacingEdges> = [
             new EastAsianSpacingEdges(EastAsianSpacingValue.Wide, EastAsianSpacingValue.Wide, false),
             new EastAsianSpacingEdges(EastAsianSpacingValue.Wide, EastAsianSpacingValue.Wide, false),
             new EastAsianSpacingEdges(EastAsianSpacingValue.Wide, EastAsianSpacingValue.Wide, false)
         ];
-        final result = UnicodePunctuationBoundaryResolver.resolveAttachedInlineInterCharBoundaries(text, clusters,
+        final result = CoreTestSupport.expectOk(UnicodePunctuationBoundaryResolver.resolveAttachedInlineInterCharBoundaries(text, clusters,
             [FontRole.CjkPunctuation, FontRole.CjkText, FontRole.WesternText], edges, SortedSet.builder().build(),
-            [InlineAttachment.None, InlineAttachment.Previous, InlineAttachment.None]);
+            [InlineAttachment.None, InlineAttachment.Previous, InlineAttachment.None]), "UPBRCT:1007");
         TracedAssertions.assertEquals(0, result.virtualBoundaryAfterClusters.size());
     }
 
@@ -1013,18 +1014,18 @@ class UnicodePunctuationBoundaryResolverCoverageTest {
         UnicodePunctuationBoundaryResolverCoverageSupport.start("resolveAttachedInlineInterCharBoundariesAllConditionsFalse");
         final text = "a*b";
         final clusters:Array<Cluster> = [
-            new Cluster(new TextRange(0, 1), "a", "latin", 8.0),
-            new Cluster(new TextRange(1, 2), "*", "latin", 8.0),
-            new Cluster(new TextRange(2, 3), "b", "latin", 8.0)
+            new Cluster(CoreTestSupport.textRange(0, 1), "a", "latin", 8.0),
+            new Cluster(CoreTestSupport.textRange(1, 2), "*", "latin", 8.0),
+            new Cluster(CoreTestSupport.textRange(2, 3), "b", "latin", 8.0)
         ];
         final edges:Array<EastAsianSpacingEdges> = [
             new EastAsianSpacingEdges(EastAsianSpacingValue.Wide, EastAsianSpacingValue.Wide, false),
             new EastAsianSpacingEdges(EastAsianSpacingValue.Wide, EastAsianSpacingValue.Wide, false),
             new EastAsianSpacingEdges(EastAsianSpacingValue.Wide, EastAsianSpacingValue.Wide, false)
         ];
-        final result = UnicodePunctuationBoundaryResolver.resolveAttachedInlineInterCharBoundaries(text, clusters,
+        final result = CoreTestSupport.expectOk(UnicodePunctuationBoundaryResolver.resolveAttachedInlineInterCharBoundaries(text, clusters,
             [FontRole.WesternText, FontRole.WesternText, FontRole.WesternText], edges, SortedSet.builder().build(),
-            [InlineAttachment.None, InlineAttachment.Previous, InlineAttachment.None]);
+            [InlineAttachment.None, InlineAttachment.Previous, InlineAttachment.None]), "UPBRCT:1026");
         TracedAssertions.assertEquals(0, result.virtualBoundaryAfterClusters.size());
     }
 
@@ -1032,18 +1033,18 @@ class UnicodePunctuationBoundaryResolverCoverageTest {
         UnicodePunctuationBoundaryResolverCoverageSupport.start("resolveAttachedInlineInterCharBoundariesNarrowNarrowPair");
         final text = "a*b";
         final clusters:Array<Cluster> = [
-            new Cluster(new TextRange(0, 1), "a", "latin", 8.0),
-            new Cluster(new TextRange(1, 2), "*", "latin", 8.0),
-            new Cluster(new TextRange(2, 3), "b", "latin", 8.0)
+            new Cluster(CoreTestSupport.textRange(0, 1), "a", "latin", 8.0),
+            new Cluster(CoreTestSupport.textRange(1, 2), "*", "latin", 8.0),
+            new Cluster(CoreTestSupport.textRange(2, 3), "b", "latin", 8.0)
         ];
         final edges:Array<EastAsianSpacingEdges> = [
             new EastAsianSpacingEdges(EastAsianSpacingValue.Wide, EastAsianSpacingValue.Narrow, false),
             new EastAsianSpacingEdges(EastAsianSpacingValue.Wide, EastAsianSpacingValue.Wide, false),
             new EastAsianSpacingEdges(EastAsianSpacingValue.Narrow, EastAsianSpacingValue.Wide, false)
         ];
-        final result = UnicodePunctuationBoundaryResolver.resolveAttachedInlineInterCharBoundaries(text, clusters,
+        final result = CoreTestSupport.expectOk(UnicodePunctuationBoundaryResolver.resolveAttachedInlineInterCharBoundaries(text, clusters,
             [FontRole.WesternText, FontRole.WesternText, FontRole.WesternText], edges, SortedSet.builder().build(),
-            [InlineAttachment.None, InlineAttachment.Previous, InlineAttachment.None]);
+            [InlineAttachment.None, InlineAttachment.Previous, InlineAttachment.None]), "UPBRCT:1045");
         TracedAssertions.assertEquals(0, result.virtualBoundaryAfterClusters.size());
     }
 
@@ -1075,8 +1076,8 @@ class UnicodePunctuationBoundaryResolverCoverageTest {
         UnicodePunctuationBoundaryResolverCoverageSupport.start("resolveUnicodePunctuationBoundariesDecimalMarkFollowingVariations");
         var t = ".";
         var c:Array<Cluster> = [
-            new Cluster(new TextRange(0, 0), "", "latin", 0.0),
-            new Cluster(new TextRange(0, 1), ".", "latin", 8.0)
+            new Cluster(CoreTestSupport.textRange(0, 0), "", "latin", 0.0),
+            new Cluster(CoreTestSupport.textRange(0, 1), ".", "latin", 8.0)
         ];
         var r = UnicodePunctuationBoundaryResolver.resolveUnicodePunctuationBoundaries(t, c, [FontRole.WesternText, FontRole.WesternText], []);
         TracedAssertions.assertEquals(0, r.forbiddenLineStartClusters.size());
@@ -1106,8 +1107,8 @@ class UnicodePunctuationBoundaryResolverCoverageTest {
         TracedAssertions.assertTrue(f);
         t = " .5";
         c = [
-            new Cluster(new TextRange(0, 1), " ", "latin", 8.0),
-            new Cluster(new TextRange(1, 3), ".5", "latin", 16.0)
+            new Cluster(CoreTestSupport.textRange(0, 1), " ", "latin", 8.0),
+            new Cluster(CoreTestSupport.textRange(1, 3), ".5", "latin", 16.0)
         ];
         r = UnicodePunctuationBoundaryResolver.resolveUnicodePunctuationBoundaries(t, c, [FontRole.WesternText, FontRole.WesternText], []);
         TracedAssertions.assertEquals(0, r.forbiddenLineStartClusters.size());
@@ -1167,9 +1168,9 @@ class UnicodePunctuationBoundaryResolverCoverageTest {
             final s = strings[si];
             final t = " " + s + ")";
             final c:Array<Cluster> = [
-                new Cluster(new TextRange(0, 1), " ", "latin", 8.0),
-                new Cluster(new TextRange(1, 1 + s.length), s, "latin", 16.0),
-                new Cluster(new TextRange(1 + s.length, 2 + s.length), ")", "latin", 8.0)
+                new Cluster(CoreTestSupport.textRange(0, 1), " ", "latin", 8.0),
+                new Cluster(CoreTestSupport.textRange(1, 1 + s.length), s, "latin", 16.0),
+                new Cluster(CoreTestSupport.textRange(1 + s.length, 2 + s.length), ")", "latin", 8.0)
             ];
             final r = UnicodePunctuationBoundaryResolver.resolveUnicodePunctuationBoundaries(t, c,
                 [FontRole.WesternText, FontRole.WesternText, FontRole.WesternText], []);
@@ -1190,9 +1191,9 @@ class UnicodePunctuationBoundaryResolverCoverageTest {
             final s = strings2[si];
             final t = " " + s + " ";
             final c:Array<Cluster> = [
-                new Cluster(new TextRange(0, 1), " ", "latin", 8.0),
-                new Cluster(new TextRange(1, 1 + s.length), s, "latin", 16.0),
-                new Cluster(new TextRange(1 + s.length, 2 + s.length), " ", "latin", 8.0)
+                new Cluster(CoreTestSupport.textRange(0, 1), " ", "latin", 8.0),
+                new Cluster(CoreTestSupport.textRange(1, 1 + s.length), s, "latin", 16.0),
+                new Cluster(CoreTestSupport.textRange(1 + s.length, 2 + s.length), " ", "latin", 8.0)
             ];
             final r = UnicodePunctuationBoundaryResolver.resolveUnicodePunctuationBoundaries(t, c,
                 [FontRole.WesternText, FontRole.WesternText, FontRole.WesternText], []);
@@ -1201,9 +1202,9 @@ class UnicodePunctuationBoundaryResolverCoverageTest {
         }
         var t = " " + UnicodePunctuationBoundaryResolverCoverageSupport.surrogate([0xD83D, 0xDE00]) + ".5";
         var c:Array<Cluster> = [
-            new Cluster(new TextRange(0, 1), " ", "latin", 8.0),
-            new Cluster(new TextRange(1, 3), UnicodePunctuationBoundaryResolverCoverageSupport.surrogate([0xD83D, 0xDE00]), "emoji", 16.0),
-            new Cluster(new TextRange(3, 5), ".5", "latin", 16.0)
+            new Cluster(CoreTestSupport.textRange(0, 1), " ", "latin", 8.0),
+            new Cluster(CoreTestSupport.textRange(1, 3), UnicodePunctuationBoundaryResolverCoverageSupport.surrogate([0xD83D, 0xDE00]), "emoji", 16.0),
+            new Cluster(CoreTestSupport.textRange(3, 5), ".5", "latin", 16.0)
         ];
         var r = UnicodePunctuationBoundaryResolver.resolveUnicodePunctuationBoundaries(t, c, [FontRole.WesternText, FontRole.Emoji, FontRole.WesternText], []);
         TracedAssertions.assertTrue(r.forbiddenLineStartClusters.has(2));
@@ -1268,8 +1269,8 @@ class UnicodePunctuationBoundaryResolverCoverageTest {
         UnicodePunctuationBoundaryResolverCoverageSupport.start("resolveUnicodePunctuationBoundariesPreviousContentClusterEmptyOnly");
         final t = "\u201C";
         final c:Array<Cluster> = [
-            new Cluster(new TextRange(0, 0), "", "latin", 0.0),
-            new Cluster(new TextRange(0, 1), "\u201C", "latin", 16.0)
+            new Cluster(CoreTestSupport.textRange(0, 0), "", "latin", 0.0),
+            new Cluster(CoreTestSupport.textRange(0, 1), "\u201C", "latin", 16.0)
         ];
         final r = UnicodePunctuationBoundaryResolver.resolveUnicodePunctuationBoundaries(t, c, [FontRole.WesternText, FontRole.WesternText], []);
         TracedAssertions.assertTrue(r.forbiddenLineEndClusters.size() > 0);
@@ -1279,9 +1280,9 @@ class UnicodePunctuationBoundaryResolverCoverageTest {
         UnicodePunctuationBoundaryResolverCoverageSupport.start("resolveUnicodePunctuationBoundariesNextContentClusterReturnsContent");
         final t = ")\u201D\u4E2D";
         final c:Array<Cluster> = [
-            new Cluster(new TextRange(0, 1), ")", "latin", 8.0),
-            new Cluster(new TextRange(1, 2), "\u201D", "latin", 8.0),
-            new Cluster(new TextRange(2, 3), "\u4E2D", "cjk", 16.0)
+            new Cluster(CoreTestSupport.textRange(0, 1), ")", "latin", 8.0),
+            new Cluster(CoreTestSupport.textRange(1, 2), "\u201D", "latin", 8.0),
+            new Cluster(CoreTestSupport.textRange(2, 3), "\u4E2D", "cjk", 16.0)
         ];
         final r = UnicodePunctuationBoundaryResolver.resolveUnicodePunctuationBoundaries(t, c, [FontRole.WesternText, FontRole.WesternText, FontRole.CjkText], []);
         TracedAssertions.assertTrue(r.unbreakableRanges.length > 0);
@@ -1315,8 +1316,8 @@ class UnicodePunctuationBoundaryResolverCoverageTest {
         UnicodePunctuationBoundaryResolverCoverageSupport.start("resolveUnicodePunctuationBoundariesFirstCodePointLengthSurrogate");
         final t = UnicodePunctuationBoundaryResolverCoverageSupport.surrogate([0xD83D, 0xDE00]) + "\u201C";
         final c:Array<Cluster> = [
-            new Cluster(new TextRange(0, 2), UnicodePunctuationBoundaryResolverCoverageSupport.surrogate([0xD83D, 0xDE00]), "emoji", 16.0),
-            new Cluster(new TextRange(2, 3), "\u201C", "latin", 16.0)
+            new Cluster(CoreTestSupport.textRange(0, 2), UnicodePunctuationBoundaryResolverCoverageSupport.surrogate([0xD83D, 0xDE00]), "emoji", 16.0),
+            new Cluster(CoreTestSupport.textRange(2, 3), "\u201C", "latin", 16.0)
         ];
         final r = UnicodePunctuationBoundaryResolver.resolveUnicodePunctuationBoundaries(t, c, [FontRole.Emoji, FontRole.WesternText], []);
         TracedAssertions.assertTrue(r.decisions.length > 0);
@@ -1326,8 +1327,8 @@ class UnicodePunctuationBoundaryResolverCoverageTest {
         UnicodePunctuationBoundaryResolverCoverageSupport.start("resolveUnicodePunctuationBoundariesCodePointAtOrNullSurrogatePair");
         final t = UnicodePunctuationBoundaryResolverCoverageSupport.surrogate([0xD83D, 0xDE00]) + "\u201C";
         final c:Array<Cluster> = [
-            new Cluster(new TextRange(0, 2), UnicodePunctuationBoundaryResolverCoverageSupport.surrogate([0xD83D, 0xDE00]), "emoji", 16.0),
-            new Cluster(new TextRange(2, 3), "\u201C", "latin", 16.0)
+            new Cluster(CoreTestSupport.textRange(0, 2), UnicodePunctuationBoundaryResolverCoverageSupport.surrogate([0xD83D, 0xDE00]), "emoji", 16.0),
+            new Cluster(CoreTestSupport.textRange(2, 3), "\u201C", "latin", 16.0)
         ];
         final r = UnicodePunctuationBoundaryResolver.resolveUnicodePunctuationBoundaries(t, c, [FontRole.Emoji, FontRole.WesternText], []);
         TracedAssertions.assertTrue(r.decisions.length > 0);
@@ -1336,7 +1337,7 @@ class UnicodePunctuationBoundaryResolverCoverageTest {
     @:test public static function resolveUnicodePunctuationBoundariesCodePointBeforeSurrogatePair():Void {
         UnicodePunctuationBoundaryResolverCoverageSupport.start("resolveUnicodePunctuationBoundariesCodePointBeforeSurrogatePair");
         final text = UnicodePunctuationBoundaryResolverCoverageSupport.surrogate([0xD83D, 0xDE00]);
-        final c:Array<Cluster> = [new Cluster(new TextRange(0, 2), text, "emoji", 16.0)];
+        final c:Array<Cluster> = [new Cluster(CoreTestSupport.textRange(0, 2), text, "emoji", 16.0)];
         final r = UnicodePunctuationBoundaryResolver.resolveUnicodePunctuationBoundaries(text, c, [FontRole.Emoji], []);
         TracedAssertions.assertEquals(0, r.decisions.length);
     }
@@ -1345,8 +1346,8 @@ class UnicodePunctuationBoundaryResolverCoverageTest {
         UnicodePunctuationBoundaryResolverCoverageSupport.start("resolveUnicodePunctuationBoundariesCodePointBeforeLowSurrogate");
         final text = "a" + UnicodePunctuationBoundaryResolverCoverageSupport.surrogate([0xD83D, 0xDE00]);
         final c:Array<Cluster> = [
-            new Cluster(new TextRange(0, 1), "a", "latin", 8.0),
-            new Cluster(new TextRange(1, 3), UnicodePunctuationBoundaryResolverCoverageSupport.surrogate([0xD83D, 0xDE00]), "emoji", 16.0)
+            new Cluster(CoreTestSupport.textRange(0, 1), "a", "latin", 8.0),
+            new Cluster(CoreTestSupport.textRange(1, 3), UnicodePunctuationBoundaryResolverCoverageSupport.surrogate([0xD83D, 0xDE00]), "emoji", 16.0)
         ];
         final r = UnicodePunctuationBoundaryResolver.resolveUnicodePunctuationBoundaries(text, c, [FontRole.WesternText, FontRole.Emoji], []);
         TracedAssertions.assertEquals(0, r.forbiddenLineStartClusters.size());
@@ -1356,8 +1357,8 @@ class UnicodePunctuationBoundaryResolverCoverageTest {
         UnicodePunctuationBoundaryResolverCoverageSupport.start("resolveUnicodePunctuationBoundariesQuoteDirection2019SurrogateLeft");
         final text = UnicodePunctuationBoundaryResolverCoverageSupport.surrogate([0xD83D, 0xDE00]) + "\u2019";
         final c:Array<Cluster> = [
-            new Cluster(new TextRange(0, 2), UnicodePunctuationBoundaryResolverCoverageSupport.surrogate([0xD83D, 0xDE00]), "emoji", 16.0),
-            new Cluster(new TextRange(2, 3), "\u2019", "latin", 8.0)
+            new Cluster(CoreTestSupport.textRange(0, 2), UnicodePunctuationBoundaryResolverCoverageSupport.surrogate([0xD83D, 0xDE00]), "emoji", 16.0),
+            new Cluster(CoreTestSupport.textRange(2, 3), "\u2019", "latin", 8.0)
         ];
         final r = UnicodePunctuationBoundaryResolver.resolveUnicodePunctuationBoundaries(text, c, [FontRole.Emoji, FontRole.WesternText], []);
         TracedAssertions.assertTrue(r.decisions.length > 0);
@@ -1367,9 +1368,9 @@ class UnicodePunctuationBoundaryResolverCoverageTest {
         UnicodePunctuationBoundaryResolverCoverageSupport.start("resolveUnicodePunctuationBoundariesPreviousContentClusterMultipleEmpty");
         final text = "a \u201D";
         final c:Array<Cluster> = [
-            new Cluster(new TextRange(0, 0), "", "latin", 0.0),
-            new Cluster(new TextRange(1, 2), " ", "latin", 8.0),
-            new Cluster(new TextRange(2, 3), "\u201D", "latin", 8.0)
+            new Cluster(CoreTestSupport.textRange(0, 0), "", "latin", 0.0),
+            new Cluster(CoreTestSupport.textRange(1, 2), " ", "latin", 8.0),
+            new Cluster(CoreTestSupport.textRange(2, 3), "\u201D", "latin", 8.0)
         ];
         final r = UnicodePunctuationBoundaryResolver.resolveUnicodePunctuationBoundaries(text, c,
             [FontRole.WesternText, FontRole.WesternText, FontRole.WesternText], []);
@@ -1389,8 +1390,8 @@ class UnicodePunctuationBoundaryResolverCoverageTest {
         UnicodePunctuationBoundaryResolverCoverageSupport.start("resolveUnicodePunctuationBoundariesLastSignificantCodePointSurrogateEnding");
         final text = UnicodePunctuationBoundaryResolverCoverageSupport.surrogate([0xD83D, 0xDE00]) + "\u201D";
         final c:Array<Cluster> = [
-            new Cluster(new TextRange(0, 2), UnicodePunctuationBoundaryResolverCoverageSupport.surrogate([0xD83D, 0xDE00]), "emoji", 16.0),
-            new Cluster(new TextRange(2, 3), "\u201D", "latin", 8.0)
+            new Cluster(CoreTestSupport.textRange(0, 2), UnicodePunctuationBoundaryResolverCoverageSupport.surrogate([0xD83D, 0xDE00]), "emoji", 16.0),
+            new Cluster(CoreTestSupport.textRange(2, 3), "\u201D", "latin", 8.0)
         ];
         final r = UnicodePunctuationBoundaryResolver.resolveUnicodePunctuationBoundaries(text, c, [FontRole.Emoji, FontRole.WesternText], []);
         TracedAssertions.assertTrue(r.forbiddenLineEndClusters.size() > 0 || r.unbreakableRanges.length > 0);
@@ -1400,9 +1401,9 @@ class UnicodePunctuationBoundaryResolverCoverageTest {
         UnicodePunctuationBoundaryResolverCoverageSupport.start("resolveUnicodePunctuationBoundariesIsDecimalMarkAfterSpaceFollowingInside");
         final text = "a .5";
         final c:Array<Cluster> = [
-            new Cluster(new TextRange(0, 1), "a", "latin", 8.0),
-            new Cluster(new TextRange(1, 2), " ", "latin", 8.0),
-            new Cluster(new TextRange(2, 4), ".5", "latin", 16.0)
+            new Cluster(CoreTestSupport.textRange(0, 1), "a", "latin", 8.0),
+            new Cluster(CoreTestSupport.textRange(1, 2), " ", "latin", 8.0),
+            new Cluster(CoreTestSupport.textRange(2, 4), ".5", "latin", 16.0)
         ];
         final r = UnicodePunctuationBoundaryResolver.resolveUnicodePunctuationBoundaries(text, c,
             [FontRole.WesternText, FontRole.WesternText, FontRole.CjkPunctuation], []);
@@ -1413,9 +1414,9 @@ class UnicodePunctuationBoundaryResolverCoverageTest {
         UnicodePunctuationBoundaryResolverCoverageSupport.start("resolveUnicodePunctuationBoundaryFullWidthCommaAfterSpaceStaysForbidden");
         final text = "a \uFF0C5";
         final c:Array<Cluster> = [
-            new Cluster(new TextRange(0, 1), "a", "latin", 8.0),
-            new Cluster(new TextRange(1, 2), " ", "latin", 8.0),
-            new Cluster(new TextRange(2, 4), "\uFF0C5", "latin", 16.0)
+            new Cluster(CoreTestSupport.textRange(0, 1), "a", "latin", 8.0),
+            new Cluster(CoreTestSupport.textRange(1, 2), " ", "latin", 8.0),
+            new Cluster(CoreTestSupport.textRange(2, 4), "\uFF0C5", "latin", 16.0)
         ];
         final r = UnicodePunctuationBoundaryResolver.resolveUnicodePunctuationBoundaries(text, c,
             [FontRole.WesternText, FontRole.WesternText, FontRole.WesternText], []);
@@ -1426,10 +1427,10 @@ class UnicodePunctuationBoundaryResolverCoverageTest {
         UnicodePunctuationBoundaryResolverCoverageSupport.start("resolveUnicodePunctuationBoundariesIsDecimalMarkAfterSpaceFollowingOutside");
         final text = "a .5";
         final c:Array<Cluster> = [
-            new Cluster(new TextRange(0, 1), "a", "latin", 8.0),
-            new Cluster(new TextRange(1, 2), " ", "latin", 8.0),
-            new Cluster(new TextRange(2, 3), ".", "latin", 8.0),
-            new Cluster(new TextRange(3, 4), "5", "latin", 8.0)
+            new Cluster(CoreTestSupport.textRange(0, 1), "a", "latin", 8.0),
+            new Cluster(CoreTestSupport.textRange(1, 2), " ", "latin", 8.0),
+            new Cluster(CoreTestSupport.textRange(2, 3), ".", "latin", 8.0),
+            new Cluster(CoreTestSupport.textRange(3, 4), "5", "latin", 8.0)
         ];
         final r = UnicodePunctuationBoundaryResolver.resolveUnicodePunctuationBoundaries(text, c, [
             FontRole.WesternText,
@@ -1496,7 +1497,7 @@ class UnicodePunctuationBoundaryResolverCoverageTest {
     @:test public static function resolveUnicodePunctuationBoundariesCodePointBeforeLowSurrogateSingle():Void {
         UnicodePunctuationBoundaryResolverCoverageSupport.start("resolveUnicodePunctuationBoundariesCodePointBeforeLowSurrogateSingle");
         final text = UnicodePunctuationBoundaryResolverCoverageSupport.surrogate([0xD83D, 0xDE00]);
-        final c:Array<Cluster> = [new Cluster(new TextRange(0, 2), text, "emoji", 16.0)];
+        final c:Array<Cluster> = [new Cluster(CoreTestSupport.textRange(0, 2), text, "emoji", 16.0)];
         final r = UnicodePunctuationBoundaryResolver.resolveUnicodePunctuationBoundaries(text, c, [FontRole.Emoji], []);
         TracedAssertions.assertEquals(0, r.decisions.length);
     }
@@ -1504,7 +1505,7 @@ class UnicodePunctuationBoundaryResolverCoverageTest {
     @:test public static function resolveUnicodePunctuationBoundariesCodePointAtOrNullSupplementary():Void {
         UnicodePunctuationBoundaryResolverCoverageSupport.start("resolveUnicodePunctuationBoundariesCodePointAtOrNullSupplementary");
         final text = UnicodePunctuationBoundaryResolverCoverageSupport.surrogate([0xD83D, 0xDE00]);
-        final c:Array<Cluster> = [new Cluster(new TextRange(0, 2), text, "emoji", 16.0)];
+        final c:Array<Cluster> = [new Cluster(CoreTestSupport.textRange(0, 2), text, "emoji", 16.0)];
         final r = UnicodePunctuationBoundaryResolver.resolveUnicodePunctuationBoundaries(text, c, [FontRole.Emoji], []);
         TracedAssertions.assertEquals(0, r.forbiddenLineStartClusters.size());
     }
@@ -1521,25 +1522,25 @@ class UnicodePunctuationBoundaryResolverCoverageTest {
         UnicodePunctuationBoundaryResolverCoverageSupport.start("resolveAttachedInlineInterCharBoundariesVirtualFromCjkPunctuationLeft");
         final text = "\uFF0Cx\u6C49";
         final c:Array<Cluster> = [
-            new Cluster(new TextRange(0, 1), "\uFF0C", "cjk", 16.0),
-            new Cluster(new TextRange(1, 2), "x", "latin", 8.0),
-            new Cluster(new TextRange(2, 3), "\u6C49", "cjk", 16.0)
+            new Cluster(CoreTestSupport.textRange(0, 1), "\uFF0C", "cjk", 16.0),
+            new Cluster(CoreTestSupport.textRange(1, 2), "x", "latin", 8.0),
+            new Cluster(CoreTestSupport.textRange(2, 3), "\u6C49", "cjk", 16.0)
         ];
         final e:Array<EastAsianSpacingEdges> = [
             new EastAsianSpacingEdges(EastAsianSpacingValue.Wide, EastAsianSpacingValue.Wide, false),
             new EastAsianSpacingEdges(EastAsianSpacingValue.Other, EastAsianSpacingValue.Other, false),
             new EastAsianSpacingEdges(EastAsianSpacingValue.Narrow, EastAsianSpacingValue.Wide, false)
         ];
-        final r = UnicodePunctuationBoundaryResolver.resolveAttachedInlineInterCharBoundaries(text, c,
+        final r = CoreTestSupport.expectOk(UnicodePunctuationBoundaryResolver.resolveAttachedInlineInterCharBoundaries(text, c,
             [FontRole.CjkPunctuation, FontRole.WesternText, FontRole.CjkText], e, SortedSet.builder().build(),
-            [InlineAttachment.None, InlineAttachment.Previous, InlineAttachment.None]);
+            [InlineAttachment.None, InlineAttachment.Previous, InlineAttachment.None]), "UPBRCT:1534");
         TracedAssertions.assertEqualsRendered("{1=0}", UnicodePunctuationBoundaryResolverCoverageSupport.mapText(r.virtualBoundaryAfterClusters));
     }
 
     @:test public static function resolveUnicodePunctuationBoundariesDecimalMarkAtClusterZeroForbidden():Void {
         UnicodePunctuationBoundaryResolverCoverageSupport.start("resolveUnicodePunctuationBoundariesDecimalMarkAtClusterZeroForbidden");
         final text = "a.5";
-        final c:Array<Cluster> = [new Cluster(new TextRange(1, 3), ".5", "latin", 16.0)];
+        final c:Array<Cluster> = [new Cluster(CoreTestSupport.textRange(1, 3), ".5", "latin", 16.0)];
         final r = UnicodePunctuationBoundaryResolver.resolveUnicodePunctuationBoundaries(text, c, [FontRole.WesternText], []);
         TracedAssertions.assertEquals(1, r.forbiddenLineStartClusters.size());
     }
@@ -1548,8 +1549,8 @@ class UnicodePunctuationBoundaryResolverCoverageTest {
         UnicodePunctuationBoundaryResolverCoverageSupport.start("resolveUnicodePunctuationBoundariesDecimalMarkAfterLetterClusterForbidden");
         final text = "a.5";
         final c:Array<Cluster> = [
-            new Cluster(new TextRange(0, 1), "a", "latin", 8.0),
-            new Cluster(new TextRange(1, 3), ".5", "latin", 16.0)
+            new Cluster(CoreTestSupport.textRange(0, 1), "a", "latin", 8.0),
+            new Cluster(CoreTestSupport.textRange(1, 3), ".5", "latin", 16.0)
         ];
         final r = UnicodePunctuationBoundaryResolver.resolveUnicodePunctuationBoundaries(text, c, [FontRole.WesternText, FontRole.WesternText], []);
         TracedAssertions.assertEquals(1, r.forbiddenLineStartClusters.size());
@@ -1575,9 +1576,9 @@ class UnicodePunctuationBoundaryResolverCoverageTest {
         UnicodePunctuationBoundaryResolverCoverageSupport.start("resolveUnicodePunctuationBoundariesAstralTailKeepsPairAsLastSignificant");
         final text = "a ." + UnicodePunctuationBoundaryResolverCoverageSupport.surrogate([0xD83D, 0xDE00]);
         final c:Array<Cluster> = [
-            new Cluster(new TextRange(0, 1), "a", "latin", 8.0),
-            new Cluster(new TextRange(1, 2), " ", "latin", 8.0),
-            new Cluster(new TextRange(2, 5), "." + UnicodePunctuationBoundaryResolverCoverageSupport.surrogate([0xD83D, 0xDE00]), "latin", 16.0)
+            new Cluster(CoreTestSupport.textRange(0, 1), "a", "latin", 8.0),
+            new Cluster(CoreTestSupport.textRange(1, 2), " ", "latin", 8.0),
+            new Cluster(CoreTestSupport.textRange(2, 5), "." + UnicodePunctuationBoundaryResolverCoverageSupport.surrogate([0xD83D, 0xDE00]), "latin", 16.0)
         ];
         final r = UnicodePunctuationBoundaryResolver.resolveUnicodePunctuationBoundaries(text, c,
             [FontRole.WesternText, FontRole.WesternText, FontRole.WesternText], []);
@@ -1588,8 +1589,8 @@ class UnicodePunctuationBoundaryResolverCoverageTest {
         UnicodePunctuationBoundaryResolverCoverageSupport.start("resolveUnicodePunctuationBoundariesAuthoredBreakInsidePreviousClusterDropsUnbreakable");
         final text = "a\nb\uFF0C";
         final c:Array<Cluster> = [
-            new Cluster(new TextRange(0, 3), "a\nb", "latin", 24.0),
-            new Cluster(new TextRange(3, 4), "\uFF0C", "latin", 16.0)
+            new Cluster(CoreTestSupport.textRange(0, 3), "a\nb", "latin", 24.0),
+            new Cluster(CoreTestSupport.textRange(3, 4), "\uFF0C", "latin", 16.0)
         ];
         final r = UnicodePunctuationBoundaryResolver.resolveUnicodePunctuationBoundaries(text, c, [FontRole.WesternText, FontRole.WesternText], []);
         TracedAssertions.assertEquals(1, r.forbiddenLineStartClusters.size());
@@ -1607,7 +1608,7 @@ class UnicodePunctuationBoundaryResolverCoverageTest {
     @:test public static function resolveUnicodePunctuationBoundariesApostropheRightNeighbourUnpairedHighSurrogate():Void {
         UnicodePunctuationBoundaryResolverCoverageSupport.start("resolveUnicodePunctuationBoundariesApostropheRightNeighbourUnpairedHighSurrogate");
         final text = UnicodePunctuationBoundaryResolverCoverageSupport.surrogate([0x2019, 0xD800, 0x4E2D]);
-        final c:Array<Cluster> = [new Cluster(new TextRange(0, 3), text, "latin", 24.0)];
+        final c:Array<Cluster> = [new Cluster(CoreTestSupport.textRange(0, 3), text, "latin", 24.0)];
         final r = UnicodePunctuationBoundaryResolver.resolveUnicodePunctuationBoundaries(text, c, [FontRole.WesternText], []);
         TracedAssertions.assertEquals(0, r.decisions.length);
     }
@@ -1616,8 +1617,8 @@ class UnicodePunctuationBoundaryResolverCoverageTest {
         UnicodePunctuationBoundaryResolverCoverageSupport.start("resolveUnicodePunctuationBoundariesApostropheLeftNeighbourSupplementaryPair");
         final text = UnicodePunctuationBoundaryResolverCoverageSupport.surrogate([0xD83D, 0xDE00]) + "\u2019";
         final c:Array<Cluster> = [
-            new Cluster(new TextRange(0, 2), UnicodePunctuationBoundaryResolverCoverageSupport.surrogate([0xD83D, 0xDE00]), "emoji", 16.0),
-            new Cluster(new TextRange(2, 3), "\u2019", "latin", 16.0)
+            new Cluster(CoreTestSupport.textRange(0, 2), UnicodePunctuationBoundaryResolverCoverageSupport.surrogate([0xD83D, 0xDE00]), "emoji", 16.0),
+            new Cluster(CoreTestSupport.textRange(2, 3), "\u2019", "latin", 16.0)
         ];
         final r = UnicodePunctuationBoundaryResolver.resolveUnicodePunctuationBoundaries(text, c, [FontRole.Emoji, FontRole.WesternText], []);
         TracedAssertions.assertTrue(r.decisions.length > 0);
@@ -1627,18 +1628,18 @@ class UnicodePunctuationBoundaryResolverCoverageTest {
         UnicodePunctuationBoundaryResolverCoverageSupport.start("resolveAttachedInlineInterCharBoundariesPunctuationWesternLeadingNarrowOnly");
         final text = "\uFF0Cxa";
         final c:Array<Cluster> = [
-            new Cluster(new TextRange(0, 1), "\uFF0C", "cjk", 16.0),
-            new Cluster(new TextRange(1, 2), "x", "latin", 8.0),
-            new Cluster(new TextRange(2, 3), "a", "latin", 8.0)
+            new Cluster(CoreTestSupport.textRange(0, 1), "\uFF0C", "cjk", 16.0),
+            new Cluster(CoreTestSupport.textRange(1, 2), "x", "latin", 8.0),
+            new Cluster(CoreTestSupport.textRange(2, 3), "a", "latin", 8.0)
         ];
         final e:Array<EastAsianSpacingEdges> = [
             new EastAsianSpacingEdges(EastAsianSpacingValue.Wide, EastAsianSpacingValue.Other, false),
             new EastAsianSpacingEdges(EastAsianSpacingValue.Other, EastAsianSpacingValue.Other, false),
             new EastAsianSpacingEdges(EastAsianSpacingValue.Narrow, EastAsianSpacingValue.Other, false)
         ];
-        final r = UnicodePunctuationBoundaryResolver.resolveAttachedInlineInterCharBoundaries(text, c,
+        final r = CoreTestSupport.expectOk(UnicodePunctuationBoundaryResolver.resolveAttachedInlineInterCharBoundaries(text, c,
             [FontRole.CjkPunctuation, FontRole.WesternText, FontRole.WesternText], e, SortedSet.builder().build(),
-            [InlineAttachment.None, InlineAttachment.Previous, InlineAttachment.None]);
+            [InlineAttachment.None, InlineAttachment.Previous, InlineAttachment.None]), "UPBRCT:1640");
         TracedAssertions.assertEqualsRendered("{1=0}", UnicodePunctuationBoundaryResolverCoverageSupport.mapText(r.virtualBoundaryAfterClusters));
         TracedAssertions.assertTrue(r.virtualSinoWesternBoundaryAfterClusters.size() == 0);
     }
@@ -1647,18 +1648,18 @@ class UnicodePunctuationBoundaryResolverCoverageTest {
         UnicodePunctuationBoundaryResolverCoverageSupport.start("resolveAttachedInlineInterCharBoundariesPunctuationWesternTrailingNarrowOnly");
         final text = "xa\uFF0C";
         final c:Array<Cluster> = [
-            new Cluster(new TextRange(0, 1), "x", "latin", 8.0),
-            new Cluster(new TextRange(1, 2), "a", "latin", 8.0),
-            new Cluster(new TextRange(2, 3), "\uFF0C", "cjk", 16.0)
+            new Cluster(CoreTestSupport.textRange(0, 1), "x", "latin", 8.0),
+            new Cluster(CoreTestSupport.textRange(1, 2), "a", "latin", 8.0),
+            new Cluster(CoreTestSupport.textRange(2, 3), "\uFF0C", "cjk", 16.0)
         ];
         final e:Array<EastAsianSpacingEdges> = [
             new EastAsianSpacingEdges(EastAsianSpacingValue.Other, EastAsianSpacingValue.Narrow, false),
             new EastAsianSpacingEdges(EastAsianSpacingValue.Other, EastAsianSpacingValue.Other, false),
             new EastAsianSpacingEdges(EastAsianSpacingValue.Other, EastAsianSpacingValue.Other, false)
         ];
-        final r = UnicodePunctuationBoundaryResolver.resolveAttachedInlineInterCharBoundaries(text, c,
+        final r = CoreTestSupport.expectOk(UnicodePunctuationBoundaryResolver.resolveAttachedInlineInterCharBoundaries(text, c,
             [FontRole.WesternText, FontRole.WesternText, FontRole.CjkPunctuation], e, SortedSet.builder().build(),
-            [InlineAttachment.None, InlineAttachment.Previous, InlineAttachment.None]);
+            [InlineAttachment.None, InlineAttachment.Previous, InlineAttachment.None]), "UPBRCT:1660");
         TracedAssertions.assertEqualsRendered("{1=0}", UnicodePunctuationBoundaryResolverCoverageSupport.mapText(r.virtualBoundaryAfterClusters));
         TracedAssertions.assertTrue(r.virtualSinoWesternBoundaryAfterClusters.size() == 0);
     }
@@ -1667,18 +1668,18 @@ class UnicodePunctuationBoundaryResolverCoverageTest {
         UnicodePunctuationBoundaryResolverCoverageSupport.start("resolveAttachedInlineInterCharBoundariesSinoWesternOnly");
         final text = "\u6C49xa";
         final c:Array<Cluster> = [
-            new Cluster(new TextRange(0, 1), "\u6C49", "cjk", 16.0),
-            new Cluster(new TextRange(1, 2), "x", "latin", 8.0),
-            new Cluster(new TextRange(2, 3), "a", "latin", 8.0)
+            new Cluster(CoreTestSupport.textRange(0, 1), "\u6C49", "cjk", 16.0),
+            new Cluster(CoreTestSupport.textRange(1, 2), "x", "latin", 8.0),
+            new Cluster(CoreTestSupport.textRange(2, 3), "a", "latin", 8.0)
         ];
         final e:Array<EastAsianSpacingEdges> = [
             new EastAsianSpacingEdges(EastAsianSpacingValue.Wide, EastAsianSpacingValue.Wide, false),
             new EastAsianSpacingEdges(EastAsianSpacingValue.Other, EastAsianSpacingValue.Other, false),
             new EastAsianSpacingEdges(EastAsianSpacingValue.Narrow, EastAsianSpacingValue.Other, false)
         ];
-        final r = UnicodePunctuationBoundaryResolver.resolveAttachedInlineInterCharBoundaries(text, c,
+        final r = CoreTestSupport.expectOk(UnicodePunctuationBoundaryResolver.resolveAttachedInlineInterCharBoundaries(text, c,
             [FontRole.CjkText, FontRole.WesternText, FontRole.WesternText], e, SortedSet.builder().build(),
-            [InlineAttachment.None, InlineAttachment.Previous, InlineAttachment.None]);
+            [InlineAttachment.None, InlineAttachment.Previous, InlineAttachment.None]), "UPBRCT:1680");
         TracedAssertions.assertEqualsRendered("{1=0}", UnicodePunctuationBoundaryResolverCoverageSupport.mapText(r.virtualBoundaryAfterClusters));
         final expected = SortedSet.builder();
         expected.put(1);
@@ -1689,18 +1690,18 @@ class UnicodePunctuationBoundaryResolverCoverageTest {
         UnicodePunctuationBoundaryResolverCoverageSupport.start("resolveAttachedInlineInterCharBoundariesWesternBracketOnly");
         final text = "(x\u6C49";
         final c:Array<Cluster> = [
-            new Cluster(new TextRange(0, 1), "(", "latin", 8.0),
-            new Cluster(new TextRange(1, 2), "x", "latin", 8.0),
-            new Cluster(new TextRange(2, 3), "\u6C49", "cjk", 16.0)
+            new Cluster(CoreTestSupport.textRange(0, 1), "(", "latin", 8.0),
+            new Cluster(CoreTestSupport.textRange(1, 2), "x", "latin", 8.0),
+            new Cluster(CoreTestSupport.textRange(2, 3), "\u6C49", "cjk", 16.0)
         ];
         final e:Array<EastAsianSpacingEdges> = [
             new EastAsianSpacingEdges(EastAsianSpacingValue.Other, EastAsianSpacingValue.Other, false),
             new EastAsianSpacingEdges(EastAsianSpacingValue.Other, EastAsianSpacingValue.Other, false),
             new EastAsianSpacingEdges(EastAsianSpacingValue.Other, EastAsianSpacingValue.Other, false)
         ];
-        final r = UnicodePunctuationBoundaryResolver.resolveAttachedInlineInterCharBoundaries(text, c,
+        final r = CoreTestSupport.expectOk(UnicodePunctuationBoundaryResolver.resolveAttachedInlineInterCharBoundaries(text, c,
             [FontRole.WesternText, FontRole.WesternText, FontRole.CjkText], e, SortedSet.builder().build(),
-            [InlineAttachment.None, InlineAttachment.Previous, InlineAttachment.None]);
+            [InlineAttachment.None, InlineAttachment.Previous, InlineAttachment.None]), "UPBRCT:1702");
         TracedAssertions.assertEqualsRendered("{1=0}", UnicodePunctuationBoundaryResolverCoverageSupport.mapText(r.virtualBoundaryAfterClusters));
         TracedAssertions.assertTrue(r.virtualSinoWesternBoundaryAfterClusters.size() == 0);
     }
@@ -1709,9 +1710,9 @@ class UnicodePunctuationBoundaryResolverCoverageTest {
         UnicodePunctuationBoundaryResolverCoverageSupport.start("resolveUnicodePunctuationBoundariesDecimalMarkAfterEmptyClusterForbidden");
         final text = "a.5";
         final c:Array<Cluster> = [
-            new Cluster(new TextRange(0, 1), "a", "latin", 8.0),
-            new Cluster(new TextRange(1, 1), "", "latin", 0.0),
-            new Cluster(new TextRange(1, 3), ".5", "latin", 16.0)
+            new Cluster(CoreTestSupport.textRange(0, 1), "a", "latin", 8.0),
+            new Cluster(CoreTestSupport.textRange(1, 1), "", "latin", 0.0),
+            new Cluster(CoreTestSupport.textRange(1, 3), ".5", "latin", 16.0)
         ];
         final r = UnicodePunctuationBoundaryResolver.resolveUnicodePunctuationBoundaries(text, c,
             [FontRole.WesternText, FontRole.WesternText, FontRole.WesternText], []);
@@ -1721,7 +1722,7 @@ class UnicodePunctuationBoundaryResolverCoverageTest {
     @:test public static function resolveUnicodePunctuationBoundariesApostropheRightNeighbourSupplementaryPair():Void {
         UnicodePunctuationBoundaryResolverCoverageSupport.start("resolveUnicodePunctuationBoundariesApostropheRightNeighbourSupplementaryPair");
         final text = "\u2019" + UnicodePunctuationBoundaryResolverCoverageSupport.surrogate([0xD83D, 0xDE00]);
-        final c:Array<Cluster> = [new Cluster(new TextRange(0, 3), text, "latin", 32.0)];
+        final c:Array<Cluster> = [new Cluster(CoreTestSupport.textRange(0, 3), text, "latin", 32.0)];
         final r = UnicodePunctuationBoundaryResolver.resolveUnicodePunctuationBoundaries(text, c, [FontRole.WesternText], []);
         TracedAssertions.assertEquals(0, r.decisions.length);
     }

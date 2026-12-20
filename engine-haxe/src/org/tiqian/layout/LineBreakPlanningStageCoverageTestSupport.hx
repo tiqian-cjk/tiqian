@@ -1,5 +1,6 @@
 package org.tiqian.layout;
 
+import org.tiqian.core.CoreTestSupport;
 import org.tiqian.core.*;
 import org.tiqian.clreq.*;
 import org.tiqian.font.*;
@@ -19,8 +20,8 @@ class LineBreakPlanningStageCoverageTestSupport {
         if (strategy != null)
             resolver = new FixedResolver(strategy);
         final e = new ExplainableStubParagraphLayoutEngine(null, null, resolver, null, null, null, null, null, lookahead ? new LookaheadLineBreaker() : null);
-        return e.layout(new LayoutInput(new TiqianTextContent(text, null, null, spans), null, ps, new LayoutConstraints(width), null, null, null, null,
-            objects));
+        return CoreTestSupport.expectOk(e.layout(new LayoutInput(new TiqianTextContent(text, null, null, spans), null, ps, CoreTestSupport.layoutConstraints(width), null, null, null, null,
+            objects)), "layout");
     }
 
     // Mirrors Kotlin layoutWith in LineBreakPlanningStageCoverageTest.kt: the
@@ -29,7 +30,7 @@ class LineBreakPlanningStageCoverageTestSupport {
     // explicit-zero style used by layout() above.
     public static function layoutWithDefaultStyle(text:String, width:Float, strategy:LineAdjustmentStrategy):LayoutResult {
         final e = new ExplainableStubParagraphLayoutEngine(null, null, new FixedResolver(strategy), null, null, null, null, null, new LookaheadLineBreaker());
-        return e.layout(new LayoutInput(new TiqianTextContent(text), null, null, new LayoutConstraints(width), null, null, null, null, null));
+        return CoreTestSupport.expectOk(e.layout(new LayoutInput(new TiqianTextContent(text), null, null, CoreTestSupport.layoutConstraints(width), null, null, null, null, null)), "layout");
     }
 
     public static function fillPushInCount(r:LayoutResult):Int {

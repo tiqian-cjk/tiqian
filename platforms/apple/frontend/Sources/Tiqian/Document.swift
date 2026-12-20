@@ -170,7 +170,7 @@ public final class Document {
             let overlapEnd = min(safeEnd, indexed.sourceEnd)
             if overlapStart < overlapEnd {
                 out += EngineInvariant.call("LayoutResult.getTextForCopy") {
-                    try indexed.placed.result.getTextForCopy(TextRange(
+                    try indexed.placed.result.getTextForCopy(try TextRange.create(
                         Int32(overlapStart - indexed.sourceStart),
                         Int32(overlapEnd - indexed.sourceStart),
                     ))
@@ -224,7 +224,7 @@ public final class Document {
             let localEnd = (safeEnd - indexed.sourceStart).clamped(localStart, block.sourceLength)
             if localStart == localEnd { continue }
             let rects = EngineInvariant.call("LayoutResult.getBoundingBoxes") {
-                block.result.getBoundingBoxes(try TextRange(Int32(localStart), Int32(localEnd)))
+                block.result.getBoundingBoxes(try TextRange.create(Int32(localStart), Int32(localEnd)))
             }
             for rect in rects {
                 boxes.append(SelectionBox(

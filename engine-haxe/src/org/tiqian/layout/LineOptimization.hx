@@ -4,9 +4,11 @@ import org.tiqian.core.IntRange;
 import org.tiqian.core.LineEndReason;
 import org.tiqian.core.TextRange;
 import org.tiqian.core.TextRangeError;
+import org.tiqian.core.TiqianError;
 import org.tiqian.core.TiqianIllegalArgumentException;
 import org.tiqian.linebreak.BreakKind;
 import org.tiqian.layout.ProgressiveBreakDecisions.ShrinkChannel;
+import std.Result;
 import std.SortedSet;
 
 @:dataClass
@@ -149,7 +151,7 @@ class LineCandidate {
      */
     public final hangingClusterIndices:SortedSet<Int>;
 
-    public function new(clusterRange:IntRange, sourceRange:TextRange, naturalWidth:Float, adjustedWidth:Float, ?endReason:Null<LineEndReason>,
+    private function new(clusterRange:IntRange, sourceRange:TextRange, naturalWidth:Float, adjustedWidth:Float, ?endReason:Null<LineEndReason>,
             ?repair:Null<RepairOption>, ?repairCandidates:Null<Array<RepairCandidate>>, ?hangingClusterIndices:Null<SortedSet<Int>>) {
         this.clusterRange = clusterRange;
         this.sourceRange = sourceRange;
@@ -159,16 +161,23 @@ class LineCandidate {
         this.repair = repair;
         this.repairCandidates = repairCandidates == null ? [] : repairCandidates;
         this.hangingClusterIndices = hangingClusterIndices == null ? LineCandidate.emptyHanging() : hangingClusterIndices;
-        if (this.hangingClusterIndices.size() > 0) {
-            final firstHanging = this.hangingClusterIndices.at(0);
-            final lastHanging = this.hangingClusterIndices.at(this.hangingClusterIndices.size() - 1);
+    }
+
+    public static function create(clusterRange:IntRange, sourceRange:TextRange, naturalWidth:Float, adjustedWidth:Float, ?endReason:Null<LineEndReason>,
+            ?repair:Null<RepairOption>, ?repairCandidates:Null<Array<RepairCandidate>>,
+            ?hangingClusterIndices:Null<SortedSet<Int>>):Result<LineCandidate, TiqianError> {
+        final hanging:SortedSet<Int> = hangingClusterIndices == null ? LineCandidate.emptyHanging() : hangingClusterIndices;
+        if (hanging.size() > 0) {
+            final firstHanging = hanging.at(0);
+            final lastHanging = hanging.at(hanging.size() - 1);
             if (!(clusterRange.start <= firstHanging && firstHanging <= clusterRange.end && lastHanging == clusterRange.end))
-                throw new TiqianIllegalArgumentException(Message("Hanging clusters must be a trailing line suffix: line="
-                    + LineCandidates.renderRange(clusterRange) + " hanging=" + Std.string(this.hangingClusterIndices)));
-            if (this.hangingClusterIndices.size() != clusterRange.end - firstHanging + 1)
-                throw new TiqianIllegalArgumentException(Message("Hanging clusters must be contiguous: line=" + LineCandidates.renderRange(clusterRange)
-                    + " hanging=" + Std.string(this.hangingClusterIndices)));
+                return Err(InvalidArgument("Hanging clusters must be a trailing line suffix: line="
+                    + LineCandidates.renderRange(clusterRange) + " hanging=" + Std.string(hanging)));
+            if (hanging.size() != clusterRange.end - firstHanging + 1)
+                return Err(InvalidArgument("Hanging clusters must be contiguous: line=" + LineCandidates.renderRange(clusterRange)
+                    + " hanging=" + Std.string(hanging)));
         }
+        return Ok(new LineCandidate(clusterRange, sourceRange, naturalWidth, adjustedWidth, endReason, repair, repairCandidates, hanging));
     }
 
     /**

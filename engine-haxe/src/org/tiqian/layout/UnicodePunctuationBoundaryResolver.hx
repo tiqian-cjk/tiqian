@@ -8,6 +8,7 @@ import org.tiqian.core.EastAsianSpacingEdges;
 import org.tiqian.core.EastAsianSpacingValue;
 import org.tiqian.core.InlineAttachment;
 import org.tiqian.core.IntRange;
+import org.tiqian.core.TiqianError;
 import org.tiqian.font.FontRole;
 import org.tiqian.layout.QuotePairAnalyzer.QuotePair;
 import org.tiqian.linebreak.UnicodePunctuationLineBreak;
@@ -17,6 +18,7 @@ import org.tiqian.linebreak.BreakOpportunity;
 import org.tiqian.linebreak.BreakOpportunity.BreakConstraint;
 import org.tiqian.linebreak.Uax14LineBreakAnalyzer;
 import std.ReadOnlyArray;
+import std.Result;
 import std.SortedMap;
 import std.SortedSet;
 
@@ -112,11 +114,11 @@ class UnicodePunctuationBoundaryResolver {
     }
 
     public static function resolveAttachedInlineInterCharBoundaries(text:String, clusters:Array<Cluster>, roles:Array<FontRole>,
-            edges:Array<EastAsianSpacingEdges>, western:SortedSet<Int>, attachments:Array<InlineAttachment>):AttachedInlineInterCharBoundaries {
+            edges:Array<EastAsianSpacingEdges>, western:SortedSet<Int>, attachments:Array<InlineAttachment>):Result<AttachedInlineInterCharBoundaries, TiqianError> {
         if (clusters.length != roles.length || clusters.length != edges.length)
-            throw new org.tiqian.core.TiqianIllegalArgumentException(Message("Clusters, roles and East_Asian_Spacing edges must align."));
+            return Err(InvalidArgument("Clusters, roles and East_Asian_Spacing edges must align."));
         if (clusters.length != attachments.length)
-            throw new org.tiqian.core.TiqianIllegalArgumentException(Message("Inline attachments must align with clusters."));
+            return Err(InvalidArgument("Inline attachments must align with clusters."));
         final vb = resolveAttachedInlineVirtualBoundaries(attachments);
         final sup = SortedSet.builder();
         var i = 0;
@@ -155,7 +157,7 @@ class UnicodePunctuationBoundaryResolver {
             if (sino)
                 vs.put(q.attachedClusterRange.end);
         }
-        return new AttachedInlineInterCharBoundaries(ordinary.build(), sup.build(), vm.build(), vs.build());
+        return Ok(new AttachedInlineInterCharBoundaries(ordinary.build(), sup.build(), vm.build(), vs.build()));
     }
 
     public static function resolveUnicodePunctuationBoundaries(text:String, clusters:Array<Cluster>, roles:Array<FontRole>,
@@ -190,8 +192,20 @@ class UnicodePunctuationBoundaryResolver {
             final last = lastSig(source);
             if (last == null)
                 continue;
-            final fc = UnicodePunctuationLineBreak.classOf(first.codePoint);
-            final lc = UnicodePunctuationLineBreak.classOf(last.codePoint);
+            var fc:Null<UnicodePunctuationLineBreakClass> = null;
+            switch (UnicodePunctuationLineBreak.classOf(first.codePoint)) {
+                case Ok(v): fc = v;
+                case Err(_): fc = null;
+            }
+            if (fc == null)
+                return new UnicodePunctuationBoundaries(start.build(), end.build(), distinct(ranges), decisions);
+            var lc:Null<UnicodePunctuationLineBreakClass> = null;
+            switch (UnicodePunctuationLineBreak.classOf(last.codePoint)) {
+                case Ok(v): lc = v;
+                case Err(_): lc = null;
+            }
+            if (lc == null)
+                return new UnicodePunctuationBoundaries(start.build(), end.build(), distinct(ranges), decisions);
             final fo = c.range.start + first.offset;
             final lo = c.range.start + last.offset;
             final fdir = quoteDir(text, fo, first.codePoint, fc);
@@ -253,11 +267,29 @@ class UnicodePunctuationBoundaryResolver {
         return (l && r[b] == FontRole.CjkText) || (r[a] == FontRole.CjkText && q);
     }
 
-    static function westernCp(s:Null<SignificantCodePoint>):Bool
-        return s != null
-            && (UnicodePunctuationLineBreak.classOf(s.codePoint) == UnicodePunctuationLineBreakClass.OpenPunctuation
-                || UnicodePunctuationLineBreak.classOf(s.codePoint) == UnicodePunctuationLineBreakClass.ClosePunctuation
-                || UnicodePunctuationLineBreak.classOf(s.codePoint) == UnicodePunctuationLineBreakClass.CloseParenthesis);
+    static function westernCp(s:Null<SignificantCodePoint>):Bool {
+        if (s == null)
+            return false;
+        var result = false;
+        switch (UnicodePunctuationLineBreak.classOf(s.codePoint)) {
+            case Ok(UnicodePunctuationLineBreakClass.OpenPunctuation)
+                | Ok(UnicodePunctuationLineBreakClass.ClosePunctuation)
+                | Ok(UnicodePunctuationLineBreakClass.CloseParenthesis): result = true;
+            case Ok(UnicodePunctuationLineBreakClass.BreakAfter)
+                | Ok(UnicodePunctuationLineBreakClass.BreakBoth)
+                | Ok(UnicodePunctuationLineBreakClass.Exclamation)
+                | Ok(UnicodePunctuationLineBreakClass.HyphenHH)
+                | Ok(UnicodePunctuationLineBreakClass.Hyphen)
+                | Ok(UnicodePunctuationLineBreakClass.Inseparable)
+                | Ok(UnicodePunctuationLineBreakClass.InfixNumericSeparator)
+                | Ok(UnicodePunctuationLineBreakClass.Nonstarter)
+                | Ok(UnicodePunctuationLineBreakClass.Quotation)
+                | Ok(UnicodePunctuationLineBreakClass.SymbolsAllowingBreakAfter)
+                | Ok(UnicodePunctuationLineBreakClass.Other): result = false;
+            case Err(_): result = false;
+        }
+        return result;
+    }
 
     static function quoteDir(t:String, o:Int, cp:Int, c:UnicodePunctuationLineBreakClass):Dir {
         if (c != UnicodePunctuationLineBreakClass.Quotation)

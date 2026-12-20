@@ -1,5 +1,6 @@
 package org.tiqian.layout;
 
+import org.tiqian.core.CoreTestSupport;
 import org.tiqian.clreq.*;
 import org.tiqian.core.*;
 import org.tiqian.test.trace.*;
@@ -17,7 +18,7 @@ class LineAdjustmentPushInTest {
         final t = new TestTraceRecorder("LineAdjustmentPushInTest");
         t.section("fillPushInCompressesSourceSpaceToPromoteEmergencyBreakToSyllable");
         final c = LineAdjustmentPushInTestSupport.technicalClusters();
-        final techRange = new TextRange(0, 5);
+        final techRange = CoreTestSupport.textRange(0, 5);
         final prog = SortedMap.builder();
         prog.put(1, new ProgressiveBreakOpportunity(ProgressiveBreakTier.Structural, techRange));
         prog.put(3, new ProgressiveBreakOpportunity(ProgressiveBreakTier.Emergency, techRange));
@@ -37,7 +38,7 @@ class LineAdjustmentPushInTest {
         final t = new TestTraceRecorder("LineAdjustmentPushInTest");
         t.section("fillPushInCrossesIntermediateCleanerBoundaryToRefillAtSelectedTier");
         final c = LineAdjustmentPushInTestSupport.technicalClusters();
-        final techRange = new TextRange(0, 5);
+        final techRange = CoreTestSupport.textRange(0, 5);
         final prog = SortedMap.builder();
         prog.put(3, new ProgressiveBreakOpportunity(ProgressiveBreakTier.Emergency, techRange));
         prog.put(4, new ProgressiveBreakOpportunity(ProgressiveBreakTier.Syllable, techRange));
@@ -53,7 +54,7 @@ class LineAdjustmentPushInTest {
         final t = new TestTraceRecorder("LineAdjustmentPushInTest");
         t.section("fillPushInDoesNotPromoteEmergencyBreakWhenCleanerBoundaryStillLeavesDeficit");
         final c = LineAdjustmentPushInTestSupport.technicalClusters();
-        final techRange = new TextRange(0, 5);
+        final techRange = CoreTestSupport.textRange(0, 5);
         final prog = SortedMap.builder();
         prog.put(3, new ProgressiveBreakOpportunity(ProgressiveBreakTier.Emergency, techRange));
         prog.put(4, new ProgressiveBreakOpportunity(ProgressiveBreakTier.Syllable, techRange));

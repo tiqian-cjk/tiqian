@@ -1,5 +1,6 @@
 package org.tiqian.layout;
 
+import org.tiqian.core.TiqianError;
 import org.tiqian.core.IntRange;
 import org.tiqian.core.TextRange;
 import org.tiqian.layout.LineOptimization.LineCandidate;
@@ -11,26 +12,26 @@ class LineCandidateValidationTest {
     @:test public static function hangingBelowLineRangeIsRejected():Void {
         final testTrace = new TestTraceRecorder("LineCandidateValidationTest");
         testTrace.section("hangingBelowLineRangeIsRejected");
-        final error = TracedAssertions.assertFailsWith(null, function() LineCandidateValidationTestSupport.candidate([-1, 3]));
-        TracedAssertions.assertEqualsString("Hanging clusters must be a trailing line suffix: line=0..3 hanging=[-1, 3]", error.message);
+        final error = TracedAssertions.assertFailsWith(null, function() return LineCandidateValidationTestSupport.candidateResult([-1, 3]));
+        TracedAssertions.assertEqualsString("Hanging clusters must be a trailing line suffix: line=0..3 hanging=[-1, 3]", error != null ? TiqianErrors.message(error) : "");
     }
 
     @:test public static function hangingEntirelyAboveLineIsRejected():Void {
         final testTrace = new TestTraceRecorder("LineCandidateValidationTest");
         testTrace.section("hangingEntirelyAboveLineIsRejected");
-        TracedAssertions.assertFailsWith(null, function() LineCandidateValidationTestSupport.candidate([5, 6]));
+        TracedAssertions.assertFailsWith(null, function() return LineCandidateValidationTestSupport.candidateResult([5, 6]));
     }
 
     @:test public static function hangingAboveLineLastIsRejected():Void {
         final testTrace = new TestTraceRecorder("LineCandidateValidationTest");
         testTrace.section("hangingAboveLineLastIsRejected");
-        TracedAssertions.assertFailsWith(null, function() LineCandidateValidationTestSupport.candidate([1, 4]));
+        TracedAssertions.assertFailsWith(null, function() return LineCandidateValidationTestSupport.candidateResult([1, 4]));
     }
 
     @:test public static function nonContiguousHangingIsRejected():Void {
         final testTrace = new TestTraceRecorder("LineCandidateValidationTest");
         testTrace.section("nonContiguousHangingIsRejected");
-        TracedAssertions.assertFailsWith(null, function() LineCandidateValidationTestSupport.candidate([0, 2, 3]));
+        TracedAssertions.assertFailsWith(null, function() return LineCandidateValidationTestSupport.candidateResult([0, 2, 3]));
     }
 
     @:test public static function inMeasureRangeExcludesHangingSuffix():Void {

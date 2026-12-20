@@ -484,7 +484,7 @@ internal class CjkTextLayoutNode(
                 ),
                 textStyle = textStyle,
                 paragraphStyle = paragraphStyle,
-                constraints = LayoutConstraints(maxWidth = layoutWidth, maxLines = maxLines),
+                constraints = LayoutConstraints.create(maxWidth = layoutWidth, maxLines = maxLines),
                 decorations = decorations,
                 rubySpans = rubySpans,
                 inlineBoxes = richTextSpans.layoutInlineBoxes(),

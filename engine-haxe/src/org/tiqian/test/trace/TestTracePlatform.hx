@@ -1,5 +1,8 @@
 package org.tiqian.test.trace;
 
+import std.Fs;
+import std.Result;
+
 class TestTracePlatform {
     public static final updateMode:Bool = true;
     public static final doubleArithmetic:Bool = true;
@@ -21,11 +24,14 @@ class TestTracePlatform {
     #end
 
     public static function writeGolden(className:String, text:String):Void {
-        try {
-            std.Fs.makeDirs(directory);
-            std.Fs.writeText(directory + "/" + className + ".txt", text);
-        } catch (e:std.FsException) {
-            // Golden writing is best-effort; missing directories are non-fatal.
+        var _ignored:Bool = false;
+        switch (Fs.makeDirs(directory)) {
+            case Ok(_):
+                switch (Fs.writeText(directory + "/" + className + ".txt", text)) {
+                    case Ok(_): _ignored = true;
+                    case Err(_): _ignored = false;
+                }
+            case Err(_): _ignored = false;
         }
     }
 }

@@ -1,17 +1,21 @@
 package org.tiqian.layout;
 
+import org.tiqian.core.CoreTestSupport;
+
 import org.tiqian.core.*;
 import org.tiqian.font.FontRole;
 import org.tiqian.layout.ParagraphLayoutEngine.ExplainableStubParagraphLayoutEngine;
 import org.tiqian.test.trace.TestTraceRecorder;
 import org.tiqian.test.trace.TracedAssertions;
+import std.Test;
 
 class ContextualDashEllipsisClusterCoverageTestSupport {
-    public static function singleMark(d:std.ReadOnlyArray<FontDecisionInfo>):FontDecisionInfo {
+    public static function singleMark(d:std.ReadOnlyArray<FontDecisionInfo>):Null<FontDecisionInfo> {
         for (i in 0...d.length)
             if (d[i].sourceText.indexOf("\u2014") >= 0)
                 return d[i];
-        throw new TiqianIllegalArgumentException(Message("no fontDecision with sourceText containing dash"));
+        Test.fail("no fontDecision with sourceText containing dash");
+        return null;
     }
 
     public static function dashSingles(d:std.ReadOnlyArray<FontDecisionInfo>):Array<FontDecisionInfo> {
@@ -23,8 +27,8 @@ class ContextualDashEllipsisClusterCoverageTestSupport {
     }
 
     public static function layout(text:String, ?spans:Array<TextSpan>):LayoutResult {
-        return new ExplainableStubParagraphLayoutEngine().layout(new LayoutInput(new TiqianTextContent(text, spans == null ? [] : spans), new TextStyle(),
-            new ParagraphStyle(null, null, null, Ic.Zero), new LayoutConstraints(1000.0)));
+        return CoreTestSupport.expectOk(new ExplainableStubParagraphLayoutEngine().layout(new LayoutInput(new TiqianTextContent(text, spans == null ? [] : spans), new TextStyle(),
+            new ParagraphStyle(null, null, null, Ic.Zero), CoreTestSupport.layoutConstraints(1000.0))), "layout");
     }
 }
 
@@ -34,21 +38,21 @@ class ContextualDashEllipsisClusterCoverageTest {
         t.section("latinDashRunAtParagraphEndStaysOneCluster");
         var d = ContextualDashEllipsisClusterCoverageTestSupport.singleMark(ContextualDashEllipsisClusterCoverageTestSupport.layout("End\u2014\u2014")
             .debug.fontDecisions);
-        if (d.sourceText != "\u2014\u2014" || d.role != Type.enumConstructor(FontRole.WesternText))
-            throw new TiqianIllegalArgumentException(Message("latin dash cluster"));
+        if (d == null || d.sourceText != "\u2014\u2014" || d.role != Type.enumConstructor(FontRole.WesternText))
+            Test.fail("latin dash cluster");
     }
 
     @:test public static function styleSpanInsideLatinDashRunSplitsTheCluster():Void {
         var t = new TestTraceRecorder("ContextualDashEllipsisClusterCoverageTest");
         t.section("styleSpanInsideLatinDashRunSplitsTheCluster");
         var r = ContextualDashEllipsisClusterCoverageTestSupport.layout("A\u2014\u2014B",
-            [new TextSpan(new TextRange(2, 3), new TextStyle(null, null, null, 700))]);
+            [new TextSpan(CoreTestSupport.textRange(2, 3), new TextStyle(null, null, null, 700))]);
         var ds = ContextualDashEllipsisClusterCoverageTestSupport.dashSingles(r.debug.fontDecisions);
         if (ds.length != 2)
-            throw new TiqianIllegalArgumentException(Message("dash split count"));
+            Test.fail("dash split count");
         for (i in 0...ds.length)
             if (ds[i].role != Type.enumConstructor(FontRole.WesternText))
-                throw new TiqianIllegalArgumentException(Message("dash split role"));
+                Test.fail("dash split role");
     }
 
     public static function flushTestTrace():Void {

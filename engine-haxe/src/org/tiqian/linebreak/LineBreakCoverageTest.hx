@@ -1,5 +1,7 @@
 package org.tiqian.linebreak;
 
+import org.tiqian.core.CoreTestSupport;
+
 import org.tiqian.core.TextRange;
 import org.tiqian.test.trace.TestTraceRecorder;
 import org.tiqian.linebreak.Uax14LineBreakAnalyzer;
@@ -35,10 +37,10 @@ class LineBreakCoverageTest {
             TracedAssertions.recordRenderedNotNull(Std.string(kinds[i]));
             i++;
         }
-        final f = new ForbiddenBreak(new TextRange(2, 6), "ForbiddenReason");
-        TracedAssertions.assertEqualsRendered(f.range.toString(), new TextRange(2, 6).toString());
+        final f = new ForbiddenBreak(CoreTestSupport.textRange(2, 6), "ForbiddenReason");
+        TracedAssertions.assertEqualsRendered(f.range.toString(), CoreTestSupport.textRange(2, 6).toString());
         TracedAssertions.assertEqualsString("ForbiddenReason", f.reason);
-        final fc = new ForbiddenBreak(new TextRange(2, 6), "ForbiddenReason");
+        final fc = new ForbiddenBreak(CoreTestSupport.textRange(2, 6), "ForbiddenReason");
         TracedAssertions.assertEqualsRendered(f.toString(), fc.toString());
         TracedAssertions.assertTrue(f.toString() == fc.toString());
         TracedAssertions.assertTrue(f.toString().indexOf("ForbiddenBreak") >= 0);
@@ -156,24 +158,16 @@ class LineBreakCoverageTest {
             TracedAssertions.recordRenderedNotNull(Std.string(kinds[i]));
             i++;
         }
-        TracedAssertions.assertFailsWith(null, function():Void {
-            UnicodePunctuationLineBreak.classOf(-1);
-        });
-        TracedAssertions.assertFailsWith(null, function():Void {
-            UnicodePunctuationLineBreak.classOf(0x110000);
-        });
-        TracedAssertions.assertFailsWith(null, function():Void {
-            UnicodePunctuationLineBreak.classOf(0xD800);
-        });
-        TracedAssertions.assertFailsWith(null, function():Void {
-            UnicodePunctuationLineBreak.classOf(0xDFFF);
-        });
+        TracedAssertions.assertFailsWith(null, () -> UnicodePunctuationLineBreak.classOf(-1));
+        TracedAssertions.assertFailsWith(null, () -> UnicodePunctuationLineBreak.classOf(0x110000));
+        TracedAssertions.assertFailsWith(null, () -> UnicodePunctuationLineBreak.classOf(0xD800));
+        TracedAssertions.assertFailsWith(null, () -> UnicodePunctuationLineBreak.classOf(0xDFFF));
         var cps:Array<Int> = [
             9, 0x2014, 0x7D, 0x29, 0x21, 0x58A, 0x2D, 0x2025, 0x2C, 0x3005, 0x28, 0x22, 0x2F, 0x41
         ];
         i = 0;
         while (i < cps.length) {
-            TracedAssertions.assertEqualsRendered(Std.string(kinds[i]), Std.string(UnicodePunctuationLineBreak.classOf(cps[i])));
+            TracedAssertions.assertEqualsRendered(Std.string(kinds[i]), Std.string(CoreTestSupport.expectOk(UnicodePunctuationLineBreak.classOf(cps[i]), "UnicodePunctuationLineBreak.classOf")));
             i++;
         }
     }

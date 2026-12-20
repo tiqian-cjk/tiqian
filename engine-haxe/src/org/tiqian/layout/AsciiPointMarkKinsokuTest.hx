@@ -1,5 +1,7 @@
 package org.tiqian.layout;
 
+import org.tiqian.core.CoreTestSupport;
+
 import org.tiqian.core.*;
 import org.tiqian.test.trace.*;
 import org.tiqian.clreq.*;
@@ -155,7 +157,7 @@ class AsciiPointMarkKinsokuTest {
         t.section("lineBreakGeometryIncludesBopomofoSpreadWhenChoosingTheFallback");
         for (b in AsciiPointMarkKinsokuTestSupport.breakers()) {
             final r = AsciiPointMarkKinsokuTestSupport.layout("中,文", 32, b.breaker, null, null, null,
-                [new RubySpan(new TextRange(0, 1), "ㄅ", RubyKind.Bopomofo, "zh-TW")]);
+                [new RubySpan(CoreTestSupport.textRange(0, 1), "ㄅ", RubyKind.Bopomofo, "zh-TW")]);
             TracedAssertions.assertTrue(!StringTools.startsWith(AsciiPointMarkKinsokuTestSupport.lineTexts(r, "中,文")[0], ","),
                 b.label + " lines: " + AsciiPointMarkKinsokuTestSupport.renderStrings(AsciiPointMarkKinsokuTestSupport.lineTexts(r, "中,文")));
             TracedAssertions.assertEqualsString("AttachedAsciiPointMarkImpossibleMeasureHang",
@@ -168,7 +170,7 @@ class AsciiPointMarkKinsokuTest {
         t.section("styledPointMarkRunCanExtendOneImpossibleMeasureHang");
         for (b in AsciiPointMarkKinsokuTestSupport.breakers()) {
             final r = AsciiPointMarkKinsokuTestSupport.layout("中!,文", 15, b.breaker, null, null, null, null,
-                [new TextSpan(new TextRange(2, 3), new TextStyle(null, null, null, 700))]);
+                [new TextSpan(CoreTestSupport.textRange(2, 3), new TextStyle(null, null, null, 700))]);
             var x = false;
             for (s in AsciiPointMarkKinsokuTestSupport.lineTexts(r, "中!,文"))
                 if (StringTools.startsWith(s, "!") || StringTools.startsWith(s, ","))

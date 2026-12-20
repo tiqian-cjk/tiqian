@@ -11,14 +11,14 @@ class UnicodeWordCharacterTest {
         var index:Int = 0;
         while (index < positives.length) {
             final codePoint:Int = positives[index];
-            TracedAssertions.assertTrue(UnicodeWordCharacter.contains(codePoint), "U+" + StringTools.hex(codePoint, 0).toLowerCase());
+            TracedAssertions.assertTrue(CoreTestSupport.expectOk(UnicodeWordCharacter.contains(codePoint), "contains"), "U+" + StringTools.hex(codePoint, 0).toLowerCase());
             index += 1;
         }
         final negatives:Array<Int> = [0x20, 0x2019, 0xFF1F, 0x1F600];
         index = 0;
         while (index < negatives.length) {
             final codePoint:Int = negatives[index];
-            TracedAssertions.assertFalse(UnicodeWordCharacter.contains(codePoint), "U+" + StringTools.hex(codePoint, 0).toLowerCase());
+            TracedAssertions.assertFalse(CoreTestSupport.expectOk(UnicodeWordCharacter.contains(codePoint), "contains"), "U+" + StringTools.hex(codePoint, 0).toLowerCase());
             index += 1;
         }
     }

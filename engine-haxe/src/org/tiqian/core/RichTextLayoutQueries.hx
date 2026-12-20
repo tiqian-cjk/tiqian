@@ -10,6 +10,7 @@ import org.tiqian.core.RichTextRole.Underline;
 import org.tiqian.core.RichTextRole.LineThrough;
 import org.tiqian.core.RichTextRole.InlineCode;
 import std.ReadOnlyArray;
+import std.Result;
 
 /**
  * `RichTextLayoutQueries`: the rich-text segment queries of `LayoutQueries` (positioned rich-text
@@ -24,15 +25,20 @@ class RichTextLayoutQueries {
     private static final BACKGROUND_FALLBACK_ASCENT_EM:Float = 0.88;
     private static final BACKGROUND_FALLBACK_DESCENT_EM:Float = 0.12;
 
-    public static function resolvedBackgroundCornerRadii(segment:RichTextLineSegment, inset:Float):RichTextCornerRadii {
-        requireFiniteNonNegative(inset, "Failed requirement.");
+    public static function resolvedBackgroundCornerRadii(segment:RichTextLineSegment, inset:Float):Result<RichTextCornerRadii, TiqianError> {
+        var checkErr:Null<TiqianError> = null;
+        switch (requireFiniteNonNegative(inset, "Failed requirement.")) {
+            case Ok(_): checkErr = null;
+            case Err(e): checkErr = e;
+        }
+        if (checkErr != null) return Err(checkErr);
         final boxWidth:Float = LayoutQueries.maxFloat(segment.width - inset * 2.0, 0.0);
         final boxHeight:Float = LayoutQueries.maxFloat(segment.height - inset * 2.0, 0.0);
         final maximum:Float = LayoutQueries.minFloat(boxWidth / 2.0, boxHeight / 2.0);
         final paint:RichTextBackgroundPaint = segment.span.paint.background;
         final leftRadius:Float = resolveRadius(segment.continuesFromPreviousLine ? paint.continuationCornerRadius : paint.cornerRadius, inset, maximum);
         final rightRadius:Float = resolveRadius(segment.continuesOnNextLine ? paint.continuationCornerRadius : paint.cornerRadius, inset, maximum);
-        return new RichTextCornerRadii(leftRadius, rightRadius, rightRadius, leftRadius);
+        return Ok(new RichTextCornerRadii(leftRadius, rightRadius, rightRadius, leftRadius));
     }
 
     public static function positionedRichTextSegments(result:LayoutResult, spans:Array<RichTextSpan>):Array<RichTextLineSegment> {
@@ -48,7 +54,17 @@ class RichTextLayoutQueries {
             final start:Int = LayoutQueries.clampInt(span.range.start, 0, textLength);
             final end:Int = LayoutQueries.clampInt(span.range.end, start, textLength);
             if (start != end) {
-                final normalized:RichTextSpan = new RichTextSpan(new TextRange(start, end), span.role, span.paint);
+                final normalizedRangeResult = TextRange.create(start, end);
+                var normalizedRange:Null<TextRange> = null;
+                switch (normalizedRangeResult) {
+                    case Ok(r): normalizedRange = r;
+                    case Err(_): normalizedRange = null;
+                }
+                if (normalizedRange == null) {
+                    spanIndex += 1;
+                    continue;
+                }
+                final normalized:RichTextSpan = new RichTextSpan(normalizedRange, span.role, span.paint);
                 var pending:Null<RichTextLineSegment> = null;
                 var clusterIndex:Int = 0;
                 while (clusterIndex < clusters.length) {
@@ -61,11 +77,28 @@ class RichTextLayoutQueries {
                         final sliceEnd:Int = LayoutQueries.minInt(end, cluster.range.end);
                         if (sliceStart < sliceEnd) {
                             final rect:Rect = LayoutQueries.sliceRect(cluster, sliceStart, sliceEnd);
-                            final next:RichTextLineSegment = new RichTextLineSegment(normalized, cluster.lineIndex, new TextRange(sliceStart, sliceEnd),
+                            final sliceRangeResult = TextRange.create(sliceStart, sliceEnd);
+                            var sliceRange:Null<TextRange> = null;
+                            switch (sliceRangeResult) {
+                                case Ok(r): sliceRange = r;
+                                case Err(_): sliceRange = null;
+                            }
+                            if (sliceRange == null) {
+                                clusterIndex += 1;
+                                continue;
+                            }
+                            final next:RichTextLineSegment = new RichTextLineSegment(normalized, cluster.lineIndex, sliceRange,
                                 rect.left, rect.top, rect.right, rect.bottom, cluster.baseline);
                             if (pending != null && pending.lineIndex == next.lineIndex && pending.span == next.span && pending.range.end == next.range.start) {
-                                pending = new RichTextLineSegment(pending.span, pending.lineIndex, new TextRange(pending.range.start, next.range.end),
-                                    pending.left, LayoutQueries.minFloat(pending.top, next.top), next.right, LayoutQueries.maxFloat(pending.bottom, next.bottom), pending.baseline);
+                                var mergedRange:Null<TextRange> = null;
+                                switch (TextRange.create(pending.range.start, next.range.end)) {
+                                    case Ok(r): mergedRange = r;
+                                    case Err(_): mergedRange = null;
+                                }
+                                if (mergedRange != null) {
+                                    pending = new RichTextLineSegment(pending.span, pending.lineIndex, mergedRange,
+                                        pending.left, LayoutQueries.minFloat(pending.top, next.top), next.right, LayoutQueries.maxFloat(pending.bottom, next.bottom), pending.baseline);
+                                }
                             } else {
                                 if (pending != null) {
                                     output.push(pending);
@@ -89,7 +122,12 @@ class RichTextLayoutQueries {
         if (occupiedSegments.length == 0) {
             return [];
         }
-        final decorations:Array<RichTextLineSegment> = occupiedSegments.filter(segment -> isDecorationRole(segment.span.role));
+        final decorations:Array<RichTextLineSegment> = [];
+        for (segment in occupiedSegments) {
+            if (isDecorationRole(segment.span.role)) {
+                decorations.push(segment);
+            }
+        }
         if (decorations.length == 0) {
             return [];
         }
@@ -149,10 +187,16 @@ class RichTextLayoutQueries {
         return withAdjacentSameStyleClearance(result, output);
     }
 
-    public static function richTextDecorationLineY(result:LayoutResult, segment:RichTextLineSegment, strokeWidth:Float):Float {
-        requireFiniteNonNegative(strokeWidth, "strokeWidth must be finite and non-negative");
+    public static function richTextDecorationLineY(result:LayoutResult, segment:RichTextLineSegment, strokeWidth:Float):Result<Float, TiqianError> {
+        var checkErr:Null<TiqianError> = null;
+        switch (requireFiniteNonNegative(strokeWidth, "strokeWidth must be finite and non-negative")) {
+            case Ok(_): checkErr = null;
+            case Err(err): checkErr = err;
+        }
+        if (checkErr != null)
+            return Err(checkErr);
         if (!isDecorationRole(segment.span.role)) {
-            throw new TiqianIllegalArgumentException(Message("richTextDecorationLineY only supports underline and line-through segments"));
+            return Err(InvalidArgument("richTextDecorationLineY only supports underline and line-through segments"));
         }
         final style:TextStyle = resolvedTextStyleAt(result, segment.range.start);
         var rawLineY:Float = segment.baseline;
@@ -164,7 +208,7 @@ class RichTextLayoutQueries {
         } else {
             rawLineY = segment.baseline;
         }
-        return LayoutQueries.clampFloat(rawLineY, segment.top + strokeWidth / 2.0, segment.bottom - strokeWidth / 2.0);
+        return Ok(LayoutQueries.clampFloat(rawLineY, segment.top + strokeWidth / 2.0, segment.bottom - strokeWidth / 2.0));
     }
 
     private static function trimOuterPunctuationGlue(result:LayoutResult, segments:Array<RichTextLineSegment>):Array<RichTextLineSegment> {
@@ -403,9 +447,10 @@ class RichTextLayoutQueries {
         return LayoutQueries.clampFloat(radius - inset, 0.0, maximum);
     }
 
-    private static function requireFiniteNonNegative(value:Float, message:String):Void {
+    private static function requireFiniteNonNegative(value:Float, message:String):Result<Bool, TiqianError> {
         if (!LayoutQueries.isFinite(value) || value < 0.0) {
-            throw new TiqianIllegalArgumentException(Message(message));
+            return Err(InvalidArgument(message));
         }
+        return Ok(true);
     }
 }

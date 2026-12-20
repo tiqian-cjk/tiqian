@@ -76,7 +76,7 @@ class UnicodeGraphemeBreakConformanceTestHelpers {
             }
         }
         final source:String = text.toString();
-        final actual:Array<Int> = SourceInteractionBoundaries.interactionBoundaries(source, new TextRange(0, source.length));
+        final actual:Array<Int> = SourceInteractionBoundaries.interactionBoundaries(source, CoreTestSupport.textRange(0, source.length));
         final expectedText:String = render(expected);
         final actualText:String = render(actual);
         if (expectedText == actualText) {

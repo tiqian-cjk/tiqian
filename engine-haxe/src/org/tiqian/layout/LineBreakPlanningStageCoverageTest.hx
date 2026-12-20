@@ -1,5 +1,6 @@
 package org.tiqian.layout;
 
+import org.tiqian.core.CoreTestSupport;
 import org.tiqian.core.*;
 import org.tiqian.clreq.*;
 import org.tiqian.test.trace.*;
@@ -35,11 +36,11 @@ class LineBreakPlanningStageCoverageTest {
         t.section("emergencyBoundaryEligibilitySkipsZeroWidthAndMandatoryControls");
         var s = "ab\u200Bcd";
         var r = LineBreakPlanningStageCoverageTestSupport.layout(s, 200, null, null, [
-            new LineBreakSpan(new TextRange(0, std.UString.count(s)), LineBreakPolicy.ProgressiveTechnical)
+            new LineBreakSpan(CoreTestSupport.textRange(0, std.UString.count(s)), LineBreakPolicy.ProgressiveTechnical)
         ]);
         TracedAssertions.assertEquals(1, r.lines.length, LineBreakPlanningStageCoverageTestSupport.renderLines(r.lines));
         r = LineBreakPlanningStageCoverageTestSupport.layout("aa\nbb", 200, null, null,
-            [new LineBreakSpan(new TextRange(0, 5), LineBreakPolicy.ProgressiveTechnical)]);
+            [new LineBreakSpan(CoreTestSupport.textRange(0, 5), LineBreakPolicy.ProgressiveTechnical)]);
         TracedAssertions.assertEquals(2, r.lines.length, LineBreakPlanningStageCoverageTestSupport.renderLines(r.lines));
     }
 
@@ -47,7 +48,7 @@ class LineBreakPlanningStageCoverageTest {
         final t = new TestTraceRecorder("LineBreakPlanningStageCoverageTest");
         t.section("emergencyBoundaryEligibilitySkipsInlineObjectBoundaries");
         final r = LineBreakPlanningStageCoverageTestSupport.layout("a\uFFFCb", 200, null, null,
-            [new LineBreakSpan(new TextRange(0, 3), LineBreakPolicy.ProgressiveTechnical)], [new InlineObjectSpan(new TextRange(1, 2), 16, 8, 8)]);
+            [new LineBreakSpan(CoreTestSupport.textRange(0, 3), LineBreakPolicy.ProgressiveTechnical)], [new InlineObjectSpan(CoreTestSupport.textRange(1, 2), 16, 8, 8)]);
         TracedAssertions.assertEquals(1, r.lines.length, LineBreakPlanningStageCoverageTestSupport.renderLines(r.lines));
         TracedAssertions.assertTrue(r.lines[0].clusterRange.start == 0);
     }
@@ -57,7 +58,7 @@ class LineBreakPlanningStageCoverageTest {
         t.section("dashAndSolidusBoundariesInsideTechnicalSpansNeverStretch");
         for (s in ["a\u2014b\u2014c", "a/b/c", "a\u2026b"]) {
             final r = LineBreakPlanningStageCoverageTestSupport.layout(s, 24, null, null, [
-                new LineBreakSpan(new TextRange(0, std.UString.count(s)), LineBreakPolicy.ProgressiveTechnical)
+                new LineBreakSpan(CoreTestSupport.textRange(0, std.UString.count(s)), LineBreakPolicy.ProgressiveTechnical)
             ]);
             TracedAssertions.assertTrue(r.lines.length > 0, s + ": " + LineBreakPlanningStageCoverageTestSupport.renderLines(r.lines));
             var ok = true;
@@ -75,8 +76,8 @@ class LineBreakPlanningStageCoverageTest {
         final t = new TestTraceRecorder("LineBreakPlanningStageCoverageTest");
         t.section("overlappingTechnicalSpansKeepTheFirstBoundaryReason");
         final r = LineBreakPlanningStageCoverageTestSupport.layout("aabbcc", 200, null, null, [
-            new LineBreakSpan(new TextRange(0, 4), LineBreakPolicy.ProgressiveTechnical),
-            new LineBreakSpan(new TextRange(2, 6), LineBreakPolicy.ProgressiveTechnical)
+            new LineBreakSpan(CoreTestSupport.textRange(0, 4), LineBreakPolicy.ProgressiveTechnical),
+            new LineBreakSpan(CoreTestSupport.textRange(2, 6), LineBreakPolicy.ProgressiveTechnical)
         ]);
         TracedAssertions.assertEquals(1, r.lines.length, LineBreakPlanningStageCoverageTestSupport.renderLines(r.lines));
     }

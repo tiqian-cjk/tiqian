@@ -1,5 +1,6 @@
 package org.tiqian.layout;
 
+import org.tiqian.core.CoreTestSupport;
 import org.tiqian.clreq.HangingPunctuationStyle;
 import org.tiqian.clreq.KinsokuLevel;
 import org.tiqian.core.LayoutConstraints;
@@ -25,7 +26,7 @@ class GraphemeClusterLayoutTest {
         final r = GraphemeClusterLayoutTestHelpers.hanWithAstralCombiningMark();
         TracedAssertions.assertTrue(r.debug.autoSpaceDecisions.length == 0,
             AutoSpaceSingleGapTestSupport.renderAutoSpaceDecisions(r.debug.autoSpaceDecisions));
-        TracedAssertions.assertEqualsRendered(new TextRange(0, 3).toString(), r.clusters[0].range.toString());
+        TracedAssertions.assertEqualsRendered(CoreTestSupport.textRange(0, 3).toString(), r.clusters[0].range.toString());
     }
 
     @:test public static function selectionAndHitTestingNeverSplitAnAstralCombiningMark():Void {
@@ -52,7 +53,7 @@ class GraphemeClusterLayoutTest {
         t.section("conjoiningJamoSequenceFormsOneCluster");
         final r = AutoSpaceSingleGapTestSupport.layout("\u1100\u1161\u11A8", []);
         TracedAssertions.assertEqualsInt(1, r.clusters.length);
-        TracedAssertions.assertEqualsRendered(new TextRange(0, 3).toString(), r.clusters[0].range.toString());
+        TracedAssertions.assertEqualsRendered(CoreTestSupport.textRange(0, 3).toString(), r.clusters[0].range.toString());
     }
 
     @:test public static function unicodeWordsKeepTheirFontAndGraphemes():Void {
@@ -72,7 +73,7 @@ class GraphemeClusterLayoutTest {
         TracedAssertions.assertEqualsInt(8, east.clusters.length);
         for (i in 0...east.debug.fontDecisions.length)
             TracedAssertions.assertEqualsRendered("cjk-primary", east.debug.fontDecisions[i].fontKey);
-        TracedAssertions.assertEqualsRendered(new TextRange(0, 2).toString(), LayoutQueries.getSelectionWordBoundary(east, 0).toString());
+        TracedAssertions.assertEqualsRendered(CoreTestSupport.textRange(0, 2).toString(), LayoutQueries.getSelectionWordBoundary(east, 0).toString());
         final rtl = AutoSpaceSingleGapTestSupport.layout("عبאב", []);
         TracedAssertions.assertEqualsInt(4, rtl.clusters.length);
         for (i in 0...rtl.debug.fontDecisions.length) {
@@ -89,10 +90,10 @@ class GraphemeClusterLayoutTest {
         final marks = ["ゃ", "\u00A0", "\u2060", "\u202F"];
         for (i in 0...marks.length) {
             final text = "甲乙丙丁，" + marks[i] + "戊己";
-            final input = new LayoutInput(new TiqianTextContent(text), null, null, new LayoutConstraints(96));
-            final result = strict.layout(input);
+            final input = new LayoutInput(new TiqianTextContent(text), null, null, CoreTestSupport.layoutConstraints(96));
+            final result = CoreTestSupport.expectOk(strict.layout(input), "layout");
             TracedAssertions.assertTrue(result.lines[0].range.end < 5, text);
-            final relaxed = basic.layout(input);
+            final relaxed = CoreTestSupport.expectOk(basic.layout(input), "layout");
             if (i == 0)
                 TracedAssertions.assertEqualsInt(5, relaxed.lines[0].range.end);
             else
@@ -123,7 +124,7 @@ class GraphemeClusterLayoutTest {
         final samples = ["abcΩ", "coffeeनमस्ते", "Ωcoffee"];
         for (i in 0...samples.length) {
             final text = samples[i];
-            final span = new LineBreakSpan(new TextRange(0, text.length), LineBreakPolicy.ProgressiveTechnical);
+            final span = new LineBreakSpan(CoreTestSupport.textRange(0, text.length), LineBreakPolicy.ProgressiveTechnical);
             final points = new SyllableHyphenator([3]);
             final results = [
                 LineBreakRepairEngineTestSupport.layout(text, 600, null, points),
@@ -148,7 +149,7 @@ class GraphemeClusterLayoutTest {
         for (i in 0...samples.length) {
             final text = samples[i];
             final role = i == 5 ? FontRole.CjkPunctuation : FontRole.CjkText;
-            final tag = UnicodeShapingScript.forRange(text, new TextRange(0, text.length), role);
+            final tag = UnicodeShapingScript.forRange(text, CoreTestSupport.textRange(0, text.length), role);
             TracedAssertions.assertEqualsRendered(i < 2 ? "Hang" : "Hani", tag);
         }
     }
@@ -175,7 +176,7 @@ class GraphemeClusterLayoutTest {
         final badPoints = new SyllableHyphenator([-1, 0, 2, 4, 5]);
         // All three inputs contain four UTF-16 units. Offset 2 is inside the middle grapheme.
         final samples = [word, "a-\u0301b", "a.\u0301b"];
-        final span = new LineBreakSpan(new TextRange(0, 4), LineBreakPolicy.ProgressiveTechnical);
+        final span = new LineBreakSpan(CoreTestSupport.textRange(0, 4), LineBreakPolicy.ProgressiveTechnical);
         for (i in 0...samples.length) {
             final regular = LineBreakRepairEngineTestSupport.layout(samples[i], 20, null, badPoints);
             final technical = LineBreakRepairEngineTestSupport.layout(samples[i], 20, null, badPoints, [span]);

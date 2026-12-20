@@ -1,5 +1,6 @@
 package org.tiqian.layout;
 
+import org.tiqian.core.CoreTestSupport;
 import org.tiqian.clreq.*;
 import org.tiqian.core.*;
 import org.tiqian.font.FontRole;
@@ -36,9 +37,9 @@ class UnicodePunctuationBoundaryTestSupport {
         final boundaries:Array<Int> = [];
         for (i in 0...text.length + 1)
             boundaries.push(i);
-        return new ExplainableStubParagraphLayoutEngine(null, null, resolver, null, null, null, null, b, null, null, new NoHyphenator(),
+        return CoreTestSupport.expectOk(new ExplainableStubParagraphLayoutEngine(null, null, resolver, null, null, null, null, b, null, null, new NoHyphenator(),
             null).layout(new LayoutInput(new TiqianTextContent(text, null, boundaries), null,
-                new ParagraphStyle(null, null, null, Ic.Zero, null, null, new LineLengthGrid(false)), new LayoutConstraints(width)));
+                new ParagraphStyle(null, null, null, Ic.Zero, null, null, new LineLengthGrid(false)), CoreTestSupport.layoutConstraints(width))), "layout");
     }
 
     public static function lines(r:LayoutResult, text:String):Array<String> {
@@ -76,7 +77,7 @@ class UnicodePunctuationBoundaryTestSupport {
     public static function clusters(text:String, ?latin:Bool):Array<Cluster> {
         final a:Array<Cluster> = [];
         for (i in 0...text.length)
-            a.push(new Cluster(new TextRange(i, i + 1), text.substring(i, i + 1), latin == true ? "latin" : "cjk", 16));
+            a.push(new Cluster(CoreTestSupport.textRange(i, i + 1), text.substring(i, i + 1), latin == true ? "latin" : "cjk", 16));
         return a;
     }
 

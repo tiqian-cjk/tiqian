@@ -1,5 +1,7 @@
 package org.tiqian.core;
 
+import std.Result;
+
 @:sealed
 interface RichTextBackgroundDrawStyle {
     function toString():String;
@@ -16,10 +18,14 @@ class Fill implements RichTextBackgroundDrawStyle {
 class Border implements RichTextBackgroundDrawStyle {
     public final strokeWidth:Float;
 
-    public function new(strokeWidth:Float) {
+    public static function create(strokeWidth:Float):Result<Border, TiqianError> {
         if (!isFinite(strokeWidth) || strokeWidth <= 0.0) {
-            throw new TiqianIllegalArgumentException(Message("Failed requirement."));
+            return Err(InvalidArgument("Failed requirement."));
         }
+        return Ok(new Border(strokeWidth));
+    }
+
+    private function new(strokeWidth:Float) {
         this.strokeWidth = strokeWidth;
     }
 

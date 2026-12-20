@@ -67,7 +67,7 @@ class CjkWbrTest {
         val measurer = ParagraphMeasurer(ExplainableStubParagraphLayoutEngine(lineBreaker = LookaheadLineBreaker()))
         fun layout(text: AnnotatedString, maxWidth: Float) = measurer.measure(
             text = text,
-            constraints = LayoutConstraints(maxWidth = maxWidth),
+            constraints = LayoutConstraints.create(maxWidth = maxWidth),
             density = Density(1f),
             textStyle = CjkTextStyle(fontSize = 16.sp),
         )

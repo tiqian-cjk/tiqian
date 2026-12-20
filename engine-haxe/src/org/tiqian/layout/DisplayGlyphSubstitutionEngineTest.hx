@@ -1,5 +1,6 @@
 package org.tiqian.layout;
 
+import org.tiqian.core.CoreTestSupport;
 import org.tiqian.clreq.CjkPunctuationGlyphPolicy;
 import org.tiqian.core.*;
 import org.tiqian.layout.DisplayGlyphSubstitutionEngineTestSupport.DashInkOverrideShaper;
@@ -48,7 +49,7 @@ class DisplayGlyphSubstitutionEngineTest {
         t.section("dashCoverageTargetUsesTheDashSpanFontSize");
         final engine = DisplayGlyphSubstitutionEngineTestSupport.shaperEngine(new DashInkOverrideShaper(32, new Rect(1, -18, 31, -14), true));
         final result = DisplayGlyphSubstitutionEngineTestSupport.layout320WithSpans(engine, "\u4E2D\u2014\u2014\u6587",
-            [new TextSpan(new TextRange(1, 3), new TextStyle(null, 32))]);
+            [new TextSpan(CoreTestSupport.textRange(1, 3), new TextStyle(null, 32))]);
         TracedAssertions.assertEqualsString("\u2014\u2014",
             DisplayGlyphSubstitutionEngineTestSupport.singleClusterWithText(result, "\u2014\u2014").displayText);
     }
@@ -150,7 +151,7 @@ class DisplayGlyphSubstitutionEngineTest {
             ranges.push(result.glyphRuns[i].range);
             featureLists.push(result.glyphRuns[i].openTypeFeatures);
         }
-        TracedAssertions.assertEqualsTextRangeArray([new TextRange(0, 1), new TextRange(1, 2), new TextRange(2, 3)], ranges);
+        TracedAssertions.assertEqualsTextRangeArray([CoreTestSupport.textRange(0, 1), CoreTestSupport.textRange(1, 2), CoreTestSupport.textRange(2, 3)], ranges);
         final emptyFeatures:Array<String> = [];
         TracedAssertions.assertEqualsRendered(DisplayGlyphSubstitutionEngineTestSupport.renderStringListArray([emptyFeatures, proportionalQuoteFeatures, emptyFeatures]),
             DisplayGlyphSubstitutionEngineTestSupport.renderStringListArray(featureLists));

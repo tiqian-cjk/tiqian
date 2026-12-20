@@ -1,5 +1,6 @@
 package org.tiqian.shared.prepared_dom;
 
+import std.Result;
 import org.tiqian.test.trace.TracedAssertions;
 
 /**
@@ -94,14 +95,16 @@ class EvidenceTest {
     public static function appendEvidenceOverlaysInvalidGeometryThrows():Void {
         final nodes:Array<MarkupNode> = [Markup.renderedText("x")];
         final options:EvidenceOverlayOptions = { emphasisDotColor: null };
-        var caught:PreparedDomException = null;
-        try {
-            Evidence.appendEvidenceOverlays(nodes, EvidenceTestSupport.invalidGeometryPlan(), options);
-        } catch (e:PreparedDomException) {
-            caught = e;
+        switch (Evidence.appendEvidenceOverlays(nodes, EvidenceTestSupport.invalidGeometryPlan(), options)) {
+            case Err(e):
+                switch (e) {
+                    case InvalidPreparedOverlayGeometry:
+                        TracedAssertions.assertTrue(true, "invalid overlay geometry returns Err");
+                    case other:
+                        TracedAssertions.assertEqualsString("InvalidPreparedOverlayGeometry", Std.string(other), "invalid overlay geometry message");
+                }
+            case Ok(_):
+                TracedAssertions.assertTrue(false, "invalid overlay geometry must return Err");
         }
-        TracedAssertions.assertTrue(caught != null, "invalid overlay geometry throws");
-        if (caught != null)
-            TracedAssertions.assertEqualsString("InvalidPreparedOverlayGeometry", caught.message, "invalid overlay geometry message");
     }
 }

@@ -1,5 +1,6 @@
 package org.tiqian.layout;
 
+import org.tiqian.core.CoreTestSupport;
 import org.tiqian.clreq.*;
 import org.tiqian.core.*;
 import org.tiqian.linebreak.*;
@@ -13,18 +14,18 @@ import org.tiqian.layout.ParagraphLayoutEngine.ExplainableStubParagraphLayoutEng
 class LineBreakRepairEngineTestSupport {
     public static function input(text:String, width:Float, ?spans:Array<LineBreakSpan>):LayoutInput
         return new LayoutInput(new TiqianTextContent(text, spans == null ? [] : spans), null, new ParagraphStyle(null, null, null, Ic.Zero),
-            new LayoutConstraints(width));
+            CoreTestSupport.layoutConstraints(width));
 
     public static function layout(text:String, width:Float, ?breaker:LineBreaker, ?hyphenator:Hyphenator, ?spans:Array<LineBreakSpan>):LayoutResult {
-        return new ExplainableStubParagraphLayoutEngine(null, null, null, null, null, null, null, null, breaker, null, null, hyphenator,
-            null).layout(input(text, width, spans));
+        return CoreTestSupport.expectOk(new ExplainableStubParagraphLayoutEngine(null, null, null, null, null, null, null, null, breaker, null, null, hyphenator,
+            null).layout(input(text, width, spans)), "layout");
     }
 
     public static function layoutWithGrid(text:String, width:Float, gridEnabled:Bool, ?breaker:LineBreaker, ?hyphenator:Hyphenator,
             ?spans:Array<LineBreakSpan>):LayoutResult {
-        return new ExplainableStubParagraphLayoutEngine(null, null, null, null, null, null, null, null, breaker, null, null, hyphenator,
+        return CoreTestSupport.expectOk(new ExplainableStubParagraphLayoutEngine(null, null, null, null, null, null, null, null, breaker, null, null, hyphenator,
             null).layout(new LayoutInput(new TiqianTextContent(text, spans == null ? [] : spans), null,
-                new ParagraphStyle(null, null, null, Ic.Zero, null, null, new LineLengthGrid(gridEnabled)), new LayoutConstraints(width)));
+                new ParagraphStyle(null, null, null, Ic.Zero, null, null, new LineLengthGrid(gridEnabled)), CoreTestSupport.layoutConstraints(width))), "layout");
     }
 
     public static function lineText(r:LayoutResult, n:Int):String {

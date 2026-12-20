@@ -355,9 +355,13 @@ class AnnotationGeometryStage {
                 // 0.06em into that clearance and touch the glyphs.
                 final lineYEm = (span.kind == DecorationKind.BookTitle) ? BOOK_TITLE_WAVE_LINE_Y_EM : INTERLINEAR_LINE_Y_EM;
                 final lineY = baseline + fontSize * lineYEm;
-                spanSegments.push(new DecorationSegmentInfo(new TextRange(segStart, segEnd), Std.string(span.kind), lineIndex, leftEdge,
-                    isLine ? lineY : baseline - fontSize * MOURNING_FRAME_FACE_ASCENT_EM, right,
-                    isLine ? lineY : baseline + fontSize * MOURNING_FRAME_FACE_DESCENT_EM, segStart > span.range.start, segEnd < span.range.end, ""));
+                switch (TextRange.create(segStart, segEnd)) {
+                    case Ok(segRange):
+                        spanSegments.push(new DecorationSegmentInfo(segRange, Std.string(span.kind), lineIndex, leftEdge,
+                            isLine ? lineY : baseline - fontSize * MOURNING_FRAME_FACE_ASCENT_EM, right,
+                            isLine ? lineY : baseline + fontSize * MOURNING_FRAME_FACE_DESCENT_EM, segStart > span.range.start, segEnd < span.range.end, ""));
+                    case Err(_): false;
+                }
             }
             final reason = if (span.kind == DecorationKind.Mourning && spanSegments.length <= 1) {
                 "MourningSpanKeptUnbroken";
@@ -628,14 +632,25 @@ class AnnotationGeometryStage {
                 }
                 // BopomofoToneSharedAnnotationEmSizing: keep the previously verified
                 // annotation size; the 5×5 tone slot only supplies the centre target.
-                final range = new TextRange(0, placement.text.length);
+                var range:Null<TextRange> = null;
+                switch (TextRange.create(0, placement.text.length)) {
+                    case Ok(r): range = r;
+                    case Err(_): range = null;
+                }
+                if (range == null)
+                    continue;
                 final preferredFamilies:Array<String> = copyFontFamilies(ruby.fontFamilies);
                 final decision = engine.fallbackResolver.resolve(placement.text, range,
                     new FontRequest(preferredFamilies, rubyLocale, FontRole.CjkText));
                 final styled:TextStyle = new TextStyle(preferredFamilies, replayFontSize, rubyLocale, placementWeight, false,
                     baseTextStyle.baselineShift, baseTextStyle.inlineAttachment);
-                final shaped = org.tiqian.shaping.TextShaper.ShapingErrors.requireOk(
-                    engine.textShaper.shape(UnicodeShapingScript.input(placement.text, range, styled, decision, placement.text, ["vert=1"])));
+                var shaped:Null<ShapingResult> = null;
+                switch (engine.textShaper.shape(UnicodeShapingScript.input(placement.text, range, styled, decision, placement.text, ["vert=1"]))) {
+                    case Ok(s): shaped = s;
+                    case Err(_): shaped = null;
+                }
+                if (shaped == null)
+                    continue;
                 final glyphs = new Array<Glyph>();
                 for (rri in 0...shaped.glyphRuns.length) {
                     final run = shaped.glyphRuns[rri];

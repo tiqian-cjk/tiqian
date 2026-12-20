@@ -1,5 +1,6 @@
 package org.tiqian.layout;
 
+import org.tiqian.core.CoreTestSupport;
 import org.tiqian.core.*;
 import org.tiqian.font.FontRole;
 import org.tiqian.layout.PreparedParagraph.PreparedParagraphFns;
@@ -17,45 +18,45 @@ class PreparedParagraphPlanConstructionTestSupport {
             ?boxes:Array<InlineBoxSpan>, ?objects:Array<InlineObjectSpan>, ?presentation:LayoutPresentationDecisions, ?width:Null<Float>, ?height:Null<Float>):LayoutResult {
         final w = width == null ? 480.0 : width;
         final h = height == null ? 24.0 : height;
-        return new LayoutResult(new LayoutInput(content, new TextStyle(), null, new LayoutConstraints(w), null, decorations, null, boxes, objects),
+        return new LayoutResult(new LayoutInput(content, new TextStyle(), null, CoreTestSupport.layoutConstraints(w), null, decorations, null, boxes, objects),
             new Size(w, h), clusters, runs, lines, null, presentation == null ? new LayoutPresentationDecisions() : presentation);
     }
 
     static function one(text:String, ?font:String, ?advance:Null<Float>):LayoutResult {
         final a = advance == null ? 16.0 : advance;
         final f = font == null ? "cjk" : font;
-        final r = new TextRange(0, text.length);
-        return result(new TiqianTextContent(text), [new Cluster(r, text, f, a)], [new GlyphRun(r, f, [new Glyph(1, r, a)], a)],
+        final r = CoreTestSupport.textRange(0, text.length);
+        return result(new TiqianTextContent(text), [new Cluster(r, text, f, a)], [new GlyphRun(r, f, [CoreTestSupport.glyph(1, r, a)], a)],
             [line(r, new IntRange(0, 0), a)]);
     }
 
     public static function openTypeFeaturesAndRenderFontFamilyAttachPerCluster():LayoutResult {
-        final r = new TextRange(0, 1);
+        final r = CoreTestSupport.textRange(0, 1);
         return result(new TiqianTextContent("汉"), [new Cluster(r, "汉", "cjk", 16)], [
-            new GlyphRun(r, "cjk", [new Glyph(7, r, 16, null, null, "Noto Serif CJK")], 16, ["kern", "liga"])
+            new GlyphRun(r, "cjk", [CoreTestSupport.glyph(7, r, 16, null, null, "Noto Serif CJK")], 16, ["kern", "liga"])
         ], [line(r, new IntRange(0, 0))]);
     }
 
     public static function multiUnitClusterMarksShapingBoundary():LayoutResult {
-        final r = new TextRange(0, 2);
-        return result(new TiqianTextContent("AB"), [new Cluster(r, "AB", "latin", 18)], [new GlyphRun(r, "latin", [new Glyph(1, r, 18)], 18)],
+        final r = CoreTestSupport.textRange(0, 2);
+        return result(new TiqianTextContent("AB"), [new Cluster(r, "AB", "latin", 18)], [new GlyphRun(r, "latin", [CoreTestSupport.glyph(1, r, 18)], 18)],
             [line(r, new IntRange(0, 0))]);
     }
 
     public static function inlineObjectCellEmitsAdvanceOverride():LayoutResult {
-        final a = new TextRange(0, 1);
-        final b = new TextRange(1, 2);
+        final a = CoreTestSupport.textRange(0, 1);
+        final b = CoreTestSupport.textRange(1, 2);
         return result(new TiqianTextContent("汉图"), [new Cluster(a, "汉", "cjk", 16), new Cluster(b, "图", "inline", 10)], [
-            new GlyphRun(a, "cjk", [new Glyph(1, a, 16)], 16),
-            new GlyphRun(b, "inline", [new Glyph(2, b, 24)], 24)
-        ], [line(new TextRange(0, 2), new IntRange(0, 1), 40)],
+            new GlyphRun(a, "cjk", [CoreTestSupport.glyph(1, a, 16)], 16),
+            new GlyphRun(b, "inline", [CoreTestSupport.glyph(2, b, 24)], 24)
+        ], [line(CoreTestSupport.textRange(0, 2), new IntRange(0, 1), 40)],
             null, null, [new InlineObjectSpan(b, 24, 12, 4)]);
     }
 
     public static function styleDeltaListsOnlyPaintFields():LayoutResult {
-        final a = new TextRange(0, 1);
-        final b = new TextRange(1, 2);
-        final c = new TextRange(2, 3);
+        final a = CoreTestSupport.textRange(0, 1);
+        final b = CoreTestSupport.textRange(1, 2);
+        final c = CoreTestSupport.textRange(2, 3);
         final content = new TiqianTextContent("汉A字", [
             new TextSpan(a, new TextStyle(null, 20, null, 700, true)),
             new TextSpan(b, new TextStyle(["Kai"]))
@@ -65,28 +66,28 @@ class PreparedParagraphPlanConstructionTestSupport {
             new Cluster(b, "A", "latin", 10),
             new Cluster(c, "字", "cjk", 16)
         ], [
-            new GlyphRun(a, "cjk", [new Glyph(1, a, 16)], 16),
-            new GlyphRun(b, "latin", [new Glyph(2, b, 10)], 10),
-            new GlyphRun(c, "cjk", [new Glyph(3, c, 16)], 16)
-        ], [line(new TextRange(0, 3), new IntRange(0, 2), 42)]);
+            new GlyphRun(a, "cjk", [CoreTestSupport.glyph(1, a, 16)], 16),
+            new GlyphRun(b, "latin", [CoreTestSupport.glyph(2, b, 10)], 10),
+            new GlyphRun(c, "cjk", [CoreTestSupport.glyph(3, c, 16)], 16)
+        ], [line(CoreTestSupport.textRange(0, 3), new IntRange(0, 2), 42)]);
     }
 
     public static function dashClusterEmitsShapingEvidenceBlock():LayoutResult {
-        final a = new TextRange(0, 1);
-        final b = new TextRange(1, 3);
+        final a = CoreTestSupport.textRange(0, 1);
+        final b = CoreTestSupport.textRange(1, 3);
         final d = new ShapingDecisionInfo(b, "——", "——", "cjk", 2, 32, "ShapingStage", "dash-reason", null, null, "NotoSansCJK", null, "zh-Hans",
             "PairedEmDash");
         return result(new TiqianTextContent("汉——"), [new Cluster(a, "汉", "cjk", 16), new Cluster(b, "——", "cjk", 32)], [
-            new GlyphRun(a, "cjk", [new Glyph(1, a, 16)], 16),
-            new GlyphRun(b, "cjk", [new Glyph(9, b, 32, null, null, "Noto Sans CJK"), new Glyph(10, b, 0)], 32)
+            new GlyphRun(a, "cjk", [CoreTestSupport.glyph(1, a, 16)], 16),
+            new GlyphRun(b, "cjk", [CoreTestSupport.glyph(9, b, 32, null, null, "Noto Sans CJK"), CoreTestSupport.glyph(10, b, 0)], 32)
         ],
-            [line(new TextRange(0, 3), new IntRange(0, 1), 48)], null, null, null, new LayoutPresentationDecisions(null, null, null, null, null, null, [d]));
+            [line(CoreTestSupport.textRange(0, 3), new IntRange(0, 1), 48)], null, null, null, new LayoutPresentationDecisions(null, null, null, null, null, null, [d]));
     }
 
     public static function punctuationInkFloorAndLatinRoleMarkCells():LayoutResult {
-        final a = new TextRange(0, 1);
-        final b = new TextRange(1, 2);
-        final c = new TextRange(2, 3);
+        final a = CoreTestSupport.textRange(0, 1);
+        final b = CoreTestSupport.textRange(1, 2);
+        final c = CoreTestSupport.textRange(2, 3);
         final ps = [
             new PunctuationDecisionInfo(a, "。", "PauseOrStop", 16, 16, 0, 0, "centre", null, null, 16, null, null, 6, true),
             new PunctuationDecisionInfo(b, "A", "Other", 10, 10, 0, 0, "centre", null, null, 10),
@@ -98,33 +99,33 @@ class PreparedParagraphPlanConstructionTestSupport {
             new Cluster(b, "A", "latin", 10),
             new Cluster(c, "中", "cjk", 16)
         ], [
-            new GlyphRun(a, "cjk", [new Glyph(1, a, 16)], 16),
-            new GlyphRun(b, "latin", [new Glyph(2, b, 10)], 10),
-            new GlyphRun(c, "cjk", [new Glyph(3, c, 16)], 16)
+            new GlyphRun(a, "cjk", [CoreTestSupport.glyph(1, a, 16)], 16),
+            new GlyphRun(b, "latin", [CoreTestSupport.glyph(2, b, 10)], 10),
+            new GlyphRun(c, "cjk", [CoreTestSupport.glyph(3, c, 16)], 16)
         ],
-            [line(new TextRange(0, 3), new IntRange(0, 2), 42)], null, null, null, new LayoutPresentationDecisions(null, null, null, null, null, fd, null, ps));
+            [line(CoreTestSupport.textRange(0, 3), new IntRange(0, 2), 42)], null, null, null, new LayoutPresentationDecisions(null, null, null, null, null, fd, null, ps));
     }
 
     public static function zeroWidthBreakClusterSurvivesEmptyDisplayText():LayoutResult {
-        final a = new TextRange(0, 1);
-        final b = new TextRange(1, 2);
-        final c = new TextRange(2, 3);
+        final a = CoreTestSupport.textRange(0, 1);
+        final b = CoreTestSupport.textRange(1, 2);
+        final c = CoreTestSupport.textRange(2, 3);
         final z = new ShapingDecisionInfo(b, "​", "", "cjk", 0, 0, "ShapingStage", "no-shape", null, null, null, null, null, "ZeroWidthNoShape");
         return result(new TiqianTextContent("汉​字"), [
             new Cluster(a, "汉", "cjk", 16),
             new Cluster(b, "​", "cjk", 0, ""),
             new Cluster(c, "字", "cjk", 16)
         ], [
-            new GlyphRun(a, "cjk", [new Glyph(1, a, 16)], 16),
-            new GlyphRun(c, "cjk", [new Glyph(3, c, 16)], 16)
+            new GlyphRun(a, "cjk", [CoreTestSupport.glyph(1, a, 16)], 16),
+            new GlyphRun(c, "cjk", [CoreTestSupport.glyph(3, c, 16)], 16)
         ],
-            [line(new TextRange(0, 3), new IntRange(0, 2), 32)], null, null, null,
+            [line(CoreTestSupport.textRange(0, 3), new IntRange(0, 2), 32)], null, null, null,
             new LayoutPresentationDecisions(null, null, null, null, null, null, [z], null, null, null, [new ZeroWidthBreakDecisionInfo(b, "​", 1)]));
     }
 
     public static function paragraphEvidenceEmitsEverySection():LayoutResult {
-        final a = new TextRange(0, 1);
-        final b = new TextRange(1, 2);
+        final a = CoreTestSupport.textRange(0, 1);
+        final b = CoreTestSupport.textRange(1, 2);
         final ds = [
             new DecorationSpan(a, DecorationKind.Emphasis),
             new DecorationSpan(b, DecorationKind.Emphasis)
@@ -153,36 +154,36 @@ class PreparedParagraphPlanConstructionTestSupport {
         ];
         final presentation = new LayoutPresentationDecisions(null, null, null, ruby, bop, null, null, null, dec, seg);
         return result(new TiqianTextContent("汉注"), [new Cluster(a, "汉", "cjk", 16), new Cluster(b, "注", "cjk", 16)], [
-            new GlyphRun(new TextRange(0, 2), "cjk", [new Glyph(1, a, 16), new Glyph(2, b, 16)], 32)
-        ], [line(new TextRange(0, 2), new IntRange(0, 1), 32)], ds, [
+            new GlyphRun(CoreTestSupport.textRange(0, 2), "cjk", [CoreTestSupport.glyph(1, a, 16), CoreTestSupport.glyph(2, b, 16)], 32)
+        ], [line(CoreTestSupport.textRange(0, 2), new IntRange(0, 1), 32)], ds, [
             new InlineBoxSpan(a, 2),
             new InlineBoxSpan(a, .5),
             new InlineBoxSpan(b, null, 3),
-            new InlineBoxSpan(new TextRange(0, 2), null, 1.5)
+            new InlineBoxSpan(CoreTestSupport.textRange(0, 2), null, 1.5)
         ], null, presentation);
     }
 
     public static function negativeZeroAndExponentWidthsNormalize():LayoutResult {
         final r = one("汉");
-        final l = line(new TextRange(0, 1), new IntRange(0, 0));
+        final l = line(CoreTestSupport.textRange(0, 1), new IntRange(0, 0));
         final nl = new LineBox(l.range, l.clusterRange, l.baseline, l.top, l.bottom, l.naturalWidth, l.adjustedWidth, l.visualWidth,
             l.hangingPunctuationAdvance, -0.0, l.endReason, -0.0, null, l.debug);
-        return result(new TiqianTextContent("汉"), [new Cluster(new TextRange(0, 1), "汉", "cjk", 16)], [
-            new GlyphRun(new TextRange(0, 1), "cjk", [new Glyph(1, new TextRange(0, 1), 16)], 16)
+        return result(new TiqianTextContent("汉"), [new Cluster(CoreTestSupport.textRange(0, 1), "汉", "cjk", 16)], [
+            new GlyphRun(CoreTestSupport.textRange(0, 1), "cjk", [CoreTestSupport.glyph(1, CoreTestSupport.textRange(0, 1), 16)], 16)
         ], [nl], null, null, null, null, TestHelpers.f32Literal(1.0e21), -0.0);
     }
 
     public static function escapes():LayoutResult {
         final s = TestHelpers.surrogateText([34, 92, 8, 12, 10, 13, 9, 1]);
-        final r = new TextRange(0, 8);
-        return result(new TiqianTextContent(s), [new Cluster(r, s, "cjk", 8)], [new GlyphRun(r, "cjk", [new Glyph(1, r, 8)], 8)],
+        final r = CoreTestSupport.textRange(0, 8);
+        return result(new TiqianTextContent(s), [new Cluster(r, s, "cjk", 8)], [new GlyphRun(r, "cjk", [CoreTestSupport.glyph(1, r, 8)], 8)],
             [line(r, new IntRange(0, 0), 8)]);
     }
 
     public static function diagnostics():LayoutResult {
-        final a = new TextRange(0, 1);
-        final b = new TextRange(1, 2);
-        final c = new TextRange(2, 3);
+        final a = CoreTestSupport.textRange(0, 1);
+        final b = CoreTestSupport.textRange(1, 2);
+        final c = CoreTestSupport.textRange(2, 3);
         final ds = [
             new ShapingDecisionInfo(a, "汉", "汉", "cjk", 1, 32, "ShapingStage", "capability-reason", null, null, null, null, null, null, null,
                 "InvalidWebShapingAdvance"),
@@ -197,11 +198,11 @@ class PreparedParagraphPlanConstructionTestSupport {
             new Cluster(b, "零", "cjk", 0),
             new Cluster(c, "臣", "cjk", 16)
         ], [
-            new GlyphRun(a, "cjk", [new Glyph(1, a, 32)], 32),
-            new GlyphRun(b, "cjk", [new Glyph(2, b, 0)], 0),
-            new GlyphRun(c, "cjk", [new Glyph(3, c, 16)], 16)
+            new GlyphRun(a, "cjk", [CoreTestSupport.glyph(1, a, 32)], 32),
+            new GlyphRun(b, "cjk", [CoreTestSupport.glyph(2, b, 0)], 0),
+            new GlyphRun(c, "cjk", [CoreTestSupport.glyph(3, c, 16)], 16)
         ],
-            [line(new TextRange(0, 3), new IntRange(0, 2), 48)], null, null, null, new LayoutPresentationDecisions(null, null, null, null, null, null, ds));
+            [line(CoreTestSupport.textRange(0, 3), new IntRange(0, 2), 48)], null, null, null, new LayoutPresentationDecisions(null, null, null, null, null, null, ds));
     }
 
     static function begin(name:String):TestTraceRecorder {

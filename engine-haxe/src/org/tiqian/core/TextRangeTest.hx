@@ -7,14 +7,14 @@ class TextRangeTest {
     @:test
     public static function exposesLength():Void {
         new TestTraceRecorder("TextRangeTest").section("exposesLength");
-        TracedAssertions.assertEquals(3, new TextRange(2, 5).length);
+        TracedAssertions.assertEquals(3, CoreTestSupport.textRange(2, 5).length);
     }
 
     @:test
     public static function rejectsNegativeStart():Void {
         new TestTraceRecorder("TextRangeTest").section("rejectsNegativeStart");
         TracedAssertions.assertFailsWith(null, () -> {
-            new TextRange(-1, 1);
+            TextRange.create(-1, 1);
         });
     }
 

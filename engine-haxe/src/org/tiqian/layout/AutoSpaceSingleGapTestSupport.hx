@@ -1,5 +1,7 @@
 package org.tiqian.layout;
 
+import org.tiqian.core.CoreTestSupport;
+
 import org.tiqian.clreq.AutoSpaceMode;
 import org.tiqian.clreq.AutoSpacePolicy;
 import org.tiqian.clreq.ClreqProfile;
@@ -29,15 +31,15 @@ class AutoSpaceSingleGapTestSupport {
     }
 
     public static function layout(text:String, spans:Array<TextSpan>):LayoutResult {
-        return new ExplainableStubParagraphLayoutEngine().layout(new LayoutInput(new TiqianTextContent(text, spans), null,
-            new ParagraphStyle(null, null, null, Ic.Zero), new LayoutConstraints(320.0)));
+        return CoreTestSupport.expectOk(new ExplainableStubParagraphLayoutEngine().layout(new LayoutInput(new TiqianTextContent(text, spans), null,
+            new ParagraphStyle(null, null, null, Ic.Zero), CoreTestSupport.layoutConstraints(320.0))), "layout");
     }
 
     public static function letterDigit():LayoutResult {
         final engine = new ExplainableStubParagraphLayoutEngine(null, null, new AutoSpaceLetterDigitResolver(), null, null, null, null, null, null, null,
             null, null, null);
-        return engine.layout(new LayoutInput(new TiqianTextContent("甲A乙9丙"), null, new ParagraphStyle(null, null, null, Ic.Zero),
-            new LayoutConstraints(320.0)));
+        return CoreTestSupport.expectOk(engine.layout(new LayoutInput(new TiqianTextContent("甲A乙9丙"), null, new ParagraphStyle(null, null, null, Ic.Zero),
+            CoreTestSupport.layoutConstraints(320.0))), "layout");
     }
 
     public static function sameRange(first:TextRange, second:TextRange):Bool {

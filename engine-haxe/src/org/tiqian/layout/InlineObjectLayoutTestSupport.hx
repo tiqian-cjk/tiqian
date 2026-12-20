@@ -1,5 +1,6 @@
 package org.tiqian.layout;
 
+import org.tiqian.core.CoreTestSupport;
 using std.RecordCopy;
 
 import org.tiqian.core.*;
@@ -40,8 +41,8 @@ class InlineObjectLayoutTestSupport {
             b == null ? new GreedyLineBreaker() : b);
 
     public static function layout(text:String, width:Float, ?objects:Array<InlineObjectSpan>, ?b:LineBreaker):LayoutResult
-        return fixed(b).layout(new LayoutInput(new TiqianTextContent(text), new TextStyle(16), style, new LayoutConstraints(width), null, null, null, null,
-            objects));
+        return CoreTestSupport.expectOk(fixed(b).layout(new LayoutInput(new TiqianTextContent(text), new TextStyle(16), style, CoreTestSupport.layoutConstraints(width), null, null, null, null,
+            objects)), "layout");
 
     public static function fixedBasicKinsokuEngine(?b:LineBreaker):ExplainableStubParagraphLayoutEngine {
         final base = ClreqProfile.MainlandHorizontal;

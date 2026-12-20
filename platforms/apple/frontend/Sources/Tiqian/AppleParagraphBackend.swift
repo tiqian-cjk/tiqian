@@ -84,7 +84,7 @@ final class AppleParagraphEngines {
     // fourteenth (measureSpacingCarrierAdvance) is false because only the Web spacing carrier reads it.
     private static func makeEngine(metrics: FontMetricsResolver, shaper: TextShaper, recordsDebugInfo: Bool) -> ParagraphLayoutEngine {
         EngineInvariant.call("ExplainableStubParagraphLayoutEngine.init") {
-            try ExplainableStubParagraphLayoutEngine(
+            ExplainableStubParagraphLayoutEngine(
                 CjkFontRoleClassifier(),
                 ParagraphLayoutFallbackResolver(),
                 BuiltInClreqProfileResolver(),

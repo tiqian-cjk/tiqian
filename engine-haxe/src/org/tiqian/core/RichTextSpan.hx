@@ -16,7 +16,7 @@ class RichTextSpan {
     public function new(range:TextRange, role:RichTextRole, ?paint:Null<RichTextPaint>) {
         this.range = range;
         this.role = role;
-        this.paint = paint == null ? RichTextPaint.Default : paint;
+        this.paint = paint == null ? RichTextPaint.defaultValue() : paint;
     }
 
     @:allow(org.tiqian.core.RichTextLayoutQueries)

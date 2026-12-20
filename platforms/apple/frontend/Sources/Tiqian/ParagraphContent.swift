@@ -147,7 +147,7 @@ extension ParagraphContent {
                 let start = Int32(text.count)
                 text += run.text.engineText
                 let end = Int32(text.count)
-                let range = try TextRange(start, end)
+                let range = try TextRange.create(start, end)
                 let styled = run.bold || run.italic || run.sizeEm != 1 || run.family != nil || run.locale != nil
                 if styled {
                     spans.append(TextSpan(range, TextStyle(

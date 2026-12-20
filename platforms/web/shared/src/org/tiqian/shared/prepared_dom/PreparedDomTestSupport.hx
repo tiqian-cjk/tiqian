@@ -1,5 +1,8 @@
 package org.tiqian.shared.prepared_dom;
 
+import std.Result;
+import org.tiqian.test.trace.TracedAssertions;
+
 class PreparedDomTestSupport {
     public static function input(
         source:String, display:String, drawX:Float, naturalWidth:Float,
@@ -93,5 +96,16 @@ class PreparedDomTestSupport {
             + digits.substr((value >> 8) & 15, 1)
             + digits.substr((value >> 4) & 15, 1)
             + digits.substr(value & 15, 1);
+    }
+
+    public static function expectOkRun(result:Result<MarkupNode, PreparedDomError>, label:String):MarkupNode {
+        var out = Markup.renderedText("");
+        switch (result) {
+            case Ok(node):
+                out = node;
+            case Err(err):
+                TracedAssertions.assertTrue(false, label + " failed: " + Std.string(err));
+        }
+        return out;
     }
 }

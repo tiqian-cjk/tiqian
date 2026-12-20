@@ -34,7 +34,7 @@ public final class Typesetter {
                 TiqianTextContent(text.engineText),
                 TextStyle(BoringArray(), fontSize),
                 ParagraphStyle(),
-                try LayoutConstraints(width),
+                try LayoutConstraints.create(width),
             ))
         }
         return Paragraph(result: result, renderer: renderer)

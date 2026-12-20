@@ -1,5 +1,9 @@
 package org.tiqian.layout;
 
+import org.tiqian.core.TiqianError;
+
+import std.Result;
+
 import org.tiqian.font.FontRole;
 import org.tiqian.font.FontRoleContext;
 import org.tiqian.layout.QuotePairAnalyzer.QuoteRoleDecision;
@@ -10,10 +14,25 @@ class ContextualQuoteRoleResolverNestedAndSurrogateSupport {
     public static function start(n:String):Void
         new TestTraceRecorder("ContextualQuoteRoleResolverNestedAndSurrogateTest").section(n);
 
-    public static function decisions(text:String, ?locale:String):Array<QuoteRoleDecision> {
+    public static function decisionsResult(text:String, ?locale:String):Result<Array<QuoteRoleDecision>, TiqianError> {
         final c = locale == null ? new FontRoleContext() : new FontRoleContext(locale);
         final a = new QuotePairAnalyzer();
-        return a.classifyQuoteRoles(text, a.analyze(text), c);
+        switch (a.analyze(text)) {
+            case Ok(pairs):
+                return a.classifyQuoteRoles(text, pairs, c);
+            case Err(e):
+                return Err(e);
+        }
+    }
+
+    public static function decisions(text:String, ?locale:String):Array<QuoteRoleDecision> {
+        switch (decisionsResult(text, locale)) {
+            case Ok(ds):
+                return ds;
+            case Err(e):
+                TracedAssertions.fail(Std.string(e));
+                return [];
+        }
     }
 
     public static function locate(ds:Array<QuoteRoleDecision>, i:Int):QuoteRoleDecision {
@@ -36,7 +55,7 @@ class ContextualQuoteRoleResolverNestedAndSurrogateSupport {
         return s;
     }
 
-    public static function assertIllegal(f:() -> Void):Void
+    public static function assertIllegal<T>(f:() -> Result<T, TiqianError>):Void
         TracedAssertions.assertFailsWith(null, f);
 }
 
@@ -71,11 +90,11 @@ class ContextualQuoteRoleResolverNestedAndSurrogateTest {
         ContextualQuoteRoleResolverNestedAndSurrogateSupport.start("leftwardScanFromALowSurrogateWalksEveryBacktrackArm");
         final s = ContextualQuoteRoleResolverNestedAndSurrogateSupport.surrogateText;
         ContextualQuoteRoleResolverNestedAndSurrogateSupport.assertIllegal(() ->
-            ContextualQuoteRoleResolverNestedAndSurrogateSupport.decisions(s([0xDC00, 0x201C])));
+            ContextualQuoteRoleResolverNestedAndSurrogateSupport.decisionsResult(s([0xDC00, 0x201C])));
         ContextualQuoteRoleResolverNestedAndSurrogateSupport.assertIllegal(() ->
-            ContextualQuoteRoleResolverNestedAndSurrogateSupport.decisions(s([0x61, 0xDC00, 0x201C])));
+            ContextualQuoteRoleResolverNestedAndSurrogateSupport.decisionsResult(s([0x61, 0xDC00, 0x201C])));
         ContextualQuoteRoleResolverNestedAndSurrogateSupport.assertIllegal(() ->
-            ContextualQuoteRoleResolverNestedAndSurrogateSupport.decisions(s([0x78, 0xDC00, 0xDC00, 0x201C])));
+            ContextualQuoteRoleResolverNestedAndSurrogateSupport.decisionsResult(s([0x78, 0xDC00, 0xDC00, 0x201C])));
     }
 
     @:test public static function tabBeforeAWhollyWesternPairDelimitsLikeASpace():Void {
@@ -129,7 +148,7 @@ class ContextualQuoteRoleResolverNestedAndSurrogateTest {
         ContextualQuoteRoleResolverNestedAndSurrogateSupport.start("highSurrogateAtTheContentEndHasNoRoomAndThrows");
         final s = ContextualQuoteRoleResolverNestedAndSurrogateSupport.surrogateText;
         ContextualQuoteRoleResolverNestedAndSurrogateSupport.assertIllegal(() ->
-            ContextualQuoteRoleResolverNestedAndSurrogateSupport.decisions(s([0x201C, 0xD83D, 0x201D])));
+            ContextualQuoteRoleResolverNestedAndSurrogateSupport.decisionsResult(s([0x201C, 0xD83D, 0x201D])));
     }
 
     @:test public static function siblingPairsInsideOneQuotationEachInheritTheOuterRole():Void {
@@ -146,14 +165,14 @@ class ContextualQuoteRoleResolverNestedAndSurrogateTest {
         ContextualQuoteRoleResolverNestedAndSurrogateSupport.start("plainFollowerOfAHighSurrogateCountsAsOneUnit");
         final s = ContextualQuoteRoleResolverNestedAndSurrogateSupport.surrogateText;
         ContextualQuoteRoleResolverNestedAndSurrogateSupport.assertIllegal(() ->
-            ContextualQuoteRoleResolverNestedAndSurrogateSupport.decisions(s([0x201C, 0xD83D, 0x78, 0x201D])));
+            ContextualQuoteRoleResolverNestedAndSurrogateSupport.decisionsResult(s([0x201C, 0xD83D, 0x78, 0x201D])));
     }
 
     @:test(except = ["swift", "rust"]) public static function privateUseFollowerOfAHighSurrogateCountsAsOneUnit():Void {
         ContextualQuoteRoleResolverNestedAndSurrogateSupport.start("privateUseFollowerOfAHighSurrogateCountsAsOneUnit");
         final s = ContextualQuoteRoleResolverNestedAndSurrogateSupport.surrogateText;
         ContextualQuoteRoleResolverNestedAndSurrogateSupport.assertIllegal(() ->
-            ContextualQuoteRoleResolverNestedAndSurrogateSupport.decisions(s([0x201C, 0xD83D, 0xE000, 0x201D])));
+            ContextualQuoteRoleResolverNestedAndSurrogateSupport.decisionsResult(s([0x201C, 0xD83D, 0xE000, 0x201D])));
     }
 
     public static function flushTestTrace():Void {

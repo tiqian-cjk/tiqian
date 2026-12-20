@@ -98,10 +98,13 @@ class LineAdjustmentStage {
         final inset = (cluster.advance - (ink.right - ink.left)) / 2.0 - ink.left;
         if (inset <= 0.5)
             return null;
-        return [
-            new Glyph(glyph.id, glyph.clusterRange, glyph.advance, glyph.x + inset, glyph.y, glyph.renderFontKey, glyph.bounds, glyph.haltAdvance,
-                glyph.haltPlacementX)
-        ];
+        var out:Null<Array<Glyph>> = null;
+        switch (Glyph.create(glyph.id, glyph.clusterRange, glyph.advance, glyph.x + inset, glyph.y, glyph.renderFontKey, glyph.bounds, glyph.haltAdvance,
+            glyph.haltPlacementX)) {
+            case Ok(g): out = [g];
+            case Err(_): out = null;
+        }
+        return out;
     }
 
     private static function buildLineBoxes(input:LayoutInput, lineSolution:LineSolution, trimmedClusters:Array<Cluster>, finalClusters:Array<Cluster>,
@@ -568,14 +571,18 @@ class LineAdjustmentStage {
                 final lineLimit = (lineCandidate.clusterRange.start == 0 ? (prep.measure - plan.firstLineIndent) : (prep.measure - plan.blockIndent))
                     - hyphenAdvanceForLine;
 
-                final planResult = engine.justifier.justify(trimmedClusters, prep.clusterRoles, prep.eastAsianSpacingEdges,
+                var planResult:Null<JustificationPlan> = null;
+                switch (engine.justifier.justify(trimmedClusters, prep.clusterRoles, prep.eastAsianSpacingEdges,
                     lineCandidate.inMeasureClusterRange, lineLimit, prep.fontSize, false, null, prep.adjustmentStyle.allowSinoWesternGapAdjustment,
                     prep.clreqProfile.autoSpace.gapEm, prep.clreqProfile.autoSpace.stretchMaxEm, plan.noStretchBoundaryClusters,
                     plan.noStretchBoundaryAfterClusters, plan.westernBracketCjkInterCharBoundaryAfterClusters,
                     plan.attachedInlinePhysicalBoundaryAfterClusters, plan.attachedInlineVirtualBoundaryAfterClusters,
                     plan.attachedInlineVirtualSinoWesternBoundaryAfterClusters, prep.uniformInlineObjectBoundaryAfterClusters,
                     prep.preferredInlineObjectBoundaryAfterClusters, plan.technicalBoundaryAfterClusters, plan.emergencyTrackingBoundaryAfterClusters,
-                    preferredEmergencyTrackingBoundaries);
+                    preferredEmergencyTrackingBoundaries)) {
+                    case Ok(p): planResult = p;
+                    case Err(_): planResult = null;
+                }
                 justificationPlans.push(planResult);
             }
         }
@@ -742,11 +749,18 @@ class LineAdjustmentStage {
                             runGlyphs.push(mapped[gi]);
                     }
                 } else {
-                    runGlyphs.push(new Glyph(clusterIdx, cluster.range, cluster.advance));
+                    switch (Glyph.create(clusterIdx, cluster.range, cluster.advance)) {
+                        case Ok(g): runGlyphs.push(g);
+                        case Err(_): false;
+                    }
                 }
             }
-            glyphRuns.push(new GlyphRun(new TextRange(firstC.range.start, lastC.range.end), firstC.fontKey, runGlyphs,
-                AccurateSum.of(runAdvanceTerms), openTypeFeatures));
+            switch (TextRange.create(firstC.range.start, lastC.range.end)) {
+                case Ok(runRange):
+                    glyphRuns.push(new GlyphRun(runRange, firstC.fontKey, runGlyphs,
+                        AccurateSum.of(runAdvanceTerms), openTypeFeatures));
+                case Err(_): false;
+            }
         }
         final verticalGeometry = LineGeometryStageFns.resolveLineVerticalGeometrySorted(prep.input, prep.fontSize, prep.pinyinSpans, prep.naturalClusters,
             plan.lineSolution, prep.rubyFontGeometryBySpan, plan.existingInterlineSpace, plan.baseLineMetrics, plan.baseFaceHeight, plan.rubyExtent,

@@ -1,5 +1,6 @@
 package org.tiqian.layout;
 
+import org.tiqian.core.CoreTestSupport;
 import std.Result;
 import org.tiqian.core.*;
 import org.tiqian.layout.ParagraphLayoutEngine.ExplainableStubParagraphLayoutEngine;
@@ -17,41 +18,41 @@ class RubyLayoutTestSupport {
 
     public static function input(ruby:Array<RubySpan>):LayoutInput {
         return new LayoutInput(new TiqianTextContent("\u4E2D\u6587\u6392\u7248"), null, new ParagraphStyle(null, null, null, new Ic(0)),
-            new LayoutConstraints(400.0), null, null, ruby);
+            CoreTestSupport.layoutConstraints(400.0), null, null, ruby);
     }
 
     public static function layout(ruby:Array<RubySpan>):LayoutResult {
-        return engine().layout(input(ruby));
+        return CoreTestSupport.expectOk(engine().layout(input(ruby)), "layout");
     }
 
     public static function layoutEight(ruby:Array<RubySpan>):LayoutResult {
-        return engine().layout(new LayoutInput(new TiqianTextContent("\u7532\u4E59\u4E19\u4E01\u620A\u5DF1\u5E9A\u8F9B"), null,
-            new ParagraphStyle(null, null, null, new Ic(0)), new LayoutConstraints(64.0), null, null, ruby));
+        return CoreTestSupport.expectOk(engine().layout(new LayoutInput(new TiqianTextContent("\u7532\u4E59\u4E19\u4E01\u620A\u5DF1\u5E9A\u8F9B"), null,
+            new ParagraphStyle(null, null, null, new Ic(0)), CoreTestSupport.layoutConstraints(64.0), null, null, ruby)), "layout");
     }
 
     public static function layoutTwelve(ruby:Array<RubySpan>):LayoutResult {
-        return engine().layout(new LayoutInput(new TiqianTextContent("\u7532\u4E59\u4E19\u4E01\u620A\u5DF1\u5E9A\u8F9B\u58EC\u7678\u5B50\u4E11"), null,
-            new ParagraphStyle(null, null, 18.0, new Ic(0)), new LayoutConstraints(64.0), null, null, ruby));
+        return CoreTestSupport.expectOk(engine().layout(new LayoutInput(new TiqianTextContent("\u7532\u4E59\u4E19\u4E01\u620A\u5DF1\u5E9A\u8F9B\u58EC\u7678\u5B50\u4E11"), null,
+            new ParagraphStyle(null, null, 18.0, new Ic(0)), CoreTestSupport.layoutConstraints(64.0), null, null, ruby)), "layout");
     }
 
     public static function layoutUniform(ruby:Array<RubySpan>):LayoutResult {
-        return engine().layout(new LayoutInput(new TiqianTextContent("\u7532\u4E59\u4E19\u4E01\u620A\u5DF1\u5E9A\u8F9B\u58EC\u7678\u5B50\u4E11"), null,
-            new ParagraphStyle(null, null, 18.0, new Ic(0), null, null, null, RubyLineHeightMode.UniformParagraph), new LayoutConstraints(64.0), null, null,
-            ruby));
+        return CoreTestSupport.expectOk(engine().layout(new LayoutInput(new TiqianTextContent("\u7532\u4E59\u4E19\u4E01\u620A\u5DF1\u5E9A\u8F9B\u58EC\u7678\u5B50\u4E11"), null,
+            new ParagraphStyle(null, null, 18.0, new Ic(0), null, null, null, RubyLineHeightMode.UniformParagraph), CoreTestSupport.layoutConstraints(64.0), null, null,
+            ruby)), "layout");
     }
 
     public static function layoutContradictory(reading:String):LayoutResult {
         final e = new ExplainableStubParagraphLayoutEngine(null, null, null, null, null, null, null, null, null, null, new ContradictoryInkShaper());
-        return e.layout(new LayoutInput(new TiqianTextContent("\u7532\u4E59\u4E19\u4E01"), null, new ParagraphStyle(null, null, 18.0, new Ic(0)),
-            new LayoutConstraints(64.0), null, null, [new RubySpan(new TextRange(0, 1), reading)]));
+        return CoreTestSupport.expectOk(e.layout(new LayoutInput(new TiqianTextContent("\u7532\u4E59\u4E19\u4E01"), null, new ParagraphStyle(null, null, 18.0, new Ic(0)),
+            CoreTestSupport.layoutConstraints(64.0), null, null, [new RubySpan(CoreTestSupport.textRange(0, 1), reading)])), "layout");
     }
 
     public static function totalWidth(texts:Array<String>):Float {
         final spans:Array<RubySpan> = [];
         for (i in 0...texts.length)
-            spans.push(new RubySpan(new TextRange(i, i + 1), texts[i]));
-        final r = engine().layout(new LayoutInput(new TiqianTextContent("\u4E2D\u6587\u6392\u7248"), null, new ParagraphStyle(null, null, null, new Ic(0)),
-            new LayoutConstraints(4000.0), null, null, spans));
+            spans.push(new RubySpan(CoreTestSupport.textRange(i, i + 1), texts[i]));
+        final r = CoreTestSupport.expectOk(engine().layout(new LayoutInput(new TiqianTextContent("\u4E2D\u6587\u6392\u7248"), null, new ParagraphStyle(null, null, null, new Ic(0)),
+            CoreTestSupport.layoutConstraints(4000.0), null, null, spans)), "layout");
         var total = 0.0;
         for (i in 0...r.clusters.length)
             total += r.clusters[i].advance;
@@ -76,8 +77,8 @@ class ContradictoryInkShaper implements TextShaper {
         delegate = new ExplainableStubTextShaper();
     }
 
-    public function shape(input:ShapingInput):std.Result<ShapingResult, org.tiqian.shaping.TextShaper.ShapingError> {
-        final r = std.Result.ResultTools.try_(delegate.shape(input));
+    public function shape(input:ShapingInput):Result<ShapingResult, org.tiqian.shaping.TextShaper.ShapingError> {
+        final r = ResultTools.try_(delegate.shape(input));
         final bounds = input.displayText == "pg" ? new Rect(0.0, -100.0, 16.0, 100.0) : new Rect(0.0, -1.0, 16.0, 1.0);
         final runs:Array<GlyphRun> = [];
         for (i in 0...r.glyphRuns.length) {
@@ -85,7 +86,7 @@ class ContradictoryInkShaper implements TextShaper {
             final gs:Array<Glyph> = [];
             for (j in 0...run.glyphs.length) {
                 final g = run.glyphs[j];
-                gs.push(new Glyph(g.id, g.clusterRange, g.advance, g.x, g.y, g.renderFontKey, bounds, g.haltAdvance, g.haltPlacementX));
+                gs.push(CoreTestSupport.glyph(g.id, g.clusterRange, g.advance, g.x, g.y, g.renderFontKey, bounds, g.haltAdvance, g.haltPlacementX));
             }
             runs.push(new GlyphRun(run.range, run.fontKey, gs, run.advance, null));
         }

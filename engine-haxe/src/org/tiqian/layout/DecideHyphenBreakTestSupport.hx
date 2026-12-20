@@ -1,5 +1,6 @@
 package org.tiqian.layout;
 
+import org.tiqian.core.CoreTestSupport;
 import org.tiqian.core.Cluster;
 import org.tiqian.core.TextRange;
 import org.tiqian.test.trace.TestTraceRecorder;
@@ -8,7 +9,7 @@ import std.SortedSet;
 
 class DecideHyphenBreakTestSupport {
     public static function c(i:Int, a:Float):Cluster
-        return new Cluster(new TextRange(i, i + 1), "x", "k", a);
+        return new Cluster(CoreTestSupport.textRange(i, i + 1), "x", "k", a);
 
     public static function cs():Array<Cluster>
         return [c(0, 16), c(1, 16), c(2, 32), c(3, 32), c(4, 32)];

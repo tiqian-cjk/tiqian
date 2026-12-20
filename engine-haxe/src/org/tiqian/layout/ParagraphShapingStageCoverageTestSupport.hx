@@ -1,4 +1,5 @@
 package org.tiqian.layout;
+import org.tiqian.core.CoreTestSupport;
 import std.Result;
 import org.tiqian.shaping.TextShaper.ShapingIssue;
 
@@ -26,7 +27,7 @@ class ParagraphEmptyHyphenShaper implements TextShaper {
 
     public function new() {}
 
-    public function shape(i:ShapingInput):std.Result<ShapingResult, org.tiqian.shaping.TextShaper.ShapingError> {
+    public function shape(i:ShapingInput):Result<ShapingResult, org.tiqian.shaping.TextShaper.ShapingError> {
         if (i.text == "-" || i.displayText == "-")
             return Ok(new ShapingResult([], []));
         return delegate.shape(i);
@@ -39,17 +40,27 @@ class ParagraphMultiClusterShaper implements TextShaper {
 
     public function new() {}
 
-    public function shape(i:ShapingInput):std.Result<ShapingResult, org.tiqian.shaping.TextShaper.ShapingError> {
-        var r = std.Result.ResultTools.try_(delegate.shape(i));
+    public function shape(i:ShapingInput):Result<ShapingResult, org.tiqian.shaping.TextShaper.ShapingError> {
+        var r = ResultTools.try_(delegate.shape(i));
         if (i.range.length <= 1)
             return Ok(r);
         toggle = !toggle;
         if (!toggle)
             return Ok(r);
         var m = Std.int((i.range.start + i.range.end) / 2);
+        var r1:org.tiqian.core.TextRange = null;
+        switch (org.tiqian.core.TextRange.create(i.range.start, m)) {
+            case Ok(v): r1 = v;
+            case Err(e): return Err(org.tiqian.shaping.TextShaper.ShapingError.Failed(org.tiqian.core.TiqianError.TiqianErrors.message(e)));
+        }
+        var r2:org.tiqian.core.TextRange = null;
+        switch (org.tiqian.core.TextRange.create(m, i.range.end)) {
+            case Ok(v): r2 = v;
+            case Err(e): return Err(org.tiqian.shaping.TextShaper.ShapingError.Failed(org.tiqian.core.TiqianError.TiqianErrors.message(e)));
+        }
         return Ok(new ShapingResult([
-            new Cluster(new TextRange(i.range.start, m), "a", "k", 100.0, "a"),
-            new Cluster(new TextRange(m, i.range.end), "b", "k", 100.0, "b")
+            new Cluster(r1, "a", "k", 100.0, "a"),
+            new Cluster(r2, "b", "k", 100.0, "b")
         ], r.glyphRuns, r.decisions));
     }
 }
@@ -59,12 +70,22 @@ class ParagraphWordShaper implements TextShaper {
 
     public function new() {}
 
-    public function shape(i:ShapingInput):std.Result<ShapingResult, org.tiqian.shaping.TextShaper.ShapingError> {
-        var r = std.Result.ResultTools.try_(delegate.shape(i));
+    public function shape(i:ShapingInput):Result<ShapingResult, org.tiqian.shaping.TextShaper.ShapingError> {
+        var r = ResultTools.try_(delegate.shape(i));
         if (i.range.length == 2 && i.text.substring(i.range.start, i.range.end) == "em") {
+            var r1:org.tiqian.core.TextRange = null;
+            switch (org.tiqian.core.TextRange.create(i.range.start, i.range.start + 1)) {
+                case Ok(v): r1 = v;
+                case Err(e): return Err(org.tiqian.shaping.TextShaper.ShapingError.Failed(org.tiqian.core.TiqianError.TiqianErrors.message(e)));
+            }
+            var r2:org.tiqian.core.TextRange = null;
+            switch (org.tiqian.core.TextRange.create(i.range.start + 1, i.range.end)) {
+                case Ok(v): r2 = v;
+                case Err(e): return Err(org.tiqian.shaping.TextShaper.ShapingError.Failed(org.tiqian.core.TiqianError.TiqianErrors.message(e)));
+            }
             return Ok(new ShapingResult([
-                new Cluster(new TextRange(i.range.start, i.range.start + 1), "e", "k", 10.0, "e"),
-                new Cluster(new TextRange(i.range.start + 1, i.range.end), "m", "k", 10.0, "m")
+                new Cluster(r1, "e", "k", 10.0, "e"),
+                new Cluster(r2, "m", "k", 10.0, "m")
             ], r.glyphRuns, r.decisions));
         }
         return Ok(r);
@@ -76,8 +97,8 @@ class ParagraphEmptyClusterShaper implements TextShaper {
 
     public function new() {}
 
-    public function shape(i:ShapingInput):std.Result<ShapingResult, org.tiqian.shaping.TextShaper.ShapingError> {
-        var r = std.Result.ResultTools.try_(delegate.shape(i));
+    public function shape(i:ShapingInput):Result<ShapingResult, org.tiqian.shaping.TextShaper.ShapingError> {
+        var r = ResultTools.try_(delegate.shape(i));
         if (i.text == "singlecluster" || i.displayText == "singlecluster")
             return Ok(new ShapingResult([], r.glyphRuns, r.decisions));
         return Ok(r);
@@ -87,9 +108,13 @@ class ParagraphEmptyClusterShaper implements TextShaper {
 class ParagraphDeficientDashShaper implements TextShaper {
     public function new() {}
 
-    public function shape(i:ShapingInput):std.Result<ShapingResult, org.tiqian.shaping.TextShaper.ShapingError> {
+    public function shape(i:ShapingInput):Result<ShapingResult, org.tiqian.shaping.TextShaper.ShapingError> {
         var c = new Cluster(i.range, i.text.substring(i.range.start, i.range.end), "test", 32.0, i.displayText);
-        var g = new Glyph(1, i.range, 32.0, 0.0, new Rect(0.0, 0.0, 20.0, 10.0));
+        var g:Glyph = null;
+        switch (Glyph.create(1, i.range, 32.0, 0.0, null, null, new Rect(0.0, 0.0, 20.0, 10.0))) {
+            case Ok(v): g = v;
+            case Err(e): return Err(org.tiqian.shaping.TextShaper.ShapingError.Failed(org.tiqian.core.TiqianError.TiqianErrors.message(e)));
+        }
         return Ok(new ShapingResult([c], [new GlyphRun(i.range, "test", [g], 32.0)]));
     }
 }
@@ -97,9 +122,13 @@ class ParagraphDeficientDashShaper implements TextShaper {
 class ParagraphSufficientDashShaper implements TextShaper {
     public function new() {}
 
-    public function shape(i:ShapingInput):std.Result<ShapingResult, org.tiqian.shaping.TextShaper.ShapingError> {
+    public function shape(i:ShapingInput):Result<ShapingResult, org.tiqian.shaping.TextShaper.ShapingError> {
         var c = new Cluster(i.range, i.text.substring(i.range.start, i.range.end), "test", 32.0, i.displayText);
-        var g = new Glyph(1, i.range, 32.0, 0.0, new Rect(0.0, 0.0, 30.0, 10.0));
+        var g:Glyph = null;
+        switch (Glyph.create(1, i.range, 32.0, 0.0, null, null, new Rect(0.0, 0.0, 30.0, 10.0))) {
+            case Ok(v): g = v;
+            case Err(e): return Err(org.tiqian.shaping.TextShaper.ShapingError.Failed(org.tiqian.core.TiqianError.TiqianErrors.message(e)));
+        }
         return Ok(new ShapingResult([c], [new GlyphRun(i.range, "test", [g], 32.0)]));
     }
 }
@@ -109,7 +138,7 @@ class ParagraphRollbackShaper implements TextShaper {
 
     public function new() {}
 
-    public function shape(i:ShapingInput):std.Result<ShapingResult, org.tiqian.shaping.TextShaper.ShapingError> {
+    public function shape(i:ShapingInput):Result<ShapingResult, org.tiqian.shaping.TextShaper.ShapingError> {
         call++;
         var c = new Cluster(i.range, i.text.substring(i.range.start, i.range.end), "test", 16.0, i.displayText);
         var issue = call == 1 ? ShapingIssue.UNVERIFIED_DISPLAY_SUBSTITUTION_COVERAGE_ISSUE : null;
@@ -124,11 +153,30 @@ class ParagraphMultiGlyphShaper implements TextShaper {
 
     public function new() {}
 
-    public function shape(i:ShapingInput):std.Result<ShapingResult, org.tiqian.shaping.TextShaper.ShapingError> {
+    public function shape(i:ShapingInput):Result<ShapingResult, org.tiqian.shaping.TextShaper.ShapingError> {
         count++;
         var c = new Cluster(i.range, i.text.substring(i.range.start, i.range.end), "test", 32.0, i.displayText);
-        var gs:Array<Glyph> = count % 3 == 0 ? [] : (count % 3 == 1 ? [new Glyph(1, i.range, 16.0,
-            0.0), new Glyph(2, i.range, 16.0, 16.0)] : [new Glyph(1, i.range, 32.0, 0.0)]);
+        var gs:Array<Glyph> = [];
+        if (count % 3 == 1) {
+            var g1:Glyph = null;
+            switch (Glyph.create(1, i.range, 16.0, 0.0)) {
+                case Ok(v): g1 = v;
+                case Err(e): return Err(org.tiqian.shaping.TextShaper.ShapingError.Failed(org.tiqian.core.TiqianError.TiqianErrors.message(e)));
+            }
+            var g2:Glyph = null;
+            switch (Glyph.create(2, i.range, 16.0, 16.0)) {
+                case Ok(v): g2 = v;
+                case Err(e): return Err(org.tiqian.shaping.TextShaper.ShapingError.Failed(org.tiqian.core.TiqianError.TiqianErrors.message(e)));
+            }
+            gs = [g1, g2];
+        } else if (count % 3 != 0) {
+            var g1:Glyph = null;
+            switch (Glyph.create(1, i.range, 32.0, 0.0)) {
+                case Ok(v): g1 = v;
+                case Err(e): return Err(org.tiqian.shaping.TextShaper.ShapingError.Failed(org.tiqian.core.TiqianError.TiqianErrors.message(e)));
+            }
+            gs = [g1];
+        }
         return Ok(new ShapingResult([c], [new GlyphRun(i.range, "test", gs, 32.0)]));
     }
 }
@@ -221,7 +269,7 @@ class ParagraphTierLoopHyphenator implements Hyphenator {
 
 class ParagraphShapingStageCoverageTestSupport {
     public static function input(text:String, width:Float, ?spans:Array<LineBreakSpan>):LayoutInput {
-        return new LayoutInput(new TiqianTextContent(text, null, null, spans), null, null, new LayoutConstraints(width));
+        return new LayoutInput(new TiqianTextContent(text, null, null, spans), null, null, CoreTestSupport.layoutConstraints(width));
     }
 
     public static function begin(n:String):TestTraceRecorder {
@@ -231,7 +279,7 @@ class ParagraphShapingStageCoverageTestSupport {
     }
 
     public static function layout(e:ExplainableStubParagraphLayoutEngine, text:String, width:Float):Void {
-        var res = e.layout(new LayoutInput(new TiqianTextContent(text), null, null, new LayoutConstraints(width)));
+        var res = CoreTestSupport.expectOk(e.layout(new LayoutInput(new TiqianTextContent(text), null, null, CoreTestSupport.layoutConstraints(width))), "layout");
         TracedAssertions.recordRenderedNotNull(TestTraceRender.cap(res == null ? "null" : Std.string(res)));
     }
 
@@ -247,7 +295,7 @@ class ParagraphShapingStageCoverageTestSupport {
 
     public static function paragraph(engine:ExplainableStubParagraphLayoutEngine, input:LayoutInput, text:String, width:Float, role:FontRole,
             ?italic:Bool = false):ParagraphShapingStageResult {
-        var range = new TextRange(0, text.length);
+        var range = CoreTestSupport.textRange(0, text.length);
         var b = SortedMap.builder();
         b.put(range, decision(range, role));
         var rb = SortedMap.builder();

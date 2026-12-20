@@ -1,5 +1,7 @@
 package org.tiqian.core;
 
+import std.Result;
+
 /*
  * GENERATED from Unicode Proposed Draft UTR #59 east-asian-spacing.txt.
  * Source date: 2024-12-16
@@ -13,7 +15,7 @@ package org.tiqian.core;
  */
 @:build(DataTables.rangesField("engine-haxe/data/east-asian-spacing-ranges.txt", "RANGES"))
 class EastAsianSpacingData {
-    public static function lookup(codePoint:Int):EastAsianSpacingValue {
+    public static function lookup(codePoint:Int):Result<EastAsianSpacingValue, TiqianError> {
         var low:Int = 0;
         var high:Int = Std.int(RANGES.length / 3) - 1;
         while (low <= high) {
@@ -28,17 +30,17 @@ class EastAsianSpacingData {
             } else {
                 final value:Int = RANGES[base + 2];
                 if (value == 0) {
-                    return EastAsianSpacingValue.Wide;
+                    return Ok(EastAsianSpacingValue.Wide);
                 }
                 if (value == 1) {
-                    return EastAsianSpacingValue.Narrow;
+                    return Ok(EastAsianSpacingValue.Narrow);
                 }
                 if (value == 3) {
-                    return EastAsianSpacingValue.Conditional;
+                    return Ok(EastAsianSpacingValue.Conditional);
                 }
-                throw new TiqianIllegalArgumentException(Message("Invalid generated East_Asian_Spacing value"));
+                return Err(InvalidArgument("Invalid generated East_Asian_Spacing value"));
             }
         }
-        return EastAsianSpacingValue.Other;
+        return Ok(EastAsianSpacingValue.Other);
     }
 }

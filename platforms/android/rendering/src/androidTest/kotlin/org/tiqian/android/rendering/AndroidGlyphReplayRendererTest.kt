@@ -81,7 +81,7 @@ class AndroidGlyphReplayRendererTest {
                     content = TiqianTextContent("提椠中文，English 混排。"),
                     textStyle = TextStyle(fontSize = 28f, locale = "zh-Hans"),
                     paragraphStyle = ParagraphStyle(),
-                    constraints = LayoutConstraints(maxWidth = 400f),
+                    constraints = LayoutConstraints.create(maxWidth = 400f),
                 ),
             )
             val glyphs = result.glyphRuns.flatMap { it.glyphs }

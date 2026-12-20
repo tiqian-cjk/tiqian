@@ -30,7 +30,7 @@ class RichFontSizeTest {
 
     @Test
     fun sizedSpanScalesAdvanceAndLineHeight() {
-        val constraints = LayoutConstraints(maxWidth = 4000f)
+        val constraints = LayoutConstraints.create(maxWidth = 4000f)
         val base = measurer.measure("汉字测试", constraints, TextStyle(fontSize = 20f))
         val sized = measurer.measure(
             "汉字测试",
@@ -56,7 +56,7 @@ class RichFontSizeTest {
 
     @Test
     fun boldSpanWidensLatinWord() {
-        val constraints = LayoutConstraints(maxWidth = 4000f)
+        val constraints = LayoutConstraints.create(maxWidth = 4000f)
         val style = TextStyle(fontSize = 40f)
         val regular = measurer.measure("Hamburgers", constraints, style)
         val bold = measurer.measure(

@@ -1,5 +1,6 @@
 package org.tiqian.layout;
 
+import org.tiqian.core.CoreTestSupport;
 import org.tiqian.core.*;
 import org.tiqian.font.FontRole;
 import org.tiqian.test.trace.*;
@@ -66,8 +67,8 @@ class QuoteClassificationEngineTest {
     @:test public static function asciiClosingBracketWithCjkInteriorIsForbiddenAtLineStart():Void {
         var t = QuoteClassificationEngineTestSupport.begin("asciiClosingBracketWithCjkInteriorIsForbiddenAtLineStart");
         var text = "如今已占据超七成份额(国产品牌)，互联网大厂排队抢购？";
-        var r = new ExplainableStubParagraphLayoutEngine(null, null, null, null, null, null, null, null,
-            new LookaheadLineBreaker()).layout(QuoteClassificationEngineTestSupport.input(text, 232));
+        var r = CoreTestSupport.expectOk(new ExplainableStubParagraphLayoutEngine(null, null, null, null, null, null, null, null,
+            new LookaheadLineBreaker()).layout(QuoteClassificationEngineTestSupport.input(text, 232)), "layout");
         var debugLines = "";
         for (i in 0...r.lines.length) {
             var l = r.lines[i];
@@ -94,8 +95,8 @@ class QuoteClassificationEngineTest {
     @:test public static function asciiOpeningBracketWithCjkInteriorIsForbiddenAtLineEnd():Void {
         var t = QuoteClassificationEngineTestSupport.begin("asciiOpeningBracketWithCjkInteriorIsForbiddenAtLineEnd");
         var text = "如今已占据超七成份额(国产品牌)，互联网大厂排队抢购？";
-        var r = new ExplainableStubParagraphLayoutEngine(null, null, null, null, null, null, null, null,
-            new LookaheadLineBreaker()).layout(QuoteClassificationEngineTestSupport.input(text, 168));
+        var r = CoreTestSupport.expectOk(new ExplainableStubParagraphLayoutEngine(null, null, null, null, null, null, null, null,
+            new LookaheadLineBreaker()).layout(QuoteClassificationEngineTestSupport.input(text, 168)), "layout");
         var debugLines = "";
         for (i in 0...r.lines.length) {
             var l = r.lines[i];
@@ -174,10 +175,10 @@ class QuoteClassificationEngineTest {
     @:test public static function quoteRolesSurviveStyleAndSourceBoundaries():Void {
         var t = QuoteClassificationEngineTestSupport.begin("quoteRolesSurviveStyleAndSourceBoundaries");
         var text = "中‘that’s’中";
-        var input = new LayoutInput(new TiqianTextContent(text, [new TextSpan(new TextRange(2, 7), new TextStyle(null, null, null, 700, null))],
+        var input = new LayoutInput(new TiqianTextContent(text, [new TextSpan(CoreTestSupport.textRange(2, 7), new TextStyle(null, null, null, 700, null))],
             [1, 2, 6, 7, 8, 9]), null, null,
-            new LayoutConstraints(320));
-        var r = new ExplainableStubParagraphLayoutEngine().layout(input);
+            CoreTestSupport.layoutConstraints(320));
+        var r = CoreTestSupport.expectOk(new ExplainableStubParagraphLayoutEngine().layout(input), "layout");
         var b = std.SortedMap.builder();
         for (i in 0...r.debug.roleOverrides.length) {
             var d = r.debug.roleOverrides[i];
@@ -248,7 +249,7 @@ class QuoteClassificationEngineTest {
         var text = "所以这个和 “骑ji” “说shui”“斜xiá”不一样，港台是从众的，大陆读音大多数源自韵书。";
         var e = new ExplainableStubParagraphLayoutEngine(null, null, null, null, null, null, null, null, new LookaheadLineBreaker(), null, null,
             new NoHyphenator());
-        var r = e.layout(QuoteClassificationEngineTestSupport.input(text, 160));
+        var r = CoreTestSupport.expectOk(e.layout(QuoteClassificationEngineTestSupport.input(text, 160)), "layout");
         var f = [
             QuoteClassificationEngineTestSupport.lastIndex(text, "“"),
             QuoteClassificationEngineTestSupport.lastIndex(text, "”")

@@ -1,5 +1,6 @@
 package org.tiqian.layout;
 
+import org.tiqian.core.CoreTestSupport;
 import org.tiqian.core.Cluster;
 import org.tiqian.core.IntRange;
 import org.tiqian.core.TextRange;
@@ -28,7 +29,7 @@ class JustifierCoverageTestSupport {
     public static var em:Float = 16.0;
 
     public static function c(t:String, i:Int, ?a:Null<Float>, ?f:Null<String>):Cluster
-        return new Cluster(new TextRange(i, i + t.length), t, f == null ? "k" : f, a == null ? em : a);
+        return new Cluster(CoreTestSupport.textRange(i, i + t.length), t, f == null ? "k" : f, a == null ? em : a);
 
     public static function e(?l:Null<EastAsianSpacingValue>, ?tr:Null<EastAsianSpacingValue>, ?w:Null<Bool>):EastAsianSpacingEdges
         return new EastAsianSpacingEdges(l == null ? EastAsianSpacingValue.Other : l, tr == null ? EastAsianSpacingValue.Other : tr, w == null ? false : w);
@@ -79,8 +80,8 @@ class JustifierCoverageTestSupport {
             ?pr:Null<SortedMap<Int, InlineObjectPreferredStretch>>, ?te:Null<SortedMap<Int, ProgressiveBreakTier>>, ?emg:Null<SortedMap<Int, String>>,
             ?pem:Null<SortedMap<Int, String>>):JustificationPlan {
         var x = new Justifier();
-        return x.justify(c, r, e, ir, m, fs == null ? em : fs, sk == null ? false : sk, sr, al == null ? true : al, ba == null ? 0.25 : ba,
-            mx == null ? 0.5 : mx, ns, nsa, br, ph, v, vs, uo, pr, te, emg, pem);
+        return CoreTestSupport.expectOk(x.justify(c, r, e, ir, m, fs == null ? em : fs, sk == null ? false : sk, sr, al == null ? true : al, ba == null ? 0.25 : ba,
+            mx == null ? 0.5 : mx, ns, nsa, br, ph, v, vs, uo, pr, te, emg, pem), "JustifierCoverageTestSupport.justify");
     }
 
     public static function cjkCjk():JustifierFixture {
@@ -128,12 +129,8 @@ class JustifierCoverageTest {
         var f = JustifierCoverageTestSupport.cjkCjk();
         var roles3:Array<FontRole> = [f.r[0], f.r[1], FontRole.WesternText];
         var edges3:Array<EastAsianSpacingEdges> = [f.e[0], f.e[1], JustifierCoverageTestSupport.e()];
-        TracedAssertions.assertFailsWith(null, function():Void {
-            JustifierCoverageTestSupport.justify(f.c, roles3, f.e, new IntRange(0, 1), 64);
-        });
-        TracedAssertions.assertFailsWith(null, function():Void {
-            JustifierCoverageTestSupport.justify(f.c, f.r, edges3, new IntRange(0, 1), 64);
-        });
+        TracedAssertions.assertFailsWith(null, () -> new Justifier().justify(f.c, roles3, f.e, new IntRange(0, 1), 64, JustifierCoverageTestSupport.em, false, null, true, 0.25, 0.5));
+        TracedAssertions.assertFailsWith(null, () -> new Justifier().justify(f.c, f.r, edges3, new IntRange(0, 1), 64, JustifierCoverageTestSupport.em, false, null, true, 0.25, 0.5));
     }
 
     @:test public static function skipKeepsTheDeficitAndRecordsTheReason():Void {
@@ -160,8 +157,8 @@ class JustifierCoverageTest {
         new TestTraceRecorder("JustifierCoverageTest").section("technicalWhitespaceStretchFillsAndStopsTheTierChain");
         var f = JustifierCoverageTestSupport.latinSpaceLatin(2);
         var j = new Justifier(null, 0.25);
-        var p = j.justify(f.c, f.r, f.e, new IntRange(0, 2), 38, 16, false, null, true, 0.25, 0.5, null, null, null, null, null, null, null, null,
-            JustifierCoverageTestSupport.tierMap([1], [ProgressiveBreakTier.Whitespace]), null, null);
+        var p = CoreTestSupport.expectOk(j.justify(f.c, f.r, f.e, new IntRange(0, 2), 38, 16, false, null, true, 0.25, 0.5, null, null, null, null, null, null, null, null,
+            JustifierCoverageTestSupport.tierMap([1], [ProgressiveBreakTier.Whitespace]), null, null), "JustifierCoverageTest.hx:163");
         var a = p.allocations[0];
         TracedAssertions.assertEquals(1, a.targetClusterIndex);
         TracedAssertions.assertEqualsRendered("ProgressiveTechnical", Std.string(a.kind));
@@ -185,8 +182,8 @@ class JustifierCoverageTest {
         new TestTraceRecorder("JustifierCoverageTest").section("zeroTechnicalStretchCapacityProducesNoOpportunity");
         var f = JustifierCoverageTestSupport.latinSpaceLatin(4);
         var j = new Justifier(null, 0);
-        var p = j.justify(f.c, f.r, f.e, new IntRange(0, 2), 40, 16, false, null, true, 0.25, 0.5, null, null, null, null, null, null, null, null,
-            JustifierCoverageTestSupport.tierMap([1], [ProgressiveBreakTier.Whitespace]), null, null);
+        var p = CoreTestSupport.expectOk(j.justify(f.c, f.r, f.e, new IntRange(0, 2), 40, 16, false, null, true, 0.25, 0.5, null, null, null, null, null, null, null, null,
+            JustifierCoverageTestSupport.tierMap([1], [ProgressiveBreakTier.Whitespace]), null, null), "JustifierCoverageTest.hx:188");
         TracedAssertions.assertEqualsRendered("WordSpace", Std.string(p.allocations[0].kind));
     }
 
@@ -646,8 +643,8 @@ class JustifierCoverageTest {
             JustifierCoverageTestSupport.e(EastAsianSpacingValue.Wide, EastAsianSpacingValue.Wide, true)
         ];
         var pb = SortedMap.builder();
-        pb.put(1, new InlineObjectPreferredStretch(InlineObjectPreferredStretchKind.PunctuationTrailing, 4, 6));
-        pb.put(0, new InlineObjectPreferredStretch(InlineObjectPreferredStretchKind.Relation, 4, 6));
+        pb.put(1, CoreTestSupport.inlineObjectPreferredStretch(InlineObjectPreferredStretchKind.PunctuationTrailing, 4, 6));
+        pb.put(0, CoreTestSupport.inlineObjectPreferredStretch(InlineObjectPreferredStretchKind.Relation, 4, 6));
         var p = JustifierCoverageTestSupport.justify(c, r, e, new IntRange(0, 2), 36, null, null, null, null, null, null, null, null, null, null, null, null,
             null, pb.build());
         TracedAssertions.assertEquals(2, p.allocations.length);
@@ -694,7 +691,7 @@ class JustifierCoverageTest {
         var i = 0;
         while (i < 3) {
             var pb = SortedMap.builder();
-            pb.put(1, new InlineObjectPreferredStretch(kinds[i], 4, 8));
+            pb.put(1, CoreTestSupport.inlineObjectPreferredStretch(kinds[i], 4, 8));
             var p = JustifierCoverageTestSupport.justify(c, r, e, new IntRange(0, 2), 36, null, null, null, null, null, null, null, null, null, null, null,
                 null, null, pb.build());
             var a = p.allocations[0];
@@ -705,13 +702,13 @@ class JustifierCoverageTest {
             i++;
         }
         var pb2 = SortedMap.builder();
-        pb2.put(1, new InlineObjectPreferredStretch(InlineObjectPreferredStretchKind.Relation, 4, 8));
+        pb2.put(1, CoreTestSupport.inlineObjectPreferredStretch(InlineObjectPreferredStretchKind.Relation, 4, 8));
         var atEnd = JustifierCoverageTestSupport.justify(c, r, e, new IntRange(0, 1), 20, null, null, null, null, null, null, null, null, null, null, null,
             null, null, pb2.build());
         TracedAssertions.assertTrue(atEnd.allocations.length == 0);
         TracedAssertions.assertEqualsFloat(4, atEnd.unfilledDeficit);
         var pb3 = SortedMap.builder();
-        pb3.put(1, new InlineObjectPreferredStretch(InlineObjectPreferredStretchKind.Relation, 4, 8));
+        pb3.put(1, CoreTestSupport.inlineObjectPreferredStretch(InlineObjectPreferredStretchKind.Relation, 4, 8));
         var closed = JustifierCoverageTestSupport.justify(c, r, e, new IntRange(0, 2), 36, null, null, null, null, null, null, null,
             JustifierCoverageTestSupport.set([1]), null, null, null, null, null, pb3.build());
         TracedAssertions.assertEqualsFloat(4, closed.unfilledDeficit);

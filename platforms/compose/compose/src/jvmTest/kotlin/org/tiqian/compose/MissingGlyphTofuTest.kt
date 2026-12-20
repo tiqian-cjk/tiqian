@@ -35,7 +35,7 @@ class MissingGlyphTofuTest {
                 content = TiqianTextContent("中􏿽文"),
                 textStyle = TextStyle(fontSize = fontSize, locale = "zh-Hans"),
                 paragraphStyle = ParagraphStyle(firstLineIndent = org.tiqian.core.Ic(0f)),
-                constraints = LayoutConstraints(maxWidth = 9999f),
+                constraints = LayoutConstraints.create(maxWidth = 9999f),
             ),
         )
         val cjk = r.clusters.first { it.text == "中" }

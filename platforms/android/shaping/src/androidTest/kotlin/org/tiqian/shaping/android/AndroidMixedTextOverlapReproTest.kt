@@ -53,7 +53,7 @@ class AndroidMixedTextOverlapReproTest {
                         firstLineIndent = Ic.Zero,
                         lineHeight = fontSize * 1.6f,
                     ),
-                    constraints = LayoutConstraints(maxWidth = cells * fontSize),
+                    constraints = LayoutConstraints.create(maxWidth = cells * fontSize),
                 ),
             )
             result.clusters

@@ -1,5 +1,6 @@
 package org.tiqian.layout;
 
+import org.tiqian.core.CoreTestSupport;
 import org.tiqian.core.*;
 import org.tiqian.test.trace.TestTraceRecorder;
 import org.tiqian.test.trace.TracedAssertions;
@@ -11,7 +12,7 @@ class R3GeometryTailCoverageTest {
         final text = "正文：“内容·[1]";
         final a = 7;
         final r = R3GeometryTailCoverageTestSupport.layout(text, 320, null, [
-            new TextSpan(new TextRange(a, a + 3), new TextStyle(null, null, null, null, null, null, InlineAttachment.Previous))
+            new TextSpan(CoreTestSupport.textRange(a, a + 3), new TextStyle(null, null, null, null, null, null, InlineAttachment.Previous))
         ]);
         var no = true;
         for (i in 0...r.debug.spacingDecisions.length)
@@ -65,8 +66,8 @@ class R3GeometryTailCoverageTest {
         final t = new TestTraceRecorder("R3GeometryTailCoverageTest");
         t.section("rubyBaseRangeCrossingClusterBoundariesIsSkipped");
         final r = R3GeometryTailCoverageTestSupport.layout("中文测试", 320, null, null, [
-            new RubySpan(new TextRange(0, 2), "zhōng", [], RubyKind.Pinyin),
-            new RubySpan(new TextRange(1, 3), "wén", [], RubyKind.Pinyin)
+            new RubySpan(CoreTestSupport.textRange(0, 2), "zhōng", [], RubyKind.Pinyin),
+            new RubySpan(CoreTestSupport.textRange(1, 3), "wén", [], RubyKind.Pinyin)
         ]);
         TracedAssertions.assertEqualsInt(2, r.debug.rubyDecisions.length);
     }

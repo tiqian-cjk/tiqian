@@ -1,5 +1,6 @@
 package org.tiqian.layout;
 
+import org.tiqian.core.CoreTestSupport;
 import org.tiqian.core.*;
 import org.tiqian.clreq.*;
 import org.tiqian.font.FontRole;
@@ -19,13 +20,13 @@ class PunctuationGeometryStageCoverageSupport {
     }
 
     public static function c(t:String, i:Int, ?a:Float, ?f:String, ?d:String):Cluster
-        return new Cluster(new TextRange(i, i + t.length), t, f == null ? "cjk" : f, a == null ? 16 : a, d);
+        return new Cluster(CoreTestSupport.textRange(i, i + t.length), t, f == null ? "cjk" : f, a == null ? 16 : a, d);
 
     public static function obj(i:Int):Cluster
-        return new Cluster(new TextRange(i, i + 1), "x", "inline-object", 8.0, "");
+        return new Cluster(CoreTestSupport.textRange(i, i + 1), "x", "inline-object", 8.0, "");
 
     public static function g(id:Int, a:Float, ?x:Float, ?b:Rect):Glyph
-        return new Glyph(id, new TextRange(0, 1), a, x == null ? 0 : x, 0, null, b);
+        return CoreTestSupport.glyph(id, CoreTestSupport.textRange(0, 1), a, x == null ? 0 : x, 0, null, b);
 
     public static function e(l:EastAsianSpacingValue, t:EastAsianSpacingValue):EastAsianSpacingEdges
         return new EastAsianSpacingEdges(l, t, l == EastAsianSpacingValue.Wide);
@@ -110,9 +111,9 @@ class PunctuationGeometryStageCoverageTest {
         var roles = [FontRole.CjkText, FontRole.WesternText, FontRole.WesternText];
         TracedAssertions.assertFailsWith(null,
             () -> PunctuationGeometryStage.attachedAsciiPointMarkKinsoku(c, roles, [c[1], c[2]], KinsokuLevel.Basic, 100, 100));
-        TracedAssertions.assertTrue(PunctuationGeometryStage.attachedAsciiPointMarkKinsoku(c, roles, c, KinsokuLevel.None, 100, 100)
+        TracedAssertions.assertTrue(CoreTestSupport.expectOk(PunctuationGeometryStage.attachedAsciiPointMarkKinsoku(c, roles, c, KinsokuLevel.None, 100, 100), "PGSCT:114")
             .unbreakableRanges.length == 0);
-        var fits = PunctuationGeometryStage.attachedAsciiPointMarkKinsoku(c, roles, c, KinsokuLevel.Basic, 10, 100);
+        var fits = CoreTestSupport.expectOk(PunctuationGeometryStage.attachedAsciiPointMarkKinsoku(c, roles, c, KinsokuLevel.Basic, 10, 100), "PGSCT:116");
         TracedAssertions.assertEqualsRendered("[[0, 1, 2]]", S.renderRanges(fits.unbreakableRanges));
         TracedAssertions.assertEqualsIntSet(S.setInts([1, 2]), fits.forbiddenLineStartClusters);
         TracedAssertions.assertEqualsInt(2, fits.decisions.length);
@@ -124,18 +125,18 @@ class PunctuationGeometryStageCoverageTest {
             di++;
         }
         TracedAssertions.assertTrue(allReasons);
-        var hangs = PunctuationGeometryStage.attachedAsciiPointMarkKinsoku(c, roles, c, KinsokuLevel.Basic, 10, 5);
+        var hangs = CoreTestSupport.expectOk(PunctuationGeometryStage.attachedAsciiPointMarkKinsoku(c, roles, c, KinsokuLevel.Basic, 10, 5), "PGSCT:128");
         TracedAssertions.assertEqualsRendered("[[0, 1, 2]]", S.renderRanges(hangs.unbreakableRanges));
         TracedAssertions.assertEqualsIntSet(S.setInts([1, 2]), hangs.impossibleMeasureHangEligibleClusters);
         TracedAssertions.assertEqualsRendered("[[0, 1, 2]]", S.renderRanges(hangs.extendableHangRanges));
         var bounded = [S.c("\u4E2D", 0), S.c(",", 1, 8, "latin"), S.c("a", 2, 8, "latin")];
-        var boundedResult = PunctuationGeometryStage.attachedAsciiPointMarkKinsoku(bounded, [FontRole.CjkText, FontRole.WesternText, FontRole.WesternText],
-            bounded, KinsokuLevel.Basic, 10, 100);
+        var boundedResult = CoreTestSupport.expectOk(PunctuationGeometryStage.attachedAsciiPointMarkKinsoku(bounded, [FontRole.CjkText, FontRole.WesternText, FontRole.WesternText],
+            bounded, KinsokuLevel.Basic, 10, 100), "PGSCT:133");
         TracedAssertions.assertEqualsRendered("[[0, 1]]", S.renderRanges(boundedResult.unbreakableRanges));
         TracedAssertions.assertEqualsInt(1, boundedResult.decisions.length);
         var mid = [S.c("\u4E2D", 0), S.c("\u4E2D", 1), S.c(",", 2, 8, "latin")];
-        var midResult = PunctuationGeometryStage.attachedAsciiPointMarkKinsoku(mid, [FontRole.CjkText, FontRole.CjkText, FontRole.WesternText], mid,
-            KinsokuLevel.Basic, 100, 5);
+        var midResult = CoreTestSupport.expectOk(PunctuationGeometryStage.attachedAsciiPointMarkKinsoku(mid, [FontRole.CjkText, FontRole.CjkText, FontRole.WesternText], mid,
+            KinsokuLevel.Basic, 100, 5), "PGSCT:138");
         TracedAssertions.assertEqualsRendered("[[1, 2]]", S.renderRanges(midResult.unbreakableRanges));
     }
 
@@ -143,24 +144,24 @@ class PunctuationGeometryStageCoverageTest {
         PunctuationGeometryStageCoverageSupport.start("attachedAsciiPointMarkKinsokuRejectsDetachedRuns");
         var S = PunctuationGeometryStageCoverageSupport;
         var afterSpace = [S.c("\u4E2D", 0), S.c(" ", 1), S.c(",", 2, null, "latin")];
-        TracedAssertions.assertTrue(PunctuationGeometryStage.attachedAsciiPointMarkKinsoku(afterSpace,
-            [FontRole.CjkText, FontRole.WesternText, FontRole.WesternText], afterSpace, KinsokuLevel.Basic, 100, 100)
+        TracedAssertions.assertTrue(CoreTestSupport.expectOk(PunctuationGeometryStage.attachedAsciiPointMarkKinsoku(afterSpace,
+            [FontRole.CjkText, FontRole.WesternText, FontRole.WesternText], afterSpace, KinsokuLevel.Basic, 100, 100), "PGSCT")
             .decisions.length == 0);
         var gapped = [S.c("\u4E2D", 0), S.c(",", 2, 8, "latin")];
-        TracedAssertions.assertTrue(PunctuationGeometryStage.attachedAsciiPointMarkKinsoku(gapped, [FontRole.CjkText, FontRole.WesternText], gapped,
-            KinsokuLevel.Basic, 100, 100)
+        TracedAssertions.assertTrue(CoreTestSupport.expectOk(PunctuationGeometryStage.attachedAsciiPointMarkKinsoku(gapped, [FontRole.CjkText, FontRole.WesternText], gapped,
+            KinsokuLevel.Basic, 100, 100), "PGSCT")
             .decisions.length == 0);
         var objectBase = [S.obj(0), S.c(",", 1, 8, "latin")];
-        TracedAssertions.assertTrue(PunctuationGeometryStage.attachedAsciiPointMarkKinsoku(objectBase, [FontRole.Unknown, FontRole.WesternText], objectBase,
-            KinsokuLevel.Basic, 100, 100)
+        TracedAssertions.assertTrue(CoreTestSupport.expectOk(PunctuationGeometryStage.attachedAsciiPointMarkKinsoku(objectBase, [FontRole.Unknown, FontRole.WesternText], objectBase,
+            KinsokuLevel.Basic, 100, 100), "PGSCT")
             .decisions.length == 0);
         var plain = [S.c("\u4E2D", 0), S.c("a", 1, 8, "latin")];
-        TracedAssertions.assertTrue(PunctuationGeometryStage.attachedAsciiPointMarkKinsoku(plain, [FontRole.CjkText, FontRole.WesternText], plain,
-            KinsokuLevel.Basic, 100, 100)
+        TracedAssertions.assertTrue(CoreTestSupport.expectOk(PunctuationGeometryStage.attachedAsciiPointMarkKinsoku(plain, [FontRole.CjkText, FontRole.WesternText], plain,
+            KinsokuLevel.Basic, 100, 100), "PGSCT")
             .decisions.length == 0);
         var cjkMark = [S.c("\u4E2D", 0), S.c("\uFF0C", 1)];
-        TracedAssertions.assertTrue(PunctuationGeometryStage.attachedAsciiPointMarkKinsoku(cjkMark, [FontRole.CjkText, FontRole.CjkPunctuation], cjkMark,
-            KinsokuLevel.Basic, 100, 100)
+        TracedAssertions.assertTrue(CoreTestSupport.expectOk(PunctuationGeometryStage.attachedAsciiPointMarkKinsoku(cjkMark, [FontRole.CjkText, FontRole.CjkPunctuation], cjkMark,
+            KinsokuLevel.Basic, 100, 100), "PGSCT")
             .decisions.length == 0);
     }
 
@@ -233,7 +234,7 @@ class PunctuationGeometryStageCoverageTest {
             S.e(EastAsianSpacingValue.Other, EastAsianSpacingValue.Wide),
             S.e(EastAsianSpacingValue.Narrow, EastAsianSpacingValue.Narrow)
         ];
-        var r = PunctuationGeometryStage.applyAutoSpacePolicy(c, edges, attachments, AutoSpacePolicy.Default, 16);
+        var r = CoreTestSupport.expectOk(PunctuationGeometryStage.applyAutoSpacePolicy(c, edges, attachments, AutoSpacePolicy.Default, 16), "PunctuationGeometryStageCoverageTest.hx:237");
         TracedAssertions.assertEqualsString("trailing", r.decisions[0].side);
         TracedAssertions.assertEqualsString("InlineAttachment.Previous", r.decisions[0].boundaryRole);
         TracedAssertions.assertEqualsString("AttachedInlineVirtualAutoSpace:east-asian-spacing-W-N", r.decisions[0].reason);
@@ -263,18 +264,18 @@ class PunctuationGeometryStageCoverageTest {
         var c = [S.c("a", 0, 8, "latin"), S.c("b", 1, 8, "latin"), S.c("c", 2, 8, "latin")];
         var passthrough = PunctuationGeometryStage.applyInlineBoxSpans(c, []);
         TracedAssertions.assertTrue(passthrough.clusters == c);
-        var fromEmpty = PunctuationGeometryStage.applyInlineBoxSpans([], [new InlineBoxSpan(new TextRange(0, 1), 2)]);
+        var fromEmpty = PunctuationGeometryStage.applyInlineBoxSpans([], [new InlineBoxSpan(CoreTestSupport.textRange(0, 1), 2)]);
         TracedAssertions.assertTrue(fromEmpty.clusters.length == 0);
         var skipped = PunctuationGeometryStage.applyInlineBoxSpans(c, [
-            new InlineBoxSpan(new TextRange(2, 2), 4),
-            new InlineBoxSpan(new TextRange(10, 11), 4)
+            new InlineBoxSpan(CoreTestSupport.textRange(2, 2), 4),
+            new InlineBoxSpan(CoreTestSupport.textRange(10, 11), 4)
         ]);
         TracedAssertions.assertTrue(skipped.decisions.length == 0);
         TracedAssertions.assertTrue(skipped.advanceByCluster.size() == 0);
         var applied = PunctuationGeometryStage.applyInlineBoxSpans(c, [
-            new InlineBoxSpan(new TextRange(0, 1), 2),
-            new InlineBoxSpan(new TextRange(1, 2), null, 3),
-            new InlineBoxSpan(new TextRange(0, 2), null, 1.5)
+            new InlineBoxSpan(CoreTestSupport.textRange(0, 1), 2),
+            new InlineBoxSpan(CoreTestSupport.textRange(1, 2), null, 3),
+            new InlineBoxSpan(CoreTestSupport.textRange(0, 2), null, 1.5)
         ]);
         TracedAssertions.assertEqualsInt(3, applied.decisions.length);
         TracedAssertions.assertEqualsRendered(S.renderFloatMap(S.floatMap([0, 1], [2, 4.5])), S.renderFloatMap(applied.advanceByCluster));
@@ -284,7 +285,7 @@ class PunctuationGeometryStageCoverageTest {
         TracedAssertions.assertEqualsFloat(8, applied.clusters[2].advance);
         TracedAssertions.assertEqualsFloat(0, applied.clusters[2].leadingLayoutAdvance);
         var clamped = [S.c("a", 0, 2, "latin")];
-        var clampedResult = PunctuationGeometryStage.applyInlineBoxSpans(clamped, [new InlineBoxSpan(new TextRange(0, 1), null, -6)]);
+        var clampedResult = PunctuationGeometryStage.applyInlineBoxSpans(clamped, [new InlineBoxSpan(CoreTestSupport.textRange(0, 1), null, -6)]);
         TracedAssertions.assertEqualsFloat(0, clampedResult.clusters[0].advance);
     }
 
@@ -294,32 +295,32 @@ class PunctuationGeometryStageCoverageTest {
         var c = [S.obj(0), S.c("\uFF0C", 1)];
         var a = [new InlineObjectAttachedMark(0, [], 1)];
         TracedAssertions.assertFailsWith(null, () -> PunctuationGeometryStage.inlineObjectAttachedKinsoku(c, a, [c[1]], KinsokuLevel.Basic, 100, 100));
-        var disabled = PunctuationGeometryStage.inlineObjectAttachedKinsoku(c, a, c, KinsokuLevel.None, 100, 100);
+        var disabled = CoreTestSupport.expectOk(PunctuationGeometryStage.inlineObjectAttachedKinsoku(c, a, c, KinsokuLevel.None, 100, 100), "PGSCT:298");
         TracedAssertions.assertTrue(disabled.unbreakableRanges.length == 0);
-        var fits = PunctuationGeometryStage.inlineObjectAttachedKinsoku(c, a, c, KinsokuLevel.Basic, 100, 100);
+        var fits = CoreTestSupport.expectOk(PunctuationGeometryStage.inlineObjectAttachedKinsoku(c, a, c, KinsokuLevel.Basic, 100, 100), "PGSCT:300");
         TracedAssertions.assertEqualsRendered("[[0, 1]]", S.renderRanges(fits.unbreakableRanges));
         TracedAssertions.assertEqualsIntSet(S.setInts([1]), fits.forbiddenLineStartClusters);
         TracedAssertions.assertEqualsString("InlineObjectAttachedKinsoku", fits.decisions[0].reason);
         TracedAssertions.assertEqualsInt(1, fits.decisions[0].clusterIndex);
-        var hangs = PunctuationGeometryStage.inlineObjectAttachedKinsoku(c, a, c, KinsokuLevel.Basic, 10, 10);
+        var hangs = CoreTestSupport.expectOk(PunctuationGeometryStage.inlineObjectAttachedKinsoku(c, a, c, KinsokuLevel.Basic, 10, 10), "PGSCT:305");
         TracedAssertions.assertTrue(hangs.unbreakableRanges.length == 0);
         TracedAssertions.assertEqualsIntSet(S.setInts([1]), hangs.impossibleMeasureHangEligibleClusters);
         TracedAssertions.assertEqualsRendered("[[0, 1]]", S.renderRanges(hangs.extendableHangRanges));
         var colon = [S.obj(0), S.c("\uFF1A", 1)];
         var colonMarks = [new InlineObjectAttachedMark(0, [], 1)];
-        var blocked = PunctuationGeometryStage.inlineObjectAttachedKinsoku(colon, colonMarks, colon, KinsokuLevel.Basic, 10, 10);
+        var blocked = CoreTestSupport.expectOk(PunctuationGeometryStage.inlineObjectAttachedKinsoku(colon, colonMarks, colon, KinsokuLevel.Basic, 10, 10), "PGSCT:311");
         TracedAssertions.assertTrue(blocked.unbreakableRanges.length == 0);
         TracedAssertions.assertTrue(blocked.extendableHangRanges.length == 0);
         TracedAssertions.assertEqualsInt(1, blocked.decisions.length);
         var pair = [S.obj(0), S.c("\uFF0C\u3002", 1, 16, "cjk", "\uFF0C\u3002")];
         var pairMarks = [new InlineObjectAttachedMark(0, [], 1)];
-        var noHang = PunctuationGeometryStage.inlineObjectAttachedKinsoku(pair, pairMarks, pair, KinsokuLevel.Basic, 10, 10);
+        var noHang = CoreTestSupport.expectOk(PunctuationGeometryStage.inlineObjectAttachedKinsoku(pair, pairMarks, pair, KinsokuLevel.Basic, 10, 10), "PGSCT:317");
         TracedAssertions.assertTrue(noHang.extendableHangRanges.length == 0);
-        var firstLineFits = PunctuationGeometryStage.inlineObjectAttachedKinsoku(c, a, c, KinsokuLevel.Basic, 5, 100);
+        var firstLineFits = CoreTestSupport.expectOk(PunctuationGeometryStage.inlineObjectAttachedKinsoku(c, a, c, KinsokuLevel.Basic, 5, 100), "PGSCT:319");
         TracedAssertions.assertEqualsRendered("[[0, 1]]", S.renderRanges(firstLineFits.unbreakableRanges));
         var withSeparator = [S.obj(0), S.c(" ", 1, null, "latin"), S.c("\uFF0C", 2)];
         var separatorMarks = [new InlineObjectAttachedMark(0, [1], 2)];
-        var separated = PunctuationGeometryStage.inlineObjectAttachedKinsoku(withSeparator, separatorMarks, withSeparator, KinsokuLevel.Basic, 100, 100);
+        var separated = CoreTestSupport.expectOk(PunctuationGeometryStage.inlineObjectAttachedKinsoku(withSeparator, separatorMarks, withSeparator, KinsokuLevel.Basic, 100, 100), "PGSCT:323");
         TracedAssertions.assertEqualsIntSet(S.setInts([1, 2]), separated.forbiddenLineStartClusters);
         TracedAssertions.assertEqualsString("InlineObjectAttachedKinsokuAcrossCollapsedSeparatorSpace", separated.decisions[0].reason);
     }
@@ -345,7 +346,7 @@ class PunctuationGeometryStageCoverageTest {
             S.e(EastAsianSpacingValue.Wide, EastAsianSpacingValue.Wide),
             S.e(EastAsianSpacingValue.Narrow, EastAsianSpacingValue.Narrow)
         ];
-        var r = PunctuationGeometryStage.applyAutoSpacePolicy(c, edges, S.none(2), AutoSpacePolicy.Default, 16, S.setInts([1]));
+        var r = CoreTestSupport.expectOk(PunctuationGeometryStage.applyAutoSpacePolicy(c, edges, S.none(2), AutoSpacePolicy.Default, 16, S.setInts([1])), "PunctuationGeometryStageCoverageTest.hx:349");
         TracedAssertions.assertEqualsString("InlineBox.Narrow", r.decisions[0].boundaryRole);
         TracedAssertions.assertEqualsString("InlineBoxOuterAutoSpace:leading-W-N", r.decisions[0].reason);
         var tc = [S.c("a", 0, 8, "latin"), S.c("\u4E2D", 1)];
@@ -353,7 +354,7 @@ class PunctuationGeometryStageCoverageTest {
             S.e(EastAsianSpacingValue.Narrow, EastAsianSpacingValue.Narrow),
             S.e(EastAsianSpacingValue.Wide, EastAsianSpacingValue.Wide)
         ];
-        var tr = PunctuationGeometryStage.applyAutoSpacePolicy(tc, te, S.none(2), AutoSpacePolicy.Default, 16, null, S.setInts([0]));
+        var tr = CoreTestSupport.expectOk(PunctuationGeometryStage.applyAutoSpacePolicy(tc, te, S.none(2), AutoSpacePolicy.Default, 16, null, S.setInts([0])), "PunctuationGeometryStageCoverageTest.hx:357");
         TracedAssertions.assertEqualsString("InlineBox.Narrow", tr.decisions[0].boundaryRole);
         TracedAssertions.assertEqualsString("InlineBoxOuterAutoSpace:trailing-N-W", tr.decisions[0].reason);
     }
@@ -381,16 +382,16 @@ class PunctuationGeometryStageCoverageTest {
             S.e(EastAsianSpacingValue.Other, EastAsianSpacingValue.Other),
             S.e(EastAsianSpacingValue.Narrow, EastAsianSpacingValue.Narrow)
         ];
-        var disabled = PunctuationGeometryStage.applyAutoSpacePolicy(c, edges, S.none(3), AutoSpacePolicy.Disabled, 16);
+        var disabled = CoreTestSupport.expectOk(PunctuationGeometryStage.applyAutoSpacePolicy(c, edges, S.none(3), AutoSpacePolicy.Disabled, 16), "PunctuationGeometryStageCoverageTest.hx:385");
         TracedAssertions.assertTrue(disabled.decisions.length == 0);
         TracedAssertions.assertEqualsFloat(16, disabled.clusters[1].advance);
         var replace = new AutoSpacePolicy(AutoSpaceMode.Replace, AutoSpaceMode.Replace);
         var exactWidth = [S.c("\u4E2D", 0), S.c(" ", 1, 2, "latin"), S.c("a", 2, 8, "latin")];
-        var exact = PunctuationGeometryStage.applyAutoSpacePolicy(exactWidth, edges, S.none(3), replace, 16);
+        var exact = CoreTestSupport.expectOk(PunctuationGeometryStage.applyAutoSpacePolicy(exactWidth, edges, S.none(3), replace, 16), "PunctuationGeometryStageCoverageTest.hx:390");
         TracedAssertions.assertTrue(exact.decisions.length == 0);
         var lone = [S.c(" ", 0, 16, "latin")];
         var loneEdges = [S.e(EastAsianSpacingValue.Other, EastAsianSpacingValue.Other)];
-        var loneResult = PunctuationGeometryStage.applyAutoSpacePolicy(lone, loneEdges, S.none(1), replace, 16);
+        var loneResult = CoreTestSupport.expectOk(PunctuationGeometryStage.applyAutoSpacePolicy(lone, loneEdges, S.none(1), replace, 16), "PunctuationGeometryStageCoverageTest.hx:394");
         TracedAssertions.assertTrue(loneResult.decisions.length == 0);
         TracedAssertions.assertFailsWith(null,
             () -> PunctuationGeometryStage.applyAutoSpacePolicy(c, [S.e(EastAsianSpacingValue.Wide, EastAsianSpacingValue.Wide)], S.none(3), replace, 16));
@@ -398,7 +399,7 @@ class PunctuationGeometryStageCoverageTest {
         var emptyC:Array<Cluster> = [];
         var emptyE:Array<EastAsianSpacingEdges> = [];
         var emptyA:Array<InlineAttachment> = [];
-        var empty = PunctuationGeometryStage.applyAutoSpacePolicy(emptyC, emptyE, emptyA, replace, 16);
+        var empty = CoreTestSupport.expectOk(PunctuationGeometryStage.applyAutoSpacePolicy(emptyC, emptyE, emptyA, replace, 16), "PunctuationGeometryStageCoverageTest.hx:402");
         TracedAssertions.assertTrue(empty.clusters.length == 0);
     }
 
@@ -448,7 +449,7 @@ class PunctuationGeometryStageCoverageTest {
             S.e(EastAsianSpacingValue.Other, EastAsianSpacingValue.Other),
             S.e(EastAsianSpacingValue.Narrow, EastAsianSpacingValue.Narrow)
         ];
-        var r = PunctuationGeometryStage.applyAutoSpacePolicy(c, edges, S.none(3), new AutoSpacePolicy(AutoSpaceMode.Replace, AutoSpaceMode.Replace), 16);
+        var r = CoreTestSupport.expectOk(PunctuationGeometryStage.applyAutoSpacePolicy(c, edges, S.none(3), new AutoSpacePolicy(AutoSpaceMode.Replace, AutoSpaceMode.Replace), 16), "PunctuationGeometryStageCoverageTest.hx:452");
         TracedAssertions.assertEqualsString("gap", r.decisions[0].side);
         TracedAssertions.assertEqualsString("Replace", r.decisions[0].mode);
         TracedAssertions.assertEqualsString("EastAsianSpacing.Wide", r.decisions[0].boundaryRole);
@@ -495,7 +496,7 @@ class PunctuationGeometryStageCoverageTest {
             S.e(EastAsianSpacingValue.Narrow, EastAsianSpacingValue.Other),
             S.e(EastAsianSpacingValue.Wide, EastAsianSpacingValue.Wide)
         ];
-        var reversedResult = PunctuationGeometryStage.applyAutoSpacePolicy(reversed, reversedEdges, attachments, AutoSpacePolicy.Default, 16);
+        var reversedResult = CoreTestSupport.expectOk(PunctuationGeometryStage.applyAutoSpacePolicy(reversed, reversedEdges, attachments, AutoSpacePolicy.Default, 16), "PunctuationGeometryStageCoverageTest.hx:499");
         TracedAssertions.assertEqualsInt(1, reversedResult.decisions.length);
         TracedAssertions.assertEqualsString("AttachedInlineVirtualAutoSpace:east-asian-spacing-W-N", reversedResult.decisions[0].reason);
         var spaceAfter = [S.c("\u4E2D", 0), S.c("ref", 1, 16, "latin"), S.c(" ", 2, 16, "latin")];
@@ -504,14 +505,14 @@ class PunctuationGeometryStageCoverageTest {
             S.e(EastAsianSpacingValue.Other, EastAsianSpacingValue.Other),
             S.e(EastAsianSpacingValue.Other, EastAsianSpacingValue.Other)
         ];
-        TracedAssertions.assertTrue(PunctuationGeometryStage.applyAutoSpacePolicy(spaceAfter, spaceAfterEdges, attachments, AutoSpacePolicy.Default, 16)
+        TracedAssertions.assertTrue(CoreTestSupport.expectOk(PunctuationGeometryStage.applyAutoSpacePolicy(spaceAfter, spaceAfterEdges, attachments, AutoSpacePolicy.Default, 16), "PGSCT:508")
             .decisions.length == 0);
         var breakAfter = [
             S.c("\u4E2D", 0),
             S.c("ref", 1, 16, "latin"),
             S.c("\n", 2, 16, "mandatory-break", "")
         ];
-        TracedAssertions.assertTrue(PunctuationGeometryStage.applyAutoSpacePolicy(breakAfter, spaceAfterEdges, attachments, AutoSpacePolicy.Default, 16)
+        TracedAssertions.assertTrue(CoreTestSupport.expectOk(PunctuationGeometryStage.applyAutoSpacePolicy(breakAfter, spaceAfterEdges, attachments, AutoSpacePolicy.Default, 16), "PGSCT:515")
             .decisions.length == 0);
         var cjkAfter = [S.c("\u4E2D", 0), S.c("ref", 1, 16, "latin"), S.c("\u4E2D", 2)];
         var cjkAfterEdges = [
@@ -519,7 +520,7 @@ class PunctuationGeometryStageCoverageTest {
             S.e(EastAsianSpacingValue.Other, EastAsianSpacingValue.Other),
             S.e(EastAsianSpacingValue.Wide, EastAsianSpacingValue.Wide)
         ];
-        TracedAssertions.assertTrue(PunctuationGeometryStage.applyAutoSpacePolicy(cjkAfter, cjkAfterEdges, attachments, AutoSpacePolicy.Default, 16)
+        TracedAssertions.assertTrue(CoreTestSupport.expectOk(PunctuationGeometryStage.applyAutoSpacePolicy(cjkAfter, cjkAfterEdges, attachments, AutoSpacePolicy.Default, 16), "PGSCT:523")
             .decisions.length == 0);
     }
 
@@ -531,7 +532,7 @@ class PunctuationGeometryStageCoverageTest {
             S.e(EastAsianSpacingValue.Wide, EastAsianSpacingValue.Wide),
             S.e(EastAsianSpacingValue.Narrow, EastAsianSpacingValue.Narrow)
         ];
-        var leadingResult = PunctuationGeometryStage.applyAutoSpacePolicy(leading, leadingEdges, S.none(2), AutoSpacePolicy.Default, 16);
+        var leadingResult = CoreTestSupport.expectOk(PunctuationGeometryStage.applyAutoSpacePolicy(leading, leadingEdges, S.none(2), AutoSpacePolicy.Default, 16), "PunctuationGeometryStageCoverageTest.hx:535");
         TracedAssertions.assertEqualsString("leading", leadingResult.decisions[0].side);
         TracedAssertions.assertEqualsString("EastAsianSpacing.Wide", leadingResult.decisions[0].boundaryRole);
         TracedAssertions.assertEqualsString("TextAutoSpaceInsert:east-asian-spacing-W-N", leadingResult.decisions[0].reason);
@@ -542,7 +543,7 @@ class PunctuationGeometryStageCoverageTest {
             S.e(EastAsianSpacingValue.Narrow, EastAsianSpacingValue.Narrow),
             S.e(EastAsianSpacingValue.Wide, EastAsianSpacingValue.Wide)
         ];
-        var trailingResult = PunctuationGeometryStage.applyAutoSpacePolicy(trailing, trailingEdges, S.none(2), AutoSpacePolicy.Default, 16);
+        var trailingResult = CoreTestSupport.expectOk(PunctuationGeometryStage.applyAutoSpacePolicy(trailing, trailingEdges, S.none(2), AutoSpacePolicy.Default, 16), "PunctuationGeometryStageCoverageTest.hx:546");
         TracedAssertions.assertEqualsString("trailing", trailingResult.decisions[0].side);
         TracedAssertions.assertEqualsFloat(10, trailingResult.clusters[0].advance);
     }

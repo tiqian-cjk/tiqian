@@ -6,6 +6,7 @@ using org.tiqian.core.LayoutResultLineFns;
 using org.tiqian.core.IntRangeFns;
 
 import std.ReadOnlyArray;
+import std.Result;
 import std.StringBuf;
 
 // punctuation (a full-width glyph advancing past its half-width cluster box) and 两端对齐 stretch
@@ -68,7 +69,7 @@ class LayoutQueries {
     private static final LINE_SEPARATOR:Int = 0x2028;
     private static final PARAGRAPH_SEPARATOR:Int = 0x2029;
 
-    public static function resolvedBackgroundCornerRadii(segment:RichTextLineSegment, inset:Float):RichTextCornerRadii {
+    public static function resolvedBackgroundCornerRadii(segment:RichTextLineSegment, inset:Float):Result<RichTextCornerRadii, TiqianError> {
         return RichTextLayoutQueries.resolvedBackgroundCornerRadii(segment, inset);
     }
 
@@ -196,15 +197,15 @@ class LayoutQueries {
         return output;
     }
 
-    public static function positionedClustersForLine(result:LayoutResult, line:LineBox):Array<PositionedCluster> {
+    public static function positionedClustersForLine(result:LayoutResult, line:LineBox):Result<Array<PositionedCluster>, TiqianError> {
         var lineIndex:Int = 0;
         while (lineIndex < result.lines.length && result.lines[lineIndex] != line) {
             lineIndex += 1;
         }
         if (lineIndex >= result.lines.length) {
-            throw new TiqianIllegalArgumentException(Message("line must belong to this LayoutResult."));
+            return Err(InvalidArgument("line must belong to this LayoutResult."));
         }
-        return positionedClustersAt(result, lineIndex, line);
+        return Ok(positionedClustersAt(result, lineIndex, line));
     }
 
     public static function glyphInkBounds(result:LayoutResult):Null<Rect> {
@@ -258,9 +259,9 @@ class LayoutQueries {
         return nearestLineForOffset(result, clamped);
     }
 
-    public static function getBoundingBox(result:LayoutResult, offset:Int):Rect {
+    public static function getBoundingBox(result:LayoutResult, offset:Int):Result<Rect, TiqianError> {
         if (result.lines.length == 0) {
-            return new Rect(0.0, 0.0, 0.0, 0.0);
+            return Ok(new Rect(0.0, 0.0, 0.0, 0.0));
         }
         final clamped:Int = clampInt(offset, 0, result.input.content.text.length);
         if (clamped == result.input.content.text.length) {
@@ -268,7 +269,7 @@ class LayoutQueries {
         }
         final positioned:Array<PositionedCluster> = positionedClusters(result);
         final match:Null<PositionedCluster> = positioned.firstOrNull(cluster -> clamped >= cluster.range.start && clamped < cluster.range.end);
-        return match == null ? getCursorRect(result, clamped) : match.rect;
+        return match == null ? getCursorRect(result, clamped) : Ok(match.rect);
     }
 
     public static function getBoundingBoxes(result:LayoutResult, range:TextRange):Array<Rect> {
@@ -284,8 +285,16 @@ class LayoutQueries {
         return positioned.mapNotNull(cluster -> sliceRectIfCovered(cluster, start, end));
     }
 
-    public static function getBoundingBoxesInt(result:LayoutResult, start:Int, end:Int):Array<Rect> {
-        return getBoundingBoxes(result, new TextRange(start, end));
+    public static function getBoundingBoxesInt(result:LayoutResult, start:Int, end:Int):Result<Array<Rect>, TiqianError> {
+        var range:Null<TextRange> = null;
+        var rangeErr:Null<TiqianError> = null;
+        switch (TextRange.create(start, end)) {
+            case Ok(r): range = r;
+            case Err(err): rangeErr = err;
+        }
+        if (rangeErr != null || range == null)
+            return Err(rangeErr == null ? InvalidArgument("Invalid text range.") : rangeErr);
+        return Ok(getBoundingBoxes(result, range));
     }
 
     public static function positionedRichTextSegments(result:LayoutResult, spans:Array<RichTextSpan>):Array<RichTextLineSegment> {
@@ -300,13 +309,13 @@ class LayoutQueries {
         return RichTextLayoutQueries.richTextBackgroundSegments(result, occupiedSegments);
     }
 
-    public static function richTextDecorationLineY(result:LayoutResult, segment:RichTextLineSegment, strokeWidth:Float):Float {
+    public static function richTextDecorationLineY(result:LayoutResult, segment:RichTextLineSegment, strokeWidth:Float):Result<Float, TiqianError> {
         return RichTextLayoutQueries.richTextDecorationLineY(result, segment, strokeWidth);
     }
 
-    public static function getCursorRect(result:LayoutResult, offset:Int):Rect {
+    public static function getCursorRect(result:LayoutResult, offset:Int):Result<Rect, TiqianError> {
         if (result.lines.length == 0) {
-            return new Rect(0.0, 0.0, 0.0, 0.0);
+            return Ok(new Rect(0.0, 0.0, 0.0, 0.0));
         }
         final clamped:Int = clampInt(offset, 0, result.input.content.text.length);
         final lineIndex:Int = maxInt(getLineForOffset(result, clamped), 0);
@@ -331,11 +340,11 @@ class LayoutQueries {
                     index += 1;
                 }
                 if (!found) {
-                    throw new TiqianNoSuchElementException(Message("Collection contains no element matching the predicate."));
+                    return Err(NoSuchElement("Collection contains no element matching the predicate."));
                 }
             }
         }
-        return new Rect(x, line.top, x + 1.0, line.bottom);
+        return Ok(new Rect(x, line.top, x + 1.0, line.bottom));
     }
 
     public static function getOffsetForPosition(result:LayoutResult, x:Float, y:Float):Int {
@@ -380,8 +389,22 @@ class LayoutQueries {
         if (backward == forward) {
             return backward;
         }
-        final backwardDistance:Float = Math.abs(getCursorRect(result, backward).left - x);
-        final forwardDistance:Float = Math.abs(getCursorRect(result, forward).left - x);
+        var backwardRect:Null<Rect> = null;
+        switch (getCursorRect(result, backward)) {
+            case Ok(r): backwardRect = r;
+            case Err(_): backwardRect = null;
+        }
+        if (backwardRect == null)
+            return backward;
+        var forwardRect:Null<Rect> = null;
+        switch (getCursorRect(result, forward)) {
+            case Ok(r): forwardRect = r;
+            case Err(_): forwardRect = null;
+        }
+        if (forwardRect == null)
+            return forward;
+        final backwardDistance:Float = Math.abs(backwardRect.left - x);
+        final forwardDistance:Float = Math.abs(forwardRect.left - x);
         return backwardDistance < forwardDistance ? backward : forward;
     }
 
@@ -414,13 +437,20 @@ class LayoutQueries {
             }
             index += 1;
         }
-        return SourceInteractionBoundaries.coerceToInteractionBoundary(text, clamped, new TextRange(0, text.length), bias);
+        var fullRange:Null<TextRange> = null;
+        switch (TextRange.create(0, text.length)) {
+            case Ok(r): fullRange = r;
+            case Err(_): fullRange = null;
+        }
+        if (fullRange == null)
+            return clamped;
+        return SourceInteractionBoundaries.coerceToInteractionBoundary(text, clamped, fullRange, bias);
     }
 
     public static function getSelectionWordBoundary(result:LayoutResult, offset:Int):TextRange {
         final text:String = result.input.content.text;
         if (text.length == 0) {
-            return new TextRange(0, 0);
+            return TextRange.empty();
         }
         final clamped:Int = clampInt(offset, 0, text.length);
         var objectIndex:Int = 0;
@@ -431,7 +461,14 @@ class LayoutQueries {
             }
             objectIndex += 1;
         }
-        final boundaries:Array<Int> = SourceInteractionBoundaries.interactionBoundaries(text, new TextRange(0, text.length));
+        var fullRange:Null<TextRange> = null;
+        switch (TextRange.create(0, text.length)) {
+            case Ok(r): fullRange = r;
+            case Err(_): fullRange = null;
+        }
+        if (fullRange == null)
+            return TextRange.empty();
+        final boundaries:Array<Int> = SourceInteractionBoundaries.interactionBoundaries(text, fullRange);
         var unitIndex:Int = 0;
         if (clamped == text.length) {
             unitIndex = boundaries.length - 2;
@@ -443,7 +480,12 @@ class LayoutQueries {
         }
         final kind:SelectionWordKind = selectionWordKind(text, boundaries[unitIndex], boundaries[unitIndex + 1]);
         if (kind == Single) {
-            return new TextRange(boundaries[unitIndex], boundaries[unitIndex + 1]);
+            var singleRange:TextRange = TextRange.empty();
+            switch (TextRange.create(boundaries[unitIndex], boundaries[unitIndex + 1])) {
+                case Ok(r): singleRange = r;
+                case Err(_): singleRange = TextRange.empty();
+            }
+            return singleRange;
         }
         var first:Int = unitIndex;
         var last:Int = unitIndex;
@@ -453,7 +495,12 @@ class LayoutQueries {
         while (last + 2 < boundaries.length && selectionWordKind(text, boundaries[last + 1], boundaries[last + 2]) == kind) {
             last += 1;
         }
-        return new TextRange(boundaries[first], boundaries[last + 1]);
+        var wordRange:TextRange = TextRange.empty();
+        switch (TextRange.create(boundaries[first], boundaries[last + 1])) {
+            case Ok(r): wordRange = r;
+            case Err(_): wordRange = TextRange.empty();
+        }
+        return wordRange;
     }
 
     public static function getSelectionWordBoundaryForPosition(result:LayoutResult, x:Float, y:Float):Null<TextRange> {

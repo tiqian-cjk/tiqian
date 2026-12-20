@@ -24,14 +24,14 @@ enum RenderingProbe {
             TiqianTextContent(text.engineText, spans.boringArray, sourceBoundaries.boringArray),
             TextStyle(BoringArray(), fontSize, locale.engineText),
             ParagraphStyle(),
-            try LayoutConstraints(maxWidth),
+            try LayoutConstraints.create(maxWidth),
             BuiltInLayoutProfiles.ClreqHorizontal,
             decorations.readOnlyArray,
             rubySpans.readOnlyArray,
         ))
     }
 
-    static func range(_ start: Int32, _ end: Int32) throws -> TextRange { try TextRange(start, end) }
+    static func range(_ start: Int32, _ end: Int32) throws -> TextRange { try TextRange.create(start, end) }
 
     /// `result` with every base cluster blanked, no glyph runs, and only `bopomofo` annotations,
     /// so a render shows the annotation ink alone.

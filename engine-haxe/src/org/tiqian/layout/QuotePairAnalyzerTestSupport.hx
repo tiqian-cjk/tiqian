@@ -1,5 +1,6 @@
 package org.tiqian.layout;
 
+import std.Result;
 import org.tiqian.core.TextRange;
 import org.tiqian.font.CjkFontRoleClassifier;
 import org.tiqian.font.FontRole;
@@ -30,12 +31,44 @@ class QuotePairAnalyzerTestSupport {
         return out;
     }
 
+    public static function analyzeOk(text:String):Array<QuotePair> {
+        switch (a().analyze(text)) {
+            case Ok(pairs):
+                return pairs;
+            case Err(e):
+                TracedAssertions.fail(Std.string(e));
+                return [];
+        }
+    }
+
+    public static function classifyPairsOk(text:String, pairs:Array<QuotePairAnalyzer.QuotePair>,
+            ?context:Null<FontRoleContext>):std.SortedMap<Int, FontRole> {
+        switch (a().classifyPairs(text, pairs, context)) {
+            case Ok(m):
+                return m;
+            case Err(e):
+                TracedAssertions.fail(Std.string(e));
+                return std.SortedMap.builder().build();
+        }
+    }
+
+    public static function classifyRolesOk(text:String, pairs:Array<QuotePairAnalyzer.QuotePair>,
+            ?context:Null<FontRoleContext>):Array<QuotePairAnalyzer.QuoteRoleDecision> {
+        switch (a().classifyQuoteRoles(text, pairs, context)) {
+            case Ok(ds):
+                return ds;
+            case Err(e):
+                TracedAssertions.fail(Std.string(e));
+                return [];
+        }
+    }
+
     public static function role(label:String, text:String, expected:String):Void {
-        TracedAssertions.assertEqualsString(expected, sig(text, a().classifyPairs(text, a().analyze(text))), label);
+        TracedAssertions.assertEqualsString(expected, sig(text, classifyPairsOk(text, analyzeOk(text))), label);
     }
 
     public static function decisions(text:String):Array<QuotePairAnalyzer.QuoteRoleDecision>
-        return a().classifyQuoteRoles(text, a().analyze(text));
+        return classifyRolesOk(text, analyzeOk(text));
 
     public static function renderDecisions(values:Array<QuotePairAnalyzer.QuoteRoleDecision>):String {
         var out = "[";
@@ -51,7 +84,7 @@ class QuotePairAnalyzerTestSupport {
 
     public static function pairRole(name:String, text:String, indexes:Array<Int>, expected:FontRole):Void {
         rec(name);
-        var r = a().classifyPairs(text, a().analyze(text));
+        var r = classifyPairsOk(text, analyzeOk(text));
         var i = 0;
         while (i < indexes.length) {
             TracedAssertions.assertEqualsFontRole(expected, r.get(indexes[i]));

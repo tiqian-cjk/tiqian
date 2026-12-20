@@ -1,5 +1,6 @@
 package org.tiqian.layout;
 
+import org.tiqian.core.CoreTestSupport;
 import org.tiqian.core.*;
 import org.tiqian.clreq.*;
 import org.tiqian.layout.ParagraphLayoutEngine.ExplainableStubParagraphLayoutEngine;
@@ -12,8 +13,8 @@ class HyphenationLayoutTestSupport {
     public static function layoutWith(h:Hyphenator, content:String, width:Float):LayoutResult {
         final text = content;
         final w = width;
-        return new ExplainableStubParagraphLayoutEngine(null, null, null, null, null, null, null, null, null, null, null,
-            h).layout(new LayoutInput(new TiqianTextContent(text), null, new ParagraphStyle(null, null, null, Ic.Zero), new LayoutConstraints(w)));
+        return CoreTestSupport.expectOk(new ExplainableStubParagraphLayoutEngine(null, null, null, null, null, null, null, null, null, null, null,
+            h).layout(new LayoutInput(new TiqianTextContent(text), null, new ParagraphStyle(null, null, null, Ic.Zero), CoreTestSupport.layoutConstraints(w))), "layout");
     }
 
     public static function pushOutResolver():ClreqProfileResolver

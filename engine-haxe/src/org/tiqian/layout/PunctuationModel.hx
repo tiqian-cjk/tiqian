@@ -11,8 +11,10 @@ import org.tiqian.clreq.PunctuationWidthPolicy;
 import org.tiqian.core.Rect;
 import org.tiqian.core.AccurateSum;
 import org.tiqian.core.TextRange;
+import org.tiqian.core.TiqianError;
 import org.tiqian.core.TiqianIllegalArgumentException;
 import org.tiqian.core.TextRangeError;
+import std.Result;
 
 @:dataClass
 class PunctuationAtom {
@@ -103,17 +105,21 @@ class Glue {
     public final priority:Int;
     public final penalty:Int;
 
-    public function new(kind:GlueKind, min:Float, natural:Float, max:Float, priority:Int, penalty:Int) {
-        if (min > natural)
-            throw new TiqianIllegalArgumentException(Message("Glue min must not exceed natural."));
-        if (natural > max)
-            throw new TiqianIllegalArgumentException(Message("Glue natural must not exceed max."));
+    private function new(kind:GlueKind, min:Float, natural:Float, max:Float, priority:Int, penalty:Int) {
         this.kind = kind;
         this.min = min;
         this.natural = natural;
         this.max = max;
         this.priority = priority;
         this.penalty = penalty;
+    }
+
+    public static function create(kind:GlueKind, min:Float, natural:Float, max:Float, priority:Int, penalty:Int):Result<Glue, TiqianError> {
+        if (min > natural)
+            return Err(InvalidArgument("Glue min must not exceed natural."));
+        if (natural > max)
+            return Err(InvalidArgument("Glue natural must not exceed max."));
+        return Ok(new Glue(kind, min, natural, max, priority, penalty));
     }
 }
 
@@ -200,9 +206,14 @@ class PunctuationSpacingCompressor {
                 if (natural > 0) {
                     final adjusted = Math.max(0, natural - half);
                     final reduction = natural - adjusted;
-                    if (reduction > 0)
-                        out.push(new PunctuationSpacingAdjustment(new TextRange(left.range.start, right.range.end), lt >= rl ? left.range : right.range,
-                            left.char, right.char, natural, adjusted, reduction, "collapse-adjacent-punctuation-inner-glue"));
+                    if (reduction > 0) {
+                        switch (TextRange.create(left.range.start, right.range.end)) {
+                            case Ok(rr):
+                                out.push(new PunctuationSpacingAdjustment(rr, lt >= rl ? left.range : right.range,
+                                    left.char, right.char, natural, adjusted, reduction, "collapse-adjacent-punctuation-inner-glue"));
+                            case Err(_): out.length;
+                        }
+                    }
                 }
             }
             i++;
@@ -226,9 +237,14 @@ class PunctuationSpacingCompressor {
             if (natural <= 0)
                 continue;
             final adjusted = Math.max(0, natural - half);
-            if (natural - adjusted > 0)
-                out.push(new PunctuationSpacingAdjustment(new TextRange(left.range.start, left.range.end + 1), left.range, left.char, r, natural, adjusted,
-                    natural - adjusted, "collapse-cjk-closing-before-ascii-point-mark"));
+            if (natural - adjusted > 0) {
+                switch (TextRange.create(left.range.start, left.range.end + 1)) {
+                    case Ok(rr):
+                        out.push(new PunctuationSpacingAdjustment(rr, left.range, left.char, r, natural, adjusted,
+                            natural - adjusted, "collapse-cjk-closing-before-ascii-point-mark"));
+                    case Err(_): out.length;
+                }
+            }
         }
         return new PunctuationSpacingCompressionResult(out);
     }
@@ -250,7 +266,14 @@ class PunctuationAtomBuilder {
     public function buildAtIndex(text:String, index:Int, em:Float):Null<PunctuationAtom> {
         if (index < 0 || index >= text.length)
             return null;
-        return build(text.charAt(index), new TextRange(index, index + 1), em, null, null, null);
+        var range:Null<TextRange> = null;
+        switch (TextRange.create(index, index + 1)) {
+            case Ok(r): range = r;
+            case Err(_): range = null;
+        }
+        if (range == null)
+            return null;
+        return build(text.charAt(index), range, em, null, null, null);
     }
 
     public function build(char:String, range:TextRange, em:Float, ?inkInput:Null<PunctuationInkInput>, ?gluePlacement:Null<PunctuationGluePlacement>,
@@ -283,9 +306,22 @@ class PunctuationAtomBuilder {
         final forcedFloor = forced ? Math.min(policyFloor, .5 * em) : policyFloor;
         final target = halt == null ? forcedFloor : halt;
         final geo = compressionGeometry(advance, raw, target, ink, halt, inkInput == null ? null : inkInput.haltPlacementX, policy.punctuationClass, placement);
+        var leadGlue:Null<Glue> = null;
+        switch (Glue.create(PunctuationLeading, 0, geo.leadingTrim, geo.leadingTrim, 0, 0)) {
+            case Ok(g): leadGlue = g;
+            case Err(_): leadGlue = null;
+        }
+        if (leadGlue == null)
+            return null;
+        var trailGlue:Null<Glue> = null;
+        switch (Glue.create(PunctuationTrailing, 0, geo.trailingTrim, geo.trailingTrim, 0, 0)) {
+            case Ok(g): trailGlue = g;
+            case Err(_): trailGlue = null;
+        }
+        if (trailGlue == null)
+            return null;
         return new PunctuationAtom(range, char, policy.punctuationClass, advance, ink, geo.bodyWidth, halt, geo.haltValidation,
-            new Glue(PunctuationLeading, 0, geo.leadingTrim, geo.leadingTrim, 0, 0),
-            new Glue(PunctuationTrailing, 0, geo.trailingTrim, geo.trailingTrim, 0, 0), geo.anchor, (forced ? geo.source + "FixedHalfWidth" : geo.source),
+            leadGlue, trailGlue, geo.anchor, (forced ? geo.source + "FixedHalfWidth" : geo.source),
             policyFloor, inkWidth, center, geo.inkBodyFloor, geo.inkContainmentApplied, ink == null && inkInput != null ? inkInput.boundsFallbackReason : null,
             Math.max(0, advance
                 - raw), shift,

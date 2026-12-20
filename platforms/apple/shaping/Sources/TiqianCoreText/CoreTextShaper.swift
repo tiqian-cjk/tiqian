@@ -74,7 +74,7 @@ public final class CoreTextShaper: TextShaper {
             let startX = shaped.xs[index]
             let endX = index + 1 < count ? shaped.xs[index + 1] : advance
             let glyphAdvance = shaped.verticalForms ? advance / Float(count) : max(endX - startX, 0)
-            glyphs.append(try Glyph(
+            glyphs.append(try Glyph.create(
                 shaped.glyphIDs[index],
                 input.range,
                 glyphAdvance,

@@ -48,7 +48,7 @@ class SkipInkTest {
             LayoutInput(
                 content = TiqianTextContent(text),
                 textStyle = TextStyle(fontSize = size),
-                constraints = LayoutConstraints(maxWidth = 9999f),
+                constraints = LayoutConstraints.create(maxWidth = 9999f),
                 decorations = listOf(DecorationSpan(TextRange(0, text.length), DecorationKind.ProperNoun)),
             ),
         )

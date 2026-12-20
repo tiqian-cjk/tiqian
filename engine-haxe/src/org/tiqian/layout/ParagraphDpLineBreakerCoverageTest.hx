@@ -1,5 +1,10 @@
 package org.tiqian.layout;
 
+import std.Result;
+
+import org.tiqian.layout.LayoutTestSupport;
+import org.tiqian.core.TiqianError;
+import org.tiqian.core.CoreTestSupport;
 import org.tiqian.core.*;
 import org.tiqian.test.trace.*;
 import org.tiqian.layout.ProgressiveBreakDecisions.ShrinkOpportunity;
@@ -22,14 +27,14 @@ class ParagraphDpLineBreakerCoverageTest {
 
     @:test public static function mismatchedNaturalAndAdjustedSizesAreRejected():Void {
         ParagraphDpLineBreakerCoverageTestSupport.rec("mismatchedNaturalAndAdjustedSizesAreRejected");
-        var e = TracedAssertions.assertFailsWith(function() new ParagraphDpLineBreaker().breakLines(ParagraphDpLineBreakerCoverageTestSupport.han(2), ParagraphDpLineBreakerCoverageTestSupport.han(1), 100));
-        TracedAssertions.assertTrue(e.message.indexOf("cluster-for-cluster") >= 0, e.message);
+        var e = TracedAssertions.assertFailsWith(null, () -> LayoutTestSupport.paragraphDpLineBreaker().breakLines(ParagraphDpLineBreakerCoverageTestSupport.han(2), ParagraphDpLineBreakerCoverageTestSupport.han(1), 100));
+        TracedAssertions.assertTrue(e != null && TiqianErrors.message(e).indexOf("cluster-for-cluster") >= 0, e == null ? "null" : TiqianErrors.message(e));
     }
 
     @:test public static function negativeCandidateWindowIsRejected():Void {
         ParagraphDpLineBreakerCoverageTestSupport.rec("negativeCandidateWindowIsRejected");
-        var e = TracedAssertions.assertFailsWith(function() new ParagraphDpLineBreaker(-1).breakLines(ParagraphDpLineBreakerCoverageTestSupport.han(2), ParagraphDpLineBreakerCoverageTestSupport.han(2), 100));
-        TracedAssertions.assertTrue(e.message.indexOf("non-negative") >= 0, e.message);
+        var e = TracedAssertions.assertFailsWith(null, () -> ParagraphDpLineBreaker.create(-1));
+        TracedAssertions.assertTrue(e != null && TiqianErrors.message(e).indexOf("non-negative") >= 0, e == null ? "null" : TiqianErrors.message(e));
     }
 
     @:test public static function shrinkPrefixSkipsNonPositiveAndOutOfRangeOpportunities():Void {
@@ -71,7 +76,7 @@ class ParagraphDpLineBreakerCoverageTest {
     @:test public static function tierPromotionRoutesTheRepairReasonThroughThePromotionCode():Void {
         ParagraphDpLineBreakerCoverageTestSupport.rec("tierPromotionRoutesTheRepairReasonThroughThePromotionCode");
         var c = ParagraphDpLineBreakerCoverageTestSupport.latin();
-        var span = new TextRange(0, 5);
+        var span = CoreTestSupport.textRange(0, 5);
         var s = ParagraphDpLineBreakerCoverageTestSupport.solve(c, 80, [new ShrinkOpportunity(2, 2, 5, ShrinkChannel.RawAdvance)], null, true, null,
             ParagraphDpLineBreakerCoverageTestSupport.opp([2, 3], [span, span], [ProgressiveBreakTier.Emergency, ProgressiveBreakTier.Whitespace]));
         TracedAssertions.assertEqualsIntRange(new IntRange(0, 2), s.lines[0].clusterRange, ParagraphDpLineBreakerTestSupport.linesString(s));
@@ -83,7 +88,7 @@ class ParagraphDpLineBreakerCoverageTest {
         ParagraphDpLineBreakerCoverageTestSupport.rec("promotionCheckReturnsFalseWhenTheCandidateEndHasNoOpportunity");
         var c = ParagraphDpLineBreakerCoverageTestSupport.latin();
         var s = ParagraphDpLineBreakerCoverageTestSupport.solve(c, 80, [new ShrinkOpportunity(2, 2, 5, ShrinkChannel.RawAdvance)], null, true, null,
-            ParagraphDpLineBreakerCoverageTestSupport.opp([2], [new TextRange(0, 5)], [ProgressiveBreakTier.Emergency]));
+            ParagraphDpLineBreakerCoverageTestSupport.opp([2], [CoreTestSupport.textRange(0, 5)], [ProgressiveBreakTier.Emergency]));
         TracedAssertions.assertEqualsIntRange(new IntRange(0, 1), s.lines[0].clusterRange, ParagraphDpLineBreakerTestSupport.linesString(s));
         TracedAssertions.assertTrue(s.lines[0].repair == null, ParagraphDpLineBreakerTestSupport.repairsString(s));
     }
@@ -130,6 +135,6 @@ class CustomBreaker implements LineBreaker {
     public function breakLines(n:Array<Cluster>, a:Array<Cluster>, w:Float, ?s:Array<ShrinkOpportunity>, ?u:UnbreakableRanges, i:Float = 0.0,
             ?h:std.SortedSet<Int>, ?e:Array<IntRange>, ?fs:Null<std.SortedSet<Int>>, ?fe:std.SortedSet<Int>, ?hy:std.SortedSet<Int>, ?cj:std.SortedSet<Int>,
             ?mc:Float, ?sw:std.SortedSet<Int>, sc:Float = 0.0, p:Bool = false, bias:Float = 1.0, ?hb:std.SortedSet<Int>, ?nc:std.SortedSet<Int>,
-            ?pr:SortedMap<Int, ProgressiveBreakOpportunity>, ?gb:std.SortedSet<Int>, ?na:std.ReadOnlyArray<Float>, ?aa:std.ReadOnlyArray<Float>):LineSolution
-        return new LineSolution([]);
+            ?pr:SortedMap<Int, ProgressiveBreakOpportunity>, ?gb:std.SortedSet<Int>, ?na:std.ReadOnlyArray<Float>, ?aa:std.ReadOnlyArray<Float>):Result<LineSolution, TiqianError>
+        return Ok(new LineSolution([]));
 }

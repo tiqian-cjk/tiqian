@@ -1,5 +1,6 @@
 package org.tiqian.layout;
 
+import org.tiqian.core.CoreTestSupport;
 import org.tiqian.core.Cluster;
 import org.tiqian.core.IntRange;
 import org.tiqian.core.TextRange;
@@ -22,7 +23,7 @@ class JustifierJfTestSupport {
     public static var em:Float = 16.0;
 
     public static function c(text:String, index:Int, ?advance:Null<Float>, ?fontKey:Null<String>):Cluster
-        return new Cluster(new TextRange(index, index + text.length), text, fontKey == null ? "k" : fontKey, advance == null ? em : advance);
+        return new Cluster(CoreTestSupport.textRange(index, index + text.length), text, fontKey == null ? "k" : fontKey, advance == null ? em : advance);
 
     public static function e(?leading:Null<EastAsianSpacingValue>, ?trailing:Null<EastAsianSpacingValue>, ?wide:Null<Bool>):EastAsianSpacingEdges
         return new EastAsianSpacingEdges(leading == null ? EastAsianSpacingValue.Other : leading, trailing == null ? EastAsianSpacingValue.Other : trailing,
@@ -34,8 +35,8 @@ class JustifierJfTestSupport {
             ?vs:Null<SortedSet<Int>>, ?uo:Null<SortedSet<Int>>, ?pref:Null<SortedMap<Int, InlineObjectPreferredStretch>>,
             ?te:Null<SortedMap<Int, ProgressiveBreakTier>>, ?emg:Null<SortedMap<Int, String>>, ?pem:Null<SortedMap<Int, String>>):JustificationPlan {
         var x = new Justifier();
-        return x.justify(c, roles, edges, r, maxWidth, fontSize == null ? em : fontSize, skip == null ? false : skip, skipReason,
-            allow == null ? true : allow, base == null ? 0.25 : base, max == null ? 0.5 : max, ns, nsa, br, ph, v, vs, uo, pref, te, emg, pem);
+        return CoreTestSupport.expectOk(x.justify(c, roles, edges, r, maxWidth, fontSize == null ? em : fontSize, skip == null ? false : skip, skipReason,
+            allow == null ? true : allow, base == null ? 0.25 : base, max == null ? 0.5 : max, ns, nsa, br, ph, v, vs, uo, pref, te, emg, pem), "JustifierJfTestSupport.justify");
     }
 
     public static function set(xs:Array<Int>):SortedSet<Int> {
@@ -236,7 +237,7 @@ class JustifierJfTest {
         var ks = [-1, 2, 5];
         var i2 = 0;
         while (i2 < ks.length) {
-            b.put(ks[i2], new InlineObjectPreferredStretch(InlineObjectPreferredStretchKind.Relation, 0, 4));
+            b.put(ks[i2], CoreTestSupport.inlineObjectPreferredStretch(InlineObjectPreferredStretchKind.Relation, 0, 4));
             i2++;
         }
         var p = JustifierJfTestSupport.justify(c, r, e, new IntRange(0, 2), 60, 16, false, null, true, .25, .5, null, null, null, null, null, null, null,

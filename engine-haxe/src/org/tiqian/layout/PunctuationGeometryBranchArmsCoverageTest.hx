@@ -1,5 +1,7 @@
 package org.tiqian.layout;
 
+import org.tiqian.layout.LayoutTestSupport;
+import org.tiqian.core.CoreTestSupport;
 import org.tiqian.core.*;
 import org.tiqian.clreq.*;
 import org.tiqian.font.FontRole;
@@ -24,10 +26,10 @@ using std.RecordCopy;
     @:test public static function haltAdvanceIsRejectedAtZeroAndAtFullWidth():Void {
         PunctuationGeometryBranchArmsCoverageTestSupport.t("haltAdvanceIsRejectedAtZeroAndAtFullWidth");
         var b = new PunctuationAtomBuilder();
-        var z = b.build('，', new TextRange(0, 1), PunctuationGeometryBranchArmsCoverageTestSupport.E, new PunctuationInkInput(16, null, 0));
+        var z = b.build('，', CoreTestSupport.textRange(0, 1), PunctuationGeometryBranchArmsCoverageTestSupport.E, new PunctuationInkInput(16, null, 0));
         TracedAssertions.assertEqualsNullableFloat(null, z.haltAdvance);
         TracedAssertions.assertEqualsString("ProfileGlueFallbackWithoutFontGeometry", z.geometrySource);
-        var f = b.build('，', new TextRange(0, 1), PunctuationGeometryBranchArmsCoverageTestSupport.E, new PunctuationInkInput(16, null, 16));
+        var f = b.build('，', CoreTestSupport.textRange(0, 1), PunctuationGeometryBranchArmsCoverageTestSupport.E, new PunctuationInkInput(16, null, 16));
         TracedAssertions.assertEqualsNullableFloat(null, f.haltAdvance);
         TracedAssertions.assertEqualsString("ProfileGlueFallbackWithoutFontGeometry", f.geometrySource);
     }
@@ -35,20 +37,20 @@ using std.RecordCopy;
     @:test public static function nonFiniteHaltPlacementIsIgnored():Void {
         PunctuationGeometryBranchArmsCoverageTestSupport.t("nonFiniteHaltPlacementIsIgnored");
         var b = new PunctuationAtomBuilder();
-        var a = b.build('·', new TextRange(0, 1), PunctuationGeometryBranchArmsCoverageTestSupport.E,
+        var a = b.build('·', CoreTestSupport.textRange(0, 1), PunctuationGeometryBranchArmsCoverageTestSupport.E,
             new PunctuationInkInput(16, new Rect(8, 4, 16, 12), 8, Math.NaN));
         TracedAssertions.assertEqualsString("FontHaltAdvanceWithInkBoundsFittedPlacement", a.geometrySource);
-        var x = b.build('，', new TextRange(0, 1), PunctuationGeometryBranchArmsCoverageTestSupport.E, new PunctuationInkInput(16, null, 8, Math.NaN));
+        var x = b.build('，', CoreTestSupport.textRange(0, 1), PunctuationGeometryBranchArmsCoverageTestSupport.E, new PunctuationInkInput(16, null, 8, Math.NaN));
         TracedAssertions.assertEqualsString("FontHaltAdvanceWithProfileFallback", x.geometrySource);
         TracedAssertions.assertEqualsFloat(8, x.trailingGlue.natural);
     }
 
     @:test public static function unionIgnoresGlyphsWithoutBounds():Void {
         PunctuationGeometryBranchArmsCoverageTestSupport.t("unionIgnoresGlyphsWithoutBounds");
-        var c = new Cluster(new TextRange(0, 1), "，", "cjk", 16, "，");
+        var c = new Cluster(CoreTestSupport.textRange(0, 1), "，", "cjk", 16, "，");
         var gs = [
-            new Glyph(1, new TextRange(0, 1), 8, 0, 0, null, new Rect(0, 0, 8, 16)),
-            new Glyph(2, new TextRange(0, 1), 6, 8, 0, null, null)
+            CoreTestSupport.glyph(1, CoreTestSupport.textRange(0, 1), 8, 0, 0, null, new Rect(0, 0, 8, 16)),
+            CoreTestSupport.glyph(2, CoreTestSupport.textRange(0, 1), 6, 8, 0, null, null)
         ];
         var a = PunctuationGeometryStage.punctuationAtoms(c, 16, new PunctuationAtomBuilder(), gs, PunctuationGluePlacement.MainlandSimplified,
             new PunctuationWidthPolicy())[0];
@@ -95,7 +97,7 @@ using std.RecordCopy;
         ];
         var r = new ClreqKinsokuRule();
         TracedAssertions.assertTrue(cs.inlineObjectAttachedMarks([FontRole.Unknown, FontRole.WesternText], KinsokuLevel.Basic, r).length == 0);
-        var x = cs.inlineObjectAttachedKinsoku([new InlineObjectAttachedMark(0, [], 1)], cs, KinsokuLevel.Basic, 10, 10);
+        var x = CoreTestSupport.expectOk(cs.inlineObjectAttachedKinsoku([new InlineObjectAttachedMark(0, [], 1)], cs, KinsokuLevel.Basic, 10, 10), "PGBACT:99");
         TracedAssertions.assertTrue(x.extendableHangRanges.length == 0);
         TracedAssertions.assertTrue(x.impossibleMeasureHangEligibleClusters.size() == 0);
         TracedAssertions.assertEqualsInt(1, x.decisions.length);
@@ -108,20 +110,18 @@ using std.RecordCopy;
             PunctuationGeometryBranchArmsCoverageTestSupport.c("中", 0),
             PunctuationGeometryBranchArmsCoverageTestSupport.c("", 1, 16, "latin", "x")
         ];
-        TracedAssertions.assertTrue(a.attachedAsciiPointMarkKinsoku([FontRole.CjkText, FontRole.WesternText], a, KinsokuLevel.Basic, 100, 100)
-            .decisions.length == 0);
+        TracedAssertions.assertTrue(CoreTestSupport.expectOk(a.attachedAsciiPointMarkKinsoku([FontRole.CjkText, FontRole.WesternText], a, KinsokuLevel.Basic, 100, 100), "PGBACT").decisions.length == 0);
         var b = [
             PunctuationGeometryBranchArmsCoverageTestSupport.c("", 0, 16, "latin", "x"),
             PunctuationGeometryBranchArmsCoverageTestSupport.c(",", 0, 16, "latin")
         ];
-        TracedAssertions.assertTrue(b.attachedAsciiPointMarkKinsoku([FontRole.WesternText, FontRole.WesternText], b, KinsokuLevel.Basic, 100, 100)
-            .decisions.length == 0);
+        TracedAssertions.assertTrue(CoreTestSupport.expectOk(b.attachedAsciiPointMarkKinsoku([FontRole.WesternText, FontRole.WesternText], b, KinsokuLevel.Basic, 100, 100), "PGBACT").decisions.length == 0);
         var d = [
             PunctuationGeometryBranchArmsCoverageTestSupport.c("中", 0),
             PunctuationGeometryBranchArmsCoverageTestSupport.c(",", 1, 8, "latin"),
             PunctuationGeometryBranchArmsCoverageTestSupport.c("", 2, 16, "latin", "x")
         ];
-        var dr = d.attachedAsciiPointMarkKinsoku([FontRole.CjkText, FontRole.WesternText, FontRole.WesternText], d, KinsokuLevel.Basic, 100, 100);
+        var dr = CoreTestSupport.expectOk(d.attachedAsciiPointMarkKinsoku([FontRole.CjkText, FontRole.WesternText, FontRole.WesternText], d, KinsokuLevel.Basic, 100, 100), "PGBACT:125");
         TracedAssertions.assertEqualsRendered("[[0, 1]]", PunctuationGeometryBranchArmsCoverageTestSupport.render(dr.unbreakableRanges));
         TracedAssertions.assertEqualsInt(1, dr.decisions.length);
         var e = [
@@ -129,7 +129,7 @@ using std.RecordCopy;
             PunctuationGeometryBranchArmsCoverageTestSupport.c(",", 1, 8, "latin"),
             PunctuationGeometryBranchArmsCoverageTestSupport.c(",", 3, 8, "latin")
         ];
-        var er = e.attachedAsciiPointMarkKinsoku([FontRole.CjkText, FontRole.WesternText, FontRole.WesternText], e, KinsokuLevel.Basic, 100, 100);
+        var er = CoreTestSupport.expectOk(e.attachedAsciiPointMarkKinsoku([FontRole.CjkText, FontRole.WesternText, FontRole.WesternText], e, KinsokuLevel.Basic, 100, 100), "PGBACT:133");
         TracedAssertions.assertEqualsRendered("[[0, 1]]", PunctuationGeometryBranchArmsCoverageTestSupport.render(er.unbreakableRanges));
         TracedAssertions.assertEqualsInt(1, er.decisions.length);
     }
@@ -149,11 +149,11 @@ using std.RecordCopy;
             PunctuationGeometryBranchArmsCoverageTestSupport.c("中", 0),
             PunctuationGeometryBranchArmsCoverageTestSupport.c("r", 1, 16, "latin")
         ];
-        var r = x.applyAutoSpacePolicy([
+        var r = CoreTestSupport.expectOk(x.applyAutoSpacePolicy([
             PunctuationGeometryBranchArmsCoverageTestSupport.e(EastAsianSpacingValue.Wide, EastAsianSpacingValue.Wide),
             PunctuationGeometryBranchArmsCoverageTestSupport.e(EastAsianSpacingValue.Other, EastAsianSpacingValue.Other)
         ], [InlineAttachment.None, InlineAttachment.Previous], AutoSpacePolicy.Default,
-            16);
+            16), "PunctuationGeometryBranchArmsCoverageTest.hx:153");
         TracedAssertions.assertTrue(r.decisions.length == 0);
         TracedAssertions.assertEqualsFloat(16, r.clusters[1].advance);
     }
@@ -170,7 +170,7 @@ using std.RecordCopy;
             PunctuationGeometryBranchArmsCoverageTestSupport.e(EastAsianSpacingValue.Narrow, EastAsianSpacingValue.Other),
             PunctuationGeometryBranchArmsCoverageTestSupport.e(EastAsianSpacingValue.Wide, EastAsianSpacingValue.Wide)
         ];
-        var r = x.applyAutoSpacePolicy(a, [InlineAttachment.None, InlineAttachment.Previous, InlineAttachment.None], AutoSpacePolicy.Default, 16);
+        var r = CoreTestSupport.expectOk(x.applyAutoSpacePolicy(a, [InlineAttachment.None, InlineAttachment.Previous, InlineAttachment.None], AutoSpacePolicy.Default, 16), "PunctuationGeometryBranchArmsCoverageTest.hx:174");
         TracedAssertions.assertTrue(r.decisions.length == 0);
         TracedAssertions.assertTrue(r.decisions.length == 0);
     }
@@ -182,12 +182,12 @@ using std.RecordCopy;
             PunctuationGeometryBranchArmsCoverageTestSupport.c(" ", 1, 16, "latin"),
             PunctuationGeometryBranchArmsCoverageTestSupport.c("", 2, 16, "latin", "y")
         ];
-        var r = x.applyAutoSpacePolicy([
+        var r = CoreTestSupport.expectOk(x.applyAutoSpacePolicy([
             PunctuationGeometryBranchArmsCoverageTestSupport.e(EastAsianSpacingValue.Wide, EastAsianSpacingValue.Wide),
             PunctuationGeometryBranchArmsCoverageTestSupport.e(EastAsianSpacingValue.Other, EastAsianSpacingValue.Other),
             PunctuationGeometryBranchArmsCoverageTestSupport.e(EastAsianSpacingValue.Narrow, EastAsianSpacingValue.Narrow)
         ],
-            [InlineAttachment.None, InlineAttachment.None, InlineAttachment.None], AutoSpacePolicy.Default, 16);
+            [InlineAttachment.None, InlineAttachment.None, InlineAttachment.None], AutoSpacePolicy.Default, 16), "PunctuationGeometryBranchArmsCoverageTest.hx:186");
         TracedAssertions.assertTrue(r.decisions.length == 0);
         TracedAssertions.assertEqualsFloat(16, r.clusters[1].advance);
         var y = [
@@ -195,24 +195,24 @@ using std.RecordCopy;
             PunctuationGeometryBranchArmsCoverageTestSupport.c(" ", 1, 16, "latin"),
             PunctuationGeometryBranchArmsCoverageTestSupport.c("中", 2)
         ];
-        var z = y.applyAutoSpacePolicy([
+        var z = CoreTestSupport.expectOk(y.applyAutoSpacePolicy([
             PunctuationGeometryBranchArmsCoverageTestSupport.e(EastAsianSpacingValue.Narrow, EastAsianSpacingValue.Narrow),
             PunctuationGeometryBranchArmsCoverageTestSupport.e(EastAsianSpacingValue.Other, EastAsianSpacingValue.Other),
             PunctuationGeometryBranchArmsCoverageTestSupport.e(EastAsianSpacingValue.Wide, EastAsianSpacingValue.Wide)
         ],
-            [InlineAttachment.None, InlineAttachment.None, InlineAttachment.None], AutoSpacePolicy.Default, 16);
+            [InlineAttachment.None, InlineAttachment.None, InlineAttachment.None], AutoSpacePolicy.Default, 16), "PunctuationGeometryBranchArmsCoverageTest.hx:199");
         TracedAssertions.assertTrue(z.decisions.length == 0);
         var w = [
             PunctuationGeometryBranchArmsCoverageTestSupport.c("中", 0),
             PunctuationGeometryBranchArmsCoverageTestSupport.c(" ", 1, 16, "latin"),
             PunctuationGeometryBranchArmsCoverageTestSupport.c("中", 2)
         ];
-        var wr = w.applyAutoSpacePolicy([
+        var wr = CoreTestSupport.expectOk(w.applyAutoSpacePolicy([
             PunctuationGeometryBranchArmsCoverageTestSupport.e(EastAsianSpacingValue.Wide, EastAsianSpacingValue.Wide),
             PunctuationGeometryBranchArmsCoverageTestSupport.e(EastAsianSpacingValue.Other, EastAsianSpacingValue.Other),
             PunctuationGeometryBranchArmsCoverageTestSupport.e(EastAsianSpacingValue.Wide, EastAsianSpacingValue.Wide)
         ],
-            [InlineAttachment.None, InlineAttachment.None, InlineAttachment.None], AutoSpacePolicy.Default, 16);
+            [InlineAttachment.None, InlineAttachment.None, InlineAttachment.None], AutoSpacePolicy.Default, 16), "PunctuationGeometryBranchArmsCoverageTest.hx:211");
         TracedAssertions.assertTrue(wr.decisions.length == 0);
         TracedAssertions.assertEqualsFloat(16, wr.clusters[1].advance);
     }
@@ -246,8 +246,8 @@ using std.RecordCopy;
     @:test public static function inlineBoxSpanWithZeroNetStructuralEdgeStillAppliesLeading():Void {
         PunctuationGeometryBranchArmsCoverageTestSupport.t("inlineBoxSpanWithZeroNetStructuralEdgeStillAppliesLeading");
         var r = [PunctuationGeometryBranchArmsCoverageTestSupport.c("a", 0, 8, "latin")].applyInlineBoxSpans([
-            new InlineBoxSpan(new TextRange(0, 1), 2),
-            new InlineBoxSpan(new TextRange(0, 1), 0, -2)
+            new InlineBoxSpan(CoreTestSupport.textRange(0, 1), 2),
+            new InlineBoxSpan(CoreTestSupport.textRange(0, 1), 0, -2)
         ]);
         TracedAssertions.assertEqualsFloat(8, r.clusters[0].advance);
         TracedAssertions.assertEqualsFloat(2, r.clusters[0].leadingLayoutAdvance);
@@ -259,7 +259,7 @@ using std.RecordCopy;
         PunctuationGeometryBranchArmsCoverageTestSupport.t("resolveClustersAppliesGlyphShiftWithUnchangedAdvance");
         var cs = [PunctuationGeometryBranchArmsCoverageTestSupport.c("「", 0, 16, "cjk")];
         var aa = PunctuationGeometryStage.punctuationAtoms(cs[0], 16, new PunctuationAtomBuilder(),
-            [new Glyph(1, new TextRange(0, 1), 8, 0, 0, null, new Rect(0, 0, 8, 16))], PunctuationGluePlacement.MainlandSimplified,
+            [CoreTestSupport.glyph(1, CoreTestSupport.textRange(0, 1), 8, 0, 0, null, new Rect(0, 0, 8, 16))], PunctuationGluePlacement.MainlandSimplified,
             new PunctuationWidthPolicy());
         var r = PunctuationGeometryLedger.from(cs, aa, new PunctuationSpacingCompressionResult([])).resolveClusters();
         TracedAssertions.assertEqualsFloat(16, r[0].advance);
@@ -285,8 +285,8 @@ using std.RecordCopy;
             PunctuationGeometryBranchArmsCoverageTestSupport.c("「", 2, 16, "cjk")
         ];
         var aa = PunctuationGeometryBranchArmsCoverageTestSupport.atoms(cs);
-        var r = PunctuationGeometryLedger.from(cs, aa, new PunctuationSpacingCompressionResult([]))
-            .resolveAttachedInlinePunctuationBoundaries([InlineAttachment.None, InlineAttachment.Previous, InlineAttachment.None], aa, 16);
+        var r = CoreTestSupport.expectOk(PunctuationGeometryLedger.from(cs, aa, new PunctuationSpacingCompressionResult([]))
+            .resolveAttachedInlinePunctuationBoundaries([InlineAttachment.None, InlineAttachment.Previous, InlineAttachment.None], aa, 16), "PunctuationGeometryBranchArmsCoverageTest.hx:289");
         TracedAssertions.assertTrue(r.decisions.length == 0);
         TracedAssertions.assertTrue(r.trailingGlueByCluster.size() == 0);
         TracedAssertions.assertEqualsFloat(16, r.geometry.resolveClusters()[2].advance);
@@ -300,8 +300,8 @@ using std.RecordCopy;
             PunctuationGeometryBranchArmsCoverageTestSupport.c("", 4, 16, "latin", "a")
         ];
         var aa = PunctuationGeometryBranchArmsCoverageTestSupport.atoms(cs);
-        var r = PunctuationGeometryLedger.from(cs, aa, new PunctuationSpacingCompressionResult([]))
-            .resolveAttachedInlinePunctuationBoundaries([InlineAttachment.None, InlineAttachment.Previous, InlineAttachment.None], aa, 16);
+        var r = CoreTestSupport.expectOk(PunctuationGeometryLedger.from(cs, aa, new PunctuationSpacingCompressionResult([]))
+            .resolveAttachedInlinePunctuationBoundaries([InlineAttachment.None, InlineAttachment.Previous, InlineAttachment.None], aa, 16), "PunctuationGeometryBranchArmsCoverageTest.hx:304");
         TracedAssertions.assertEqualsString("\u0000", r.decisions[0].rightChar);
         TracedAssertions.assertEqualsString("AttachedInlineVirtualPunctuationBoundary:natural", r.decisions[0].reason);
         TracedAssertions.assertEqualsFloat(8, r.trailingGlueByCluster.get(1));
@@ -310,9 +310,9 @@ using std.RecordCopy;
             PunctuationGeometryBranchArmsCoverageTestSupport.c("r", 1, 16, "latin"),
             PunctuationGeometryBranchArmsCoverageTestSupport.c("「", 4)
         ];
-        var pr = PunctuationGeometryLedger.from(ps, PunctuationGeometryBranchArmsCoverageTestSupport.atoms(ps), new PunctuationSpacingCompressionResult([]))
+        var pr = CoreTestSupport.expectOk(PunctuationGeometryLedger.from(ps, PunctuationGeometryBranchArmsCoverageTestSupport.atoms(ps), new PunctuationSpacingCompressionResult([]))
             .resolveAttachedInlinePunctuationBoundaries([InlineAttachment.None, InlineAttachment.Previous, InlineAttachment.None],
-                PunctuationGeometryBranchArmsCoverageTestSupport.atoms(ps), 16);
+                PunctuationGeometryBranchArmsCoverageTestSupport.atoms(ps), 16), "PunctuationGeometryBranchArmsCoverageTest.hx:314");
         TracedAssertions.assertEqualsString("\u0000", pr.decisions[0].leftChar);
         TracedAssertions.assertEqualsString("AttachedInlineVirtualPunctuationBoundary:adjacent-punctuation", pr.decisions[0].reason);
     }
@@ -326,9 +326,9 @@ using std.RecordCopy;
         ];
         var aa = PunctuationGeometryBranchArmsCoverageTestSupport.atoms(cs);
         var widened = aa.copy();
-        widened[0] = widened[0].copy(trailingGlue = widened[0].trailingGlue.copy(natural = 12, max = 12));
-        var r = PunctuationGeometryLedger.from(cs, widened, new PunctuationSpacingCompressionResult([]))
-            .resolveAttachedInlinePunctuationBoundaries([InlineAttachment.None, InlineAttachment.Previous, InlineAttachment.None], widened, 16);
+        widened[0] = widened[0].copy(trailingGlue = LayoutTestSupport.glue(widened[0].trailingGlue.kind, widened[0].trailingGlue.min, 12, 12, widened[0].trailingGlue.priority, widened[0].trailingGlue.penalty));
+        var r = CoreTestSupport.expectOk(PunctuationGeometryLedger.from(cs, widened, new PunctuationSpacingCompressionResult([]))
+            .resolveAttachedInlinePunctuationBoundaries([InlineAttachment.None, InlineAttachment.Previous, InlineAttachment.None], widened, 16), "PunctuationGeometryBranchArmsCoverageTest.hx:331");
         TracedAssertions.assertEqualsFloat(4, r.trailingGlueByCluster.get(1));
         TracedAssertions.assertEqualsFloat(20, r.geometry.resolveClusters()[1].advance);
     }
@@ -341,7 +341,7 @@ using std.RecordCopy;
         ];
         var aa = PunctuationGeometryBranchArmsCoverageTestSupport.atoms(cs);
         var s = [
-            new PunctuationSpacingAdjustment(new TextRange(0, 2), new TextRange(0, 1), '中', '。', 8, 0, 8, "test-stray")
+            new PunctuationSpacingAdjustment(CoreTestSupport.textRange(0, 2), CoreTestSupport.textRange(0, 1), '中', '。', 8, 0, 8, "test-stray")
         ];
         var m = PunctuationGeometryLedger.from(cs, aa, new PunctuationSpacingCompressionResult(s)).glueCapacities();
         TracedAssertions.assertFalse(m.has(0));
@@ -375,8 +375,8 @@ using std.RecordCopy;
             PunctuationGeometryBranchArmsCoverageTestSupport.c("「", 2, 16, "cjk")
         ];
         var aa = PunctuationGeometryBranchArmsCoverageTestSupport.atoms(cs);
-        var r = PunctuationGeometryLedger.from(cs, aa, new PunctuationSpacingCompressionResult([]))
-            .resolveAttachedInlinePunctuationBoundaries([InlineAttachment.None, InlineAttachment.Previous, InlineAttachment.None], [], 16);
+        var r = CoreTestSupport.expectOk(PunctuationGeometryLedger.from(cs, aa, new PunctuationSpacingCompressionResult([]))
+            .resolveAttachedInlinePunctuationBoundaries([InlineAttachment.None, InlineAttachment.Previous, InlineAttachment.None], [], 16), "PunctuationGeometryBranchArmsCoverageTest.hx:379");
         TracedAssertions.assertEqualsString("AttachedInlineVirtualPunctuationBoundary:natural", r.decisions[0].reason);
         TracedAssertions.assertEqualsString("」", r.decisions[0].leftChar);
         TracedAssertions.assertEqualsFloat(8, r.trailingGlueByCluster.get(1));
@@ -394,7 +394,7 @@ class PunctuationGeometryBranchArmsCoverageTestSupport {
     public static inline var E:Float = 16;
 
     public static function c(s:String, i:Int, ?advance:Float = 16, ?font:String = "cjk", ?display:String = null):Cluster
-        return new Cluster(new TextRange(i, i + s.length), s, font, advance, display == null ? s : display);
+        return new Cluster(CoreTestSupport.textRange(i, i + s.length), s, font, advance, display == null ? s : display);
 
     public static function o(i:Int):Cluster
         return c("x", i, 8, "inline-object", "");

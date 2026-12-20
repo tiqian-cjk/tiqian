@@ -362,7 +362,14 @@ class LatinSegmentBreakPlanner {
             for (p in 0...(uniqueBounds.length - 1)) {
                 final pStart = uniqueBounds[p];
                 final pEnd = uniqueBounds[p + 1];
-                final pieceRange = new TextRange(pStart, pEnd);
+                final pieceRangeResult = TextRange.create(pStart, pEnd);
+                var pieceRange:Null<TextRange> = null;
+                switch (pieceRangeResult) {
+                    case Ok(r): pieceRange = r;
+                    case Err(_): pieceRange = null;
+                }
+                if (pieceRange == null)
+                    continue;
                 final pieceShaped = session.shapeSegment(decision, pieceRange);
                 final pieceTerms:Array<Float> = [];
                 for (clIdx in 0...pieceShaped.clusters.length) {
@@ -572,7 +579,14 @@ class LatinSegmentBreakPlanner {
                 }
                 if (!hasPieceHardCuts)
                     continue;
-                final pieceRange = new TextRange(pieceStart, pieceEnd);
+                final pieceRangeResult = TextRange.create(pieceStart, pieceEnd);
+                var pieceRange:Null<TextRange> = null;
+                switch (pieceRangeResult) {
+                    case Ok(r): pieceRange = r;
+                    case Err(_): pieceRange = null;
+                }
+                if (pieceRange == null)
+                    continue;
                 final pieceReason = ParagraphShapingStage.strongNonLexicalReason(text.substring(pieceStart, pieceEnd));
                 if (pieceReason != null) {
                     session.registerEmergencyTrackingEligibility(pieceRange, pieceReason);
@@ -618,7 +632,16 @@ class LatinSegmentBreakPlanner {
         // The hyphenator points are already sorted, unique and on grapheme boundaries.
         for (i in 0...(syllable.length + 1)) {
             final end = i < syllable.length ? wordRange.start + syllable[i] : wordRange.end;
-            final piece = new TextRange(start, end);
+            final pieceResult = TextRange.create(start, end);
+            var piece:Null<TextRange> = null;
+            switch (pieceResult) {
+                case Ok(r): piece = r;
+                case Err(_): piece = null;
+            }
+            if (piece == null) {
+                start = end;
+                continue;
+            }
             final shaped = session.shapeSegment(decision, piece);
             if (shaped.clusters.length == 1 && shaped.clusters[0].advance > measure) {
                 final graphemes = SourceInteractionBoundaries.sourceGraphemeBoundaries(text, piece);
@@ -711,7 +734,14 @@ class LatinSegmentBreakPlanner {
             final b = relBounds[i + 1];
             if (b - a <= 1)
                 continue;
-            final pieceRange = new TextRange(tokenRange.start + a, tokenRange.start + b);
+            final pieceRangeResult = TextRange.create(tokenRange.start + a, tokenRange.start + b);
+            var pieceRange:Null<TextRange> = null;
+            switch (pieceRangeResult) {
+                case Ok(r): pieceRange = r;
+                case Err(_): pieceRange = null;
+            }
+            if (pieceRange == null)
+                continue;
             final pieceShaped = session.shapeSegment(decision, pieceRange);
             final pieceTerms:Array<Float> = [];
             for (c in 0...pieceShaped.clusters.length)

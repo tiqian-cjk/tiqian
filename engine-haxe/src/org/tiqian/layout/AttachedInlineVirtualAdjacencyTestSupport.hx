@@ -1,5 +1,7 @@
 package org.tiqian.layout;
 
+import org.tiqian.core.CoreTestSupport;
+
 import org.tiqian.core.*;
 import org.tiqian.layout.LineBreaker.GreedyLineBreaker;
 import org.tiqian.layout.LineBreaker.LookaheadLineBreaker;
@@ -17,26 +19,26 @@ class AttachedInlineVirtualAdjacencyTestSupport {
     public static function layoutAttachedReference(text:String):LayoutResult {
         var idx = text.indexOf("[1]");
         var spans = [
-            new TextSpan(new TextRange(idx, idx + 3), new TextStyle(null, null, null, null, null, null, InlineAttachment.Previous))
+            new TextSpan(CoreTestSupport.textRange(idx, idx + 3), new TextStyle(null, null, null, null, null, null, InlineAttachment.Previous))
         ];
-        return new ExplainableStubParagraphLayoutEngine().layout(new LayoutInput(new TiqianTextContent(text, spans), null,
-            new ParagraphStyle(null, null, null, Ic.Zero), new LayoutConstraints(320.0)));
+        return CoreTestSupport.expectOk(new ExplainableStubParagraphLayoutEngine().layout(new LayoutInput(new TiqianTextContent(text, spans), null,
+            new ParagraphStyle(null, null, null, Ic.Zero), CoreTestSupport.layoutConstraints(320.0))), "layout");
     }
 
     public static function layoutWithBreaker(text:String, breaker:LineBreaker):LayoutResult {
         var spans = [
-            new TextSpan(new TextRange(2, 3), new TextStyle(null, null, null, null, null, null, InlineAttachment.Previous))
+            new TextSpan(CoreTestSupport.textRange(2, 3), new TextStyle(null, null, null, null, null, null, InlineAttachment.Previous))
         ];
         var engine = new ExplainableStubParagraphLayoutEngine(null, null, null, null, null, null, null, null, breaker);
-        return engine.layout(new LayoutInput(new TiqianTextContent(text, spans), null, new ParagraphStyle(null, null, null, Ic.Zero),
-            new LayoutConstraints(32.0)));
+        return CoreTestSupport.expectOk(engine.layout(new LayoutInput(new TiqianTextContent(text, spans), null, new ParagraphStyle(null, null, null, Ic.Zero),
+            CoreTestSupport.layoutConstraints(32.0))), "layout");
     }
 
     public static function breakers():Array<BreakerChoice> {
         return [
             {label: "greedy", breaker: new GreedyLineBreaker()},
             {label: "lookahead", breaker: new LookaheadLineBreaker()},
-            {label: "paragraph-dp", breaker: new ParagraphDpLineBreaker()}
+            {label: "paragraph-dp", breaker: LayoutTestSupport.paragraphDpLineBreaker()}
         ];
     }
 

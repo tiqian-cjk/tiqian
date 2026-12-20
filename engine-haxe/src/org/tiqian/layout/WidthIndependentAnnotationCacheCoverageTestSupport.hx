@@ -1,5 +1,6 @@
 package org.tiqian.layout;
 
+import org.tiqian.core.CoreTestSupport;
 import std.Result;
 using org.tiqian.layout.ProgressiveBreakTierPriority;
 
@@ -133,20 +134,20 @@ class WidthIndependentAnnotationCacheCoverageTestSupport {
      *  (participates, preferredStretch) before shrinkCapacity; here we forward
      *  the shrink-only shape used by the coverage fixture. */
     public static function boundaryShrink(shrinkCapacity:Float):InlineObjectBoundaryAdjustment
-        return new InlineObjectBoundaryAdjustment(null, null, shrinkCapacity, 0.0, null);
+        return CoreTestSupport.inlineObjectBoundaryAdjustment(null, null, shrinkCapacity, 0.0, null);
 
     /** Minimal paragraph annotation whose text field matches [label]; the real
      *  LRU cache stores WidthIndependentParagraphAnnotation values, and the
      *  coverage trace observes them by their text. */
     public static function annotationForText(label:String):WidthIndependentParagraphAnnotation {
-        final input = new LayoutInput(new TiqianTextContent(label), null, new ParagraphStyle(null, null, null, Ic.Zero), new LayoutConstraints(300));
+        final input = new LayoutInput(new TiqianTextContent(label), null, new ParagraphStyle(null, null, null, Ic.Zero), CoreTestSupport.layoutConstraints(300));
         return WidthIndependentAnnotationCacheFns.prepareWidthIndependentAnnotation(engine(), input, emptyTiers());
     }
 
     public static function textSpanList(text:String, fontSize:Float):Array<TextSpan> {
         final spans:Array<TextSpan> = [];
         for (i in 0...text.length)
-            spans.push(new TextSpan(new TextRange(i, i + 1), new TextStyle(null, fontSize)));
+            spans.push(new TextSpan(CoreTestSupport.textRange(i, i + 1), new TextStyle(null, fontSize)));
         return spans;
     }
 
@@ -189,10 +190,18 @@ class TiqianClreqFixedResolver implements ClreqProfileResolver {
 class ConflictingOpenTypeFeaturesShaper implements TextShaper {
     public function new() {}
 
-    public function shape(input:ShapingInput):std.Result<ShapingResult, org.tiqian.shaping.TextShaper.ShapingError> {
+    public function shape(input:ShapingInput):Result<ShapingResult, org.tiqian.shaping.TextShaper.ShapingError> {
         final cluster = new Cluster(input.range, input.text.substring(input.range.start, input.range.end), "test", 16.0, input.displayText);
-        final glyph1 = new Glyph(1, input.range, 8.0, 0.0);
-        final glyph2 = new Glyph(2, input.range, 8.0, 8.0);
+        var glyph1:Glyph = null;
+        switch (Glyph.create(1, input.range, 8.0, 0.0)) {
+            case Ok(v): glyph1 = v;
+            case Err(e): return Err(org.tiqian.shaping.TextShaper.ShapingError.Failed(org.tiqian.core.TiqianError.TiqianErrors.message(e)));
+        }
+        var glyph2:Glyph = null;
+        switch (Glyph.create(2, input.range, 8.0, 8.0)) {
+            case Ok(v): glyph2 = v;
+            case Err(e): return Err(org.tiqian.shaping.TextShaper.ShapingError.Failed(org.tiqian.core.TiqianError.TiqianErrors.message(e)));
+        }
         final run1 = new GlyphRun(input.range, "test", [glyph1], 8.0, ["feat1"]);
         final run2 = new GlyphRun(input.range, "test", [glyph2], 8.0, ["feat2"]);
         return Ok(new ShapingResult([cluster], [run1, run2]));
@@ -207,16 +216,20 @@ class NarrowInkShaper implements TextShaper {
     public function new()
         delegate = new ExplainableStubTextShaper();
 
-    public function shape(input:ShapingInput):std.Result<ShapingResult, org.tiqian.shaping.TextShaper.ShapingError> {
-        final r = std.Result.ResultTools.try_(delegate.shape(input));
+    public function shape(input:ShapingInput):Result<ShapingResult, org.tiqian.shaping.TextShaper.ShapingError> {
+        final r = ResultTools.try_(delegate.shape(input));
         final runs:Array<GlyphRun> = [];
         for (ri in 0...r.glyphRuns.length) {
             final run = r.glyphRuns[ri];
             final glyphs:Array<Glyph> = [];
             for (gi in 0...run.glyphs.length) {
                 final g = run.glyphs[gi];
-                glyphs.push(new Glyph(g.id, g.clusterRange, g.advance, g.x, g.y, g.renderFontKey, new Rect(4.0, 2.0, 12.0, 10.0), g.haltAdvance,
-                    g.haltPlacementX));
+                var ng:Glyph = null;
+                switch (Glyph.create(g.id, g.clusterRange, g.advance, g.x, g.y, g.renderFontKey, new Rect(4.0, 2.0, 12.0, 10.0), g.haltAdvance, g.haltPlacementX)) {
+                    case Ok(v): ng = v;
+                    case Err(e): return Err(org.tiqian.shaping.TextShaper.ShapingError.Failed(org.tiqian.core.TiqianError.TiqianErrors.message(e)));
+                }
+                glyphs.push(ng);
             }
             runs.push(new GlyphRun(run.range, run.fontKey, glyphs, run.advance));
         }

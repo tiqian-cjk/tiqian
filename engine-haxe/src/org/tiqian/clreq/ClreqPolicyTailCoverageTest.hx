@@ -1,5 +1,7 @@
 package org.tiqian.clreq;
 
+import org.tiqian.core.CoreTestSupport;
+
 import org.tiqian.core.Cluster;
 import org.tiqian.core.TextRange;
 import org.tiqian.layout.KinsokuRule.ClreqKinsokuRule;
@@ -56,7 +58,7 @@ class ClreqPolicyTailCoverageTest {
     @:test
     public static function kinsokuRuleAllowsClustersWithoutDisplayText():Void {
         new TestTraceRecorder("ClreqPolicyTailCoverageTest").section("kinsokuRuleAllowsClustersWithoutDisplayText");
-        final empty = new Cluster(new TextRange(0, 0), "", "stub", 0.0, "");
+        final empty = new Cluster(CoreTestSupport.textRange(0, 0), "", "stub", 0.0, "");
         final rule = new ClreqKinsokuRule();
         TracedAssertions.assertFalse(rule.forbiddenAtLineStart(empty));
         TracedAssertions.assertFalse(rule.forbiddenAtLineEnd(empty));

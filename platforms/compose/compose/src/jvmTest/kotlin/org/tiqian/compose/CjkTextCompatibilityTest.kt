@@ -102,7 +102,7 @@ class CjkTextCompatibilityTest {
     fun composeParagraphBaselineShiftLowersToMeasuredClusters() {
         val result = ParagraphMeasurer(ExplainableStubParagraphLayoutEngine()).measure(
             text = AnnotatedString("abc"),
-            constraints = LayoutConstraints(maxWidth = 400f),
+            constraints = LayoutConstraints.create(maxWidth = 400f),
             density = Density(1f),
             style = ComposeTextStyle(
                 fontSize = 20.sp,

@@ -1,5 +1,6 @@
 package org.tiqian.layout;
 
+import org.tiqian.core.CoreTestSupport;
 import org.tiqian.core.Cluster;
 import org.tiqian.core.TextRange;
 import org.tiqian.layout.ProgressiveBreakDecisions.ProgressiveBreakOpportunity;
@@ -13,7 +14,7 @@ import std.SortedMap;
 
 class ParagraphDpTierPromotionPoolTestSupport {
     public static function cluster(index:Int, text:String, advance:Float):Cluster
-        return new Cluster(new TextRange(index, index + 1), text, "test", advance, text);
+        return new Cluster(CoreTestSupport.textRange(index, index + 1), text, "test", advance, text);
 
     public static function hanClusters(n:Int):Array<Cluster>
         return [for (i in 0...n) cluster(i, "中", 16)];

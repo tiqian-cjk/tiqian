@@ -116,12 +116,12 @@ class SourceInteractionBoundariesCoverageTest {
     public static function rangeBoundariesRespectTheRequestedWindow():Void {
         new TestTraceRecorder("SourceInteractionBoundariesCoverageTest").section("rangeBoundariesRespectTheRequestedWindow");
         TracedAssertions.assertEqualsRendered("[1, 2, 3]",
-            SourceInteractionBoundariesCoverageTestHelpers.renderInts(SourceInteractionBoundaries.interactionBoundaries("abcd", new TextRange(1, 3))));
+            SourceInteractionBoundariesCoverageTestHelpers.renderInts(SourceInteractionBoundaries.interactionBoundaries("abcd", CoreTestSupport.textRange(1, 3))));
         TracedAssertions.assertEqualsRendered("[2]",
-            SourceInteractionBoundariesCoverageTestHelpers.renderInts(SourceInteractionBoundaries.interactionBoundaries("ab", new TextRange(5, 9))));
+            SourceInteractionBoundariesCoverageTestHelpers.renderInts(SourceInteractionBoundaries.interactionBoundaries("ab", CoreTestSupport.textRange(5, 9))));
         final emojiB:String = TestHelpers.surrogateText([0xD83D, 0xDE00]) + "b";
         TracedAssertions.assertEqualsRendered("[0, 2, 3]",
-            SourceInteractionBoundariesCoverageTestHelpers.renderInts(SourceInteractionBoundaries.sourceGraphemeBoundaries(emojiB, new TextRange(0, 3))));
+            SourceInteractionBoundariesCoverageTestHelpers.renderInts(SourceInteractionBoundaries.sourceGraphemeBoundaries(emojiB, CoreTestSupport.textRange(0, 3))));
     }
 
     @:test
@@ -131,12 +131,12 @@ class SourceInteractionBoundariesCoverageTest {
             0xD83D, 0xDC68, 0x200D, 0xD83D, 0xDC69, 0x200D, 0xD83D, 0xDC67, 0x200D, 0xD83D, 0xDC67
         ]);
         TracedAssertions.assertEqualsInt(11, family.length);
-        final familyRange:TextRange = new TextRange(0, 11);
+        final familyRange:TextRange = CoreTestSupport.textRange(0, 11);
         TracedAssertions.assertEqualsInt(0, SourceInteractionBoundaries.coerceToInteractionBoundary(family, 2, familyRange, SourceBoundaryBias.Nearest));
         TracedAssertions.assertEqualsInt(0, SourceInteractionBoundaries.coerceToInteractionBoundary(family, 2, familyRange, SourceBoundaryBias.Backward));
         TracedAssertions.assertEqualsInt(11, SourceInteractionBoundaries.coerceToInteractionBoundary(family, 2, familyRange, SourceBoundaryBias.Forward));
         final emojiB:String = TestHelpers.surrogateText([0xD83D, 0xDE00]) + "b";
-        final emojiRange:TextRange = new TextRange(0, 3);
+        final emojiRange:TextRange = CoreTestSupport.textRange(0, 3);
         TracedAssertions.assertEqualsInt(2, SourceInteractionBoundaries.coerceToInteractionBoundary(emojiB, 2, emojiRange, SourceBoundaryBias.Nearest));
         TracedAssertions.assertEqualsInt(3, SourceInteractionBoundaries.coerceToInteractionBoundary(emojiB, 9, emojiRange, SourceBoundaryBias.Backward));
         TracedAssertions.assertEqualsInt(0, SourceInteractionBoundaries.coerceToInteractionBoundary(emojiB, -1, emojiRange, SourceBoundaryBias.Forward));
@@ -149,7 +149,7 @@ class SourceInteractionBoundariesCoverageTest {
 
 class SourceInteractionBoundariesCoverageTestHelpers {
     public static function boundaries(text:String):Array<Int> {
-        return SourceInteractionBoundaries.interactionBoundaries(text, new TextRange(0, text.length));
+        return SourceInteractionBoundaries.interactionBoundaries(text, CoreTestSupport.textRange(0, text.length));
     }
 
     public static function assertBoundaries(expected:String, text:String):Void {

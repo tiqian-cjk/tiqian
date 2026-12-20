@@ -1,6 +1,7 @@
 package org.tiqian.core;
 
 import org.tiqian.test.trace.TestTraceRecorder;
+import org.tiqian.core.CoreTestSupport;
 import org.tiqian.test.trace.TracedAssertions;
 
 class UnicodeScriptEvidenceTest {
@@ -11,7 +12,7 @@ class UnicodeScriptEvidenceTest {
         var index:Int = 0;
         while (index < codePoints.length) {
             final codePoint:Int = codePoints[index];
-            TracedAssertions.assertEqualsRendered(Std.string(UnicodeScriptEvidence.Neutral), Std.string(UnicodeScriptEvidenceClassifier.classify(codePoint)),
+            TracedAssertions.assertEqualsRendered(Std.string(UnicodeScriptEvidence.Neutral), Std.string(CoreTestSupport.expectOk(UnicodeScriptEvidenceClassifier.classify(codePoint), "UnicodeScriptEvidenceClassifier.classify")),
                 "U+" + StringTools.hex(codePoint, 0).toLowerCase());
             index += 1;
         }
@@ -25,14 +26,14 @@ class UnicodeScriptEvidenceTest {
         while (index < eastAsianCodePoints.length) {
             final codePoint:Int = eastAsianCodePoints[index];
             TracedAssertions.assertEqualsRendered(Std.string(UnicodeScriptEvidence.EastAsian),
-                Std.string(UnicodeScriptEvidenceClassifier.classify(codePoint)), "U+" + StringTools.hex(codePoint, 0).toLowerCase());
+                Std.string(CoreTestSupport.expectOk(UnicodeScriptEvidenceClassifier.classify(codePoint), "UnicodeScriptEvidenceClassifier.classify")), "U+" + StringTools.hex(codePoint, 0).toLowerCase());
             index += 1;
         }
         final otherCodePoints:Array<Int> = [0x41, 0x03C0, 0x0416, 0x0627];
         index = 0;
         while (index < otherCodePoints.length) {
             final codePoint:Int = otherCodePoints[index];
-            TracedAssertions.assertEqualsRendered(Std.string(UnicodeScriptEvidence.Other), Std.string(UnicodeScriptEvidenceClassifier.classify(codePoint)),
+            TracedAssertions.assertEqualsRendered(Std.string(UnicodeScriptEvidence.Other), Std.string(CoreTestSupport.expectOk(UnicodeScriptEvidenceClassifier.classify(codePoint), "UnicodeScriptEvidenceClassifier.classify")),
                 "U+" + StringTools.hex(codePoint, 0).toLowerCase());
             index += 1;
         }

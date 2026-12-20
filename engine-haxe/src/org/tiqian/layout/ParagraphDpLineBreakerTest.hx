@@ -1,5 +1,6 @@
 package org.tiqian.layout;
 
+import org.tiqian.core.CoreTestSupport;
 import org.tiqian.core.*;
 import org.tiqian.test.trace.*;
 import org.tiqian.layout.LineOptimization.LineCandidate;
@@ -16,7 +17,7 @@ class ParagraphDpLineBreakerTest {
         ParagraphDpLineBreakerTestSupport.rec("compressedSameTierBoundaryIsNotReportedAsPromotion");
         var cs = [ParagraphDpLineBreakerTestSupport.c(0, "a", 30), ParagraphDpLineBreakerTestSupport.c(1, "/", 30), ParagraphDpLineBreakerTestSupport.c(2, "b", 25), ParagraphDpLineBreakerTestSupport.c(3, "c", 30), ParagraphDpLineBreakerTestSupport.c(4, "d", 30)];
         var s = ParagraphDpLineBreakerTestSupport.solve(cs, 80, [new ShrinkOpportunity(2, 2, 5, ShrinkChannel.RawAdvance)], null, true, null,
-            ParagraphDpLineBreakerTestSupport.opportunities([2, 3], [new TextRange(0, 5), new TextRange(0, 5)],
+            ParagraphDpLineBreakerTestSupport.opportunities([2, 3], [CoreTestSupport.textRange(0, 5), CoreTestSupport.textRange(0, 5)],
                 [ProgressiveBreakTier.Emergency, ProgressiveBreakTier.Emergency]),
             null, [], 8.0);
         TracedAssertions.assertEqualsIntRange(new IntRange(0, 2), s.lines[0].clusterRange);

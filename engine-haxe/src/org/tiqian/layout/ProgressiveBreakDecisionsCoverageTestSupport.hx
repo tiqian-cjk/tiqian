@@ -1,5 +1,6 @@
 package org.tiqian.layout;
 
+import org.tiqian.core.CoreTestSupport;
 import org.tiqian.core.Cluster;
 import org.tiqian.core.TextRange;
 import org.tiqian.test.trace.TestTraceRecorder;
@@ -11,10 +12,10 @@ import org.tiqian.layout.ProgressiveBreakDecisions.ProgressiveBreakTier;
 
 class ProgressiveBreakDecisionsCoverageTestSupport {
     public static function span():TextRange
-        return new TextRange(0, 5);
+        return CoreTestSupport.textRange(0, 5);
 
     public static function c(i:Int, ?text:Null<String>, ?a:Null<Float>):Cluster
-        return new Cluster(new TextRange(i, i + 1), text == null ? "中" : text, "test", a == null ? 16 : a, text == null ? "中" : text);
+        return new Cluster(CoreTestSupport.textRange(i, i + 1), text == null ? "中" : text, "test", a == null ? 16 : a, text == null ? "中" : text);
 
     public static function op(t:ProgressiveBreakTier, s:TextRange, ?cap:Null<Float>):ProgressiveBreakOpportunity
         return new ProgressiveBreakOpportunity(t, s, cap);

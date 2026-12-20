@@ -1,5 +1,7 @@
 package org.tiqian.layout;
 
+import org.tiqian.layout.LayoutTestSupport;
+import org.tiqian.core.CoreTestSupport;
 import org.tiqian.clreq.*;
 import org.tiqian.core.*;
 import org.tiqian.layout.LineOptimization.LineCandidate;
@@ -19,7 +21,7 @@ import std.SortedMap;
 
 class LineAdjustmentPushInTestSupport {
     public static function cluster(i:Int, text:String, advance:Float):Cluster
-        return new Cluster(new TextRange(i, i + 1), text, "test", advance);
+        return new Cluster(CoreTestSupport.textRange(i, i + 1), text, "test", advance);
 
     public static function ints(a:Array<Int>):SortedSet<Int> {
         var b = SortedSet.builder();
@@ -32,7 +34,7 @@ class LineAdjustmentPushInTestSupport {
         var w = 0.0;
         for (i in r.start...r.end + 1)
             w += cs[i].advance;
-        return new LineCandidate(r, new TextRange(r.start, r.end + 1), w, w);
+        return LayoutTestSupport.lineCandidate(r, CoreTestSupport.textRange(r.start, r.end + 1), w, w);
     }
 
     public static function emptyRanges():UnbreakableRanges
@@ -148,7 +150,7 @@ class LineAdjustmentPushInTestSupport {
     public static function layout(strategy:LineAdjustmentStrategy):LayoutResult {
         final resolver = new PushInClreqResolver(strategy);
         final engine = new ExplainableStubParagraphLayoutEngine(null, null, resolver, null, null, null, null, null, new LookaheadLineBreaker());
-        return engine.layout(new LayoutInput(new TiqianTextContent(fixtureText), null, null, new LayoutConstraints(320.0)));
+        return CoreTestSupport.expectOk(engine.layout(new LayoutInput(new TiqianTextContent(fixtureText), null, null, CoreTestSupport.layoutConstraints(320.0))), "layout");
     }
 
     public static function fillPushInCount(r:LayoutResult):Int {

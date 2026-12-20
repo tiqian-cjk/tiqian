@@ -1,5 +1,6 @@
 package org.tiqian.core;
 
+import std.Result;
 import org.tiqian.core.RichTextBackgroundDrawStyle.Fill;
 import org.tiqian.core.RichTextBackgroundDrawStyle.Border;
 
@@ -13,26 +14,38 @@ class RichTextBackgroundPaint {
     public final drawStyle:RichTextBackgroundDrawStyle;
 
     /** The published no-argument default, used by RichTextPaint and RichTextSpan. */
-    public static final Default:RichTextBackgroundPaint = new RichTextBackgroundPaint(0.0, 0.0, 0.0, 0.0, RichTextBackgroundMetricPolicy.MarkedFaces, Fill.instance);
+    public static function defaultValue():RichTextBackgroundPaint {
+        return new RichTextBackgroundPaint(0.0, 0.0, 0.0, 0.0, RichTextBackgroundMetricPolicy.MarkedFaces, Fill.instance);
+    }
 
-    public function new(?horizontalPadding:Null<Float>, ?verticalPadding:Null<Float>, ?cornerRadius:Null<Float>, ?continuationCornerRadius:Null<Float>,
+    public static function create(?horizontalPadding:Null<Float>, ?verticalPadding:Null<Float>, ?cornerRadius:Null<Float>,
+            ?continuationCornerRadius:Null<Float>, ?metricPolicy:Null<RichTextBackgroundMetricPolicy>,
+            ?drawStyle:Null<RichTextBackgroundDrawStyle>):Result<RichTextBackgroundPaint, TiqianError> {
+        final resolvedHorizontal:Float = horizontalPadding == null ? 0.0 : horizontalPadding;
+        final resolvedVertical:Float = verticalPadding == null ? 0.0 : verticalPadding;
+        final resolvedCorner:Float = cornerRadius == null ? 0.0 : cornerRadius;
+        final resolvedContinuation:Float = continuationCornerRadius == null ? resolvedCorner : continuationCornerRadius;
+        if (!isFinite(resolvedHorizontal)
+            || resolvedHorizontal < 0.0
+            || !isFinite(resolvedVertical)
+            || resolvedVertical < 0.0
+            || !isFinite(resolvedCorner)
+            || resolvedCorner < 0.0
+            || !isFinite(resolvedContinuation)
+            || resolvedContinuation < 0.0) {
+            return Err(InvalidArgument("Failed requirement."));
+        }
+        return Ok(new RichTextBackgroundPaint(resolvedHorizontal, resolvedVertical, resolvedCorner, resolvedContinuation, metricPolicy, drawStyle));
+    }
+
+    private function new(?horizontalPadding:Null<Float>, ?verticalPadding:Null<Float>, ?cornerRadius:Null<Float>, ?continuationCornerRadius:Null<Float>,
             ?metricPolicy:Null<RichTextBackgroundMetricPolicy>, ?drawStyle:Null<RichTextBackgroundDrawStyle>) {
         this.horizontalPadding = horizontalPadding == null ? 0.0 : horizontalPadding;
         this.verticalPadding = verticalPadding == null ? 0.0 : verticalPadding;
         this.cornerRadius = cornerRadius == null ? 0.0 : cornerRadius;
-        this.continuationCornerRadius = continuationCornerRadius == null ? cornerRadius : continuationCornerRadius;
+        this.continuationCornerRadius = continuationCornerRadius == null ? this.cornerRadius : continuationCornerRadius;
         this.metricPolicy = metricPolicy == null ? RichTextBackgroundMetricPolicy.MarkedFaces : metricPolicy;
         this.drawStyle = drawStyle == null ? Fill.instance : drawStyle;
-        if (!isFinite(this.horizontalPadding)
-            || this.horizontalPadding < 0.0
-            || !isFinite(this.verticalPadding)
-            || this.verticalPadding < 0.0
-            || !isFinite(this.cornerRadius)
-            || this.cornerRadius < 0.0
-            || !isFinite(this.continuationCornerRadius)
-            || this.continuationCornerRadius < 0.0) {
-            throw new TiqianIllegalArgumentException(Message("Failed requirement."));
-        }
     }
 
     public static function withHorizontalPadding(value:Float):RichTextBackgroundPaint {

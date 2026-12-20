@@ -1,5 +1,7 @@
 package org.tiqian.core;
 
+import std.Result;
+
 class UnicodeEastAsianSpacing {
     public static final DATA_REVISION:String = "draft-2024-12-16";
     public static final DATA_SOURCE:String = "https://www.unicode.org/reports/tr59/east-asian-spacing.txt";
@@ -17,42 +19,70 @@ class UnicodeEastAsianSpacing {
             || language == "luh" || language == "lzh" || language == "mnp" || language == "nan" || language == "sjc" || language == "wuu" || language == "yue";
     }
 
-    public static function propertyOf(codePoint:Int):EastAsianSpacingValue {
-        validateScalar(codePoint);
+    public static function propertyOf(codePoint:Int):Result<EastAsianSpacingValue, TiqianError> {
+        var valErr:Null<TiqianError> = null;
+        switch (validateScalar(codePoint)) {
+            case Ok(_): valErr = null;
+            case Err(err): valErr = err;
+        }
+        if (valErr != null)
+            return Err(valErr);
         return EastAsianSpacingData.lookup(codePoint);
     }
 
-    public static function resolvedForGraphemeCluster(graphemeCluster:String, locale:String):EastAsianSpacingValue {
+    public static function resolvedForGraphemeCluster(graphemeCluster:String, locale:String):Result<EastAsianSpacingValue, TiqianError> {
         if (graphemeCluster.length == 0) {
-            return EastAsianSpacingValue.Other;
+            return Ok(EastAsianSpacingValue.Other);
         }
         var index:Int = 0;
         while (index < graphemeCluster.length) {
             final codePoint:Int = SourceInteractionBoundaries.codePointAtCompat(graphemeCluster, index, graphemeCluster.length);
             if (isEnclosingMark(codePoint)) {
-                return EastAsianSpacingValue.Other;
+                return Ok(EastAsianSpacingValue.Other);
             }
             final advance:Int = codePoint > 0xFFFF ? 2 : 1;
             index += advance;
         }
-        final property:EastAsianSpacingValue = propertyOf(SourceInteractionBoundaries.codePointAtCompat(graphemeCluster, 0, graphemeCluster.length));
-        if (property == EastAsianSpacingValue.Conditional) {
-            return isChineseLanguageContext(locale) ? EastAsianSpacingValue.Narrow : EastAsianSpacingValue.Other;
+        var property:EastAsianSpacingValue = EastAsianSpacingValue.Other;
+        var propErr:Null<TiqianError> = null;
+        switch (propertyOf(SourceInteractionBoundaries.codePointAtCompat(graphemeCluster, 0, graphemeCluster.length))) {
+            case Ok(value): property = value;
+            case Err(err): propErr = err;
         }
-        return property;
+        if (propErr != null)
+            return Err(propErr);
+        if (property == EastAsianSpacingValue.Conditional) {
+            return Ok(isChineseLanguageContext(locale) ? EastAsianSpacingValue.Narrow : EastAsianSpacingValue.Other);
+        }
+        return Ok(property);
     }
 
-    public static function resolvedEdges(text:String, locale:String):EastAsianSpacingEdges {
+    public static function resolvedEdges(text:String, locale:String):Result<EastAsianSpacingEdges, TiqianError> {
         if (text.length == 0) {
-            return new EastAsianSpacingEdges(EastAsianSpacingValue.Other, EastAsianSpacingValue.Other, false);
+            return Ok(new EastAsianSpacingEdges(EastAsianSpacingValue.Other, EastAsianSpacingValue.Other, false));
         }
-        final boundaries:Array<Int> = SourceInteractionBoundaries.interactionBoundaries(text, new TextRange(0, text.length));
+        var range:Null<TextRange> = null;
+        var rangeErr:Null<TiqianError> = null;
+        switch (TextRange.create(0, text.length)) {
+            case Ok(r): range = r;
+            case Err(err): rangeErr = err;
+        }
+        if (rangeErr != null || range == null)
+            return Err(rangeErr == null ? InvalidArgument("Invalid text range.") : rangeErr);
+        final boundaries:Array<Int> = SourceInteractionBoundaries.interactionBoundaries(text, range);
         var index:Int = 0;
         var leading:EastAsianSpacingValue = EastAsianSpacingValue.Other;
         var trailing:EastAsianSpacingValue = EastAsianSpacingValue.Other;
         var containsWide:Bool = false;
         while (index + 1 < boundaries.length) {
-            final value:EastAsianSpacingValue = resolvedForGraphemeCluster(text.substring(boundaries[index], boundaries[index + 1]), locale);
+            var value:EastAsianSpacingValue = EastAsianSpacingValue.Other;
+            var valErr:Null<TiqianError> = null;
+            switch (resolvedForGraphemeCluster(text.substring(boundaries[index], boundaries[index + 1]), locale)) {
+                case Ok(v): value = v;
+                case Err(err): valErr = err;
+            }
+            if (valErr != null)
+                return Err(valErr);
             if (index == 0) {
                 leading = value;
             }
@@ -62,16 +92,17 @@ class UnicodeEastAsianSpacing {
             }
             index += 1;
         }
-        return new EastAsianSpacingEdges(leading, trailing, containsWide);
+        return Ok(new EastAsianSpacingEdges(leading, trailing, containsWide));
     }
 
-    private static function validateScalar(codePoint:Int):Void {
+    private static function validateScalar(codePoint:Int):Result<Bool, TiqianError> {
         if (codePoint < 0 || codePoint > 0x10FFFF) {
-            throw new TiqianIllegalArgumentException(Message("Not a Unicode scalar value: " + codePoint));
+            return Err(InvalidArgument("Not a Unicode scalar value: " + codePoint));
         }
         if (codePoint >= 0xD800 && codePoint <= 0xDFFF) {
-            throw new TiqianIllegalArgumentException(Message("Surrogate is not a Unicode scalar value: " + codePoint));
+            return Err(InvalidArgument("Surrogate is not a Unicode scalar value: " + codePoint));
         }
+        return Ok(true);
     }
 
     private static function languageSubtag(locale:String):String {

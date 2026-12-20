@@ -33,7 +33,7 @@ class AndroidBaselineAlignmentTest {
                     firstLineIndent = Ic.Zero,
                     lineHeight = fontSize * 1.6f,
                 ),
-                constraints = LayoutConstraints(maxWidth = fontSize * 26f),
+                constraints = LayoutConstraints.create(maxWidth = fontSize * 26f),
             ),
         )
 

@@ -11,11 +11,13 @@ import org.tiqian.core.EastAsianSpacingEdges;
 import org.tiqian.core.EastAsianSpacingValue;
 import org.tiqian.core.InlineObjectPreferredStretch;
 import org.tiqian.core.InlineObjectPreferredStretchKind;
+import org.tiqian.core.TiqianError;
 import org.tiqian.font.FontRole;
 import org.tiqian.layout.ProgressiveBreakDecisions.ProgressiveBreakTier;
 import org.tiqian.layout.ProgressiveBreakDecisions.ShrinkChannel;
 import org.tiqian.layout.ProgressiveBreakDecisions.ShrinkOpportunity;
 import org.tiqian.layout.LineOptimization.PushInAllocation;
+import std.Result;
 import std.SortedSet;
 import std.SortedMap;
 import org.tiqian.layout.PunctuationModel.GlueKind;
@@ -98,7 +100,7 @@ class Justifier {
             ?noStretchBoundaryAfterClusters:Null<SortedSet<Int>>, ?westernBracketCjkInterCharBoundaryAfterClusters:Null<SortedSet<Int>>, ?attachedInlinePhysicalBoundaryAfterClusters:Null<SortedSet<Int>>, ?attachedInlineVirtualBoundaryAfterClusters:Null<SortedMap<Int, Int>>,
             ?attachedInlineVirtualSinoWesternBoundaryAfterClusters:Null<SortedSet<Int>>, ?uniformInlineObjectBoundaryAfterClusters:Null<SortedSet<Int>>, ?preferredInlineObjectBoundaryAfterClusters:Null<SortedMap<Int, InlineObjectPreferredStretch>>,
             ?technicalBoundaryAfterClusters:Null<SortedMap<Int, ProgressiveBreakTier>>, ?emergencyTrackingBoundaryAfterClusters:Null<SortedMap<Int, String>>,
-            ?preferredEmergencyTrackingBoundaryAfterClusters:Null<SortedMap<Int, String>>):JustificationPlan {
+            ?preferredEmergencyTrackingBoundaryAfterClusters:Null<SortedMap<Int, String>>):Result<JustificationPlan, TiqianError> {
         final ns = noStretchBoundaryClusters == null ? SortedSet.builder().build() : noStretchBoundaryClusters;
         final nsa = noStretchBoundaryAfterClusters == null ? SortedSet.builder().build() : noStretchBoundaryAfterClusters;
         final br = westernBracketCjkInterCharBoundaryAfterClusters == null ? SortedSet.builder().build() : westernBracketCjkInterCharBoundaryAfterClusters;
@@ -111,9 +113,9 @@ class Justifier {
         final emg = emergencyTrackingBoundaryAfterClusters == null ? SortedMap.builder().build() : emergencyTrackingBoundaryAfterClusters;
         final pem = preferredEmergencyTrackingBoundaryAfterClusters == null ? SortedMap.builder().build() : preferredEmergencyTrackingBoundaryAfterClusters;
         if (clusterRoles.length != adjustedClusters.length)
-            throw new org.tiqian.core.TiqianIllegalArgumentException(org.tiqian.core.TextRangeError.Message("clusterRoles must align with adjustedClusters."));
+            return Err(InvalidArgument("clusterRoles must align with adjustedClusters."));
         if (eastAsianSpacingEdges.length != adjustedClusters.length)
-            throw new org.tiqian.core.TiqianIllegalArgumentException(org.tiqian.core.TextRangeError.Message("East_Asian_Spacing values must align with adjustedClusters."));
+            return Err(InvalidArgument("East_Asian_Spacing values must align with adjustedClusters."));
         // The reference accumulates the range in Double and narrows the
         // finished sum once, so a run of equal binary32 advances reaches its
         // exact total instead of rounding on every step.
@@ -126,7 +128,7 @@ class Justifier {
         final width = AccurateSum.of(widthTerms);
         final deficit = Math.max(maxWidth - width, 0);
         if (skip || deficit <= 0)
-            return new JustificationPlan(lineClusterRange, [], deficit, deficit, skip ? skipReason : null);
+            return Ok(new JustificationPlan(lineClusterRange, [], deficit, deficit, skip ? skipReason : null));
         var remaining = deficit;
         final out:Array<JustificationAllocation> = [];
         function boundaryIsClosed(l:Int, x:Int):Bool
@@ -177,8 +179,8 @@ class Justifier {
             }
             return a;
         }
-        function finish(fallback:Null<String>):JustificationPlan
-            return new JustificationPlan(lineClusterRange, out, deficit, Math.max(remaining, 0), fallback);
+        function finish(fallback:Null<String>):Result<JustificationPlan, TiqianError>
+            return Ok(new JustificationPlan(lineClusterRange, out, deficit, Math.max(remaining, 0), fallback));
         var ops = build(GlueKind.ProgressiveTechnical, ProgressiveBreakTier.Whitespace.priority(), progressiveTechnicalWhitespaceStretchCapacity(fontSize),
             "ProgressiveTechnicalWhitespaceStretch", function(l, x) {
                 var t = te.get(l);

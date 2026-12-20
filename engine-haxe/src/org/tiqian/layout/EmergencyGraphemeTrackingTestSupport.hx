@@ -1,5 +1,6 @@
 package org.tiqian.layout;
 
+import org.tiqian.core.CoreTestSupport;
 import std.Result;
 import org.tiqian.core.*;
 import org.tiqian.clreq.*;
@@ -49,20 +50,20 @@ class EmergencyGraphemeTrackingTestSupport {
     }
 
     public static function layout(text:String, maxWidth:Float, ?lineBreakSpans:Array<LineBreakSpan>):LayoutResult {
-        return engine(null,
+        return CoreTestSupport.expectOk(engine(null,
             EnglishHyphenation.enUs()).layout(new LayoutInput(new TiqianTextContent(text, null, null, lineBreakSpans), null, noIndent,
-            new LayoutConstraints(maxWidth)));
+            CoreTestSupport.layoutConstraints(maxWidth))), "layout");
     }
 
     public static function layoutWithShaper(text:String, maxWidth:Float, textShaper:TextShaper, ?lineBreakSpans:Array<LineBreakSpan>):LayoutResult {
-        return engine(textShaper,
+        return CoreTestSupport.expectOk(engine(textShaper,
             EnglishHyphenation.enUs()).layout(new LayoutInput(new TiqianTextContent(text, null, null, lineBreakSpans), null, noIndent,
-            new LayoutConstraints(maxWidth)));
+            CoreTestSupport.layoutConstraints(maxWidth))), "layout");
     }
 
     public static function layoutWithObjects(text:String, maxWidth:Float, objects:Array<InlineObjectSpan>, ?lineBreakSpans:Array<LineBreakSpan>):LayoutResult {
-        return new ExplainableStubParagraphLayoutEngine().layout(new LayoutInput(new TiqianTextContent(text, null, null, lineBreakSpans), null, noIndent,
-            new LayoutConstraints(maxWidth), null, null, null, null, objects));
+        return CoreTestSupport.expectOk(new ExplainableStubParagraphLayoutEngine().layout(new LayoutInput(new TiqianTextContent(text, null, null, lineBreakSpans), null, noIndent,
+            CoreTestSupport.layoutConstraints(maxWidth), null, null, null, null, objects)), "layout");
     }
 
     public static function breakOffsetsForTier(decisions:ReadOnlyArray<BreakOpportunityDecisionInfo>, tier:String):Array<Int> {
@@ -101,7 +102,7 @@ class EmergencyGraphemeTrackingTestSupport {
 class UniformAdvanceShaper implements TextShaper {
     public function new() {}
 
-    public function shape(input:ShapingInput):std.Result<ShapingResult, org.tiqian.shaping.TextShaper.ShapingError> {
+    public function shape(input:ShapingInput):Result<ShapingResult, org.tiqian.shaping.TextShaper.ShapingError> {
         final source = input.text.substring(input.range.start, input.range.end);
         return Ok(new ShapingResult([
             new Cluster(input.range, source, input.fontDecision.candidate.key, source.length * 10.0, input.displayText)

@@ -1,5 +1,6 @@
 package org.tiqian.layout;
 
+import org.tiqian.core.CoreTestSupport;
 import org.tiqian.core.Ic;
 import org.tiqian.core.LayoutConstraints;
 import org.tiqian.core.LayoutInput;
@@ -26,8 +27,8 @@ class PunctuationBodyFloorInvariantTest {
         final engine = new ExplainableStubParagraphLayoutEngine();
         for (text in fixtures)
             for (maxWidth in widths) {
-                final result = engine.layout(new LayoutInput(new TiqianTextContent(text), null, new ParagraphStyle(null, null, null, Ic.Zero),
-                    new LayoutConstraints(maxWidth)));
+                final result = CoreTestSupport.expectOk(engine.layout(new LayoutInput(new TiqianTextContent(text), null, new ParagraphStyle(null, null, null, Ic.Zero),
+                    CoreTestSupport.layoutConstraints(maxWidth))), "layout");
                 for (i in 0...result.debug.geometryDecisions.length) {
                     final geometry = result.debug.geometryDecisions[i];
                     TracedAssertions.assertTrue(geometry.resolvedAdvance >= geometry.bodyWidth - 1e-3,

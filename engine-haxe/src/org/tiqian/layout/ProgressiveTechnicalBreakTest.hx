@@ -1,5 +1,6 @@
 package org.tiqian.layout;
 
+import org.tiqian.core.CoreTestSupport;
 import org.tiqian.core.TextRange;
 import org.tiqian.layout.ProgressiveBreakDecisions.ProgressiveBreakOpportunity;
 import org.tiqian.layout.ProgressiveBreakDecisions.ProgressiveBreakTier;
@@ -10,7 +11,7 @@ class ProgressiveTechnicalBreakTest {
     @:test public static function sourceWhitespaceCapacityKeepsStructuralTierAheadOfSyllable():Void {
         final t = new TestTraceRecorder("ProgressiveTechnicalBreakTest");
         t.section("sourceWhitespaceCapacityKeepsStructuralTierAheadOfSyllable");
-        final span = new TextRange(0, 6);
+        final span = CoreTestSupport.textRange(0, 6);
         final c = [
             ProgressiveTechnicalBreakTestSupport.cluster(0, "a", 20),
             ProgressiveTechnicalBreakTestSupport.cluster(1, " ", 4),
@@ -30,7 +31,7 @@ class ProgressiveTechnicalBreakTest {
     @:test public static function lookaheadMayNotReplaceSelectedEmergencyBoundaryWithEarlierSameTierCut():Void {
         final t = new TestTraceRecorder("ProgressiveTechnicalBreakTest");
         t.section("lookaheadMayNotReplaceSelectedEmergencyBoundaryWithEarlierSameTierCut");
-        final span = new TextRange(0, 5);
+        final span = CoreTestSupport.textRange(0, 5);
         final c = [
             for (i in 0...5)
                 ProgressiveTechnicalBreakTestSupport.cluster(i, String.fromCharCode(97 + i), 20)

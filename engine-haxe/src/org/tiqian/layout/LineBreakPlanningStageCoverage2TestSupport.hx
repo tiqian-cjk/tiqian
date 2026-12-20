@@ -1,5 +1,8 @@
 package org.tiqian.layout;
 
+import org.tiqian.core.TiqianError;
+import std.Result;
+import org.tiqian.core.CoreTestSupport;
 import org.tiqian.core.*;
 import org.tiqian.font.FontRole;
 import org.tiqian.clreq.PunctuationClass;
@@ -21,19 +24,19 @@ class LineBreakPlanningStageCoverage2TestSupport {
 
     public static function layout(text:String, width:Float = 200, ?objects:Array<InlineObjectSpan>):LayoutResult {
         final e = engine();
-        return e.layout(new LayoutInput(new TiqianTextContent(text), null, new ParagraphStyle(), new LayoutConstraints(width), null, null, null, null,
-            objects));
+        return CoreTestSupport.expectOk(e.layout(new LayoutInput(new TiqianTextContent(text), null, new ParagraphStyle(), CoreTestSupport.layoutConstraints(width), null, null, null, null,
+            objects)), "layout");
     }
 
     public static function input(text:String):LayoutInput
-        return new LayoutInput(new TiqianTextContent(text), null, new ParagraphStyle(), new LayoutConstraints(200), null, null, null, null, null);
+        return new LayoutInput(new TiqianTextContent(text), null, new ParagraphStyle(), CoreTestSupport.layoutConstraints(200), null, null, null, null, null);
 
     public static function prep(text:String):ParagraphLayoutPrep {
         final e = engine();
         final i = input(text);
         final z:SortedMap<TextRange, SortedSet<Int>> = SortedMap.builder().build();
         final a = WidthIndependentAnnotationCacheFns.prepareWidthIndependentAnnotation(e, i, z);
-        return WidthIndependentAnnotationCacheFns.buildParagraphLayoutPrep(e, i, a, z);
+        return CoreTestSupport.expectOk(WidthIndependentAnnotationCacheFns.buildParagraphLayoutPrep(e, i, a, z), "buildParagraphLayoutPrep");
     }
 
     public static function withPrep(p:ParagraphLayoutPrep, ?natural:Array<Cluster>, ?clusters:Array<Cluster>, ?fonts:Array<FontDecision>,
@@ -69,19 +72,19 @@ class LineBreakPlanningStageCoverage2TestSupport {
             atoms == null ? p.atomClassByRange : atoms, p.shrinkOpportunities, new WidthIndependentLayoutMemo());
     }
 
-    public static function plan(p:ParagraphLayoutPrep):LineBreakPlanningStageResult
+    public static function plan(p:ParagraphLayoutPrep):Result<LineBreakPlanningStageResult, TiqianError>
         return LineBreakPlanningStage.planParagraphLines(engine(), p);
 
     public static function mapOpp():SortedMap<Int, ProgressiveBreakOpportunity> {
         final b = SortedMap.builder();
-        b.put(999, new ProgressiveBreakOpportunity(ProgressiveBreakTier.Whitespace, new TextRange(0, 3)));
+        b.put(999, new ProgressiveBreakOpportunity(ProgressiveBreakTier.Whitespace, CoreTestSupport.textRange(0, 3)));
         return b.build();
     }
 
     public static function mapAtom():SortedMap<TextRange, PunctuationClass> {
         final b = SortedMap.builder();
-        b.put(new TextRange(0, 1), PunctuationClass.Dash);
-        b.put(new TextRange(2, 3), PunctuationClass.Connector);
+        b.put(CoreTestSupport.textRange(0, 1), PunctuationClass.Dash);
+        b.put(CoreTestSupport.textRange(2, 3), PunctuationClass.Connector);
         return b.build();
     }
 

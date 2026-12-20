@@ -1,5 +1,15 @@
 package org.tiqian.shaping;
 
+import org.tiqian.shaping.TextShaper.ShapingErrors;
+
+import org.tiqian.shaping.TextShaper.ShapingError;
+
+import org.tiqian.test.trace.TracedAssertions;
+
+import std.Result;
+
+import org.tiqian.core.CoreTestSupport;
+
 import org.tiqian.core.TextRange;
 import org.tiqian.core.TextStyle;
 import org.tiqian.font.FontPolicy.FontCandidate;
@@ -10,7 +20,7 @@ import org.tiqian.shaping.TextShaper.ShapingInput;
 class TextShaperCoverageTestSupport {
     public static function input(text:String, ?role:Null<FontRole>, ?displayText:Null<String>, ?features:Array<String>):ShapingInput {
         var actualRole = role == null ? FontRole.WesternText : role;
-        var range = new TextRange(0, text.length);
+        var range = CoreTestSupport.textRange(0, text.length);
         return UnicodeShapingScript.input(text, range, new TextStyle(null, 16.0),
             new FontDecision(range, new FontCandidate("test-font", "test-font", actualRole), actualRole, "coverage-test"),
             displayText == null ? text : displayText, features == null ? [] : features);
@@ -37,5 +47,14 @@ class TextShaperCoverageTestSupport {
             }
         }
         return result;
+    }
+
+    public static function requireOk<T>(result:Result<T, ShapingError>):T {
+        var out:Null<T> = null;
+        switch (result) {
+            case Ok(v): out = v;
+            case Err(e): TracedAssertions.assertTrue(false, "shape failed: " + ShapingErrors.message(e));
+        }
+        return out;
     }
 }

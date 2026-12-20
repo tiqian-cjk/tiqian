@@ -46,7 +46,7 @@ class AndroidDashPunctuationReproTest {
                 content = TiqianTextContent(text),
                 textStyle = TextStyle(fontSize = fontSize, locale = "zh-Hans"),
                 paragraphStyle = ParagraphStyle(firstLineIndent = Ic.Zero),
-                constraints = LayoutConstraints(maxWidth = 1000f),
+                constraints = LayoutConstraints.create(maxWidth = 1000f),
             ),
         )
         val dash = result.clusters.single { it.text == "——" }
@@ -85,7 +85,7 @@ class AndroidDashPunctuationReproTest {
                         firstLineIndent = Ic.Zero,
                         lineLengthGrid = LineLengthGrid(enabled = false),
                     ),
-                    constraints = LayoutConstraints(maxWidth = width.toFloat()),
+                    constraints = LayoutConstraints.create(maxWidth = width.toFloat()),
                 ),
             )
             val dash = result.clusters.single { it.text == "——" }
@@ -124,7 +124,7 @@ class AndroidDashPunctuationReproTest {
                 content = TiqianTextContent(text),
                 textStyle = TextStyle(fontSize = fontSize, locale = "zh-Hans"),
                 paragraphStyle = ParagraphStyle(firstLineIndent = Ic.Zero),
-                constraints = LayoutConstraints(maxWidth = 1248f),
+                constraints = LayoutConstraints.create(maxWidth = 1248f),
             ),
         )
         val dashClusters = result.clusters.filter { it.text == "——" }
@@ -153,7 +153,7 @@ class AndroidDashPunctuationReproTest {
                 content = TiqianTextContent(text),
                 textStyle = TextStyle(fontSize = fontSize, locale = "zh-Hans"),
                 paragraphStyle = ParagraphStyle(firstLineIndent = Ic.Zero),
-                constraints = LayoutConstraints(maxWidth = 1000f),
+                constraints = LayoutConstraints.create(maxWidth = 1000f),
             ),
         )
         val dash = result.clusters.single { it.text == "——" }

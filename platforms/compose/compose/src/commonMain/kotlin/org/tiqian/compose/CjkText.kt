@@ -417,7 +417,7 @@ internal fun autoListGutterEm(
     val widest = block.items.indices.maxOfOrNull { i ->
         measurer.measure(
             text = block.marker.format(block.start + i),
-            constraints = LayoutConstraints(maxWidth = 100_000f),
+            constraints = LayoutConstraints.create(maxWidth = 100_000f),
             textStyle = textStyle,
             paragraphStyle = noGrid,
         ).size.width

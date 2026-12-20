@@ -8,6 +8,7 @@ import org.tiqian.core.Cluster;
 import org.tiqian.core.IntRange;
 import org.tiqian.core.LineEndReason;
 import org.tiqian.core.TextRange;
+import org.tiqian.core.TiqianError;
 import org.tiqian.core.TiqianIllegalArgumentException;
 import org.tiqian.core.TextRangeError.Message;
 import org.tiqian.layout.LineOptimization.LineSolution;
@@ -19,6 +20,7 @@ import org.tiqian.layout.KinsokuRule.ClreqKinsokuRule;
 import org.tiqian.layout.ProgressiveBreakDecisions.ShrinkOpportunity;
 import org.tiqian.layout.ProgressiveBreakDecisions.UnbreakableRanges;
 import org.tiqian.layout.ProgressiveBreakDecisions.ProgressiveBreakOpportunity;
+import std.Result;
 import std.SortedSet;
 import std.SortedMap;
 
@@ -35,7 +37,7 @@ interface LineBreaker {
         ?cjkInterCharBoundaries:SortedSet<Int>, ?maxCjkStretchPerGap:Float, ?sinoWesternBoundaries:SortedSet<Int>, sinoWesternStretchCap:Float = 0.0,
         lineAdjustmentPushIn:Bool = false, lineAdjustmentCompressBias:Float = 1.0, ?hardBreakAfterClusters:SortedSet<Int>, ?nonRenderingControlClusters:SortedSet<Int>,
         ?progressiveBreakOpportunities:SortedMap<Int, ProgressiveBreakOpportunity>,
-            ?lineGapBoundaries:SortedSet<Int>, ?naturalClusterAdvances:ReadOnlyArray<Float>, ?adjustedClusterAdvances:ReadOnlyArray<Float>):LineSolution;
+            ?lineGapBoundaries:SortedSet<Int>, ?naturalClusterAdvances:ReadOnlyArray<Float>, ?adjustedClusterAdvances:ReadOnlyArray<Float>):Result<LineSolution, TiqianError>;
 }
 
 /**
@@ -71,11 +73,11 @@ class GreedyLineBreaker implements LineBreaker {
             ?cjkInterCharBoundaries:SortedSet<Int>, ?maxCjkStretchPerGap:Float, ?sinoWesternBoundaries:SortedSet<Int>, sinoWesternStretchCap:Float = 0.0,
             lineAdjustmentPushIn:Bool = false, lineAdjustmentCompressBias:Float = 1.0, ?hardBreakAfterClusters:SortedSet<Int>,
             ?nonRenderingControlClusters:SortedSet<Int>, ?progressiveBreakOpportunities:SortedMap<Int, ProgressiveBreakOpportunity>,
-            ?lineGapBoundaries:SortedSet<Int>, ?naturalClusterAdvances:ReadOnlyArray<Float>, ?adjustedClusterAdvances:ReadOnlyArray<Float>):LineSolution {
+            ?lineGapBoundaries:SortedSet<Int>, ?naturalClusterAdvances:ReadOnlyArray<Float>, ?adjustedClusterAdvances:ReadOnlyArray<Float>):Result<LineSolution, TiqianError> {
         if (a.length == 0)
-            return new LineSolution([]);
+            return Ok(new LineSolution([]));
         if (n.length != a.length)
-            throw new TiqianIllegalArgumentException(Message("naturalClusters and adjustedClusters must align cluster-for-cluster."));
+            return Err(InvalidArgument("naturalClusters and adjustedClusters must align cluster-for-cluster."));
         final shrinkOps = shrinkOpportunities == null ? [] : shrinkOpportunities;
         final ranges = unbreakableRanges == null ? UnbreakableRanges.Empty : unbreakableRanges;
         final indent = firstLineIndent;
@@ -99,8 +101,8 @@ class GreedyLineBreaker implements LineBreaker {
         final gapBoundaries = lineGapBoundaries == null ? LineBreakerLines.unionLineGapBoundaries(cjk, sino) : lineGapBoundaries;
         final pushIn = lineAdjustmentPushIn;
         final compressBias = lineAdjustmentCompressBias;
-        return LineRepair.withFillPushIn(repaired, pushIn, a, naturalAdvances, adjustedAdvances, maxWidth, shrinkOps, indent, compressBias, forbiddenLineStartClusters, forbidEnd, ranges,
-            pushInPenalty, gapBoundaries, progressive);
+        return Ok(LineRepair.withFillPushIn(repaired, pushIn, a, naturalAdvances, adjustedAdvances, maxWidth, shrinkOps, indent, compressBias, forbiddenLineStartClusters, forbidEnd, ranges,
+            pushInPenalty, gapBoundaries, progressive));
     }
 
     function greedyFill(n:Array<Cluster>, a:Array<Cluster>, naturalAdvances:ReadOnlyArray<Float>, adjustedAdvances:ReadOnlyArray<Float>, maxWidth:Float, unbreakableRanges:UnbreakableRanges, firstLineIndent:Float,
@@ -123,7 +125,10 @@ class GreedyLineBreaker implements LineBreaker {
                     maxCjkStretchPerGap, sinoWesternBoundaries, sinoWesternStretchCap);
                 final afterUnbreak = ProgressiveBreakDecisions.adjustBreakForUnbreakables(decided, lineStart, unbreakableRanges);
                 final breakAt = ProgressiveBreakDecisions.adjustBreakForLineEnd(afterUnbreak, lineStart, forbiddenLineEndClusters, unbreakableRanges);
-                lines.push(LineBreakerLines.closeFilledLine(new IntRange(lineStart, breakAt - 1), afterUnbreak, a, naturalAdvances, adjustedAdvances));
+                switch (LineBreakerLines.closeFilledLine(new IntRange(lineStart, breakAt - 1), afterUnbreak, a, naturalAdvances, adjustedAdvances)) {
+                    case Ok(l): lines.push(l);
+                    case Err(_): return lines;
+                }
                 lineStart = breakAt;
                 adjustedAccum = a[breakAt].advance;
                 naturalAccum = n[breakAt].advance;
@@ -135,7 +140,10 @@ class GreedyLineBreaker implements LineBreaker {
                 if (!nonRenderingControlClusters.has(i))
                     hasRenderingContent = true;
                 if (hardBreakAfterClusters.has(i)) {
-                    lines.push(LineBreakerLines.rebuildLine(new IntRange(lineStart, i), a, naturalAdvances, adjustedAdvances, LineEndReason.MandatoryBreak));
+                    switch (LineBreakerLines.rebuildLine(new IntRange(lineStart, i), a, naturalAdvances, adjustedAdvances, LineEndReason.MandatoryBreak)) {
+                        case Ok(l): lines.push(l);
+                        case Err(_): return lines;
+                    }
                     lineStart = i + 1;
                     adjustedAccum = 0;
                     naturalAccum = 0;
@@ -144,11 +152,17 @@ class GreedyLineBreaker implements LineBreaker {
                 i++;
             }
         }
-        if (lineStart < a.length)
-            lines.push(LineBreakerLines.rebuildLine(new IntRange(lineStart, a.length - 1), a, naturalAdvances, adjustedAdvances,
-                LineEndReason.ParagraphEnd));
-        else if (hardBreakAfterClusters.has(a.length - 1))
-            lines.push(LineBreakerLines.emptyLineCandidate(a[a.length - 1].range.end, LineEndReason.ParagraphEnd));
+        if (lineStart < a.length) {
+            switch (LineBreakerLines.rebuildLine(new IntRange(lineStart, a.length - 1), a, naturalAdvances, adjustedAdvances, LineEndReason.ParagraphEnd)) {
+                case Ok(l): lines.push(l);
+                case Err(_): return lines;
+            }
+        } else if (hardBreakAfterClusters.has(a.length - 1)) {
+            switch (LineBreakerLines.emptyLineCandidate(a[a.length - 1].range.end, LineEndReason.ParagraphEnd)) {
+                case Ok(l): lines.push(l);
+                case Err(_): return lines;
+            }
+        }
         return lines;
     }
 }
@@ -191,15 +205,15 @@ class LookaheadLineBreaker implements LineBreaker {
             ?cjkInterCharBoundaries:SortedSet<Int>, ?maxCjkStretchPerGap:Float, ?sinoWesternBoundaries:SortedSet<Int>, sinoWesternStretchCap:Float = 0.0,
             lineAdjustmentPushIn:Bool = false, lineAdjustmentCompressBias:Float = 1.0, ?hardBreakAfterClusters:SortedSet<Int>,
             ?nonRenderingControlClusters:SortedSet<Int>, ?progressiveBreakOpportunities:SortedMap<Int, ProgressiveBreakOpportunity>,
-            ?lineGapBoundaries:SortedSet<Int>, ?naturalClusterAdvances:ReadOnlyArray<Float>, ?adjustedClusterAdvances:ReadOnlyArray<Float>):LineSolution {
+            ?lineGapBoundaries:SortedSet<Int>, ?naturalClusterAdvances:ReadOnlyArray<Float>, ?adjustedClusterAdvances:ReadOnlyArray<Float>):Result<LineSolution, TiqianError> {
         if (adjustedClusters.length == 0)
-            return new LineSolution([]);
+            return Ok(new LineSolution([]));
         if (naturalClusters.length != adjustedClusters.length)
-            throw new TiqianIllegalArgumentException(Message("naturalClusters and adjustedClusters must align cluster-for-cluster."));
+            return Err(InvalidArgument("naturalClusters and adjustedClusters must align cluster-for-cluster."));
         if (window < 0)
-            throw new TiqianIllegalArgumentException(Message("window must be non-negative."));
+            return Err(InvalidArgument("window must be non-negative."));
         if (futureLineHorizon < 0)
-            throw new TiqianIllegalArgumentException(Message("futureLineHorizon must be non-negative."));
+            return Err(InvalidArgument("futureLineHorizon must be non-negative."));
 
         final shrinkOps = shrinkOpportunities == null ? [] : shrinkOpportunities;
         final ranges = unbreakableRanges == null ? UnbreakableRanges.Empty : unbreakableRanges;
@@ -252,19 +266,28 @@ class LookaheadLineBreaker implements LineBreaker {
 
             if (greedyEnd >= segmentEndExclusive) {
                 if (mandatoryEnd != null) {
-                    committed.push(LineBreakerLines.rebuildLine(new IntRange(lineStart, mandatoryEnd), adjustedClusters, naturalAdvances,
-                        adjustedAdvances, LineEndReason.MandatoryBreak));
+                    switch (LineBreakerLines.rebuildLine(new IntRange(lineStart, mandatoryEnd), adjustedClusters, naturalAdvances,
+                        adjustedAdvances, LineEndReason.MandatoryBreak)) {
+                        case Ok(l): committed.push(l);
+                        case Err(e): return Err(e);
+                    }
                     committedDensity = 0.0;
                     committedSyntheticHyphenRun = 0;
                     lineStart = mandatoryEnd + 1;
                     if (lineStart == adjustedClusters.length) {
-                        committed.push(LineBreakerLines.emptyLineCandidate(adjustedClusters[adjustedClusters.length - 1].range.end,
-                            LineEndReason.ParagraphEnd));
+                        switch (LineBreakerLines.emptyLineCandidate(adjustedClusters[adjustedClusters.length - 1].range.end,
+                            LineEndReason.ParagraphEnd)) {
+                            case Ok(l): committed.push(l);
+                            case Err(e): return Err(e);
+                        }
                     }
                     continue;
                 }
-                committed.push(LineBreakerLines.rebuildLine(new IntRange(lineStart, adjustedClusters.length - 1), adjustedClusters, naturalAdvances,
-                    adjustedAdvances, LineEndReason.ParagraphEnd));
+                switch (LineBreakerLines.rebuildLine(new IntRange(lineStart, adjustedClusters.length - 1), adjustedClusters, naturalAdvances,
+                    adjustedAdvances, LineEndReason.ParagraphEnd)) {
+                    case Ok(l): committed.push(l);
+                    case Err(e): return Err(e);
+                }
                 break;
             }
 
@@ -302,19 +325,28 @@ class LookaheadLineBreaker implements LineBreaker {
 
             final committedEnd = ProgressiveBreakDecisions.adjustBreakForLineEnd(bestEnd, lineStart, forbidEnd, ranges);
             if (hard.has(committedEnd) && lineStart < committedEnd) {
-                committed.push(LineBreakerLines.rebuildLine(new IntRange(lineStart, committedEnd), adjustedClusters, naturalAdvances,
-                    adjustedAdvances, LineEndReason.MandatoryBreak));
+                switch (LineBreakerLines.rebuildLine(new IntRange(lineStart, committedEnd), adjustedClusters, naturalAdvances,
+                    adjustedAdvances, LineEndReason.MandatoryBreak)) {
+                    case Ok(l): committed.push(l);
+                    case Err(e): return Err(e);
+                }
                 committedDensity = 0.0;
                 committedSyntheticHyphenRun = 0;
                 lineStart = committedEnd + 1;
                 if (lineStart == adjustedClusters.length) {
-                    committed.push(LineBreakerLines.emptyLineCandidate(adjustedClusters[adjustedClusters.length - 1].range.end, LineEndReason.ParagraphEnd));
+                    switch (LineBreakerLines.emptyLineCandidate(adjustedClusters[adjustedClusters.length - 1].range.end, LineEndReason.ParagraphEnd)) {
+                        case Ok(l): committed.push(l);
+                        case Err(e): return Err(e);
+                    }
                 }
                 continue;
             }
 
-            committed.push(LineBreakerLines.closeFilledLine(new IntRange(lineStart, committedEnd - 1), bestEnd, adjustedClusters, naturalAdvances,
-                adjustedAdvances));
+            switch (LineBreakerLines.closeFilledLine(new IntRange(lineStart, committedEnd - 1), bestEnd, adjustedClusters, naturalAdvances,
+                adjustedAdvances)) {
+                case Ok(l): committed.push(l);
+                case Err(e): return Err(e);
+            }
             final lastLine = committed[committed.length - 1];
             final limit = ProgressiveBreakDecisions.lineLimit(maxWidth, indent, lastLine.clusterRange.start);
             committedDensity = LineBreakerLines.lineAdjustmentDensity(lastLine, limit, false, gapBoundaries);
@@ -324,8 +356,8 @@ class LookaheadLineBreaker implements LineBreaker {
 
         final repaired = LineRepair.applyKinsokuRepairs(committed, adjustedClusters, naturalAdvances, adjustedAdvances, maxWidth, kinsoku, shrinkOps, pushInPenalty,
             carryPreviousPenalty, leaveRaggedPenalty, ranges, indent, hangables, extendables, 5, forbiddenLineStartClusters);
-        return LineRepair.withFillPushIn(repaired, pushIn, adjustedClusters, naturalAdvances, adjustedAdvances, maxWidth, shrinkOps, indent, compressBias,
-            forbiddenLineStartClusters, forbidEnd, ranges, pushInPenalty, gapBoundaries, progressive);
+        return Ok(LineRepair.withFillPushIn(repaired, pushIn, adjustedClusters, naturalAdvances, adjustedAdvances, maxWidth, shrinkOps, indent, compressBias,
+            forbiddenLineStartClusters, forbidEnd, ranges, pushInPenalty, gapBoundaries, progressive));
     }
 
     function scoreCandidate(s:Int, e:Int, adjusted:Array<Cluster>, naturalAdvances:ReadOnlyArray<Float>, adjustedAdvances:ReadOnlyArray<Float>, maxWidth:Float, shrinkOpportunities:Array<ShrinkOpportunity>,
@@ -334,10 +366,22 @@ class LookaheadLineBreaker implements LineBreaker {
             sinoWesternStretchCap:Float, segmentEndExclusive:Int, prevCommittedDensity:Float, prevSyntheticHyphenRun:Int, gapBoundaries:SortedSet<Int>,
             dRef:Float, unbreakableRanges:UnbreakableRanges, nonRenderingControlClusters:SortedSet<Int>,
             progressiveBreakOpportunities:SortedMap<Int, ProgressiveBreakOpportunity>):Float {
-        final firstLine = LineBreakerLines.rebuildLine(new IntRange(s, e - 1), adjusted, naturalAdvances, adjustedAdvances);
-        final future = rawGreedyLinesFrom(e, adjusted, naturalAdvances, adjustedAdvances, maxWidth, hyphenBreakClusters, cjkInterCharBoundaries, maxCjkStretchPerGap,
+        var firstLine:Null<LineCandidate> = null;
+        switch (LineBreakerLines.rebuildLine(new IntRange(s, e - 1), adjusted, naturalAdvances, adjustedAdvances)) {
+            case Ok(l): firstLine = l;
+            case Err(_): firstLine = null;
+        }
+        if (firstLine == null)
+            return Math.POSITIVE_INFINITY;
+        var future:Null<Array<LineCandidate>> = null;
+        switch (rawGreedyLinesFrom(e, adjusted, naturalAdvances, adjustedAdvances, maxWidth, hyphenBreakClusters, cjkInterCharBoundaries, maxCjkStretchPerGap,
             sinoWesternBoundaries, sinoWesternStretchCap, segmentEndExclusive, unbreakableRanges, nonRenderingControlClusters, futureLineHorizon + 1,
-            progressiveBreakOpportunities);
+            progressiveBreakOpportunities)) {
+            case Ok(lines): future = lines;
+            case Err(_): future = null;
+        }
+        if (future == null)
+            return Math.POSITIVE_INFINITY;
         final spliced = LineRepair.applyKinsokuRepairs([firstLine].concat(future), adjusted, naturalAdvances, adjustedAdvances, maxWidth, kinsoku, shrinkOpportunities, pushInPenalty,
             carryPreviousPenalty, leaveRaggedPenalty, unbreakableRanges, firstLineIndent, hangableClusters, extendableHangRanges, 5, forbiddenLineStartClusters)
             .lines;
@@ -367,11 +411,11 @@ class LookaheadLineBreaker implements LineBreaker {
     function rawGreedyLinesFrom(start:Int, adjusted:Array<Cluster>, naturalAdvances:ReadOnlyArray<Float>, adjustedAdvances:ReadOnlyArray<Float>, maxWidth:Float, hyphenBreakClusters:SortedSet<Int>,
             cjkInterCharBoundaries:SortedSet<Int>, maxCjkStretchPerGap:Float, sinoWesternBoundaries:SortedSet<Int>, sinoWesternStretchCap:Float,
             endExclusive:Int, unbreakableRanges:UnbreakableRanges, nonRenderingControlClusters:SortedSet<Int>, maxLines:Int,
-            progressiveBreakOpportunities:SortedMap<Int, ProgressiveBreakOpportunity>):Array<LineCandidate> {
+            progressiveBreakOpportunities:SortedMap<Int, ProgressiveBreakOpportunity>):Result<Array<LineCandidate>, TiqianError> {
         if (start >= endExclusive)
-            return [];
+            return Ok([]);
         if (maxLines <= 0)
-            throw new TiqianIllegalArgumentException(Message("maxLines must be positive"));
+            return Err(InvalidArgument("maxLines must be positive"));
 
         final lines:Array<LineCandidate> = [];
         var lineStart = start;
@@ -388,9 +432,12 @@ class LookaheadLineBreaker implements LineBreaker {
                 final decided = ProgressiveBreakDecisions.decideHyphenBreak(lineStart, prog, adjusted, maxWidth, hyphenBreakClusters, cjkInterCharBoundaries,
                     maxCjkStretchPerGap, sinoWesternBoundaries, sinoWesternStretchCap);
                 final breakAt = ProgressiveBreakDecisions.adjustBreakForUnbreakables(decided, lineStart, unbreakableRanges);
-                lines.push(LineBreakerLines.rebuildLine(new IntRange(lineStart, breakAt - 1), adjusted, naturalAdvances, adjustedAdvances));
+                switch (LineBreakerLines.rebuildLine(new IntRange(lineStart, breakAt - 1), adjusted, naturalAdvances, adjustedAdvances)) {
+                    case Ok(l): lines.push(l);
+                    case Err(e): return Err(e);
+                }
                 if (lines.length >= maxLines)
-                    return lines;
+                    return Ok(lines);
                 lineStart = breakAt;
                 adjustedAccum = adjusted[breakAt].advance;
                 hasRenderingContent = !nonRenderingControlClusters.has(breakAt);
@@ -403,9 +450,12 @@ class LookaheadLineBreaker implements LineBreaker {
             }
         }
 
-        lines.push(LineBreakerLines.rebuildLine(new IntRange(lineStart, endExclusive - 1), adjusted, naturalAdvances, adjustedAdvances,
-            LineEndReason.ParagraphEnd));
-        return lines;
+        switch (LineBreakerLines.rebuildLine(new IntRange(lineStart, endExclusive - 1), adjusted, naturalAdvances, adjustedAdvances,
+            LineEndReason.ParagraphEnd)) {
+            case Ok(l): lines.push(l);
+            case Err(e): return Err(e);
+        }
+        return Ok(lines);
     }
 
     function badness(line:LineCandidate, maxWidth:Float, isLast:Bool, firstLineIndent:Float, prevDensity:Float, gapBoundaries:SortedSet<Int>,
@@ -447,12 +497,19 @@ class LineBreakerLines {
      * line.
      */
     public static function closeFilledLine(range:IntRange, naturalBreakAt:Int, a:Array<Cluster>, naturalAdvances:ReadOnlyArray<Float>,
-            adjustedAdvances:ReadOnlyArray<Float>):LineCandidate {
-        final line = rebuildLine(range, a, naturalAdvances, adjustedAdvances);
+            adjustedAdvances:ReadOnlyArray<Float>):Result<LineCandidate, TiqianError> {
+        var line:Null<LineCandidate> = null;
+        var lineErr:Null<TiqianError> = null;
+        switch (rebuildLine(range, a, naturalAdvances, adjustedAdvances)) {
+            case Ok(l): line = l;
+            case Err(e): lineErr = e;
+        }
+        if (lineErr != null || line == null)
+            return Err(lineErr != null ? lineErr : InvalidArgument("Failed to rebuild line."));
         if (range.end + 1 == naturalBreakAt)
-            return line;
+            return Ok(line);
         final moved = range.end + 1;
-        return new LineCandidate(line.clusterRange, line.sourceRange, line.naturalWidth, line.adjustedWidth, line.endReason,
+        return LineCandidate.create(line.clusterRange, line.sourceRange, line.naturalWidth, line.adjustedWidth, line.endReason,
             RepairOption.CarryNext(0, "ForbiddenAtLineEnd:" + a[moved].text + ":moved-to-next-line", moved), line.repairCandidates, line.hangingClusterIndices);
     }
 
@@ -462,9 +519,9 @@ class LineBreakerLines {
      * in index order.
      */
     public static function rebuildLine(clusterRange:IntRange, a:Array<Cluster>, naturalAdvances:ReadOnlyArray<Float>, adjustedAdvances:ReadOnlyArray<Float>,
-            ?endReason:Null<LineEndReason>, ?repair:Null<RepairOption>, ?repairCandidates:Null<Array<RepairCandidate>>):LineCandidate {
+            ?endReason:Null<LineEndReason>, ?repair:Null<RepairOption>, ?repairCandidates:Null<Array<RepairCandidate>>):Result<LineCandidate, TiqianError> {
         if (clusterRange.isEmpty)
-            throw new TiqianIllegalArgumentException(Message("Use emptyLineCandidate for an empty line."));
+            return Err(InvalidArgument("Use emptyLineCandidate for an empty line."));
         var natural = 0.0;
         var adjusted = 0.0;
         var idx = clusterRange.start;
@@ -473,7 +530,15 @@ class LineBreakerLines {
             adjusted += adjustedAdvances[idx];
             idx++;
         }
-        return new LineCandidate(clusterRange, new TextRange(a[clusterRange.start].range.start, a[clusterRange.end].range.end), natural, adjusted, endReason,
+        var sourceRange:Null<TextRange> = null;
+        var srErr:Null<TiqianError> = null;
+        switch (TextRange.create(a[clusterRange.start].range.start, a[clusterRange.end].range.end)) {
+            case Ok(r): sourceRange = r;
+            case Err(e): srErr = e;
+        }
+        if (srErr != null || sourceRange == null)
+            return Err(srErr != null ? srErr : InvalidArgument("Invalid source range."));
+        return LineCandidate.create(clusterRange, sourceRange, natural, adjusted, endReason,
             repair, repairCandidates);
     }
 
@@ -490,8 +555,16 @@ class LineBreakerLines {
         return out;
     }
 
-    public static function emptyLineCandidate(sourceOffset:Int, ?endReason:Null<LineEndReason>):LineCandidate {
-        return new LineCandidate(new IntRange(1, 0), new TextRange(sourceOffset, sourceOffset), 0, 0, endReason);
+    public static function emptyLineCandidate(sourceOffset:Int, ?endReason:Null<LineEndReason>):Result<LineCandidate, TiqianError> {
+        var sourceRange:Null<TextRange> = null;
+        var srErr:Null<TiqianError> = null;
+        switch (TextRange.create(sourceOffset, sourceOffset)) {
+            case Ok(r): sourceRange = r;
+            case Err(e): srErr = e;
+        }
+        if (srErr != null || sourceRange == null)
+            return Err(srErr != null ? srErr : InvalidArgument("Invalid source range."));
+        return LineCandidate.create(new IntRange(1, 0), sourceRange, 0, 0, endReason);
     }
 
     /**

@@ -1,5 +1,6 @@
 package org.tiqian.layout;
 
+import org.tiqian.core.CoreTestSupport;
 import std.Result;
 import org.tiqian.core.*;
 import org.tiqian.clreq.*;
@@ -31,7 +32,7 @@ class JustifierEngineTestSupport {
             null, null, null, null, null, null, null, new PositionedPairShaper(), new NoHyphenator());
 
     public static function layout(text:String, width:Float):LayoutResult
-        return engine().layout(new LayoutInput(new TiqianTextContent(text), null, new ParagraphStyle(null, null, null, Ic.Zero), new LayoutConstraints(width)));
+        return CoreTestSupport.expectOk(engine().layout(new LayoutInput(new TiqianTextContent(text), null, new ParagraphStyle(null, null, null, Ic.Zero), CoreTestSupport.layoutConstraints(width))), "layout");
 
     public static function allocationsText(list:std.ReadOnlyArray<JustificationAllocationInfo>):String {
         var out:Array<String> = [];
@@ -54,15 +55,31 @@ class Fixed implements ClreqProfileResolver {
 class PositionedPairShaper implements TextShaper {
     public function new() {}
 
-    public function shape(input:ShapingInput):std.Result<ShapingResult, org.tiqian.shaping.TextShaper.ShapingError> {
+    public function shape(input:ShapingInput):Result<ShapingResult, org.tiqian.shaping.TextShaper.ShapingError> {
         var text = input.text.substring(input.range.start, input.range.end);
         var advance = text == "AV" ? 10 : text.length * 16;
         var gs:Array<Glyph> = [];
         if (text == "AV") {
-            gs.push(new Glyph(1, input.range, 5, 0, 0, null));
-            gs.push(new Glyph(2, input.range, 5, 5, 0, null));
-        } else
-            gs.push(new Glyph(3, input.range, advance, 0, 0, null));
+            var g1:Glyph = null;
+            switch (Glyph.create(1, input.range, 5, 0, 0, null)) {
+                case Ok(v): g1 = v;
+                case Err(e): return Err(org.tiqian.shaping.TextShaper.ShapingError.Failed(org.tiqian.core.TiqianError.TiqianErrors.message(e)));
+            }
+            var g2:Glyph = null;
+            switch (Glyph.create(2, input.range, 5, 5, 0, null)) {
+                case Ok(v): g2 = v;
+                case Err(e): return Err(org.tiqian.shaping.TextShaper.ShapingError.Failed(org.tiqian.core.TiqianError.TiqianErrors.message(e)));
+            }
+            gs.push(g1);
+            gs.push(g2);
+        } else {
+            var g3:Glyph = null;
+            switch (Glyph.create(3, input.range, advance, 0, 0, null)) {
+                case Ok(v): g3 = v;
+                case Err(e): return Err(org.tiqian.shaping.TextShaper.ShapingError.Failed(org.tiqian.core.TiqianError.TiqianErrors.message(e)));
+            }
+            gs.push(g3);
+        }
         return Ok(new ShapingResult([
             new Cluster(input.range, text, input.fontDecision.candidate.key, advance, input.displayText)
         ], [new GlyphRun(input.range, input.fontDecision.candidate.key, gs, advance)]));

@@ -1,5 +1,6 @@
 package org.tiqian.layout;
 
+import org.tiqian.core.CoreTestSupport;
 import org.tiqian.core.*;
 import org.tiqian.clreq.*;
 import org.tiqian.test.trace.*;
@@ -39,7 +40,7 @@ class LineAdjustmentStageJfTest {
     @:test public static function inlineObjectSeparatorSpaceTrimEdge():Void {
         final t = new TestTraceRecorder("LineAdjustmentStageJfTest");
         t.section("inlineObjectSeparatorSpaceTrimEdge");
-        final o = [new InlineObjectSpan(new TextRange(1, 2), 16, 12, 12)];
+        final o = [new InlineObjectSpan(CoreTestSupport.textRange(1, 2), 16, 12, 12)];
         final r = LineAdjustmentStageJfTestSupport.layout("中\uFFFC ，文文", 34, o);
         TracedAssertions.assertTrue(r.lines.length > 1);
     }
@@ -48,7 +49,7 @@ class LineAdjustmentStageJfTest {
         final t = new TestTraceRecorder("LineAdjustmentStageJfTest");
         t.section("inlineObjectWithZeroDiscardableAdvance");
         final o = [
-            new InlineObjectSpan(new TextRange(1, 2), 24, 12, 12, null, new InlineObjectBoundaryAdjustment(null, null, null, 0, null))
+            new InlineObjectSpan(CoreTestSupport.textRange(1, 2), 24, 12, 12, null, CoreTestSupport.inlineObjectBoundaryAdjustment(null, null, null, 0, null))
         ];
         final r = LineAdjustmentStageJfTestSupport.layout("甲\uFFFC乙丙丁戊", 48, o);
         TracedAssertions.assertEqualsIntRange(new IntRange(0, 1), r.lines[0].clusterRange);

@@ -1,5 +1,6 @@
 package org.tiqian.layout;
 
+import org.tiqian.core.CoreTestSupport;
 using std.RecordCopy;
 
 import org.tiqian.core.*;
@@ -13,8 +14,8 @@ import org.tiqian.test.trace.*;
 class JustifierEngineTest {
     @:test public static function connectorBoundariesAvoidStretchUnderJustification():Void {
         var t = JustifierEngineTestSupport.start("connectorBoundariesAvoidStretchUnderJustification");
-        var r = JustifierEngineTestSupport.engine()
-            .layout(new LayoutInput(new TiqianTextContent("中～文中Example"), null, new ParagraphStyle(null, null, null, Ic.Zero), new LayoutConstraints(80)));
+        var r = CoreTestSupport.expectOk(JustifierEngineTestSupport.engine()
+            .layout(new LayoutInput(new TiqianTextContent("中～文中Example"), null, new ParagraphStyle(null, null, null, Ic.Zero), CoreTestSupport.layoutConstraints(80))), "layout");
         TracedAssertions.assertTrue(r.lines.length >= 2);
         var d = r.debug.justificationDecisions[0];
         TracedAssertions.assertEqualsFloat(0, d.deficitAfter);
@@ -29,11 +30,11 @@ class JustifierEngineTest {
     @:test public static function inseparableNumberAndUnitBoundaryAvoidsStretchUnderJustification():Void {
         var t = JustifierEngineTestSupport.start("inseparableNumberAndUnitBoundaryAvoidsStretchUnderJustification");
         var text = "中文50℃中文中文中文Example";
-        var nr = new TextRange(2, 4);
-        var ur = new TextRange(4, 5);
-        var r = JustifierEngineTestSupport.engine()
+        var nr = CoreTestSupport.textRange(2, 4);
+        var ur = CoreTestSupport.textRange(4, 5);
+        var r = CoreTestSupport.expectOk(JustifierEngineTestSupport.engine()
             .layout(new LayoutInput(new TiqianTextContent(text), null, new ParagraphStyle(null, null, null, Ic.Zero, null, null, new LineLengthGrid(false)),
-                new LayoutConstraints(128)));
+                CoreTestSupport.layoutConstraints(128))), "layout");
         var n:Cluster = null;
         var u:Cluster = null;
         for (c in r.clusters) {
@@ -55,9 +56,9 @@ class JustifierEngineTest {
     @:test public static function lastLineAlignmentPositionsTheLastLineViaIndent():Void {
         var t = JustifierEngineTestSupport.start("lastLineAlignmentPositionsTheLastLineViaIndent");
         function l(a:LastLineAlignment):LayoutResult
-            return JustifierEngineTestSupport.engine()
+            return CoreTestSupport.expectOk(JustifierEngineTestSupport.engine()
                 .layout(new LayoutInput(new TiqianTextContent("中文中文中文中文中"), null,
-                    new ParagraphStyle(a, null, null, Ic.Zero, null, null, new LineLengthGrid(false)), new LayoutConstraints(100)));
+                    new ParagraphStyle(a, null, null, Ic.Zero, null, null, new LineLengthGrid(false)), CoreTestSupport.layoutConstraints(100))), "layout");
         var s = l(LastLineAlignment.Start);
         TracedAssertions.assertEqualsFloat(100, s.lines[0].visualWidth);
         TracedAssertions.assertEqualsFloat(0, s.lines[1].indent);
@@ -70,9 +71,9 @@ class JustifierEngineTest {
 
     @:test public static function mandatoryBreakLinesTakeLastLineAlignment():Void {
         var t = JustifierEngineTestSupport.start("mandatoryBreakLinesTakeLastLineAlignment");
-        var r = JustifierEngineTestSupport.engine()
+        var r = CoreTestSupport.expectOk(JustifierEngineTestSupport.engine()
             .layout(new LayoutInput(new TiqianTextContent("中文中\n中文中文中文中"), null,
-                new ParagraphStyle(LastLineAlignment.Center, null, null, Ic.Zero, null, null, new LineLengthGrid(false)), new LayoutConstraints(100)));
+                new ParagraphStyle(LastLineAlignment.Center, null, null, Ic.Zero, null, null, new LineLengthGrid(false)), CoreTestSupport.layoutConstraints(100))), "layout");
         TracedAssertions.assertEqualsInt(3, r.lines.length);
         TracedAssertions.assertEqualsFloat(26, r.lines[0].indent);
         TracedAssertions.assertEqualsFloat(0, r.lines[1].indent);
@@ -81,8 +82,8 @@ class JustifierEngineTest {
 
     @:test public static function lastLineIsNeverJustified():Void {
         var t = JustifierEngineTestSupport.start("lastLineIsNeverJustified");
-        var r = JustifierEngineTestSupport.engine()
-            .layout(new LayoutInput(new TiqianTextContent("中文中"), null, new ParagraphStyle(null, null, null, Ic.Zero), new LayoutConstraints(80)));
+        var r = CoreTestSupport.expectOk(JustifierEngineTestSupport.engine()
+            .layout(new LayoutInput(new TiqianTextContent("中文中"), null, new ParagraphStyle(null, null, null, Ic.Zero), CoreTestSupport.layoutConstraints(80))), "layout");
         TracedAssertions.assertEqualsFloat(48, r.lines[0].adjustedWidth);
         TracedAssertions.assertEqualsFloat(48, r.lines[0].visualWidth);
         TracedAssertions.assertEqualsInt(0, r.debug.justificationDecisions.length);
@@ -90,9 +91,9 @@ class JustifierEngineTest {
 
     @:test public static function latinGlyphPositionsSurviveAutospaceAndJustification():Void {
         var t = JustifierEngineTestSupport.start("latinGlyphPositionsSurviveAutospaceAndJustification");
-        var r = JustifierEngineTestSupport.positioned()
+        var r = CoreTestSupport.expectOk(JustifierEngineTestSupport.positioned()
             .layout(new LayoutInput(new TiqianTextContent("中AV中文"), null,
-                new ParagraphStyle(null, null, null, Ic.Zero, null, null, new LineLengthGrid(false)), new LayoutConstraints(52)));
+                new ParagraphStyle(null, null, null, Ic.Zero, null, null, new LineLengthGrid(false)), CoreTestSupport.layoutConstraints(52))), "layout");
         var c:Cluster = null;
         for (x in r.clusters)
             if (x.text == "AV")
@@ -126,8 +127,8 @@ class JustifierEngineTest {
 
     @:test public static function justifiesNonLastLineUsingCjkInterCharGapsAsLastResort():Void {
         var t = JustifierEngineTestSupport.start("justifiesNonLastLineUsingCjkInterCharGapsAsLastResort");
-        var r = JustifierEngineTestSupport.engine()
-            .layout(new LayoutInput(new TiqianTextContent("中文中文中文"), null, new ParagraphStyle(null, null, null, Ic.Zero), new LayoutConstraints(80)));
+        var r = CoreTestSupport.expectOk(JustifierEngineTestSupport.engine()
+            .layout(new LayoutInput(new TiqianTextContent("中文中文中文"), null, new ParagraphStyle(null, null, null, Ic.Zero), CoreTestSupport.layoutConstraints(80))), "layout");
         TracedAssertions.assertEqualsInt(2, r.lines.length);
         TracedAssertions.assertEqualsFloat(80, r.lines[0].adjustedWidth);
         TracedAssertions.assertEqualsFloat(80, r.lines[0].visualWidth);
@@ -138,16 +139,16 @@ class JustifierEngineTest {
 
     @:test public static function usesPunctuationGlueFirstWhenDeficitMatchesCompression():Void {
         var t = JustifierEngineTestSupport.start("usesPunctuationGlueFirstWhenDeficitMatchesCompression");
-        var r = JustifierEngineTestSupport.engine()
-            .layout(new LayoutInput(new TiqianTextContent("中，。文"), null, new ParagraphStyle(null, null, null, Ic.Zero), new LayoutConstraints(64)));
+        var r = CoreTestSupport.expectOk(JustifierEngineTestSupport.engine()
+            .layout(new LayoutInput(new TiqianTextContent("中，。文"), null, new ParagraphStyle(null, null, null, Ic.Zero), CoreTestSupport.layoutConstraints(64))), "layout");
         TracedAssertions.assertEqualsInt(1, r.lines.length);
         TracedAssertions.assertEqualsInt(0, r.debug.justificationDecisions.length);
     }
 
     @:test public static function justifyDistributesDeficitAcrossPriorityChain():Void {
         var t = JustifierEngineTestSupport.start("justifyDistributesDeficitAcrossPriorityChain");
-        var r = JustifierEngineTestSupport.engine()
-            .layout(new LayoutInput(new TiqianTextContent("中」。文中文中文中"), null, new ParagraphStyle(null, null, null, Ic.Zero), new LayoutConstraints(80)));
+        var r = CoreTestSupport.expectOk(JustifierEngineTestSupport.engine()
+            .layout(new LayoutInput(new TiqianTextContent("中」。文中文中文中"), null, new ParagraphStyle(null, null, null, Ic.Zero), CoreTestSupport.layoutConstraints(80))), "layout");
         TracedAssertions.assertTrue(r.lines.length >= 2);
         var d = r.debug.justificationDecisions[0];
         TracedAssertions.assertEqualsFloat(8, d.deficitBefore);
@@ -179,9 +180,9 @@ class JustifierEngineTest {
 
     @:test public static function cjkInterCharActsAsLastResortWhenPunctGlueExhausted():Void {
         var t = JustifierEngineTestSupport.start("cjkInterCharActsAsLastResortWhenPunctGlueExhausted");
-        var r = JustifierEngineTestSupport.engine()
+        var r = CoreTestSupport.expectOk(JustifierEngineTestSupport.engine()
             .layout(new LayoutInput(new TiqianTextContent("中文中文中文中文中文中文"), null,
-                new ParagraphStyle(null, null, null, Ic.Zero, null, null, new LineLengthGrid(false)), new LayoutConstraints(100)));
+                new ParagraphStyle(null, null, null, Ic.Zero, null, null, new LineLengthGrid(false)), CoreTestSupport.layoutConstraints(100))), "layout");
         TracedAssertions.assertEqualsInt(2, r.lines.length);
         var d = r.debug.justificationDecisions[0];
         TracedAssertions.assertEqualsFloat(4, d.deficitBefore);
@@ -199,9 +200,9 @@ class JustifierEngineTest {
 
     @:test public static function uniformTrackingIncludesBracketInnerSides():Void {
         var t = JustifierEngineTestSupport.start("uniformTrackingIncludesBracketInnerSides");
-        var r = JustifierEngineTestSupport.engine()
+        var r = CoreTestSupport.expectOk(JustifierEngineTestSupport.engine()
             .layout(new LayoutInput(new TiqianTextContent("中（中文）文中文中文中"), null,
-                new ParagraphStyle(null, null, null, Ic.Zero, null, null, new LineLengthGrid(false)), new LayoutConstraints(100)));
+                new ParagraphStyle(null, null, null, Ic.Zero, null, null, new LineLengthGrid(false)), CoreTestSupport.layoutConstraints(100))), "layout");
         TracedAssertions.assertEqualsInt(2, r.lines.length);
         var d = r.debug.justificationDecisions[0];
         TracedAssertions.assertEqualsFloat(0, d.deficitAfter);
@@ -220,9 +221,9 @@ class JustifierEngineTest {
 
     @:test public static function bracketWesternInteriorStretchesInTierThreeNotTierTwo():Void {
         var t = JustifierEngineTestSupport.start("bracketWesternInteriorStretchesInTierThreeNotTierTwo");
-        var r = JustifierEngineTestSupport.engine()
+        var r = CoreTestSupport.expectOk(JustifierEngineTestSupport.engine()
             .layout(new LayoutInput(new TiqianTextContent("中文（Hello）中文中文"), null,
-                new ParagraphStyle(null, null, null, Ic.Zero, null, null, new LineLengthGrid(false)), new LayoutConstraints(170)));
+                new ParagraphStyle(null, null, null, Ic.Zero, null, null, new LineLengthGrid(false)), CoreTestSupport.layoutConstraints(170))), "layout");
         TracedAssertions.assertEqualsInt(2, r.lines.length);
         var d = r.debug.justificationDecisions[0];
         var latin = false;
@@ -243,9 +244,9 @@ class JustifierEngineTest {
 
     @:test public static function dashBoundariesDoNotReceiveUniformTracking():Void {
         var t = JustifierEngineTestSupport.start("dashBoundariesDoNotReceiveUniformTracking");
-        var r = JustifierEngineTestSupport.engine()
+        var r = CoreTestSupport.expectOk(JustifierEngineTestSupport.engine()
             .layout(new LayoutInput(new TiqianTextContent("在所谓中文语境下——不如说中文"), null,
-                new ParagraphStyle(null, null, null, Ic.Zero, null, null, new LineLengthGrid(false)), new LayoutConstraints(180)));
+                new ParagraphStyle(null, null, null, Ic.Zero, null, null, new LineLengthGrid(false)), CoreTestSupport.layoutConstraints(180))), "layout");
         TracedAssertions.assertTrue(r.lines.length >= 2);
         var dash:Cluster = null;
         for (c in r.clusters)
@@ -270,8 +271,8 @@ class JustifierEngineTest {
 
     @:test public static function typedSinoWesternSpacesStretchInTierTwo():Void {
         var t = JustifierEngineTestSupport.start("typedSinoWesternSpacesStretchInTierTwo");
-        var r = JustifierEngineTestSupport.engine()
-            .layout(new LayoutInput(new TiqianTextContent("中文 Hello 中文中文中文"), null, new ParagraphStyle(null, null, null, Ic.Zero), new LayoutConstraints(180)));
+        var r = CoreTestSupport.expectOk(JustifierEngineTestSupport.engine()
+            .layout(new LayoutInput(new TiqianTextContent("中文 Hello 中文中文中文"), null, new ParagraphStyle(null, null, null, Ic.Zero), CoreTestSupport.layoutConstraints(180))), "layout");
         TracedAssertions.assertTrue(r.lines.length >= 2);
         var d = r.debug.justificationDecisions[0];
         var a:Array<JustificationAllocationInfo> = [];
@@ -297,9 +298,9 @@ class JustifierEngineTest {
 
     @:test public static function punctuationToWesternBoundaryStretchesInTierThree():Void {
         var t = JustifierEngineTestSupport.start("punctuationToWesternBoundaryStretchesInTierThree");
-        var r = JustifierEngineTestSupport.engine()
+        var r = CoreTestSupport.expectOk(JustifierEngineTestSupport.engine()
             .layout(new LayoutInput(new TiqianTextContent("你好「World」你好你好你"), null,
-                new ParagraphStyle(null, null, null, Ic.Zero, null, null, new LineLengthGrid(false)), new LayoutConstraints(140)));
+                new ParagraphStyle(null, null, null, Ic.Zero, null, null, new LineLengthGrid(false)), CoreTestSupport.layoutConstraints(140))), "layout");
         var ok = false;
         for (ai in 0...r.debug.justificationDecisions[0].allocations.length) {
             var al = r.debug.justificationDecisions[0].allocations[ai];
@@ -317,8 +318,8 @@ class JustifierEngineTest {
 
     @:test public static function lineEdgeSinoWesternSpaceStaysCollapsed():Void {
         var t = JustifierEngineTestSupport.start("lineEdgeSinoWesternSpaceStaysCollapsed");
-        var r = JustifierEngineTestSupport.engine()
-            .layout(new LayoutInput(new TiqianTextContent("中文中文 word 中文中"), null, new ParagraphStyle(null, null, null, Ic.Zero), new LayoutConstraints(80)));
+        var r = CoreTestSupport.expectOk(JustifierEngineTestSupport.engine()
+            .layout(new LayoutInput(new TiqianTextContent("中文中文 word 中文中"), null, new ParagraphStyle(null, null, null, Ic.Zero), CoreTestSupport.layoutConstraints(80))), "layout");
         for (i in 0...r.lines.length - 1) {
             var edge:Cluster = null;
             for (c in r.clusters)

@@ -4,7 +4,9 @@ using std.Functional;
 
 import org.tiqian.core.Cluster;
 import org.tiqian.core.TextRange;
+import org.tiqian.core.TiqianError;
 import org.tiqian.core.RoleOverrideInfo;
+import std.Result;
 import org.tiqian.font.FontRole;
 import org.tiqian.font.FontPolicy.FontDecision;
 import org.tiqian.font.FontRoleContext;
@@ -37,7 +39,14 @@ class ClusterRoleResolution {
     public static function clusterRoleRanges(text:String, classifier:FontRoleClassifier, context:FontRoleContext, profile:ClreqProfile,
             spanBoundaries:std.SortedSet<Int>, emojiShapingBoundaries:std.SortedSet<Int>,
             ?inlineObjectsByStart:Null<SortedMap<Int, org.tiqian.core.InlineObjectSpan>>):Array<ResolvedClusterRange> {
-        final graphemes = org.tiqian.core.SourceInteractionBoundaries.sourceGraphemeBoundaries(text, new TextRange(0, text.length));
+        var fullRange:Null<TextRange> = null;
+        switch (TextRange.create(0, text.length)) {
+            case Ok(r): fullRange = r;
+            case Err(_): fullRange = null;
+        }
+        if (fullRange == null)
+            return [];
+        final graphemes = org.tiqian.core.SourceInteractionBoundaries.sourceGraphemeBoundaries(text, fullRange);
         final out:Array<ResolvedClusterRange> = [];
         var index = 0;
         var gi = text.length == 0 ? 0 : 1;
@@ -60,16 +69,29 @@ class ClusterRoleResolution {
             final start = index;
             if (ClusterRoleResolution.isMandatory(text, index, cp)) {
                 var end = (cp == 13 && index + 1 < text.length && text.charCodeAt(index + 1) == 10) ? index + 2 : index + count;
-                out.push(new ResolvedClusterRange(new TextRange(start, end), FontRole.Unknown, true));
+                switch (TextRange.create(start, end)) {
+                    case Ok(mr): out.push(new ResolvedClusterRange(mr, FontRole.Unknown, true));
+                    case Err(_): out.length;
+                }
                 index = end;
                 continue;
             }
             if (LineBreakFns.isZeroWidthSpaceCodePoint(cp)) {
-                out.push(new ResolvedClusterRange(new TextRange(start, index + count), FontRole.Unknown, false, true));
+                switch (TextRange.create(start, index + count)) {
+                    case Ok(zr): out.push(new ResolvedClusterRange(zr, FontRole.Unknown, false, true));
+                    case Err(_): out.length;
+                }
                 index += count;
                 continue;
             }
-            final classified = classifier.classify(text, new TextRange(start, start + count), context);
+            var charRange:Null<TextRange> = null;
+            switch (TextRange.create(start, start + count)) {
+                case Ok(rr): charRange = rr;
+                case Err(_): charRange = null;
+            }
+            if (charRange == null)
+                break;
+            final classified = classifier.classify(text, charRange, context);
             final promotion = ClusterRoleResolution.emojiPromotion(text, start, ge);
             final role = (classified == FontRole.Emoji || promotion != null) ? FontRole.Emoji : classified;
             final prev = out.length == 0 ? null : out[out.length - 1];
@@ -108,9 +130,16 @@ class ClusterRoleResolution {
                 } else {
                     while (index < text.length && !spanBoundaries.has(index)) {
                         final n = ClusterRoleResolution.codePoint(text, index);
+                        var nr:Null<TextRange> = null;
+                        switch (TextRange.create(index, index + (n > 0xFFFF ? 2 : 1))) {
+                            case Ok(rr): nr = rr;
+                            case Err(_): nr = null;
+                        }
+                        if (nr == null)
+                            break;
                         if (n == 0x2014
                             || n == 0x2026
-                            || classifier.classify(text, new TextRange(index, index + (n > 0xFFFF ? 2 : 1)), context) != FontRole.WesternText
+                            || classifier.classify(text, nr, context) != FontRole.WesternText
                             || ClusterRoleResolution.emojiPromotion(text, index, text.length) != null)
                             break;
                         index += n > 0xFFFF ? 2 : 1;
@@ -126,7 +155,13 @@ class ClusterRoleResolution {
             final graphemeEnd = graphemes[graphemeIndex];
             while (index < graphemeEnd && !spanBoundaries.has(index))
                 index += ClusterRoleResolution.codePoint(text, index) > 0xFFFF ? 2 : 1;
-            final r = new TextRange(start, index);
+            var r:Null<TextRange> = null;
+            switch (TextRange.create(start, index)) {
+                case Ok(rr): r = rr;
+                case Err(_): r = null;
+            }
+            if (r == null)
+                break;
             var roleInfo:Null<RoleOverrideInfo> = null;
             if (role == FontRole.Emoji && classified != FontRole.Emoji)
                 roleInfo = new RoleOverrideInfo(r, text.substring(r.start, r.end), Std.string(classified), Std.string(role),
@@ -136,7 +171,7 @@ class ClusterRoleResolution {
         return out;
     }
 
-    public static function requireCoveredBy(clusters:Array<Cluster>, decisions:Array<FontDecision>):Void {
+    public static function requireCoveredBy(clusters:Array<Cluster>, decisions:Array<FontDecision>):Result<Bool, TiqianError> {
         var ci = 0;
         var di = 0;
         while (di < decisions.length) {
@@ -147,18 +182,19 @@ class ClusterRoleResolution {
             while (ci < clusters.length && clusters[ci].range.start < d.range.end) {
                 final c = clusters[ci];
                 if (!(c.range.start >= d.range.start && c.range.end <= d.range.end))
-                    throw new org.tiqian.core.TiqianIllegalArgumentException(org.tiqian.core.TextRangeError.Message("TextShaper returned cluster " + c.range
+                    return Err(InvalidArgument("TextShaper returned cluster " + c.range
                         + " crossing " + d.range));
                 if (c.range.start != cursor)
-                    throw new org.tiqian.core.TiqianIllegalArgumentException(org.tiqian.core.TextRangeError.Message("TextShaper returned non-contiguous clusters for "
+                    return Err(InvalidArgument("TextShaper returned non-contiguous clusters for "
                         + d.range + "; expected start=" + cursor + ", actual=" + c.range));
                 cursor = c.range.end;
                 ci++;
             }
             if (cursor != d.range.end)
-                throw new org.tiqian.core.TiqianIllegalArgumentException(org.tiqian.core.TextRangeError.Message("TextShaper must return clusters covering "
+                return Err(InvalidArgument("TextShaper must return clusters covering "
                     + d.range + "; coveredUntil=" + cursor));
         }
+        return Ok(true);
     }
 
     static function codePoint(t:String, i:Int):Int {

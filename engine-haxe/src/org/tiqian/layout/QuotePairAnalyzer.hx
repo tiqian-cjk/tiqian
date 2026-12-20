@@ -3,6 +3,7 @@ package org.tiqian.layout;
 using std.Functional;
 
 import org.tiqian.core.TextRange;
+import org.tiqian.core.TiqianError;
 import org.tiqian.core.UnicodeScriptEvidence;
 import org.tiqian.core.UnicodeScriptEvidenceClassifier;
 import org.tiqian.core.UnicodeNumber;
@@ -10,6 +11,7 @@ import org.tiqian.core.UnicodeWordCharacter;
 import org.tiqian.font.FontRole;
 import org.tiqian.font.FontRoleContext;
 import org.tiqian.font.FontRoleContext.FontRoleClassifier;
+import std.Result;
 import std.SortedMap;
 
 @:dataClass class QuotePair {
@@ -52,7 +54,7 @@ private typedef OpenQuoteEntry = {
 class QuotePairAnalyzer {
     public function new() {}
 
-    public function analyze(text:String):Array<QuotePair> {
+    public function analyze(text:String):Result<Array<QuotePair>, TiqianError> {
         final stack:Array<OpenQuoteEntry> = [];
         final pairs:Array<QuotePair> = [];
         var index = 0;
@@ -68,7 +70,14 @@ class QuotePairAnalyzer {
                     pairs.push(new QuotePair(match.index, index, QuoteType.Double));
                 }
             } else if (c == 0x2019) {
-                if (!QuotePairAnalyzer.isNonCjkInWordApostrophe(text, index)
+                var isApo = false;
+                switch (QuotePairAnalyzer.isNonCjkInWordApostrophe(text, index)) {
+                    case Ok(v):
+                        isApo = v;
+                    case Err(e):
+                        return Err(e);
+                }
+                if (!isApo
                     && stack.length > 0
                     && stack[stack.length - 1].type == QuoteType.Single) {
                     final match = stack.pop();
@@ -77,26 +86,31 @@ class QuotePairAnalyzer {
             }
             index++;
         }
-        return pairs;
+        return Ok(pairs);
     }
 
-    public function classifyPairs(text:String, pairs:Array<QuotePair>, ?context:Null<FontRoleContext>):SortedMap<Int, FontRole> {
-        return mapDecisions(classifyQuoteRoles(text, pairs, context));
+    public function classifyPairs(text:String, pairs:Array<QuotePair>, ?context:Null<FontRoleContext>):Result<SortedMap<Int, FontRole>, TiqianError> {
+        switch (classifyQuoteRoles(text, pairs, context)) {
+            case Ok(ds):
+                return Ok(mapDecisions(ds));
+            case Err(e):
+                return Err(e);
+        }
     }
 
     /** Source-compatible entry point retained for callers of the first alpha. */
     public function classifyPairsWithClassifier(text:String, pairs:Array<QuotePair>, fontRoleClassifier:FontRoleClassifier,
-            ?context:Null<FontRoleContext>):SortedMap<Int, FontRole> {
+            ?context:Null<FontRoleContext>):Result<SortedMap<Int, FontRole>, TiqianError> {
         return classifyPairs(text, pairs, context);
     }
 
-    public function classifyQuoteRoles(text:String, pairs:Array<QuotePair>, ?context:Null<FontRoleContext>):Array<QuoteRoleDecision> {
+    public function classifyQuoteRoles(text:String, pairs:Array<QuotePair>, ?context:Null<FontRoleContext>):Result<Array<QuoteRoleDecision>, TiqianError> {
         return new ContextualQuoteRoleResolver(text, pairs, context == null ? new FontRoleContext() : context).resolve();
     }
 
     /** Source-compatible counterpart to classifyPairs. */
     public function classifyQuoteRolesWithClassifier(text:String, pairs:Array<QuotePair>, fontRoleClassifier:FontRoleClassifier,
-            ?context:Null<FontRoleContext>):Array<QuoteRoleDecision> {
+            ?context:Null<FontRoleContext>):Result<Array<QuoteRoleDecision>, TiqianError> {
         return classifyQuoteRoles(text, pairs, context);
     }
 
@@ -106,43 +120,72 @@ class QuotePairAnalyzer {
         return out.build();
     }
 
-    public static function isNonCjkInWordApostrophe(text:String, index:Int):Bool {
+    public static function isNonCjkInWordApostrophe(text:String, index:Int):Result<Bool, TiqianError> {
         final before = codePointBefore(text, index);
         if (before == null)
-            return false;
+            return Ok(false);
         final after = codePointAtOrNull(text, index + 1);
         if (after == null)
-            return false;
-        return isNonCjkWordCharacter(before)
-            && isNonCjkWordCharacter(after)
-            && (isNonCjkNonNumericWordCharacter(before) || isNonCjkNonNumericWordCharacter(after));
+            return Ok(false);
+        final beforeWord = ResultTools.try_(isNonCjkWordCharacter(before));
+        if (!beforeWord)
+            return Ok(false);
+        final afterWord = ResultTools.try_(isNonCjkWordCharacter(after));
+        if (!afterWord)
+            return Ok(false);
+        final beforeNonNum = ResultTools.try_(isNonCjkNonNumericWordCharacter(before));
+        if (beforeNonNum)
+            return Ok(true);
+        return isNonCjkNonNumericWordCharacter(after);
     }
 
-    public static function isDigitBoundClosingQuote(text:String, index:Int):Bool
-        return (text.charCodeAt(index) == 0x2019 || text.charCodeAt(index) == 0x201D)
-            && codePointBefore(text, index) != null
-            && UnicodeNumber.contains(codePointBefore(text, index));
+    public static function isDigitBoundClosingQuote(text:String, index:Int):Result<Bool, TiqianError> {
+        if (text.charCodeAt(index) != 0x2019 && text.charCodeAt(index) != 0x201D)
+            return Ok(false);
+        final before = codePointBefore(text, index);
+        if (before == null)
+            return Ok(false);
+        return UnicodeNumber.contains(before);
+    }
 
-    public static function isNonCjkWordInternalQuotePair(text:String, pair:QuotePair):Bool {
+    public static function isNonCjkWordInternalQuotePair(text:String, pair:QuotePair):Result<Bool, TiqianError> {
         final before = codePointBefore(text, pair.openIndex);
         final after = codePointAtOrNull(text, pair.closeIndex + 1);
-        if (before == null || after == null || !isNonCjkNonNumericWordCharacter(before) || !isNonCjkNonNumericWordCharacter(after))
-            return false;
+        if (before == null || after == null)
+            return Ok(false);
+        if (!ResultTools.try_(isNonCjkNonNumericWordCharacter(before)) || !ResultTools.try_(isNonCjkNonNumericWordCharacter(after)))
+            return Ok(false);
         var index = pair.openIndex + 1;
         while (index < pair.closeIndex) {
             final cp = codePointAtOrNull(text, index);
-            if (cp == null || !isNonCjkWordCharacter(cp))
-                return false;
+            if (cp == null || !ResultTools.try_(isNonCjkWordCharacter(cp)))
+                return Ok(false);
             index += cp > 0xFFFF ? 2 : 1;
         }
-        return true;
+        return Ok(true);
     }
 
-    static function isNonCjkWordCharacter(cp:Int):Bool
-        return UnicodeWordCharacter.contains(cp) && UnicodeScriptEvidenceClassifier.classify(cp) != UnicodeScriptEvidence.EastAsian;
+    static function isNonCjkWordCharacter(cp:Int):Result<Bool, TiqianError> {
+        if (!ResultTools.try_(UnicodeWordCharacter.contains(cp)))
+            return Ok(false);
+        switch (UnicodeScriptEvidenceClassifier.classify(cp)) {
+            case Ok(ev):
+                return Ok(ev != UnicodeScriptEvidence.EastAsian);
+            case Err(e):
+                return Err(e);
+        }
+    }
 
-    static function isNonCjkNonNumericWordCharacter(cp:Int):Bool
-        return isNonCjkWordCharacter(cp) && !UnicodeNumber.contains(cp) && !isFullwidthEastAsianWidth(cp);
+    static function isNonCjkNonNumericWordCharacter(cp:Int):Result<Bool, TiqianError> {
+        if (!ResultTools.try_(isNonCjkWordCharacter(cp)) || isFullwidthEastAsianWidth(cp))
+            return Ok(false);
+        switch (UnicodeNumber.contains(cp)) {
+            case Ok(v):
+                return Ok(!v);
+            case Err(e):
+                return Err(e);
+        }
+    }
 
     static function isFullwidthEastAsianWidth(cp:Int):Bool
         return cp == 0x3000 || (cp >= 0xFF01 && cp <= 0xFF60) || (cp >= 0xFFE0 && cp <= 0xFFE6);
@@ -189,11 +232,26 @@ class QuotePairAwareFontRoleClassifier implements FontRoleClassifier {
     /** Resolves contextual curly-quote roles for callers classifying ranges from one paragraph. */
     public static function withContextualQuoteRoles(base:FontRoleClassifier, text:String, ?context:Null<FontRoleContext>):FontRoleClassifier {
         final analyzer = new QuotePairAnalyzer();
-        final decisions = analyzer.classifyQuoteRoles(text, analyzer.analyze(text), context);
+        var decisions:Array<QuoteRoleDecision> = [];
+        switch (analyzer.analyze(text)) {
+            case Ok(pairs):
+                switch (analyzer.classifyQuoteRoles(text, pairs, context)) {
+                    case Ok(ds):
+                        decisions = ds;
+                    case Err(_):
+                        decisions = [];
+                }
+            case Err(_):
+                decisions = [];
+        }
         if (decisions.length == 0)
             return base;
         final roles = SortedMap.builder();
-        decisions.forEach(decision -> roles.put(decision.index, decision.role));
+        var i = 0;
+        while (i < decisions.length) {
+            roles.put(decisions[i].index, decisions[i].role);
+            i++;
+        }
         return new QuotePairAwareFontRoleClassifier(base, roles.build());
     }
 }

@@ -1,5 +1,6 @@
 package org.tiqian.layout;
 
+import org.tiqian.core.CoreTestSupport;
 import org.tiqian.core.*;
 import org.tiqian.clreq.*;
 import org.tiqian.test.trace.*;
@@ -20,13 +21,13 @@ class WidthIndependentAnnotationCacheTest {
     @:test public static function unicodeBoundariesFollowStrictnessAcrossRelayout():Void {
         new TestTraceRecorder("WidthIndependentAnnotationCacheTest").section("unicodeBoundariesFollowStrictnessAcrossRelayout");
         final engine = new ExplainableStubParagraphLayoutEngine();
-        final input = new LayoutInput(new TiqianTextContent("甲乙丙丁，ゃ戊己"), null, null, new LayoutConstraints(160));
+        final input = new LayoutInput(new TiqianTextContent("甲乙丙丁，ゃ戊己"), null, null, CoreTestSupport.layoutConstraints(160));
         final rejected:SortedMap<TextRange, SortedSet<Int>> = SortedMap.builder().build();
         final annotation = WidthIndependentAnnotationCacheFns.prepareWidthIndependentAnnotation(engine, input, rejected);
         final memo = annotation.layoutMemo;
         for (width in [160, 640, 448, 160]) {
-            final resized = input.copy(constraints = new LayoutConstraints(width));
-            final prep = WidthIndependentAnnotationCacheFns.buildParagraphLayoutPrep(engine, resized, annotation, rejected);
+            final resized = input.copy(constraints = CoreTestSupport.layoutConstraints(width));
+            final prep = CoreTestSupport.expectOk(WidthIndependentAnnotationCacheFns.buildParagraphLayoutPrep(engine, resized, annotation, rejected), "buildParagraphLayoutPrep");
             final boundaries = Uax14BaseBoundary.resolve(prep, true);
             TracedAssertions.assertEqualsBool(width == 640, boundaries.groups.across(5) != null);
             TracedAssertions.assertTrue(memo.ordinaryBoundaries.value != null);
@@ -39,10 +40,10 @@ class WidthIndependentAnnotationCacheTest {
     @:test public static function reshapingReusesOnlySourceOpportunities():Void {
         new TestTraceRecorder("WidthIndependentAnnotationCacheTest").section("reshapingReusesOnlySourceOpportunities");
         final engine = new ExplainableStubParagraphLayoutEngine();
-        final input = new LayoutInput(new TiqianTextContent("электроэнцефалографический"), null, null, new LayoutConstraints(96));
+        final input = new LayoutInput(new TiqianTextContent("электроэнцефалографический"), null, null, CoreTestSupport.layoutConstraints(96));
         final rejected:SortedMap<TextRange, SortedSet<Int>> = SortedMap.builder().build();
         final annotation = WidthIndependentAnnotationCacheFns.prepareWidthIndependentAnnotation(engine, input, rejected);
-        final prep = WidthIndependentAnnotationCacheFns.buildParagraphLayoutPrep(engine, input, annotation, rejected);
+        final prep = CoreTestSupport.expectOk(WidthIndependentAnnotationCacheFns.buildParagraphLayoutPrep(engine, input, annotation, rejected), "buildParagraphLayoutPrep");
         final boundaries = Uax14BaseBoundary.resolve(prep, true);
         TracedAssertions.assertTrue(prep.naturalClusters.length > 1);
         TracedAssertions.assertTrue(boundaries.decisions.length > 0);
@@ -74,24 +75,24 @@ class WidthIndependentAnnotationCacheTest {
         final engine = new ExplainableStubParagraphLayoutEngine(null, null, null, null, null, null, null, null, null, null, shaper, null, cache);
 
         final inputWidth1 = new LayoutInput(new TiqianTextContent("\u63D0\u6920\u662F\u4E00\u4E2A\u9762\u5411\u4E2D\u6587\u6B63\u6587\u7684 CJK \u6BB5\u843D\u5E03\u5C40\u5F15\u64CE\u3002"),
-            null, new ParagraphStyle(null, null, null, Ic.Zero), new LayoutConstraints(300));
+            null, new ParagraphStyle(null, null, null, Ic.Zero), CoreTestSupport.layoutConstraints(300));
 
         TracedAssertions.assertEquals(0, cache.size);
         TracedAssertions.assertEquals(0, shaper.shapeCallCount);
 
-        final result1 = engine.layout(inputWidth1);
+        final result1 = CoreTestSupport.expectOk(engine.layout(inputWidth1), "layout");
         TracedAssertions.assertTrue(result1.lines.length > 0);
         TracedAssertions.assertEquals(1, cache.size);
         final initialShapeCalls = shaper.shapeCallCount;
         TracedAssertions.assertTrue(initialShapeCalls > 0, "Initial layout must shape segments");
 
-        final inputWidth2 = inputWidth1.copy(constraints = new LayoutConstraints(180));
-        final result2 = engine.layout(inputWidth2);
+        final inputWidth2 = inputWidth1.copy(constraints = CoreTestSupport.layoutConstraints(180));
+        final result2 = CoreTestSupport.expectOk(engine.layout(inputWidth2), "layout");
         TracedAssertions.assertEquals(initialShapeCalls, shaper.shapeCallCount, "Relayout at new width must reuse cached annotation without shaping");
         TracedAssertions.assertEquals(1, cache.size);
 
-        final inputWidth3 = inputWidth1.copy(constraints = new LayoutConstraints(500));
-        final result3 = engine.layout(inputWidth3);
+        final inputWidth3 = inputWidth1.copy(constraints = CoreTestSupport.layoutConstraints(500));
+        final result3 = CoreTestSupport.expectOk(engine.layout(inputWidth3), "layout");
         TracedAssertions.assertEquals(initialShapeCalls, shaper.shapeCallCount, "Relayout at third width must also reuse cached annotation");
 
         TracedAssertions.assertTrue(result2.lines.length >= result1.lines.length, "Narrower width should have at least as many lines");
@@ -116,9 +117,9 @@ class WidthIndependentAnnotationCacheTest {
         for (fixture in fixtures) {
             for (width in sweepWidths) {
                 final input = new LayoutInput(new TiqianTextContent(fixture), null, new ParagraphStyle(null, null, null, new Ic(2)),
-                    new LayoutConstraints(width));
-                final expected = uncachedEngine.layout(input);
-                final actual = cachedEngine.layout(input);
+                    CoreTestSupport.layoutConstraints(width));
+                final expected = CoreTestSupport.expectOk(uncachedEngine.layout(input), "layout");
+                final actual = CoreTestSupport.expectOk(cachedEngine.layout(input), "layout");
 
                 TracedAssertions.assertEquals(expected.lines.length, actual.lines.length,
                     "Line count mismatch for fixture at width " + WidthIndependentAnnotationCacheTestSupport.floatText(width));
@@ -176,9 +177,9 @@ class WidthIndependentAnnotationCacheTest {
             320.0, 150.0, 480.5, 95.2, 210.0, 600.0, 120.3, 450.0, 180.7, 300.0, 75.0, 520.0, 133.3, 266.6, 399.9, 110.0, 470.0, 195.0, 345.0, 580.0
         ];
         for (width in randomSequenceWidths) {
-            final input = new LayoutInput(new TiqianTextContent(fixture), null, new ParagraphStyle(null, null, null, new Ic(2)), new LayoutConstraints(width));
-            final expected = uncachedEngine.layout(input);
-            final actual = cachedEngine.layout(input);
+            final input = new LayoutInput(new TiqianTextContent(fixture), null, new ParagraphStyle(null, null, null, new Ic(2)), CoreTestSupport.layoutConstraints(width));
+            final expected = CoreTestSupport.expectOk(uncachedEngine.layout(input), "layout");
+            final actual = CoreTestSupport.expectOk(cachedEngine.layout(input), "layout");
 
             TracedAssertions.assertEquals(expected.lines.length, actual.lines.length,
                 "Fuzz line count mismatch at width " + WidthIndependentAnnotationCacheTestSupport.floatText(width));
@@ -204,28 +205,28 @@ class WidthIndependentAnnotationCacheTest {
         final engine = new ExplainableStubParagraphLayoutEngine(null, null, null, null, null, null, null, null, null, null, null, null, cache);
 
         final baseInput = new LayoutInput(new TiqianTextContent("\u4E2D\u897F\u6DF7\u5408\u6392\u7248\u4E0E\u6D4B\u8BD5\u6587\u672C\u3002"), null,
-            new ParagraphStyle(null, null, null, Ic.Zero), new LayoutConstraints(300));
-        engine.layout(baseInput);
+            new ParagraphStyle(null, null, null, Ic.Zero), CoreTestSupport.layoutConstraints(300));
+        CoreTestSupport.expectOk(engine.layout(baseInput), "layout");
         TracedAssertions.assertEquals(1, cache.size);
 
         final textChanged = baseInput.copy(content = new TiqianTextContent("\u4E2D\u897F\u6DF7\u5408\u6392\u7248\u4E0E\u53D8\u52A8\u6587\u672C\u3002"));
-        engine.layout(textChanged);
+        CoreTestSupport.expectOk(engine.layout(textChanged), "layout");
         TracedAssertions.assertEquals(2, cache.size);
 
         final fontChanged = baseInput.copy(textStyle = new TextStyle(null, 24));
-        engine.layout(fontChanged);
+        CoreTestSupport.expectOk(engine.layout(fontChanged), "layout");
         TracedAssertions.assertEquals(3, cache.size);
 
-        final emphasisChanged = baseInput.copy(decorations = [new DecorationSpan(new TextRange(0, 4), Emphasis)]);
-        engine.layout(emphasisChanged);
+        final emphasisChanged = baseInput.copy(decorations = [new DecorationSpan(CoreTestSupport.textRange(0, 4), Emphasis)]);
+        CoreTestSupport.expectOk(engine.layout(emphasisChanged), "layout");
         TracedAssertions.assertEquals(4, cache.size);
 
-        final rubyChanged = baseInput.copy(rubySpans = [new RubySpan(new TextRange(0, 2), "zh\u014Dngx\u012B", Pinyin)]);
-        engine.layout(rubyChanged);
+        final rubyChanged = baseInput.copy(rubySpans = [new RubySpan(CoreTestSupport.textRange(0, 2), "zh\u014Dngx\u012B", Pinyin)]);
+        CoreTestSupport.expectOk(engine.layout(rubyChanged), "layout");
         TracedAssertions.assertEquals(5, cache.size);
 
-        final inlineBoxChanged = baseInput.copy(inlineBoxes = [new InlineBoxSpan(new TextRange(2, 4), 4, 4)]);
-        engine.layout(inlineBoxChanged);
+        final inlineBoxChanged = baseInput.copy(inlineBoxes = [new InlineBoxSpan(CoreTestSupport.textRange(2, 4), 4, 4)]);
+        CoreTestSupport.expectOk(engine.layout(inlineBoxChanged), "layout");
         TracedAssertions.assertEquals(6, cache.size);
     }
 
@@ -236,14 +237,14 @@ class WidthIndependentAnnotationCacheTest {
         final engine = new ExplainableStubParagraphLayoutEngine(null, null, null, null, null, null, null, null, null, null, null, null, cache);
 
         final input1 = new LayoutInput(new TiqianTextContent("\u6BB5\u843D\u4E00\u6587\u672C\u5185\u5BB9"), null,
-            new ParagraphStyle(null, null, null, Ic.Zero), new LayoutConstraints(300));
+            new ParagraphStyle(null, null, null, Ic.Zero), CoreTestSupport.layoutConstraints(300));
         final input2 = new LayoutInput(new TiqianTextContent("\u6BB5\u843D\u4E8C\u6587\u672C\u5185\u5BB9"), null,
-            new ParagraphStyle(null, null, null, Ic.Zero), new LayoutConstraints(300));
+            new ParagraphStyle(null, null, null, Ic.Zero), CoreTestSupport.layoutConstraints(300));
         final input3 = new LayoutInput(new TiqianTextContent("\u6BB5\u843D\u4E09\u6587\u672C\u5185\u5BB9"), null,
-            new ParagraphStyle(null, null, null, Ic.Zero), new LayoutConstraints(300));
+            new ParagraphStyle(null, null, null, Ic.Zero), CoreTestSupport.layoutConstraints(300));
 
-        engine.layout(input1);
-        engine.layout(input2);
+        CoreTestSupport.expectOk(engine.layout(input1), "layout");
+        CoreTestSupport.expectOk(engine.layout(input2), "layout");
         TracedAssertions.assertEquals(2, cache.size);
 
         final key1 = WidthIndependentAnnotationCacheTestSupport.annotationKey(input1);
@@ -251,7 +252,7 @@ class WidthIndependentAnnotationCacheTest {
         TracedAssertions.assertTrue(cache.get(key1) != null);
         TracedAssertions.assertTrue(cache.get(key2) != null);
 
-        engine.layout(input3);
+        CoreTestSupport.expectOk(engine.layout(input3), "layout");
         TracedAssertions.assertEquals(2, cache.size);
         final key3 = WidthIndependentAnnotationCacheTestSupport.annotationKey(input3);
         TracedAssertions.assertTrue(cache.get(key3) != null);

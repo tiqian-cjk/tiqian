@@ -1,5 +1,7 @@
 package org.tiqian.shared.prepared_dom;
 
+import std.Result;
+
 /**
  * Render-evidence lowering (ADR 0053 SinglePlanLowerer step 2), ported from
  * prepared-dom-evidence.ts: annotation spans, inline-object placeholders and
@@ -151,7 +153,7 @@ class Evidence {
      * content (prepared-dom-evidence.ts:313). Mutates nodes in place, matching
      * the TS oracle.
      */
-    public static function appendEvidenceOverlays(nodes:Array<MarkupNode>, plan:EvidenceOverlayPlan, options:EvidenceOverlayOptions):Void {
+    public static function appendEvidenceOverlays(nodes:Array<MarkupNode>, plan:EvidenceOverlayPlan, options:EvidenceOverlayOptions):Result<Bool, PreparedDomError> {
         final segments:Array<EvidenceDecorationSegment> = plan.decorationSegments == null ? [] : plan.decorationSegments;
         final dots:Array<EvidenceEmphasisDot> = plan.emphasisDots == null ? [] : plan.emphasisDots;
         final emphasisDotColor = options.emphasisDotColor;
@@ -160,7 +162,7 @@ class Evidence {
             final width = plan.overlayWidth;
             final height = plan.height;
             if (!Math.isFinite(fontSize) || !Math.isFinite(width) || !Math.isFinite(height))
-                throw new PreparedDomException(InvalidPreparedOverlayGeometry);
+                return Err(InvalidPreparedOverlayGeometry);
             final strokeWidth = fontSize * LINE_THICKNESS_EM;
             final svg = Markup.renderedContainer("svg", overlayAttributes(width, height));
             for (segment in segments) {
@@ -181,7 +183,7 @@ class Evidence {
             final width = plan.overlayWidth;
             final height = plan.height;
             if (!Math.isFinite(width) || !Math.isFinite(height))
-                throw new PreparedDomException(InvalidPreparedOverlayGeometry);
+                return Err(InvalidPreparedOverlayGeometry);
             final svg = Markup.renderedContainer("svg", overlayAttributes(width, height));
             var j = 0;
             while (j < dots.length) {
@@ -200,6 +202,7 @@ class Evidence {
             }
             nodes.push(svg);
         }
+        return Ok(true);
     }
 
     /** Straight interlinear line under a proper noun (prepared-dom-evidence.ts:336). */

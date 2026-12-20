@@ -1,5 +1,6 @@
 package org.tiqian.layout;
 
+import org.tiqian.core.CoreTestSupport;
 import org.tiqian.core.*;
 import org.tiqian.test.trace.*;
 import org.tiqian.layout.ParagraphLayoutEngine.ExplainableStubParagraphLayoutEngine;
@@ -51,18 +52,18 @@ class ParagraphLayoutEngineValidationCoverageTest {
         final t = new TestTraceRecorder("ParagraphLayoutEngineValidationCoverageTest");
         t.section("inlineBoxSpanMustBeANonEmptyInBoundsRange");
         ParagraphLayoutEngineValidationCoverageSupport.reject(ParagraphLayoutEngineValidationCoverageSupport.input(null,
-            [new InlineBoxSpan(new TextRange(0, 0))], null), "non-empty source range");
+            [new InlineBoxSpan(CoreTestSupport.textRange(0, 0))], null), "non-empty source range");
         ParagraphLayoutEngineValidationCoverageSupport.reject(ParagraphLayoutEngineValidationCoverageSupport.input(null,
-            [new InlineBoxSpan(new TextRange(1, 9))], null), "non-empty source range");
+            [new InlineBoxSpan(CoreTestSupport.textRange(1, 9))], null), "non-empty source range");
     }
 
     @:test public static function inlineBoxSpanMustHaveFiniteInlineEdges():Void {
         final t = new TestTraceRecorder("ParagraphLayoutEngineValidationCoverageTest");
         t.section("inlineBoxSpanMustHaveFiniteInlineEdges");
         ParagraphLayoutEngineValidationCoverageSupport.reject(ParagraphLayoutEngineValidationCoverageSupport.input(null,
-            [new InlineBoxSpan(new TextRange(0, 1), Math.NaN)], null), "finite inline edges");
+            [new InlineBoxSpan(CoreTestSupport.textRange(0, 1), Math.NaN)], null), "finite inline edges");
         ParagraphLayoutEngineValidationCoverageSupport.reject(ParagraphLayoutEngineValidationCoverageSupport.input(null,
-            [new InlineBoxSpan(new TextRange(0, 1), Math.POSITIVE_INFINITY)], null),
+            [new InlineBoxSpan(CoreTestSupport.textRange(0, 1), Math.POSITIVE_INFINITY)], null),
             "finite inline edges");
     }
 
@@ -70,10 +71,10 @@ class ParagraphLayoutEngineValidationCoverageTest {
         final t = new TestTraceRecorder("ParagraphLayoutEngineValidationCoverageTest");
         t.section("lineBreakSpansMustBeNonEmptyInBoundsRanges");
         ParagraphLayoutEngineValidationCoverageSupport.reject(ParagraphLayoutEngineValidationCoverageSupport.input(null, null, null,
-            new TiqianTextContent("甲乙", null, [new LineBreakSpan(new TextRange(0, 0), LineBreakPolicy.ProgressiveTechnical)])),
+            new TiqianTextContent("甲乙", null, [new LineBreakSpan(CoreTestSupport.textRange(0, 0), LineBreakPolicy.ProgressiveTechnical)])),
             "LineBreakSpan");
         ParagraphLayoutEngineValidationCoverageSupport.reject(ParagraphLayoutEngineValidationCoverageSupport.input(null, null, null,
-            new TiqianTextContent("甲乙", null, [new LineBreakSpan(new TextRange(2, 3), LineBreakPolicy.ProgressiveTechnical)])),
+            new TiqianTextContent("甲乙", null, [new LineBreakSpan(CoreTestSupport.textRange(2, 3), LineBreakPolicy.ProgressiveTechnical)])),
             "LineBreakSpan");
     }
 
@@ -81,10 +82,10 @@ class ParagraphLayoutEngineValidationCoverageTest {
         final t = new TestTraceRecorder("ParagraphLayoutEngineValidationCoverageTest");
         t.section("autoSpaceSuppressedRangesMustBeNonEmptyInBounds");
         ParagraphLayoutEngineValidationCoverageSupport.reject(ParagraphLayoutEngineValidationCoverageSupport.input(null, null, null,
-            new TiqianTextContent("甲乙", null, null, [new TextRange(1, 1)])),
+            new TiqianTextContent("甲乙", null, null, [CoreTestSupport.textRange(1, 1)])),
             "Auto-space suppressed range");
         ParagraphLayoutEngineValidationCoverageSupport.reject(ParagraphLayoutEngineValidationCoverageSupport.input(null, null, null,
-            new TiqianTextContent("甲乙", null, null, [new TextRange(0, 8)])),
+            new TiqianTextContent("甲乙", null, null, [CoreTestSupport.textRange(0, 8)])),
             "Auto-space suppressed range");
     }
 
@@ -92,8 +93,8 @@ class ParagraphLayoutEngineValidationCoverageTest {
         final t = new TestTraceRecorder("ParagraphLayoutEngineValidationCoverageTest");
         t.section("inlineObjectRangesMustBeUnique");
         ParagraphLayoutEngineValidationCoverageSupport.reject(ParagraphLayoutEngineValidationCoverageSupport.input(null, null, [
-            ParagraphLayoutEngineValidationCoverageSupport.obj(new TextRange(0, 1)),
-            ParagraphLayoutEngineValidationCoverageSupport.obj(new TextRange(0, 1))
+            ParagraphLayoutEngineValidationCoverageSupport.obj(CoreTestSupport.textRange(0, 1)),
+            ParagraphLayoutEngineValidationCoverageSupport.obj(CoreTestSupport.textRange(0, 1))
         ]), "unique");
     }
 
@@ -101,8 +102,8 @@ class ParagraphLayoutEngineValidationCoverageTest {
         final t = new TestTraceRecorder("ParagraphLayoutEngineValidationCoverageTest");
         t.section("inlineObjectRangesMustNotOverlap");
         ParagraphLayoutEngineValidationCoverageSupport.reject(ParagraphLayoutEngineValidationCoverageSupport.input(null, null, [
-            ParagraphLayoutEngineValidationCoverageSupport.obj(new TextRange(0, 2)),
-            ParagraphLayoutEngineValidationCoverageSupport.obj(new TextRange(1, 2))
+            ParagraphLayoutEngineValidationCoverageSupport.obj(CoreTestSupport.textRange(0, 2)),
+            ParagraphLayoutEngineValidationCoverageSupport.obj(CoreTestSupport.textRange(1, 2))
         ]), "overlap");
     }
 
@@ -110,10 +111,10 @@ class ParagraphLayoutEngineValidationCoverageTest {
         final t = new TestTraceRecorder("ParagraphLayoutEngineValidationCoverageTest");
         t.section("inlineObjectMustCoverANonEmptyInBoundsRange");
         ParagraphLayoutEngineValidationCoverageSupport.reject(ParagraphLayoutEngineValidationCoverageSupport.input(null, null,
-            [ParagraphLayoutEngineValidationCoverageSupport.obj(new TextRange(1, 1))]),
+            [ParagraphLayoutEngineValidationCoverageSupport.obj(CoreTestSupport.textRange(1, 1))]),
             "non-empty source range");
         ParagraphLayoutEngineValidationCoverageSupport.reject(ParagraphLayoutEngineValidationCoverageSupport.input(null, null,
-            [ParagraphLayoutEngineValidationCoverageSupport.obj(new TextRange(0, 9))]),
+            [ParagraphLayoutEngineValidationCoverageSupport.obj(CoreTestSupport.textRange(0, 9))]),
             "non-empty source range");
     }
 
@@ -144,10 +145,10 @@ class ParagraphLayoutEngineValidationCoverageTest {
         final t = new TestTraceRecorder("ParagraphLayoutEngineValidationCoverageTest");
         t.section("inlineObjectLeadingBoundaryMustBeFixed");
         ParagraphLayoutEngineValidationCoverageSupport.reject(ParagraphLayoutEngineValidationCoverageSupport.input(null, null, [
-            ParagraphLayoutEngineValidationCoverageSupport.obj(null, null, null, null, new InlineObjectBoundaryAdjustment(null, null, .5))
+            ParagraphLayoutEngineValidationCoverageSupport.obj(null, null, null, null, CoreTestSupport.inlineObjectBoundaryAdjustment(null, null, .5))
         ]), "cannot shrink its leading boundary");
         ParagraphLayoutEngineValidationCoverageSupport.reject(ParagraphLayoutEngineValidationCoverageSupport.input(null, null, [
-            ParagraphLayoutEngineValidationCoverageSupport.obj(null, null, null, null, new InlineObjectBoundaryAdjustment(null, null, null, .5))
+            ParagraphLayoutEngineValidationCoverageSupport.obj(null, null, null, null, CoreTestSupport.inlineObjectBoundaryAdjustment(null, null, null, .5))
         ]), "cannot discard advance at its leading boundary");
     }
 
@@ -155,10 +156,10 @@ class ParagraphLayoutEngineValidationCoverageTest {
         final t = new TestTraceRecorder("ParagraphLayoutEngineValidationCoverageTest");
         t.section("inlineObjectTrailingBoundaryMustNotExceedAdvance");
         ParagraphLayoutEngineValidationCoverageSupport.reject(ParagraphLayoutEngineValidationCoverageSupport.input(null, null, [
-            ParagraphLayoutEngineValidationCoverageSupport.obj(null, null, null, null, null, new InlineObjectBoundaryAdjustment(null, null, 10.5))
+            ParagraphLayoutEngineValidationCoverageSupport.obj(null, null, null, null, null, CoreTestSupport.inlineObjectBoundaryAdjustment(null, null, 10.5))
         ]), "trailing shrink capacity");
         ParagraphLayoutEngineValidationCoverageSupport.reject(ParagraphLayoutEngineValidationCoverageSupport.input(null, null, [
-            ParagraphLayoutEngineValidationCoverageSupport.obj(null, null, null, null, null, new InlineObjectBoundaryAdjustment(null, null, null, 10.5))
+            ParagraphLayoutEngineValidationCoverageSupport.obj(null, null, null, null, null, CoreTestSupport.inlineObjectBoundaryAdjustment(null, null, null, 10.5))
         ]), "trailing line-end discard");
     }
 

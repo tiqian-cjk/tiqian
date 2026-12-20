@@ -1,5 +1,7 @@
 package org.tiqian.layout;
 
+import org.tiqian.layout.LayoutTestSupport;
+import org.tiqian.core.CoreTestSupport;
 import org.tiqian.core.*;
 import org.tiqian.font.FontMetrics.FontMetricsRequest;
 import org.tiqian.font.FontRole;
@@ -21,9 +23,9 @@ import std.SortedMap;
 @:test class LineGeometryDirectTailTest {
     @:test public static function rubyBaseRangeCrossingClusterBoundariesDropsOutOfPerLineExtents():Void {
         LineGeometryDirectTailSupport.start("rubyBaseRangeCrossingClusterBoundariesDropsOutOfPerLineExtents");
-        var a = LineGeometryDirectTailSupport.ruby(new TextRange(4, 8), "y");
-        var m = LineGeometryDirectTailSupport.ruby(new TextRange(1, 3), "w");
-        var z = LineGeometryDirectTailSupport.ruby(new TextRange(0, 4), "z");
+        var a = LineGeometryDirectTailSupport.ruby(CoreTestSupport.textRange(4, 8), "y");
+        var m = LineGeometryDirectTailSupport.ruby(CoreTestSupport.textRange(1, 3), "w");
+        var z = LineGeometryDirectTailSupport.ruby(CoreTestSupport.textRange(0, 4), "z");
         var r = LineGeometryDirectTailSupport.geometry([a, m, z], [
             LineGeometryDirectTailSupport.line(new IntRange(0, 3), LineGeometryDirectTailSupport.clusters())
         ], LineGeometryDirectTailSupport.mapRuby([
@@ -38,8 +40,8 @@ import std.SortedMap;
 
     @:test public static function rubiesOnBothLinesExerciseBothSidesOfTheOverlapTest():Void {
         LineGeometryDirectTailSupport.start("rubiesOnBothLinesExerciseBothSidesOfTheOverlapTest");
-        var a = LineGeometryDirectTailSupport.ruby(new TextRange(0, 4), "a");
-        var b = LineGeometryDirectTailSupport.ruby(new TextRange(4, 8), "b");
+        var a = LineGeometryDirectTailSupport.ruby(CoreTestSupport.textRange(0, 4), "a");
+        var b = LineGeometryDirectTailSupport.ruby(CoreTestSupport.textRange(4, 8), "b");
         var r = LineGeometryDirectTailSupport.geometry([a, b], [
             LineGeometryDirectTailSupport.line(new IntRange(0, 1), LineGeometryDirectTailSupport.clusters()),
             LineGeometryDirectTailSupport.line(new IntRange(2, 3), LineGeometryDirectTailSupport.clusters())
@@ -56,7 +58,7 @@ import std.SortedMap;
 
     @:test public static function emptyLineSolutionYieldsZeroArraysAndZeroMaxExtra():Void {
         LineGeometryDirectTailSupport.start("emptyLineSolutionYieldsZeroArraysAndZeroMaxExtra");
-        var r = LineGeometryDirectTailSupport.geometry([LineGeometryDirectTailSupport.ruby(new TextRange(0, 2), "y")], [], null, null);
+        var r = LineGeometryDirectTailSupport.geometry([LineGeometryDirectTailSupport.ruby(CoreTestSupport.textRange(0, 2), "y")], [], null, null);
         TracedAssertions.assertEqualsInt(0, r.lineBaseline.length);
         TracedAssertions.assertEqualsInt(0, r.lineTop.length);
         TracedAssertions.assertEqualsInt(0, r.lineBottom.length);
@@ -99,7 +101,7 @@ import std.SortedMap;
     @:test public static function metricListWithoutIdeographicEmBoxFallsBackToAllClusters():Void {
         LineGeometryDirectTailSupport.start("metricListWithoutIdeographicEmBoxFallsBackToAllClusters");
         var q = new FontMetricsRequest("latin", 16, FontRole.WesternText, "zh-Hans");
-        var d = new ClusterMetricDecision(new TextRange(0, 1), "a", q, new RawFontMetrics(14, 4),
+        var d = new ClusterMetricDecision(CoreTestSupport.textRange(0, 1), "a", q, new RawFontMetrics(14, 4),
             new LayoutFontMetrics(14, 4, 0, FontMetricsPolicy.Raw, BaselinePolicy.Alphabetic));
         var r = LineGeometryStageFns.lineMetrics([d], null, 24, 0);
         TracedAssertions.assertTrue(r.baseline >= 14);
@@ -136,7 +138,7 @@ class LineGeometryDirectTailSupport {
         new TestTraceRecorder("LineGeometryDirectTailTest").section(n);
 
     public static function c(index:Int):Cluster
-        return new Cluster(new TextRange(index * 2, index * 2 + 2), "𠀀", "k", 16.0, "𠀀");
+        return new Cluster(CoreTestSupport.textRange(index * 2, index * 2 + 2), "𠀀", "k", 16.0, "𠀀");
 
     public static function clusters():Array<Cluster> {
         var r:Array<Cluster> = [];
@@ -152,10 +154,10 @@ class LineGeometryDirectTailSupport {
         return new LayoutInput(new TiqianTextContent("中文测试"), new TextStyle(),
             new ParagraphStyle(LastLineAlignment.Start, WritingMode.HorizontalTb, null, null, Ic.Zero, new MeasureAdaptiveFirstLineIndent(14.0, 1.0, 2.0),
                 new LineLengthGrid(true, null)),
-            new LayoutConstraints(320.0));
+            CoreTestSupport.layoutConstraints(320.0));
 
     public static function line(range:IntRange, cs:Array<Cluster>):LineCandidate
-        return new LineCandidate(range, new TextRange(range.start * 2, (range.end + 1) * 2), 32.0, 32.0);
+        return LayoutTestSupport.lineCandidate(range, CoreTestSupport.textRange(range.start * 2, (range.end + 1) * 2), 32.0, 32.0);
 
     public static function mapRuby(entries:Array<RubyEntry>):SortedMap<RubySpan, RubyFontGeometry> {
         var b = SortedMap.builder();
@@ -185,8 +187,8 @@ class LineGeometryDirectTailSupport {
         return new RubyFontGeometry(width, 6.0, 2.0, required, []);
 
     public static function objectCase(objectAscent:Float, extent:Float):LineVerticalGeometryStageResult {
-        var r = ruby(new TextRange(4, 8), "y");
+        var r = ruby(CoreTestSupport.textRange(4, 8), "y");
         return geometry([r], [line(new IntRange(0, 1), clusters()), line(new IntRange(2, 3), clusters())], mapRuby([{s: r, g: rg(12, extent)}]),
-            null, 0, 8, 4, 2, new InlineObjectSpan(new TextRange(4, 6), 16.0, objectAscent, 2.0));
+            null, 0, 8, 4, 2, new InlineObjectSpan(CoreTestSupport.textRange(4, 6), 16.0, objectAscent, 2.0));
     }
 }

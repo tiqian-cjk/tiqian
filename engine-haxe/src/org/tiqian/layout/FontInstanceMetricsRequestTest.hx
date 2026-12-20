@@ -1,5 +1,6 @@
 package org.tiqian.layout;
 
+import org.tiqian.core.CoreTestSupport;
 import org.tiqian.core.*;
 import org.tiqian.font.FontMetrics.FontMetricsRequest;
 import org.tiqian.font.FontMetrics.FontMetricsResolver;
@@ -16,8 +17,8 @@ class FontInstanceMetricsRequestTest {
         t.section("perSpanWeightAndItalicReachTheMetricsResolver");
         final base = FontInstanceMetricsRequestTestSupport.baseStyle();
         FontInstanceMetricsRequestTestSupport.recordingEngine().layout(new LayoutInput(new TiqianTextContent("中A", [
-            new TextSpan(new TextRange(1, 2), new TextStyle(["Fixture Sans"], 18.0, null, 700, true))
-        ]), base, null, new LayoutConstraints(180.0)));
+            new TextSpan(CoreTestSupport.textRange(1, 2), new TextStyle(["Fixture Sans"], 18.0, null, 700, true))
+        ]), base, null, CoreTestSupport.layoutConstraints(180.0)));
         var cjk = false;
         var latin = false;
         var i = 0;
@@ -37,7 +38,7 @@ class FontInstanceMetricsRequestTest {
         final t = new TestTraceRecorder("FontInstanceMetricsRequestTest");
         t.section("faceSelectionUsesTheDisplayTextThatWasActuallyShaped");
         FontInstanceMetricsRequestTestSupport.recordingEngine()
-            .layout(new LayoutInput(new TiqianTextContent("——"), new TextStyle(["Fixture Sans"], 18.0), null, new LayoutConstraints(180.0)));
+            .layout(new LayoutInput(new TiqianTextContent("——"), new TextStyle(["Fixture Sans"], 18.0), null, CoreTestSupport.layoutConstraints(180.0)));
         var found = false;
         var i = 0;
         while (i < FontInstanceMetricsRequestTestSupport.recorded.length) {
@@ -53,8 +54,8 @@ class FontInstanceMetricsRequestTest {
         final t = new TestTraceRecorder("FontInstanceMetricsRequestTest");
         t.section("rubyMetricsUseTheSameItalicInstanceAsRubyShaping");
         FontInstanceMetricsRequestTestSupport.recordingEngine()
-            .layout(new LayoutInput(new TiqianTextContent("中"), new TextStyle(["Fixture Sans"], 18.0, null, 400, true), null, new LayoutConstraints(180.0),
-                null, null, [new RubySpan(new TextRange(0, 1), "zhōng")], null, null));
+            .layout(new LayoutInput(new TiqianTextContent("中"), new TextStyle(["Fixture Sans"], 18.0, null, 400, true), null, CoreTestSupport.layoutConstraints(180.0),
+                null, null, [new RubySpan(CoreTestSupport.textRange(0, 1), "zhōng")], null, null));
         var found = false;
         var i = 0;
         while (i < FontInstanceMetricsRequestTestSupport.recorded.length) {

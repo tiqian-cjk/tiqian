@@ -1,5 +1,6 @@
 package org.tiqian.layout;
 
+import org.tiqian.core.CoreTestSupport;
 import std.Result;
 import org.tiqian.core.*;
 import org.tiqian.clreq.*;
@@ -31,8 +32,8 @@ class InterpunctHaltShaper implements TextShaper {
     public function new()
         delegate = new ExplainableStubTextShaper();
 
-    public function shape(input:ShapingInput):std.Result<ShapingResult, org.tiqian.shaping.TextShaper.ShapingError> {
-        final res = std.Result.ResultTools.try_(delegate.shape(input));
+    public function shape(input:ShapingInput):Result<ShapingResult, org.tiqian.shaping.TextShaper.ShapingError> {
+        final res = ResultTools.try_(delegate.shape(input));
         final source = input.text.substring(input.range.start, input.range.end);
         final inter = source == "·" || source == "・";
         final ellipsis = source == "…";
@@ -43,8 +44,12 @@ class InterpunctHaltShaper implements TextShaper {
             for (gi in 0...run.glyphs.length) {
                 final g = run.glyphs[gi];
                 final bounds = new Rect(ellipsis ? 2.0 : 4.0, 2.0, ellipsis ? 10.0 : 12.0, 10.0);
-                glyphs.push(new Glyph(g.id, g.clusterRange, g.advance, g.x, g.y, g.renderFontKey, bounds, (inter || ellipsis) ? 8.0 : g.haltAdvance,
-                    inter ? -4.0 : ellipsis ? 0.0 : g.haltPlacementX));
+                var ng:Glyph = null;
+                switch (Glyph.create(g.id, g.clusterRange, g.advance, g.x, g.y, g.renderFontKey, bounds, (inter || ellipsis) ? 8.0 : g.haltAdvance, inter ? -4.0 : ellipsis ? 0.0 : g.haltPlacementX)) {
+                    case Ok(v): ng = v;
+                    case Err(e): return Err(org.tiqian.shaping.TextShaper.ShapingError.Failed(org.tiqian.core.TiqianError.TiqianErrors.message(e)));
+                }
+                glyphs.push(ng);
             }
             runs.push(new GlyphRun(run.range, run.fontKey, glyphs, run.advance, null));
         }

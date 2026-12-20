@@ -7,11 +7,13 @@ import org.tiqian.core.GlyphRun;
 import org.tiqian.core.Rect;
 import org.tiqian.core.ShapingDecisionInfo;
 import org.tiqian.core.TextRangeError;
+import org.tiqian.core.TiqianError;
 import org.tiqian.core.TiqianIllegalArgumentException;
 import org.tiqian.font.FontMetricSource;
 import org.tiqian.font.FontMetrics.FontMetricsRequest;
 import org.tiqian.font.FontMetrics.FontMetricsResolver;
 import org.tiqian.font.RawFontMetrics;
+import org.tiqian.shaping.TextShaper.ShapingError;
 import org.tiqian.shaping.TextShaper.ShapingInput;
 import org.tiqian.shaping.TextShaper.ShapingResult;
 import org.tiqian.shaping.TextShaper;
@@ -282,7 +284,7 @@ class RecordedFontMetrics {
         this.typoDescent = typoDescent;
     }
 
-    public function toRawFontMetrics():RawFontMetrics {
+    public function toRawFontMetrics():Result<RawFontMetrics, TiqianError> {
         var sourceValue:Null<FontMetricSource> = null;
         if (source == "RawTables") {
             sourceValue = RawTables;
@@ -296,9 +298,9 @@ class RecordedFontMetrics {
             sourceValue = SynthesizedIdeographicBox;
         }
         if (sourceValue == null) {
-            throw new TiqianIllegalArgumentException(TextRangeError.Message("Unknown font metric source: " + source));
+            return Err(InvalidArgument("Unknown font metric source: " + source));
         }
-        return new RawFontMetrics(ascent, descent, leading, sourceValue, typoAscent, typoDescent);
+        return Ok(new RawFontMetrics(ascent, descent, leading, sourceValue, typoAscent, typoDescent));
     }
 }
 
@@ -309,7 +311,7 @@ class RecordedEvidenceTextShaper implements TextShaper {
         this.evidence = evidence;
     }
 
-    public function shape(input:ShapingInput):std.Result<ShapingResult, org.tiqian.shaping.TextShaper.ShapingError> {
+    public function shape(input:ShapingInput):Result<ShapingResult, ShapingError> {
         final key = ShapingEvidenceFns.shapingInputToEvidenceKey(input);
         final recorded = ShapingEvidenceFns.shapingResult(evidence, key);
         if (recorded == null) {
@@ -342,11 +344,11 @@ class RecordedEvidenceFontMetricsResolver implements FontMetricsResolver {
         this.evidence = evidence;
     }
 
-    public function resolve(request:FontMetricsRequest):RawFontMetrics {
+    public function resolve(request:FontMetricsRequest):Result<RawFontMetrics, TiqianError> {
         final key = MetricsEvidenceFns.fontMetricsRequestToEvidenceKey(request);
         final recorded = MetricsEvidenceFns.metricsResult(evidence, key);
         if (recorded == null) {
-            throw new TiqianIllegalArgumentException(TextRangeError.Message("No recorded font metrics evidence for "
+            return Err(InvalidArgument("No recorded font metrics evidence for "
                 + Std.string(key)
                 + " — re-record on the JVM with "
                 + "TIQIAN_RECORD_SHAPING=1 ./gradlew :engine:jvmTest --tests '*ShapingEvidenceRecorder*'"));

@@ -26,7 +26,7 @@ final class AppleParagraphBackendTests: XCTestCase {
             TiqianTextContent("你好，世界！提椠排版。".engineText),
             TextStyle(BoringArray(), 16, "zh-Hans".engineText),
             ParagraphStyle(),
-            try LayoutConstraints(120),
+            try LayoutConstraints.create(120),
         )
         let result = try appleParagraphEngine().layout(input)
         XCTAssertTrue(result.debug.lineDecisions.isEmpty)
@@ -42,7 +42,7 @@ final class AppleParagraphBackendTests: XCTestCase {
             TiqianTextContent("中文Latin".engineText),
             TextStyle(BoringArray(), 16, "zh-Hans".engineText),
             ParagraphStyle(),
-            try LayoutConstraints(400),
+            try LayoutConstraints.create(400),
         )
         let result = try appleParagraphEngine().layout(input)
         XCTAssertTrue(result.debug.fontDecisions.isEmpty)

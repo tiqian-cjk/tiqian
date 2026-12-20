@@ -1,5 +1,6 @@
 package org.tiqian.layout;
 
+import org.tiqian.core.CoreTestSupport;
 import org.tiqian.test.trace.TestTraceRecorder;
 import org.tiqian.test.trace.TracedAssertions;
 import org.tiqian.clreq.PunctuationGluePlacement;
@@ -37,7 +38,7 @@ class PunctuationAtomBuilderHaltTest {
     @:test public static function haltPlacementOverridesRegionalProfileDirection():Void {
         PunctuationAtomBuilderHaltSupport.s("haltPlacementOverridesRegionalProfileDirection");
         final b = new PunctuationAtomBuilder(Traditional);
-        final a = b.build("。", new TextRange(0, 1), PunctuationAtomBuilderHaltSupport.em, new PunctuationInkInput(16, new Rect(1, -4, 7, 1), 8, 0));
+        final a = b.build("。", CoreTestSupport.textRange(0, 1), PunctuationAtomBuilderHaltSupport.em, new PunctuationInkInput(16, new Rect(1, -4, 7, 1), 8, 0));
         PunctuationAtomBuilderHaltSupport.f(0, a.leadingGlue.natural);
         PunctuationAtomBuilderHaltSupport.f(8, a.trailingGlue.natural);
         PunctuationAtomBuilderHaltSupport.nul(a.haltValidation);
@@ -106,7 +107,7 @@ class PunctuationAtomBuilderHaltTest {
 
     @:test public static function fixedHalfConsumesMeasuredSidebearingsInsteadOfApplyingAProfileShift():Void {
         PunctuationAtomBuilderHaltSupport.s("fixedHalfConsumesMeasuredSidebearingsInsteadOfApplyingAProfileShift");
-        final a = PunctuationAtomBuilderHaltSupport.builder.build("《", new TextRange(0, 1), PunctuationAtomBuilderHaltSupport.em,
+        final a = PunctuationAtomBuilderHaltSupport.builder.build("《", CoreTestSupport.textRange(0, 1), PunctuationAtomBuilderHaltSupport.em,
             new PunctuationInkInput(16, new Rect(6.5, -12, 15.5, 2)), null, new PunctuationWidthPolicy(Kaiming));
         PunctuationAtomBuilderHaltSupport.f(16, a.advance);
         PunctuationAtomBuilderHaltSupport.f(9.5, a.bodyWidth);
@@ -153,7 +154,7 @@ class PunctuationAtomBuilderHaltSupport {
         TracedAssertions.assertNullRendered(v == null, "-");
 
     public static function atom(c:String, ?input:Null<PunctuationInkInput>):Null<PunctuationAtom>
-        return builder.build(c, new TextRange(0, 1), em, input);
+        return builder.build(c, CoreTestSupport.textRange(0, 1), em, input);
 
     public static function unit(c:String, u:Float, l:Float, rr:Float):Null<PunctuationAtom>
         return atom(c, new PunctuationInkInput(em, new Rect(l / u * em, -12, rr / u * em, 2)));

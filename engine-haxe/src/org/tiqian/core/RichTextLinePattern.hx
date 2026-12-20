@@ -1,5 +1,7 @@
 package org.tiqian.core;
 
+import std.Result;
+
 @:sealed
 interface RichTextLinePattern {
     function toString():String;
@@ -18,9 +20,13 @@ class Dashed implements RichTextLinePattern {
     public final dashLength:Float;
     public final gapLength:Float;
 
-    public function new(strokeWidth:Float, dashLength:Float, gapLength:Float) {
+    public static function create(strokeWidth:Float, dashLength:Float, gapLength:Float):Result<Dashed, TiqianError> {
         if (!isFinite(strokeWidth) || strokeWidth <= 0.0 || !isFinite(dashLength) || dashLength <= 0.0 || !isFinite(gapLength) || gapLength <= 0.0)
-            throw new TiqianIllegalArgumentException(Message("Failed requirement."));
+            return Err(InvalidArgument("Failed requirement."));
+        return Ok(new Dashed(strokeWidth, dashLength, gapLength));
+    }
+
+    private function new(strokeWidth:Float, dashLength:Float, gapLength:Float) {
         this.strokeWidth = strokeWidth;
         this.dashLength = dashLength;
         this.gapLength = gapLength;
@@ -36,9 +42,13 @@ class Dotted implements RichTextLinePattern {
     public final dotDiameter:Float;
     public final gapLength:Float;
 
-    public function new(dotDiameter:Float, gapLength:Float) {
+    public static function create(dotDiameter:Float, gapLength:Float):Result<Dotted, TiqianError> {
         if (!isFinite(dotDiameter) || dotDiameter <= 0.0 || !isFinite(gapLength) || gapLength <= 0.0)
-            throw new TiqianIllegalArgumentException(Message("Failed requirement."));
+            return Err(InvalidArgument("Failed requirement."));
+        return Ok(new Dotted(dotDiameter, gapLength));
+    }
+
+    private function new(dotDiameter:Float, gapLength:Float) {
         this.dotDiameter = dotDiameter;
         this.gapLength = gapLength;
     }

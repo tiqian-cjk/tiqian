@@ -1,5 +1,7 @@
 package org.tiqian.layout;
 
+import org.tiqian.core.TiqianError;
+import std.Result;
 import std.ReadOnlyArray;
 
 import org.tiqian.core.LayoutInput;
@@ -302,8 +304,15 @@ class WidthIndependentAnnotationCacheFns {
             final index = decision.index;
             final endIdx = (index + 1 < text.length) ? (index + 1) : text.length;
             final sourceText = text.substring(index, endIdx);
-            final originalRole = baseClassifier.classify(text, new TextRange(index, index + 1), context);
-            result.push(new RoleOverrideInfo(new TextRange(index, index + 1), sourceText, Std.string(originalRole), Std.string(decision.role),
+            var charRange:Null<TextRange> = null;
+            switch (TextRange.create(index, index + 1)) {
+                case Ok(r): charRange = r;
+                case Err(_): charRange = null;
+            }
+            if (charRange == null)
+                continue;
+            final originalRole = baseClassifier.classify(text, charRange, context);
+            result.push(new RoleOverrideInfo(charRange, sourceText, Std.string(originalRole), Std.string(decision.role),
                 decision.source, decision.reason));
         }
         return result;
@@ -437,8 +446,19 @@ class WidthIndependentAnnotationCacheFns {
         final context = new FontRoleContext(input.textStyle.locale, Std.string(clreqProfile.region));
         final punctuationGlyphSubstitutor = new ClreqPunctuationGlyphSubstitutor(clreqProfile.punctuationGlyphPolicy);
 
-        final quotePairs = engine.quotePairAnalyzer.analyze(text);
-        final quoteRoleDecisions = engine.quotePairAnalyzer.classifyQuoteRoles(text, quotePairs, context);
+        var quotePairs:Array<QuotePair> = [];
+        var quoteRoleDecisions:Array<QuoteRoleDecision> = [];
+        switch (engine.quotePairAnalyzer.analyze(text)) {
+            case Ok(pairs):
+                quotePairs = pairs;
+                switch (engine.quotePairAnalyzer.classifyQuoteRoles(text, quotePairs, context)) {
+                    case Ok(ds): quoteRoleDecisions = ds;
+                    case Err(_): quoteRoleDecisions = [];
+                }
+            case Err(_):
+                quotePairs = [];
+                quoteRoleDecisions = [];
+        }
         final quoteRoleOverridesBuilder = SortedMap.builder();
         for (i in 0...quoteRoleDecisions.length) {
             quoteRoleOverridesBuilder.put(quoteRoleDecisions[i].index, quoteRoleDecisions[i].role);
@@ -448,7 +468,11 @@ class WidthIndependentAnnotationCacheFns {
         final quoteAwareClassifier:FontRoleClassifier = quoteRoleOverrides.size() > 0 ? new QuotePairAwareFontRoleClassifier(engine.fontRoleClassifier,
             quoteRoleOverrides) : engine.fontRoleClassifier;
 
-        final dashEllipsisRoleDecisions = new ContextualDashEllipsisRoleResolver().resolve(text, context);
+        var dashEllipsisRoleDecisions:Array<ContextualDashEllipsisRoleResolver.DashEllipsisRoleDecision> = [];
+        switch (new ContextualDashEllipsisRoleResolver().resolve(text, context)) {
+            case Ok(ds): dashEllipsisRoleDecisions = ds;
+            case Err(_): dashEllipsisRoleDecisions = [];
+        }
         final dashEllipsisRoleOverrideInfos = ContextualDashEllipsisRoles.toRoleOverrideInfos(dashEllipsisRoleDecisions, text, quoteAwareClassifier, context);
         final effectiveClassifier:FontRoleClassifier = dashEllipsisRoleDecisions.length > 0 ? new ContextualDashEllipsisAwareFontRoleClassifier(quoteAwareClassifier,
             dashEllipsisRoleDecisions) : quoteAwareClassifier;
@@ -513,7 +537,13 @@ class WidthIndependentAnnotationCacheFns {
         for (i in 0...pinyinSpans.length) {
             final ruby = pinyinSpans[i];
             final metricText = ruby.text.length == 0 ? "x" : ruby.text;
-            final range = new TextRange(0, metricText.length);
+            var range:Null<TextRange> = null;
+            switch (TextRange.create(0, metricText.length)) {
+                case Ok(r): range = r;
+                case Err(_): range = null;
+            }
+            if (range == null)
+                continue;
             final preferredFamilies = ruby.fontFamilies;
             final rubyLocale = ruby.locale != null ? ruby.locale : input.textStyle.locale;
             final decision = engine.fallbackResolver.resolve(metricText, range, new FontRequest(preferredFamilies, rubyLocale, FontRole.WesternText));
@@ -523,11 +553,17 @@ class WidthIndependentAnnotationCacheFns {
             final declaredDescent = raw.typoDescent != null ? raw.typoDescent : raw.descent;
             var shaped:Null<ShapingResult> = null;
             if (ruby.text.length > 0) {
-                shaped = org.tiqian.shaping.TextShaper.ShapingErrors.requireOk(
-                    engine.textShaper.shape(UnicodeShapingScript.input(ruby.text, new TextRange(0, ruby.text.length),
-                        new TextStyle(copyFontFamilies(ruby.fontFamilies), rubyFontSize, rubyLocale, rubyFontWeight, input.textStyle.italic,
-                            input.textStyle.baselineShift, input.textStyle.inlineAttachment),
-                        decision, ruby.text)));
+                switch (TextRange.create(0, ruby.text.length)) {
+                    case Ok(rubyRange):
+                        switch (engine.textShaper.shape(UnicodeShapingScript.input(ruby.text, rubyRange,
+                            new TextStyle(copyFontFamilies(ruby.fontFamilies), rubyFontSize, rubyLocale, rubyFontWeight, input.textStyle.italic,
+                                input.textStyle.baselineShift, input.textStyle.inlineAttachment),
+                            decision, ruby.text))) {
+                            case Ok(s): shaped = s;
+                            case Err(_): shaped = null;
+                        }
+                    case Err(_): false;
+                }
             }
             final rubyWidthTerms:Array<Float> = [];
             final glyphList = new Array<Glyph>();
@@ -584,7 +620,7 @@ class WidthIndependentAnnotationCacheFns {
     }
 
     public static function buildParagraphLayoutPrep(engine:ExplainableStubParagraphLayoutEngine, input:LayoutInput,
-            annotation:WidthIndependentParagraphAnnotation, rejectedTechnicalTiersBySpan:SortedMap<TextRange, SortedSet<Int>>):ParagraphLayoutPrep {
+            annotation:WidthIndependentParagraphAnnotation, rejectedTechnicalTiersBySpan:SortedMap<TextRange, SortedSet<Int>>):Result<ParagraphLayoutPrep, TiqianError> {
         final text = annotation.text;
         final fontSize = input.textStyle.fontSize;
         final grid = input.paragraphStyle.lineLengthGrid;
@@ -662,7 +698,10 @@ class WidthIndependentAnnotationCacheFns {
 
         final cachedBase = layoutMemo.shapedBase.value;
         final base:ShapedParagraphBase = cachedBase != null ? cachedBase
-            : ParagraphPrepPartsBuilder.buildShapedParagraphBase(engine.punctuationAtomBuilder, engine.punctuationSpacingCompressor, input, annotation, shapingStage);
+            : switch (ParagraphPrepPartsBuilder.buildShapedParagraphBase(engine.punctuationAtomBuilder, engine.punctuationSpacingCompressor, input, annotation, shapingStage)) {
+                case Ok(v): v;
+                case Err(e): return Err(e);
+            };
         if (cachedBase == null)
             layoutMemo.shapedBase.value = base;
         final kinsokuKey = kinsokuLevelMemoKey(resolvedKinsoku.level);
@@ -677,7 +716,7 @@ class WidthIndependentAnnotationCacheFns {
             kinsokuSlot.value = kinsokuPart;
         }
 
-        return new ParagraphLayoutPrep(input, rejectedTechnicalTiersBySpan, text, fontSize, annotation.styleAt, annotation.fontSizeAt,
+        return Ok(new ParagraphLayoutPrep(input, rejectedTechnicalTiersBySpan, text, fontSize, annotation.styleAt, annotation.fontSizeAt,
             annotation.bopomofoFontWeightAt, annotation.rubyFontSize, annotation.rubyStackGap, annotation.rubyFontWeight, annotation.pinyinSpans,
             annotation.clreqProfile, annotation.punctuationGlyphSubstitutor, measure, measureEm, gridBodyOffset, lineLengthGridDecision,
             annotation.quotePairs, annotation.roleOverrideInfos, annotation.fontDecisions, shapingStage.hyphenOffsets, shapingStage.hyphenAdvance,
@@ -692,6 +731,6 @@ class WidthIndependentAnnotationCacheFns {
             annotation.rubyFontGeometryBySpan, base.rubyAndBopomofoSpread, kinsokuPart.naturalInlineAttachments,
             kinsokuPart.attachedPunctuationBoundary, kinsokuPart.baseGeometry, kinsokuPart.attachedPunctuationTrailingGlueByCluster,
             kinsokuPart.clusters, annotation.clreqProfile.adjustment, kinsokuPart.atomClassByRange, kinsokuPart.shrinkOpportunities, layoutMemo,
-            annotation.spacingCarrierAdvanceDecisions);
+            annotation.spacingCarrierAdvanceDecisions));
     }
 }

@@ -1,5 +1,6 @@
 package org.tiqian.layout;
 
+import org.tiqian.core.CoreTestSupport;
 import org.tiqian.core.IntRange;
 import org.tiqian.core.Cluster;
 import org.tiqian.core.TextRange;
@@ -13,6 +14,7 @@ import org.tiqian.layout.ProgressiveBreakDecisions.UnbreakableRanges;
 import org.tiqian.test.trace.TestTraceRecorder;
 import org.tiqian.test.trace.TracedAssertions;
 import org.tiqian.test.trace.TestTraceRender;
+import std.Test;
 
 class PushInLineWideCapacityTest {
     @:test public static function pushInAggregatesShrinkFromMultiplePrecedingClusters():Void {
@@ -25,10 +27,10 @@ class PushInLineWideCapacityTest {
         for (i in 0...4)
             c.push(PushInLineWideCapacityTestSupport.cluster(6 + i, 7 + i, "文", 16));
         c.push(PushInLineWideCapacityTestSupport.cluster(10, 11, "。", 16));
-        final s = new GreedyLineBreaker().breakLines(c, c, 160, [
+        final s = CoreTestSupport.expectOk(new GreedyLineBreaker().breakLines(c, c, 160, [
             new ShrinkOpportunity(5, 6, 8, ShrinkChannel.TrailingGlue),
             new ShrinkOpportunity(10, 6, 8, ShrinkChannel.TrailingGlue)
-        ]);
+        ]), "PushInLineWideCapacityTest.hx:29");
         final l = s.lines[0];
         TracedAssertions.assertEqualsInt(1, s.lines.length);
         TracedAssertions.assertEqualsIntRange(new IntRange(0, 10), l.clusterRange);
@@ -54,7 +56,7 @@ class PushInLineWideCapacityTest {
             for (i in 0...11)
                 PushInLineWideCapacityTestSupport.cluster(i, i + 1, i == 5 ? "、" : i == 10 ? "。" : "文", 16)
         ];
-        final s = new GreedyLineBreaker().breakLines(c, c, 160, [new ShrinkOpportunity(5, 6, 4, ShrinkChannel.TrailingGlue)]);
+        final s = CoreTestSupport.expectOk(new GreedyLineBreaker().breakLines(c, c, 160, [new ShrinkOpportunity(5, 6, 4, ShrinkChannel.TrailingGlue)]), "PushInLineWideCapacityTest.hx:58");
         TracedAssertions.assertEqualsInt(2, s.lines.length);
         TracedAssertions.assertEqualsIntRange(new IntRange(0, 8), s.lines[0].clusterRange);
         TracedAssertions.assertEqualsIntRange(new IntRange(9, 10), s.lines[1].clusterRange);
@@ -81,7 +83,7 @@ class PushInLineWideCapacityTest {
             PushInLineWideCapacityTestSupport.cluster(2, 3, "中", 16),
             PushInLineWideCapacityTestSupport.cluster(3, 4, "。", 16)
         ];
-        final s = new GreedyLineBreaker().breakLines(c, c, 60, [new ShrinkOpportunity(3, 6, 4, ShrinkChannel.TrailingGlue)]);
+        final s = CoreTestSupport.expectOk(new GreedyLineBreaker().breakLines(c, c, 60, [new ShrinkOpportunity(3, 6, 4, ShrinkChannel.TrailingGlue)]), "PushInLineWideCapacityTest.hx:85");
         TracedAssertions.assertEqualsInt(1, s.lines.length);
         TracedAssertions.assertTrue(PushInLineWideCapacityTestSupport.isPushIn(s.lines[0].repair));
         final indexesM3:Array<Int> = [];
@@ -98,11 +100,11 @@ class PushInLineWideCapacityTest {
             for (i in 0...10)
                 PushInLineWideCapacityTestSupport.cluster(i, i + 1, i == 3 ? "」" : i == 4 ? "。" : i == 8 ? "、" : "中", 16)
         ];
-        final s = new GreedyLineBreaker().breakLines(c, c, 64, [
+        final s = CoreTestSupport.expectOk(new GreedyLineBreaker().breakLines(c, c, 64, [
             new ShrinkOpportunity(3, 6, 8, ShrinkChannel.TrailingGlue),
             new ShrinkOpportunity(4, 6, 8, ShrinkChannel.TrailingGlue),
             new ShrinkOpportunity(8, 6, 8, ShrinkChannel.TrailingGlue)
-        ]);
+        ]), "PushInLineWideCapacityTest.hx:102");
         TracedAssertions.assertEqualsInt(3, s.lines.length);
         TracedAssertions.assertEqualsIntRange(new IntRange(0, 4), s.lines[0].clusterRange);
         TracedAssertions.assertEqualsIntRange(new IntRange(5, 8), s.lines[1].clusterRange);
@@ -128,8 +130,8 @@ class PushInLineWideCapacityTest {
             PushInLineWideCapacityTestSupport.cluster(4, 5, "明", 16),
             PushInLineWideCapacityTestSupport.cluster(5, 6, "。", 16)
         ];
-        final s = new GreedyLineBreaker().breakLines(c, c, 80, [new ShrinkOpportunity(5, 6, 8, ShrinkChannel.TrailingGlue)],
-            new UnbreakableRanges([new IntRange(2, 4)]));
+        final s = CoreTestSupport.expectOk(new GreedyLineBreaker().breakLines(c, c, 80, [new ShrinkOpportunity(5, 6, 8, ShrinkChannel.TrailingGlue)],
+            new UnbreakableRanges([new IntRange(2, 4)])), "PushInLineWideCapacityTest.hx:132");
         TracedAssertions.assertEqualsInt(2, s.lines.length);
         TracedAssertions.assertTrue(PushInLineWideCapacityTestSupport.isLeaveRagged(s.lines[1].repair));
         final reason = RepairOptions.reason(s.lines[1].repair);
@@ -140,8 +142,10 @@ class PushInLineWideCapacityTest {
                 carry = cand;
                 break;
             }
-        if (carry == null)
-            throw new TiqianIllegalArgumentException(Message("CarryPrevious candidate not found"));
+        if (carry == null) {
+            Test.fail("CarryPrevious candidate not found");
+            return;
+        }
         TracedAssertions.assertEqualsString("carry-would-split-mourning-span", carry.rejectionReason);
     }
 

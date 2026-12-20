@@ -1,5 +1,7 @@
 package org.tiqian.layout;
 
+import org.tiqian.layout.LayoutTestSupport;
+import org.tiqian.core.CoreTestSupport;
 using std.RecordCopy;
 
 import org.tiqian.core.*;
@@ -22,7 +24,7 @@ class InlineObjectLayoutTest {
     @:test public static function inlineObjectUsesExistingInterlineSpaceWithoutMovingBaselines() {
         InlineObjectLayoutTestSupport.rec("inlineObjectUsesExistingInterlineSpaceWithoutMovingBaselines");
         final p = InlineObjectLayoutTestSupport.layout("甲乙", 16);
-        final o = InlineObjectLayoutTestSupport.layout("甲乙", 16, [new InlineObjectSpan(new TextRange(1, 2), 16, 20, 2)]);
+        final o = InlineObjectLayoutTestSupport.layout("甲乙", 16, [new InlineObjectSpan(CoreTestSupport.textRange(1, 2), 16, 20, 2)]);
         TracedAssertions.assertEqualsInt(2, o.lines.length);
         TracedAssertions.assertEqualsFloatTolerance(p.lines[1].baseline - p.lines[0].baseline, o.lines[1].baseline - o.lines[0].baseline, .001);
         TracedAssertions.assertEqualsFloatTolerance(24, o.lines[1].baseline - o.lines[0].baseline, .001);
@@ -48,8 +50,8 @@ class InlineObjectLayoutTest {
     @:test public static function inlineObjectExpandsBaselineGapOnlyForActualCollision() {
         InlineObjectLayoutTestSupport.rec("inlineObjectExpandsBaselineGapOnlyForActualCollision");
         final a = [
-            new InlineObjectSpan(new TextRange(0, 1), 16, 14, 10),
-            new InlineObjectSpan(new TextRange(1, 2), 16, 20, 2)
+            new InlineObjectSpan(CoreTestSupport.textRange(0, 1), 16, 14, 10),
+            new InlineObjectSpan(CoreTestSupport.textRange(1, 2), 16, 20, 2)
         ];
         final r = InlineObjectLayoutTestSupport.layout("甲乙", 16, a);
         TracedAssertions.assertEqualsFloatTolerance(31.6, r.lines[1].baseline - r.lines[0].baseline, .001);
@@ -64,8 +66,8 @@ class InlineObjectLayoutTest {
         TracedAssertions.assertEqualsIntArray([1], d.expandedLineIndices);
         TracedAssertions.assertEqualsString("InlineObjectInterlineCollision", d.reason);
         final s = InlineObjectLayoutTestSupport.style.copy(inlineObjectMinimumClearanceEm = 0);
-        final z = new ExplainableStubParagraphLayoutEngine().layout(new LayoutInput(new TiqianTextContent("甲乙"), new TextStyle(16), s,
-            new LayoutConstraints(16), null, null, null, null, a));
+        final z = CoreTestSupport.expectOk(new ExplainableStubParagraphLayoutEngine().layout(new LayoutInput(new TiqianTextContent("甲乙"), new TextStyle(16), s,
+            CoreTestSupport.layoutConstraints(16), null, null, null, null, a)), "layout");
         TracedAssertions.assertEqualsFloatTolerance(30, z.lines[1].baseline - z.lines[0].baseline, .001);
         final zd = z.debug.inlineObjectLineHeightDecision;
         TracedAssertions.assertNotNullRendered(zd != null, InlineObjectLayoutTestSupport.renderNullableDecision(zd));
@@ -76,8 +78,8 @@ class InlineObjectLayoutTest {
 
     @:test public static function inlineObjectSkipsFontShapingAndExpandsItsOwnLineMetrics() {
         InlineObjectLayoutTestSupport.rec("inlineObjectSkipsFontShapingAndExpandsItsOwnLineMetrics");
-        final r = InlineObjectLayoutTestSupport.layout("中\uFFFC文", 120, [new InlineObjectSpan(new TextRange(1, 2), 20, 30, 4)]);
-        final c = InlineObjectLayoutTestSupport.singleCluster(r, new TextRange(1, 2));
+        final r = InlineObjectLayoutTestSupport.layout("中\uFFFC文", 120, [new InlineObjectSpan(CoreTestSupport.textRange(1, 2), 20, 30, 4)]);
+        final c = InlineObjectLayoutTestSupport.singleCluster(r, CoreTestSupport.textRange(1, 2));
         TracedAssertions.assertEqualsFloatTolerance(20, c.advance, .001);
         var noGlyph = true;
         for (i in 0...r.glyphRuns.length)
@@ -96,10 +98,10 @@ class InlineObjectLayoutTest {
 
     @:test public static function inlineObjectIsOneIndivisibleBreakCluster() {
         InlineObjectLayoutTestSupport.rec("inlineObjectIsOneIndivisibleBreakCluster");
-        final r = InlineObjectLayoutTestSupport.layout("中\uFFFC文", 35, [new InlineObjectSpan(new TextRange(1, 2), 20, 16, 4)]);
+        final r = InlineObjectLayoutTestSupport.layout("中\uFFFC文", 35, [new InlineObjectSpan(CoreTestSupport.textRange(1, 2), 20, 16, 4)]);
         var objectIndex = -1;
         for (i in 0...r.clusters.length)
-            if (InlineObjectLayoutTestSupport.sameRange(r.clusters[i].range, new TextRange(1, 2)))
+            if (InlineObjectLayoutTestSupport.sameRange(r.clusters[i].range, CoreTestSupport.textRange(1, 2)))
                 objectIndex = i;
         var objectLine:LineBox = null;
         for (i in 0...r.lines.length)
@@ -110,7 +112,7 @@ class InlineObjectLayoutTest {
 
     @:test public static function inlineObjectKeepsAlternateSourceTextWhileSkippingItsGlyphShaping() {
         InlineObjectLayoutTestSupport.rec("inlineObjectKeepsAlternateSourceTextWhileSkippingItsGlyphShaping");
-        final r = InlineObjectLayoutTestSupport.layout("中图片文", 120, [new InlineObjectSpan(new TextRange(1, 3), 20, 16, 4)]);
+        final r = InlineObjectLayoutTestSupport.layout("中图片文", 120, [new InlineObjectSpan(CoreTestSupport.textRange(1, 3), 20, 16, 4)]);
         final c = r.clusters[1];
         TracedAssertions.assertEqualsString("图片", c.text);
         TracedAssertions.assertEqualsString("", c.displayText);
@@ -141,11 +143,11 @@ class InlineObjectLayoutTest {
         InlineObjectLayoutTestSupport.rec("perAtomFormulaChainNeverBreaksMidRun");
         final a:Array<InlineObjectSpan> = [];
         for (i in 1...5)
-            a.push(new InlineObjectSpan(new TextRange(i, i + 1), 12, 16, 4, null,
-                i < 4 ? new InlineObjectBoundaryAdjustment(null, null, null, null, true) : new InlineObjectBoundaryAdjustment()));
-        final r = InlineObjectLayoutTestSupport.fixedBasicKinsokuEngine(new LookaheadLineBreaker())
-            .layout(new LayoutInput(new TiqianTextContent("中一二三四"), new TextStyle(16), InlineObjectLayoutTestSupport.style, new LayoutConstraints(60), null,
-                null, null, null, a));
+            a.push(new InlineObjectSpan(CoreTestSupport.textRange(i, i + 1), 12, 16, 4, null,
+                i < 4 ? CoreTestSupport.inlineObjectBoundaryAdjustment(null, null, null, null, true) : CoreTestSupport.inlineObjectBoundaryAdjustment()));
+        final r = CoreTestSupport.expectOk(InlineObjectLayoutTestSupport.fixedBasicKinsokuEngine(new LookaheadLineBreaker())
+            .layout(new LayoutInput(new TiqianTextContent("中一二三四"), new TextStyle(16), InlineObjectLayoutTestSupport.style, CoreTestSupport.layoutConstraints(60), null,
+                null, null, null, a)), "layout");
         for (i in 0...r.lines.length) {
             final l = r.lines[i];
             TracedAssertions.assertTrue(l.range.end != 2 && l.range.end != 3 && l.range.end != 4,
@@ -156,11 +158,11 @@ class InlineObjectLayoutTest {
     @:test public static function formulaBoundaryCompressionPushesAttachedCommaIntoPreviousLine() {
         InlineObjectLayoutTestSupport.rec("formulaBoundaryCompressionPushesAttachedCommaIntoPreviousLine");
         final text = "x+，后";
-        final r = InlineObjectLayoutTestSupport.fixedBasicKinsokuEngine()
-            .layout(new LayoutInput(new TiqianTextContent(text), new TextStyle(16), InlineObjectLayoutTestSupport.style, new LayoutConstraints(36), null,
+        final r = CoreTestSupport.expectOk(InlineObjectLayoutTestSupport.fixedBasicKinsokuEngine()
+            .layout(new LayoutInput(new TiqianTextContent(text), new TextStyle(16), InlineObjectLayoutTestSupport.style, CoreTestSupport.layoutConstraints(36), null,
                 null, null, null, [
-                    new InlineObjectSpan(new TextRange(0, 2), 30, 16, 4, null, new InlineObjectBoundaryAdjustment(true, null, 4, null, null))
-                ]));
+                    new InlineObjectSpan(CoreTestSupport.textRange(0, 2), 30, 16, 4, null, CoreTestSupport.inlineObjectBoundaryAdjustment(true, null, 4, null, null))
+                ])), "layout");
         final ls = InlineObjectLayoutTestSupport.lines(r, text);
         var bad = false;
         for (i in 0...ls.length)
@@ -174,7 +176,7 @@ class InlineObjectLayoutTest {
         TracedAssertions.assertEqualsString("PushIn", repair.kind);
         var found = false;
         for (i in 0...repair.pushInAllocations.length)
-            if (InlineObjectLayoutTestSupport.sameRange(repair.pushInAllocations[i].clusterRange, new TextRange(0, 2))
+            if (InlineObjectLayoutTestSupport.sameRange(repair.pushInAllocations[i].clusterRange, CoreTestSupport.textRange(0, 2))
                 && repair.pushInAllocations[i].shrink > 0)
                 found = true;
         TracedAssertions.assertTrue(found,
@@ -183,13 +185,13 @@ class InlineObjectLayoutTest {
 
     @:test public static function punctuationAttachedToInlineObjectNeverStartsWrappedLine() {
         InlineObjectLayoutTestSupport.rec("punctuationAttachedToInlineObjectNeverStartsWrappedLine");
-        for (b in [new GreedyLineBreaker(), new LookaheadLineBreaker(), new ParagraphDpLineBreaker()])
+        for (b in [new GreedyLineBreaker(), new LookaheadLineBreaker(), LayoutTestSupport.paragraphDpLineBreaker()])
             for (comma in ["\uFF0C", ","])
                 for (w in [24, 32, 36, 48, 64]) {
                     final text = "x+" + comma + " 后";
-                    final r = InlineObjectLayoutTestSupport.fixedBasicKinsokuEngine(b)
-                        .layout(new LayoutInput(new TiqianTextContent(text), new TextStyle(16), InlineObjectLayoutTestSupport.style, new LayoutConstraints(w),
-                            null, null, null, null, [new InlineObjectSpan(new TextRange(0, 2), 30, 16, 4)]));
+                    final r = CoreTestSupport.expectOk(InlineObjectLayoutTestSupport.fixedBasicKinsokuEngine(b)
+                        .layout(new LayoutInput(new TiqianTextContent(text), new TextStyle(16), InlineObjectLayoutTestSupport.style, CoreTestSupport.layoutConstraints(w),
+                            null, null, null, null, [new InlineObjectSpan(CoreTestSupport.textRange(0, 2), 30, 16, 4)])), "layout");
                     final ls = InlineObjectLayoutTestSupport.lines(r, text);
                     var bad = false;
                     for (i in 0...ls.length)
@@ -215,16 +217,16 @@ class InlineObjectLayoutTest {
 
     @:test public static function separatorSpaceBeforePunctuationCollapsesAndStaysWithInlineObject() {
         InlineObjectLayoutTestSupport.rec("separatorSpaceBeforePunctuationCollapsesAndStaysWithInlineObject");
-        for (b in [new GreedyLineBreaker(), new LookaheadLineBreaker(), new ParagraphDpLineBreaker()])
+        for (b in [new GreedyLineBreaker(), new LookaheadLineBreaker(), LayoutTestSupport.paragraphDpLineBreaker()])
             for (w in [32, 40, 48, 56, 64]) {
                 final text = "前x ，后文";
-                final r = InlineObjectLayoutTestSupport.fixedBasicKinsokuEngine(b)
-                    .layout(new LayoutInput(new TiqianTextContent(text), new TextStyle(16), InlineObjectLayoutTestSupport.style, new LayoutConstraints(w),
+                final r = CoreTestSupport.expectOk(InlineObjectLayoutTestSupport.fixedBasicKinsokuEngine(b)
+                    .layout(new LayoutInput(new TiqianTextContent(text), new TextStyle(16), InlineObjectLayoutTestSupport.style, CoreTestSupport.layoutConstraints(w),
                         null, null, null, null, [
-                            new InlineObjectSpan(new TextRange(1, 2), 24, 16, 4, new InlineObjectBoundaryAdjustment(true),
-                                new InlineObjectBoundaryAdjustment(true))
-                        ]));
-                final space = InlineObjectLayoutTestSupport.singleCluster(r, new TextRange(2, 3));
+                            new InlineObjectSpan(CoreTestSupport.textRange(1, 2), 24, 16, 4, CoreTestSupport.inlineObjectBoundaryAdjustment(true),
+                                CoreTestSupport.inlineObjectBoundaryAdjustment(true))
+                        ])), "layout");
+                final space = InlineObjectLayoutTestSupport.singleCluster(r, CoreTestSupport.textRange(2, 3));
                 TracedAssertions.assertEqualsFloatTolerance(0, space.advance, .001);
                 final ls = InlineObjectLayoutTestSupport.lines(r, text);
                 var bad = false;
@@ -239,13 +241,13 @@ class InlineObjectLayoutTest {
                         any = true;
                 TracedAssertions.assertTrue(any);
                 final att = r.debug.inlineObjectPunctuationAttachmentDecisions[0];
-                TracedAssertions.assertEqualsRendered(Std.string(new TextRange(2, 3)), Std.string(att.separatorRange));
+                TracedAssertions.assertEqualsRendered(Std.string(CoreTestSupport.textRange(2, 3)), Std.string(att.separatorRange));
                 TracedAssertions.assertTrue(att.collapsedAdvance > 0);
                 var closed = true;
                 for (i in 0...r.debug.justificationDecisions.length)
                     for (j in 0...r.debug.justificationDecisions[i].allocations.length) {
                         final al = r.debug.justificationDecisions[i].allocations[j];
-                        if (InlineObjectLayoutTestSupport.sameRange(al.clusterRange, new TextRange(1, 2))
+                        if (InlineObjectLayoutTestSupport.sameRange(al.clusterRange, CoreTestSupport.textRange(1, 2))
                             && al.kind == Std.string(GlueKind.InlineObjectBoundary))
                             closed = false;
                     }
@@ -259,17 +261,17 @@ class InlineObjectLayoutTest {
         final targetGap = 0.5 * 16;
         final formulaBodyWidth = 10;
         final text = "a=b中";
-        final r = InlineObjectLayoutTestSupport.fixedBasicKinsokuEngine()
-            .layout(new LayoutInput(new TiqianTextContent(text), new TextStyle(16), InlineObjectLayoutTestSupport.style, new LayoutConstraints(47), null,
+        final r = CoreTestSupport.expectOk(InlineObjectLayoutTestSupport.fixedBasicKinsokuEngine()
+            .layout(new LayoutInput(new TiqianTextContent(text), new TextStyle(16), InlineObjectLayoutTestSupport.style, CoreTestSupport.layoutConstraints(47), null,
                 null, null, null, [
-                    new InlineObjectSpan(new TextRange(0, 1), formulaBodyWidth + naturalRelationGap, 12, 4, null,
-                        new InlineObjectBoundaryAdjustment(true,
-                            new InlineObjectPreferredStretch(InlineObjectPreferredStretchKind.Relation, naturalRelationGap, targetGap))),
-                    new InlineObjectSpan(new TextRange(1, 2), formulaBodyWidth + naturalRelationGap, 12, 4, null,
-                        new InlineObjectBoundaryAdjustment(true,
-                            new InlineObjectPreferredStretch(InlineObjectPreferredStretchKind.Relation, naturalRelationGap, targetGap), null, null, true)),
-                    new InlineObjectSpan(new TextRange(2, 3), formulaBodyWidth, 12, 4)
-                ]));
+                    new InlineObjectSpan(CoreTestSupport.textRange(0, 1), formulaBodyWidth + naturalRelationGap, 12, 4, null,
+                        CoreTestSupport.inlineObjectBoundaryAdjustment(true,
+                            CoreTestSupport.inlineObjectPreferredStretch(InlineObjectPreferredStretchKind.Relation, naturalRelationGap, targetGap))),
+                    new InlineObjectSpan(CoreTestSupport.textRange(1, 2), formulaBodyWidth + naturalRelationGap, 12, 4, null,
+                        CoreTestSupport.inlineObjectBoundaryAdjustment(true,
+                            CoreTestSupport.inlineObjectPreferredStretch(InlineObjectPreferredStretchKind.Relation, naturalRelationGap, targetGap), null, null, true)),
+                    new InlineObjectSpan(CoreTestSupport.textRange(2, 3), formulaBodyWidth, 12, 4)
+                ])), "layout");
         TracedAssertions.assertTrue(r.lines.length > 1);
         final pc = LayoutQueries.positionedClusters(r);
         final formula:Array<PositionedCluster> = [];
@@ -294,15 +296,15 @@ class InlineObjectLayoutTest {
         InlineObjectLayoutTestSupport.rec("formulaBreakKeepsBaselineOperatorOnPreviousLine");
         final text = "a+b";
         final objs = [
-            new InlineObjectSpan(new TextRange(0, 1), 12, 12, 4),
-            new InlineObjectSpan(new TextRange(1, 2), 12, 12, 4, new InlineObjectBoundaryAdjustment(null, null, null, null, true),
-                new InlineObjectBoundaryAdjustment(null, null, 4, 4, null)),
-            new InlineObjectSpan(new TextRange(2, 3), 12, 12, 4)
+            new InlineObjectSpan(CoreTestSupport.textRange(0, 1), 12, 12, 4),
+            new InlineObjectSpan(CoreTestSupport.textRange(1, 2), 12, 12, 4, CoreTestSupport.inlineObjectBoundaryAdjustment(null, null, null, null, true),
+                CoreTestSupport.inlineObjectBoundaryAdjustment(null, null, 4, 4, null)),
+            new InlineObjectSpan(CoreTestSupport.textRange(2, 3), 12, 12, 4)
         ];
-        for (b in [new GreedyLineBreaker(), new LookaheadLineBreaker(), new ParagraphDpLineBreaker()]) {
-            final r = InlineObjectLayoutTestSupport.fixedBasicKinsokuEngine(b)
-                .layout(new LayoutInput(new TiqianTextContent(text), new TextStyle(16), InlineObjectLayoutTestSupport.style, new LayoutConstraints(24), null,
-                    null, null, null, objs));
+        for (b in [new GreedyLineBreaker(), new LookaheadLineBreaker(), LayoutTestSupport.paragraphDpLineBreaker()]) {
+            final r = CoreTestSupport.expectOk(InlineObjectLayoutTestSupport.fixedBasicKinsokuEngine(b)
+                .layout(new LayoutInput(new TiqianTextContent(text), new TextStyle(16), InlineObjectLayoutTestSupport.style, CoreTestSupport.layoutConstraints(24), null,
+                    null, null, null, objs)), "layout");
             final ls = InlineObjectLayoutTestSupport.lines(r, text);
             TracedAssertions.assertTrue(ls.length > 1, "breaker=" + b.strategyName + " lines=" + InlineObjectLayoutTestSupport.renderStrings(ls));
             var starts = false;
@@ -319,16 +321,16 @@ class InlineObjectLayoutTest {
                 if (StringTools.endsWith(ls[i], "+"))
                     ends = true;
             TracedAssertions.assertTrue(ends, "breaker=" + b.strategyName + " lines=" + InlineObjectLayoutTestSupport.renderStrings(ls));
-            TracedAssertions.assertEqualsFloatTolerance(8, InlineObjectLayoutTestSupport.singleCluster(r, new TextRange(1, 2)).advance, .001,
+            TracedAssertions.assertEqualsFloatTolerance(8, InlineObjectLayoutTestSupport.singleCluster(r, CoreTestSupport.textRange(1, 2)).advance, .001,
                 "the operator glyph stays while its post-operator line-end glue disappears");
             TracedAssertions.assertEqualsFloatTolerance(20, r.lines[0].visualWidth, .001, "the discarded glue must not remain in the previous line's width");
             TracedAssertions.assertEqualsFloatTolerance(0,
-                InlineObjectLayoutTestSupport.singlePositioned(LayoutQueries.positionedClusters(r), new TextRange(2, 3)).drawX, .001,
+                InlineObjectLayoutTestSupport.singlePositioned(LayoutQueries.positionedClusters(r), CoreTestSupport.textRange(2, 3)).drawX, .001,
                 "the following operand must start without inherited formula glue");
             var trim = false;
             for (i in 0...r.debug.lineEdgeTrimDecisions.length) {
                 final x = r.debug.lineEdgeTrimDecisions[i];
-                if (InlineObjectLayoutTestSupport.sameRange(x.clusterRange, new TextRange(1, 2))
+                if (InlineObjectLayoutTestSupport.sameRange(x.clusterRange, CoreTestSupport.textRange(1, 2))
                     && x.reason == "InlineObjectLineEndDiscardableGlue"
                     && x.naturalGlue == 4)
                     trim = true;
@@ -338,14 +340,14 @@ class InlineObjectLayoutTest {
                 + b.strategyName
                 + " trims="
                 + InlineObjectLayoutTestSupport.renderTrimDecisions(r.debug.lineEdgeTrimDecisions));
-            TracedAssertions.assertTrue(InlineObjectLayoutTestSupport.singleInlineObjectDecision(r, new TextRange(1, 2)).leadingPreventsLineBreak);
+            TracedAssertions.assertTrue(InlineObjectLayoutTestSupport.singleInlineObjectDecision(r, CoreTestSupport.textRange(1, 2)).leadingPreventsLineBreak);
             TracedAssertions.assertEqualsFloat(4,
-                InlineObjectLayoutTestSupport.singleInlineObjectDecision(r, new TextRange(1, 2)).trailingLineEndDiscardableAdvance);
-            final u = InlineObjectLayoutTestSupport.fixedBasicKinsokuEngine(b)
-                .layout(new LayoutInput(new TiqianTextContent(text), new TextStyle(16), InlineObjectLayoutTestSupport.style, new LayoutConstraints(60), null,
-                    null, null, null, objs));
+                InlineObjectLayoutTestSupport.singleInlineObjectDecision(r, CoreTestSupport.textRange(1, 2)).trailingLineEndDiscardableAdvance);
+            final u = CoreTestSupport.expectOk(InlineObjectLayoutTestSupport.fixedBasicKinsokuEngine(b)
+                .layout(new LayoutInput(new TiqianTextContent(text), new TextStyle(16), InlineObjectLayoutTestSupport.style, CoreTestSupport.layoutConstraints(60), null,
+                    null, null, null, objs)), "layout");
             TracedAssertions.assertEqualsInt(1, u.lines.length);
-            TracedAssertions.assertEqualsFloatTolerance(12, InlineObjectLayoutTestSupport.singleCluster(u, new TextRange(1, 2)).advance, .001);
+            TracedAssertions.assertEqualsFloatTolerance(12, InlineObjectLayoutTestSupport.singleCluster(u, CoreTestSupport.textRange(1, 2)).advance, .001);
             var no = false;
             for (i in 0...u.debug.lineEdgeTrimDecisions.length)
                 if (u.debug.lineEdgeTrimDecisions[i].reason == "InlineObjectLineEndDiscardableGlue")

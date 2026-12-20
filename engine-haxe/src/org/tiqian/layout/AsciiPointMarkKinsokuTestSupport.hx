@@ -1,5 +1,7 @@
 package org.tiqian.layout;
 
+import org.tiqian.core.CoreTestSupport;
+
 import org.tiqian.clreq.ClreqProfile;
 import org.tiqian.clreq.ClreqProfileResolver;
 import org.tiqian.clreq.HangingPunctuationStyle;
@@ -167,17 +169,17 @@ class AsciiPointMarkKinsokuTestSupport {
         final resolvedGrid = lineLengthGrid == null ? new LineLengthGrid() : lineLengthGrid;
         final engine = new ExplainableStubParagraphLayoutEngine(null, null, new AsciiKinsokuFixedResolver(resolvedLevel, resolvedHanging), null, null, null,
             null, null, breaker, null, null, new NoHyphenator(), null);
-        return engine.layout(new LayoutInput(new TiqianTextContent(text, spans), null,
-            new ParagraphStyle(null, null, null, resolvedIndent, null, null, resolvedGrid), new LayoutConstraints(maxWidth), null, null, rubySpans, null,
-            null));
+        return CoreTestSupport.expectOk(engine.layout(new LayoutInput(new TiqianTextContent(text, spans), null,
+            new ParagraphStyle(null, null, null, resolvedIndent, null, null, resolvedGrid), CoreTestSupport.layoutConstraints(maxWidth), null, null, rubySpans, null,
+            null)), "layout");
     }
 
     public static function layoutWithoutExplicitIndent(text:String, maxWidth:Float, breaker:LineBreaker):LayoutResult {
         final engine = new ExplainableStubParagraphLayoutEngine(null, null,
             new AsciiKinsokuFixedResolver(KinsokuLevel.Basic, HangingPunctuationStyle.Disabled), null, null, null, null, null, breaker, null, null,
             new NoHyphenator(), null);
-        return engine.layout(new LayoutInput(new TiqianTextContent(text, null), null,
-            new ParagraphStyle(null, null, null, null, null, null, new LineLengthGrid()), new LayoutConstraints(maxWidth), null, null, null, null, null));
+        return CoreTestSupport.expectOk(engine.layout(new LayoutInput(new TiqianTextContent(text, null), null,
+            new ParagraphStyle(null, null, null, null, null, null, new LineLengthGrid()), CoreTestSupport.layoutConstraints(maxWidth), null, null, null, null, null)), "layout");
     }
 
     public static function lineTexts(result:LayoutResult, source:String):Array<String> {
