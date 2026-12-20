@@ -7,6 +7,9 @@
 
 use tiqian::NamedError;
 use tiqian_protocol::org::tiqian::protocol::paragraph_request_exception::NamedError as ProtocolNamedError;
+use tiqian_shared::org::tiqian::shared::snapshot::break_source_span::BreakSourceSpan;
+use tiqian_shared::org::tiqian::shared::snapshot::technical_breaks::TechnicalBreaks;
+use tiqian_shared::runtime::u_string::UString;
 
 use crate::cache::{CacheAdapter, LayeredCacheStore, NoCache, WriteBudgetTier};
 use crate::emit::evidence_json;
@@ -438,30 +441,7 @@ fn capture(
     // is total; Equal covers a NaN that cannot occur.
     boundaries.sort_by(|left, right| left.partial_cmp(right).unwrap_or(std::cmp::Ordering::Equal));
 
-    // Match browser lowering: prose link labels use word shaping rather than
-    // the character fallback intended for URLs and inline code.
-    let source_units: Vec<u16> = text.encode_utf16().collect();
-    let line_break_spans: Vec<LineBreakSpanInput> = semantics
-        .iter()
-        .filter(|span| {
-            let tag = span.tag_name.to_lowercase();
-            tag == "code"
-                || (tag == "a"
-                    && !source_units[span.start as usize..span.end as usize]
-                        .iter()
-                        .any(|unit| matches!(unit, 9 | 10 | 12 | 13 | 32)))
-        })
-        .map(|span| {
-            // Offsets were validated against the text length; the error arm
-            // keeps the conversion total.
-            Ok(LineBreakSpanInput {
-                start: i32::try_from(span.start)
-                    .map_err(|_| named("InvalidSnapshotSemanticRange"))?,
-                end: i32::try_from(span.end).map_err(|_| named("InvalidSnapshotSemanticRange"))?,
-                policy: LineBreakPolicyCode::ProgressiveTechnical,
-            })
-        })
-        .collect::<Result<Vec<_>, _>>()?;
+    let line_break_spans = technical_break_spans(text, semantics)?;
     let request = ParagraphRequest {
         font_session_id: session.session_id.clone(),
         text: text.to_string(),
@@ -491,6 +471,45 @@ fn capture(
         return Err(named("MissingShapingFontEvidence"));
     }
     Ok((plan, evidence))
+}
+
+fn technical_break_spans(
+    text: &str,
+    semantics: &[SemanticSpan],
+) -> Result<Vec<LineBreakSpanInput>, NamedError> {
+    // Normalized snapshot spans already have lowercase tags and parents first.
+    let mut spans = Vec::new();
+    for span in semantics {
+        if !matches!(span.tag_name.as_str(), "a" | "code") {
+            continue;
+        }
+        let policy = span.attributes.iter()
+            .find(|(name, _)| name == "data-tiqian-break")
+            .map_or("", |(_, value)| value.as_str());
+
+        // The shared resolver consumes the same projected UTF-16 offsets as the browser.
+        spans.push(BreakSourceSpan {
+            start: span.start.try_into().map_err(|_| named("InvalidSnapshotSemanticRange"))?,
+            end: span.end.try_into().map_err(|_| named("InvalidSnapshotSemanticRange"))?,
+            code: span.tag_name == "code",
+            policy: UString::from(policy),
+        });
+    }
+    if spans.is_empty() {
+        return Ok(Vec::new());
+    }
+
+    // Only technical ranges override ordinary engine word breaking.
+    let ranges = TechnicalBreaks::technical_breaks_resolve(UString::from(text).as_ustr(), spans);
+    ranges.into_iter()
+        .map(|range| {
+            Ok(LineBreakSpanInput {
+                start: i32::try_from(range.start).map_err(|_| named("InvalidSnapshotSemanticRange"))?,
+                end: i32::try_from(range.end).map_err(|_| named("InvalidSnapshotSemanticRange"))?,
+                policy: LineBreakPolicyCode::ProgressiveTechnical,
+            })
+        })
+        .collect()
 }
 
 /// The catch of the js try blocks: a listed capability issue lowers to an
@@ -712,4 +731,41 @@ fn is_safe_integer(value: f64) -> bool {
 
 fn named(name: &str) -> NamedError {
     NamedError(name.to_string())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn span(start: i64, end: i64, tag: &str, policy: &str) -> SemanticSpan {
+        let mut attributes = Vec::new();
+        if !policy.is_empty() {
+            attributes.push(("data-tiqian-break".into(), policy.into()));
+        }
+        SemanticSpan { start, end, tag_name: tag.into(), attributes }
+    }
+
+    #[test]
+    fn snapshot_breaks_use_visible_labels_and_utf16_offsets() {
+        // The emoji occupies two units. Only the mailbox gets technical breaks.
+        let text = "😀三方Shella@example.org";
+        let spans = [span(2, 9, "a", ""), span(9, 22, "a", "")];
+        let breaks = technical_break_spans(text, &spans).unwrap();
+        assert_eq!(breaks, [LineBreakSpanInput {
+            start: 9, end: 22, policy: LineBreakPolicyCode::ProgressiveTechnical,
+        }]);
+    }
+
+    #[test]
+    fn snapshot_breaks_respect_nested_author_policies() {
+        // Match the browser's outer-to-inner order even for identical ranges.
+        let spans = [
+            span(0, 7, "a", ""), span(2, 7, "code", ""),
+            span(7, 11, "a", "prose"), span(7, 11, "code", ""),
+            span(11, 14, "a", "technical"), span(12, 13, "code", "prose"),
+        ];
+        let breaks = technical_break_spans("三方Shellwordabc", &spans).unwrap();
+        let ranges: Vec<_> = breaks.iter().map(|s| (s.start, s.end)).collect();
+        assert_eq!(ranges, [(2, 7), (11, 12), (13, 14)]);
+    }
 }

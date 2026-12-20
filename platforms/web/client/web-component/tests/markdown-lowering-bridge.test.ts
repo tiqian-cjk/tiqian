@@ -134,6 +134,42 @@ test("markdownLoweringBridge_exportsLowerFunction", () => {
   assert.equal(typeof lowerMarkdown, "function");
 });
 
+test("markdownLoweringBridge_linkBreaksUseVisibleText", (t) => {
+  t.after(cleanupMounted);
+  // A URL in href gives no information about the visible words.
+  for (const label of ["三方Shell", "Shell Namespace", "DELEGATEITEMID", "Node.js", "Windows11"]) {
+    const { result } = lowerParagraph(`<p><a href="https://example.com">${label}</a></p>`);
+    assert.equal(result.ok, true);
+    assert.deepEqual(result.lowered.lineBreakSpans, [], label);
+  }
+
+  // Projected UTF-16 offsets include the emoji and one collapsed space.
+  for (const label of ["https://example.com", "www.example.com", "a@example.org", "C:\\Windows", "/usr/bin", "./src"]) {
+    const { result } = lowerParagraph(`<p>😀   <a href="/">${label}</a></p>`);
+    assert.equal(result.ok, true);
+    assert.deepEqual(result.lowered.lineBreakSpans, [
+      { start: 3, end: 3 + label.length, policy: "ProgressiveTechnical" },
+    ], label);
+  }
+});
+
+test("markdownLoweringBridge_authorPolicyOverridesNestedCode", (t) => {
+  t.after(cleanupMounted);
+  // An ordinary label preserves code. An explicit parent controls unmarked children.
+  const { result } = lowerParagraph('<p><a href="/">三方<code>Shell</code></a>' +
+    '<a data-tiqian-break="prose"><code>word</code></a>' +
+    '<a data-tiqian-break="technical">a<code data-tiqian-break="prose">b</code>c</a></p>');
+  assert.equal(result.ok, true);
+  assert.equal(result.lowered.text, "三方Shellwordabc");
+
+  // A nested explicit override only affects its own range.
+  assert.deepEqual(result.lowered.lineBreakSpans, [
+    { start: 2, end: 7, policy: "ProgressiveTechnical" },
+    { start: 11, end: 12, policy: "ProgressiveTechnical" },
+    { start: 13, end: 14, policy: "ProgressiveTechnical" },
+  ]);
+});
+
 test("markdownLoweringBridge_plainTextParagraphLoweredWithDefaults", (t) => {
   t.after(cleanupMounted);
   const { result } = lowerParagraph("<p>中文正文。</p>");

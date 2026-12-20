@@ -25,6 +25,7 @@ import {
   type PendingStrongTextRange,
 } from "./strong-emphasis-lowering.js";
 import { FontRole } from "@tiqian/engine/org/tiqian/font/FontRole";
+import { TechnicalBreaks } from "@tiqian/shared/org/tiqian/shared/snapshot/TechnicalBreaks";
 
 // --- Internal types (module-scoped) ---
 
@@ -1148,25 +1149,23 @@ function mapProjectedRanges<T extends SpanRangeItem>(
   return result;
 }
 
-function buildLineBreakSpans(sourceSpans: DomSourceSpan[], projection: WhitespaceProjection): LineBreakSpan[] {
-  const result: LineBreakSpan[] = [];
-  const seen: Record<string, boolean> = {};
-  for (let i = 0; i < sourceSpans.length; i++) {
-    const span = sourceSpans[i];
-    const tag = span.element.tagName.toUpperCase();
-    if (tag !== "A" && tag !== "CODE") continue;
-    const range = projectionRange(projection, span.start, span.end);
-    if (!range) continue;
-    // Prose link labels retain word shaping; technical fallback can split a
-    // long label into unkerned characters even when normal word breaks fit.
-    if (tag === "A" && /[ \t\n\r\f]/u.test(projection.text.slice(range[0], range[1]))) continue;
+function buildLineBreakSpans(sourceSpans: DomSourceSpan[], text: string): LineBreakSpan[] {
+  // The DOM walk visits children first. Match snapshot order even for equal ranges.
+  const links = sourceSpans.filter(({ element }) => {
+    const tag = element.tagName.toUpperCase();
+    return tag === "A" || tag === "CODE";
+  });
+  if (!links.length) return [];
+  links.sort((a, b) => a.start - b.start || b.end - a.end || a.depth - b.depth);
 
-    const key = range[0] + ":" + range[1] + ":ProgressiveTechnical";
-    if (seen[key]) continue;
-    seen[key] = true;
-    result.push({ start: range[0], end: range[1], policy: "ProgressiveTechnical" });
-  }
-  return result;
+  // Only the visible label and the author's policy affect the shared decision.
+  const spans = links.map(({ start, end, element }) => ({
+    start, end, code: element.tagName.toUpperCase() === "CODE",
+    policy: element.getAttribute("data-tiqian-break") ?? "",
+  }));
+  return TechnicalBreaks.resolve(text, spans).map(({ start, end }) => ({
+    start, end, policy: "ProgressiveTechnical",
+  }));
 }
 
 function buildSourceBoundaries(sourceBoundaries: number[], projection: WhitespaceProjection, loweredText: string): number[] {
@@ -1243,6 +1242,7 @@ LoweringBuilder.prototype.build = function (this: LoweringBuilder): LoweredParag
   );
   spans.sort(function (left, right) { return left.start - right.start || left.end - right.end; });
   decorations.sort(function (left, right) { return left.start - right.start || left.end - right.end; });
+  const sourceSpans = mapProjectedRanges(this.sourceSpans, projection, sourceSpanCopy);
   return {
     text: loweredText,
     textStyle: this.baseInlineStyle.textStyle,
@@ -1252,8 +1252,8 @@ LoweringBuilder.prototype.build = function (this: LoweringBuilder): LoweredParag
     inlineBoxes: mapProjectedRanges(this.inlineBoxes, projection, inlineBoxCopy),
     inlineObjects: mapProjectedRanges(this.inlineObjects, projection, inlineObjectCopy),
     domInlineObjects: mapProjectedRanges(this.domInlineObjects, projection, domInlineObjectCopy),
-    sourceSpans: mapProjectedRanges(this.sourceSpans, projection, sourceSpanCopy),
-    lineBreakSpans: buildLineBreakSpans(this.sourceSpans, projection),
+    sourceSpans,
+    lineBreakSpans: buildLineBreakSpans(sourceSpans, loweredText),
     sourceBoundaries: buildSourceBoundaries(this.sourceBoundaries, projection, loweredText),
   };
 };

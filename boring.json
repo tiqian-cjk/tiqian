@@ -320,6 +320,7 @@
         "org.tiqian.shared.SnapshotValueStyle",
         "org.tiqian.shared.ValueStyleInterner",
         "org.tiqian.shared.snapshot.SnapshotSource",
+        "org.tiqian.shared.snapshot.TechnicalBreaks",
         "org.tiqian.shared.layout.PreparedParagraphRequest",
         "org.tiqian.shared.layout.PreparedParagraphLayout"
       ],
@@ -564,7 +565,8 @@
         "runtime.TestCore", "runtime.UString", "std.UStringException",
         "org.tiqian.shared.prepared_dom.PreparedArtifact",
         "org.tiqian.shared.prepared_dom.PreparedDom",
-        "org.tiqian.shared.prepared_dom.Evidence"
+        "org.tiqian.shared.prepared_dom.Evidence",
+        "org.tiqian.shared.snapshot.TechnicalBreaks"
       ],
       "package": { "name": "tiqian-shared", "version": "0.1.0-alpha.22", "license": "MPL-2.0" }
     }
