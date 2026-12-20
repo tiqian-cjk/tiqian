@@ -227,7 +227,7 @@ impl ShapeInput<'_> {
         let end = u32::try_from(text.len()).map_err(|error| error.to_string())?;
         let range = TextRange::new(0, end).map_err(|error| error.to_string())?;
         Ok(
-            UnicodeShapingScript::unicode_shaping_script_for_range(&text, range, role)
+            UnicodeShapingScript::unicode_shaping_script_for_range(&text, &range, role)
                 .map(|script| script.to_utf8_lossy()),
         )
     }
