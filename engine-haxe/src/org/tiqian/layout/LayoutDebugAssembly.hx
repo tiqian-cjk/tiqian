@@ -238,14 +238,11 @@ class LayoutDebugAssembly {
     }
 
     /**
-     * The font-decision records from raw parts stored in `slot`, built on the first call.
+     * Builds the font-decision records from raw parts. Kept separate from the slot cache so
+     * boring converts the returned `Array` to `SharedSlice` at the `ReadOnlyArray` return boundary.
      */
-    private static function cachedFontDecisionInfosFromParts(text:String, fontDecisions:Array<FontDecision>,
-            punctuationGlyphSubstitutor:ClreqPunctuationGlyphSubstitutor, substitutionRollbacks:std.SortedMap<TextRange, String>,
-            slot:LayoutMemoSlot<ReadOnlyArray<FontDecisionInfo>>):ReadOnlyArray<FontDecisionInfo> {
-        final cached = slot.value;
-        if (cached != null)
-            return cached;
+    private static function fontDecisionInfosFromParts(text:String, fontDecisions:Array<FontDecision>,
+            punctuationGlyphSubstitutor:ClreqPunctuationGlyphSubstitutor, substitutionRollbacks:std.SortedMap<TextRange, String>):ReadOnlyArray<FontDecisionInfo> {
         final fontDecisionsOut = new Array<FontDecisionInfo>();
         for (fIdx in 0...fontDecisions.length) {
             final decision = fontDecisions[fIdx];
@@ -265,19 +262,14 @@ class LayoutDebugAssembly {
             fontDecisionsOut.push(new FontDecisionInfo(decision.range, clusterText, displayText, Type.enumConstructor(decision.role), decision.candidate.key,
                 decision.reason, substitutionReason));
         }
-        final value:ReadOnlyArray<FontDecisionInfo> = fontDecisionsOut;
-        slot.value = value;
-        return value;
+        return fontDecisionsOut;
     }
 
     /**
-     * The metric-decision records from raw parts stored in `slot`, built on the first call.
+     * Builds the metric-decision records from raw parts. Kept separate from the slot cache so
+     * boring converts the returned `Array` to `SharedSlice` at the `ReadOnlyArray` return boundary.
      */
-    private static function cachedMetricDecisionInfosFromParts(metricDecisions:ReadOnlyArray<ClusterMetricDecision>,
-            slot:LayoutMemoSlot<ReadOnlyArray<MetricDecisionInfo>>):ReadOnlyArray<MetricDecisionInfo> {
-        final cached = slot.value;
-        if (cached != null)
-            return cached;
+    private static function metricDecisionInfosFromParts(metricDecisions:ReadOnlyArray<ClusterMetricDecision>):ReadOnlyArray<MetricDecisionInfo> {
         final metricDecisionsOut = new Array<MetricDecisionInfo>();
         for (mIdx in 0...metricDecisions.length) {
             final decision = metricDecisions[mIdx];
@@ -287,19 +279,14 @@ class LayoutDebugAssembly {
                 Type.enumConstructor(decision.layoutMetrics.baselineClass), Type.enumConstructor(decision.layoutMetrics.metricBox),
                 Type.enumConstructor(decision.layoutMetrics.source), decision.layoutMetrics.reason));
         }
-        final value:ReadOnlyArray<MetricDecisionInfo> = metricDecisionsOut;
-        slot.value = value;
-        return value;
+        return metricDecisionsOut;
     }
 
     /**
-     * The punctuation records from raw parts stored in `slot`, built on the first call.
+     * Builds the punctuation records from raw parts. Kept separate from the slot cache so
+     * boring converts the returned `Array` to `SharedSlice` at the `ReadOnlyArray` return boundary.
      */
-    private static function cachedPunctuationDecisionInfosFromParts(punctuationAtoms:Array<PunctuationAtom>,
-            slot:LayoutMemoSlot<ReadOnlyArray<PunctuationDecisionInfo>>):ReadOnlyArray<PunctuationDecisionInfo> {
-        final cached = slot.value;
-        if (cached != null)
-            return cached;
+    private static function punctuationDecisionInfosFromParts(punctuationAtoms:Array<PunctuationAtom>):ReadOnlyArray<PunctuationDecisionInfo> {
         final punctuationDecisionsOut = new Array<PunctuationDecisionInfo>();
         for (pIdx in 0...punctuationAtoms.length) {
             final atom = punctuationAtoms[pIdx];
@@ -309,8 +296,44 @@ class LayoutDebugAssembly {
                 atom.haltAdvance, atom.haltValidation, atom.advanceExpansion, atom.glyphInlineShift, atom.glyphPlacementReason,
                 atom.leadingGlueInitiallyConsumed, atom.trailingGlueInitiallyConsumed));
         }
-        final value:ReadOnlyArray<PunctuationDecisionInfo> = punctuationDecisionsOut;
-        slot.value = value;
+        return punctuationDecisionsOut;
+    }
+
+    /**
+     * The font-decision records from raw parts stored in `slot`, built on the first call.
+     */
+    private static function cachedFontDecisionInfosFromParts(text:String, fontDecisions:Array<FontDecision>,
+            punctuationGlyphSubstitutor:ClreqPunctuationGlyphSubstitutor, substitutionRollbacks:std.SortedMap<TextRange, String>,
+            slot:LayoutMemoSlot<ReadOnlyArray<FontDecisionInfo>>):ReadOnlyArray<FontDecisionInfo> {
+        final cached = slot.value;
+        final value:ReadOnlyArray<FontDecisionInfo> = cached != null ? cached
+            : fontDecisionInfosFromParts(text, fontDecisions, punctuationGlyphSubstitutor, substitutionRollbacks);
+        if (cached == null)
+            slot.value = value;
+        return value;
+    }
+
+    /**
+     * The metric-decision records from raw parts stored in `slot`, built on the first call.
+     */
+    private static function cachedMetricDecisionInfosFromParts(metricDecisions:ReadOnlyArray<ClusterMetricDecision>,
+            slot:LayoutMemoSlot<ReadOnlyArray<MetricDecisionInfo>>):ReadOnlyArray<MetricDecisionInfo> {
+        final cached = slot.value;
+        final value:ReadOnlyArray<MetricDecisionInfo> = cached != null ? cached : metricDecisionInfosFromParts(metricDecisions);
+        if (cached == null)
+            slot.value = value;
+        return value;
+    }
+
+    /**
+     * The punctuation records from raw parts stored in `slot`, built on the first call.
+     */
+    private static function cachedPunctuationDecisionInfosFromParts(punctuationAtoms:Array<PunctuationAtom>,
+            slot:LayoutMemoSlot<ReadOnlyArray<PunctuationDecisionInfo>>):ReadOnlyArray<PunctuationDecisionInfo> {
+        final cached = slot.value;
+        final value:ReadOnlyArray<PunctuationDecisionInfo> = cached != null ? cached : punctuationDecisionInfosFromParts(punctuationAtoms);
+        if (cached == null)
+            slot.value = value;
         return value;
     }
 
