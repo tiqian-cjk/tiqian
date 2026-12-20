@@ -8,7 +8,7 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
     boring = {
-      url = "github:Losses/boring/72f8bbb71dbb95ba7c99c67980f24be7c4b6110c";
+      url = "github:Losses/boring/24ebc3dd41d26911c3c5d129f4f1d42589c9e745";
       inputs.nixpkgs.follows = "nixpkgs";
       inputs.rust-overlay.follows = "rust-overlay";
     };
