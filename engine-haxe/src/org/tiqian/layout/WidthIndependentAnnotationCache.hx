@@ -1,5 +1,7 @@
 package org.tiqian.layout;
 
+import std.ReadOnlyArray;
+
 import org.tiqian.core.LayoutInput;
 import org.tiqian.core.AccurateSum;
 import org.tiqian.core.TextRange;
@@ -559,7 +561,7 @@ class WidthIndependentAnnotationCacheFns {
     public static inline final KINSOKU_LEVEL_MEMO_KEY_COUNT:Int = 4;
 
     /** The `AccurateSum` of the cluster advances of each shaping result of `stage`, in order. */
-    static function baseShapingResultWidths(stage:ParagraphShapingStageResult):Array<Float> {
+    static function baseShapingResultWidths(stage:ParagraphShapingStageResult):ReadOnlyArray<Float> {
         final widths = new Array<Float>();
         for (i in 0...stage.shapingResults.length) {
             final res = stage.shapingResults[i];
@@ -624,7 +626,7 @@ class WidthIndependentAnnotationCacheFns {
         // own memo keeps it; only the comparison with the measure runs per layout.
         final widthsSlot = annotation.layoutMemo.baseShapingResultWidths;
         final cachedWidths = widthsSlot.value;
-        final shapingResultWidths:Array<Float> = cachedWidths != null ? cachedWidths : baseShapingResultWidths(annotation.baseShapingStage);
+        final shapingResultWidths:ReadOnlyArray<Float> = cachedWidths != null ? cachedWidths : baseShapingResultWidths(annotation.baseShapingStage);
         if (cachedWidths == null)
             widthsSlot.value = shapingResultWidths;
         var hasOverMeasureToken = false;

@@ -1,5 +1,7 @@
 package org.tiqian.layout;
 
+import std.ReadOnlyArray;
+
 import org.tiqian.core.Glyph;
 import org.tiqian.core.AccurateSum;
 import org.tiqian.core.InlineObjectDecisionInfo;
@@ -115,7 +117,7 @@ class AnnotationGeometryStage {
      */
     public static function computeDecorationDecisions(decorations:ReadOnlyArray<DecorationSpan>, lineRanges:Array<IntRange>, lineBoxes:Array<LineBox>,
             finalClusters:Array<Cluster>, clusterRoles:Array<FontRole>, justifyDeltaByCluster:SortedMap<Int, Float>,
-            rubySpreadByCluster:SortedMap<Int, Float>, metricDecisions:Array<ClusterMetricDecision>, fontSize:Float,
+            rubySpreadByCluster:SortedMap<Int, Float>, metricDecisions:ReadOnlyArray<ClusterMetricDecision>, fontSize:Float,
             emphasisDotGapEm:Float):Array<DecorationDecisionInfo> {
         if (decorations.length == 0)
             return [];
@@ -385,7 +387,7 @@ class AnnotationGeometryStage {
      * on-line fragment).
      */
     public static function computeRubyDecisions(rubySpans:Array<RubySpan>, lineRanges:Array<IntRange>, lineBoxes:Array<LineBox>, finalClusters:Array<Cluster>,
-            naturalClusters:Array<Cluster>, metricDecisions:Array<ClusterMetricDecision>, rubyFontGeometryBySpan:SortedMap<RubySpan, RubyFontGeometry>,
+            naturalClusters:Array<Cluster>, metricDecisions:ReadOnlyArray<ClusterMetricDecision>, rubyFontGeometryBySpan:SortedMap<RubySpan, RubyFontGeometry>,
             rubyStackGap:Float, fallbackBaseAscent:Float, rubyFontSize:Float, rubyFontWeight:Int, baseLocale:String):Array<RubyDecisionInfo> {
         if (rubySpans.length == 0)
             return [];

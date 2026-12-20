@@ -14,11 +14,12 @@ import org.tiqian.layout.PunctuationModel.PunctuationAtom;
 import org.tiqian.layout.PunctuationModel.PunctuationSpacingCompressionResult;
 import org.tiqian.clreq.PunctuationClass;
 import org.tiqian.clreq.ClreqPunctuationPolicies;
+import std.ReadOnlyArray;
 import std.SortedMap;
 import std.SortedMap.SortedMapBuilder;
 
 @:dataClass class PunctuationGeometryLedger {
-    public final naturalClusters:Array<Cluster>;
+    public final naturalClusters:ReadOnlyArray<Cluster>;
     public final geometries:SortedMap<Int, PunctuationClusterGeometry>;
     public final budgets:SortedMap<Int, GlueBudget>;
     public final justificationDeltaByCluster:SortedMap<Int, Float>;
@@ -27,7 +28,7 @@ import std.SortedMap.SortedMapBuilder;
     public final inlineBoxAdvanceByCluster:SortedMap<Int, Float>;
     public final attachedInlineTrailingGlueByCluster:SortedMap<Int, Float>;
 
-    public function new(naturalClusters:Array<Cluster>, geometries:SortedMap<Int, PunctuationClusterGeometry>, budgets:SortedMap<Int, GlueBudget>,
+    public function new(naturalClusters:ReadOnlyArray<Cluster>, geometries:SortedMap<Int, PunctuationClusterGeometry>, budgets:SortedMap<Int, GlueBudget>,
             ?justificationDeltaByCluster:Null<SortedMap<Int, Float>>, ?rawEdgeTrimByCluster:Null<SortedMap<Int, Float>>,
             ?rubySpreadByCluster:Null<SortedMap<Int, Float>>, ?inlineBoxAdvanceByCluster:Null<SortedMap<Int, Float>>,
             ?attachedInlineTrailingGlueByCluster:Null<SortedMap<Int, Float>>) {

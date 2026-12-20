@@ -49,6 +49,7 @@ use tiqian_engine::org::tiqian::layout::prepared_paragraph::PreparedParagraphFns
 use tiqian_engine::org::tiqian::shaping::text_shaper::{
     ShapingInput, ShapingResult, ShapingSource, TextShaper, TextShaperShapeFault,
 };
+use tiqian_engine::runtime::shared_slice::SharedSlice;
 use tiqian_engine::runtime::u_string::UString;
 
 use crate::paragraph::{InlineBoxOuterSpacingCode, ParagraphRequest};
@@ -200,9 +201,11 @@ impl SessionBackend {
         let run = GlyphRun::new(
             range,
             &key,
-            glyphs,
+            SharedSlice::from_vec(glyphs),
             advance,
-            Some(features.iter().map(|f| UString::from(f.as_str())).collect()),
+            Some(SharedSlice::from_vec(
+                features.iter().map(|f| UString::from(f.as_str())).collect(),
+            )),
         );
         // The reason string stays byte-identical to the former native backend
         // decision so engine dumps remain diffable across the cutover.
@@ -246,9 +249,9 @@ impl SessionBackend {
             None,
         );
         Ok(ShapingResult::new(
-            vec![cluster],
-            vec![run],
-            Some(vec![decision]),
+            SharedSlice::from_vec(vec![cluster]),
+            SharedSlice::from_vec(vec![run]),
+            Some(SharedSlice::from_vec(vec![decision])),
         ))
     }
 
@@ -445,7 +448,7 @@ fn layout_input(request: &ParagraphRequest) -> Result<LayoutInput, NamedError> {
         None,
         None,
         None,
-        Some(inline_boxes),
+        Some(SharedSlice::from_vec(inline_boxes)),
         None,
     ))
 }

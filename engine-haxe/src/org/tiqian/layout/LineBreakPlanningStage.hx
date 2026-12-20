@@ -1,5 +1,7 @@
 package org.tiqian.layout;
 
+import std.ReadOnlyArray;
+
 import org.tiqian.core.LayoutInput;
 import org.tiqian.core.AccurateSum;
 import org.tiqian.core.TextRange;
@@ -233,7 +235,7 @@ class ParagraphLayoutPrep {
 }
 
 @:dataClass class LineBreakPlanningStageResult {
-    public final metricDecisions:Array<ClusterMetricDecision>;
+    public final metricDecisions:ReadOnlyArray<ClusterMetricDecision>;
     public final metricDecisionByRange:std.SortedMap<TextRange, ClusterMetricDecision>;
     public final baseAscent:Float;
     public final baseDescent:Float;
@@ -262,7 +264,7 @@ class ParagraphLayoutPrep {
     public final lineSolution:LineSolution;
     public final breakOpportunityDecisions:Array<BreakOpportunityDecisionInfo>;
 
-    public function new(metricDecisions:Array<ClusterMetricDecision>, metricDecisionByRange:std.SortedMap<TextRange, ClusterMetricDecision>, baseAscent:Float,
+    public function new(metricDecisions:ReadOnlyArray<ClusterMetricDecision>, metricDecisionByRange:std.SortedMap<TextRange, ClusterMetricDecision>, baseAscent:Float,
             baseDescent:Float, baseBoxDescent:Float, baseFaceHeight:Float, existingInterlineSpace:Float, rubyExtent:Float,
             baseLineMetrics:ResolvedLineMetrics, lineSpacingDecision:Null<LineSpacingDecisionInfo>, blockIndent:Float, firstLineIndent:Float,
             firstLineIndentDecision:FirstLineIndentDecisionInfo, kinsokuDecision:KinsokuDecisionInfo, asciiPointMarkKinsoku:ContextualKinsoku,
@@ -404,7 +406,7 @@ class LineBreakPlanningStage {
     }
 
     private static function containingClusterMetricDecisions(clusters:Array<Cluster>,
-            decisions:Array<ClusterMetricDecision>):Array<Null<ClusterMetricDecision>> {
+            decisions:ReadOnlyArray<ClusterMetricDecision>):Array<Null<ClusterMetricDecision>> {
         var itemIndex = 0;
         final result = new Array<Null<ClusterMetricDecision>>();
         for (i in 0...clusters.length) {
@@ -433,7 +435,7 @@ class LineBreakPlanningStage {
      * `WidthIndependentAnnotationCacheFns.buildShapedParagraphBase` for the Rust-target reason.
      */
     private static function resolveMetricDecisions(fontMetricsResolver:FontMetricsResolver, fontMetricsNormalizer:FontMetricsNormalizer,
-            prep:ParagraphLayoutPrep):Array<ClusterMetricDecision> {
+            prep:ParagraphLayoutPrep):ReadOnlyArray<ClusterMetricDecision> {
         var metricClusterIndex = 0;
         final metricDecisions = new Array<ClusterMetricDecision>();
         for (decIdx in 0...prep.fontDecisions.length) {
@@ -471,7 +473,7 @@ class LineBreakPlanningStage {
 
     /** The metric decision containing each natural cluster, keyed by cluster range. */
     private static function metricDecisionsByClusterRange(clusters:Array<Cluster>,
-            metricDecisions:Array<ClusterMetricDecision>):SortedMap<TextRange, ClusterMetricDecision> {
+            metricDecisions:ReadOnlyArray<ClusterMetricDecision>):SortedMap<TextRange, ClusterMetricDecision> {
         final containingDecisions = containingClusterMetricDecisions(clusters, metricDecisions);
         final metricDecisionByRangeBuilder:SortedMapBuilder<TextRange, ClusterMetricDecision> = SortedMap.builder();
         for (i in 0...clusters.length) {
@@ -760,12 +762,16 @@ class LineBreakPlanningStage {
         return builder.build();
     }
 
+    private static function toReadOnlyMetricDecisions(values:Array<ClusterMetricDecision>):ReadOnlyArray<ClusterMetricDecision> {
+        return values;
+    }
+
     public static function planParagraphLines(engine:ExplainableStubParagraphLayoutEngine, prep:ParagraphLayoutPrep):LineBreakPlanningStageResult {
         // `WidthIndependentLayoutMemo`: a prep built on the base shaping stage carries the
         // annotation's memo, so the width-independent values below are computed once per paragraph.
         final memo = prep.layoutMemo;
         final cachedMetricDecisions = memo.metricDecisions.value;
-        final metricDecisions:Array<ClusterMetricDecision> = cachedMetricDecisions != null ? cachedMetricDecisions
+        final metricDecisions:ReadOnlyArray<ClusterMetricDecision> = cachedMetricDecisions != null ? cachedMetricDecisions
             : resolveMetricDecisions(engine.fontMetricsResolver, engine.fontMetricsNormalizer, prep);
         if (cachedMetricDecisions == null)
             memo.metricDecisions.value = metricDecisions;
@@ -776,7 +782,7 @@ class LineBreakPlanningStage {
                 ideographicDecisions.push(metricDecisions[i]);
             }
         }
-        final baseMetricDecisions = ideographicDecisions.length > 0 ? ideographicDecisions : metricDecisions;
+        final baseMetricDecisions:ReadOnlyArray<ClusterMetricDecision> = ideographicDecisions.length > 0 ? toReadOnlyMetricDecisions(ideographicDecisions) : metricDecisions;
         var maxAscent:Null<Float> = null;
         var maxDescent:Null<Float> = null;
         for (i in 0...baseMetricDecisions.length) {
@@ -957,12 +963,12 @@ class LineBreakPlanningStage {
             }
             final naturalAdvancesSlot = prep.layoutMemo.naturalClusterAdvances;
             final cachedNaturalAdvances = naturalAdvancesSlot.value;
-            final naturalClusterAdvances:Array<Float> = cachedNaturalAdvances != null ? cachedNaturalAdvances : LineBreakerLines.advancesOf(prep.naturalClusters);
+            final naturalClusterAdvances:ReadOnlyArray<Float> = cachedNaturalAdvances != null ? cachedNaturalAdvances : LineBreakerLines.advancesOf(prep.naturalClusters);
             if (cachedNaturalAdvances == null)
                 naturalAdvancesSlot.value = naturalClusterAdvances;
             final adjustedAdvancesSlot = prep.layoutMemo.adjustedClusterAdvances[WidthIndependentAnnotationCacheFns.kinsokuLevelMemoKey(prep.resolvedKinsoku.level)];
             final cachedAdjustedAdvances = adjustedAdvancesSlot.value;
-            final adjustedClusterAdvances:Array<Float> = cachedAdjustedAdvances != null ? cachedAdjustedAdvances : LineBreakerLines.advancesOf(prep.clusters);
+            final adjustedClusterAdvances:ReadOnlyArray<Float> = cachedAdjustedAdvances != null ? cachedAdjustedAdvances : LineBreakerLines.advancesOf(prep.clusters);
             if (cachedAdjustedAdvances == null)
                 adjustedAdvancesSlot.value = adjustedClusterAdvances;
             lineSolution = engine.lineBreaker.breakLines(prep.naturalClusters, prep.clusters, prep.measure - blockIndent, prep.shrinkOpportunities,

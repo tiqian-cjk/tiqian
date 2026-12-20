@@ -1,5 +1,7 @@
 package org.tiqian.layout;
 
+import std.ReadOnlyArray;
+
 using org.tiqian.layout.ProgressiveBreakTierPriority;
 
 using std.Functional;
@@ -47,8 +49,8 @@ import std.SortedMap;
 typedef ShrinkTierEntry = {final key:Int; final value:ShrinkOpportunity;};
 
 class LineRepair {
-    public static function applyKinsokuRepairs(initial:Array<LineCandidate>, adjustedClusters:Array<Cluster>, naturalAdvances:Array<Float>,
-            adjustedAdvances:Array<Float>, maxWidth:Float,
+    public static function applyKinsokuRepairs(initial:Array<LineCandidate>, adjustedClusters:Array<Cluster>, naturalAdvances:ReadOnlyArray<Float>,
+            adjustedAdvances:ReadOnlyArray<Float>, maxWidth:Float,
             kinsoku:KinsokuRule, shrinkOpportunities:Array<ShrinkOpportunity>, pushInPenalty:Int, carryPreviousPenalty:Int, leaveRaggedPenalty:Int,
             ?unbreakableRanges:Null<UnbreakableRanges>, ?firstLineIndent:Null<Float>, ?hangableClusters:Null<SortedSet<Int>>,
             ?extendableHangRanges:Null<Array<IntRange>>, ?hangPenalty:Null<Int>, ?forbiddenLineStartClusters:Null<SortedSet<Int>>):LineSolution {
@@ -219,8 +221,8 @@ class LineRepair {
         return new LineSolution(mutable, totalBadness);
     }
 
-    public static function tryPushIn(prev:LineCandidate, curr:LineCandidate, adjustedClusters:Array<Cluster>, naturalAdvances:Array<Float>,
-            adjustedAdvances:Array<Float>, maxWidth:Float,
+    public static function tryPushIn(prev:LineCandidate, curr:LineCandidate, adjustedClusters:Array<Cluster>, naturalAdvances:ReadOnlyArray<Float>,
+            adjustedAdvances:ReadOnlyArray<Float>, maxWidth:Float,
             shrinkOpportunities:Array<ShrinkOpportunity>, pushInPenalty:Int, ?mergeThroughClusterIndex:Null<Int>, ?reasonCode:Null<String>):PushInResult {
         final code = reasonCode == null ? "ForbiddenAtLineStart" : reasonCode;
         final offenderIndex = mergeThroughClusterIndex == null ? curr.clusterRange.start : mergeThroughClusterIndex;
@@ -387,8 +389,8 @@ class LineRepair {
         return null;
     }
 
-    public static function applyFillPushIn(lines:Array<LineCandidate>, adjustedClusters:Array<Cluster>, naturalAdvances:Array<Float>,
-            adjustedAdvances:Array<Float>, maxWidth:Float,
+    public static function applyFillPushIn(lines:Array<LineCandidate>, adjustedClusters:Array<Cluster>, naturalAdvances:ReadOnlyArray<Float>,
+            adjustedAdvances:ReadOnlyArray<Float>, maxWidth:Float,
             shrinkOpportunities:Array<ShrinkOpportunity>, firstLineIndent:Float, compressBias:Float, forbiddenLineStartClusters:Null<SortedSet<Int>>,
             forbiddenLineEndClusters:SortedSet<Int>, unbreakableRanges:UnbreakableRanges, pushInPenalty:Int, ?gapBoundaries:Null<SortedSet<Int>>,
             ?progressiveBreakOpportunities:Null<SortedMap<Int, ProgressiveBreakOpportunity>>):Array<LineCandidate> {
@@ -512,8 +514,8 @@ class LineRepair {
     }
 
     /** Gated [applyFillPushIn] over a [LineSolution] — no-op when not [enabled]. */
-    public static function withFillPushIn(solution:LineSolution, enabled:Bool, adjustedClusters:Array<Cluster>, naturalAdvances:Array<Float>,
-            adjustedAdvances:Array<Float>, maxWidth:Float, shrinkOpportunities:Array<ShrinkOpportunity>, firstLineIndent:Float, compressBias:Float,
+    public static function withFillPushIn(solution:LineSolution, enabled:Bool, adjustedClusters:Array<Cluster>, naturalAdvances:ReadOnlyArray<Float>,
+            adjustedAdvances:ReadOnlyArray<Float>, maxWidth:Float, shrinkOpportunities:Array<ShrinkOpportunity>, firstLineIndent:Float, compressBias:Float,
             forbiddenLineStartClusters:Null<SortedSet<Int>>, forbiddenLineEndClusters:SortedSet<Int>, unbreakableRanges:UnbreakableRanges, pushInPenalty:Int,
             ?gapBoundaries:Null<SortedSet<Int>>, ?progressiveBreakOpportunities:Null<SortedMap<Int, ProgressiveBreakOpportunity>>):LineSolution {
         if (!enabled) {
