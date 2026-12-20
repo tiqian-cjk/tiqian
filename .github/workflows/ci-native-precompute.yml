@@ -216,6 +216,8 @@ jobs:
           git diff --exit-code platforms/web/client/web-component/tests/prepared-dom-corpus.fixture.json
       - name: Replay the fixture through the js corpus test
         run: node --test platforms/web/client/web-component/tests/prepared-dom-corpus.test.js
+      - name: Check browser lowering of inline semantics and link breaks
+        run: node --test platforms/web/client/web-component/tests/markdown-lowering-bridge.test.js
 
   # The former engine-linked lane (C ABI static link into the Rust tests via
   # TIQIAN_NATIVE_LIB_DIR) is gone: the native FFI module was removed and the Rust crates
