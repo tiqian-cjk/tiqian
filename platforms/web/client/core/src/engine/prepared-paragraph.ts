@@ -3,9 +3,9 @@
 // @tiqian/shared; core owns the host request shape, the two host callbacks and
 // the error-name normalization the layout callers rely on.
 
-import { LruWidthIndependentAnnotationCache } from "@tiqian/shared/org/tiqian/layout/WidthIndependentAnnotationCache";
-import { TiqianIllegalArgumentException } from "@tiqian/shared/org/tiqian/core/TiqianIllegalArgumentException";
-import { IllegalStateException } from "@tiqian/shared/org/tiqian/core/IllegalStateException";
+import { LruWidthIndependentAnnotationCache } from "@tiqian/engine/org/tiqian/layout/WidthIndependentAnnotationCache";
+import { TiqianIllegalArgumentException } from "@tiqian/engine/org/tiqian/core/TiqianIllegalArgumentException";
+import { IllegalStateException } from "@tiqian/engine/org/tiqian/core/IllegalStateException";
 import type { PlanWithDiagnostics } from "@tiqian/engine/org/tiqian/layout/PreparedParagraph";
 import type { ShapingInput, ShapingResult } from "@tiqian/engine/org/tiqian/shaping/TextShaper";
 import type { FontMetricsRequest } from "@tiqian/engine/org/tiqian/font/FontMetrics";
