@@ -564,11 +564,17 @@ boundary 显式使用 `text-spacing-trim: space-all`。否则支持 `normal` 上
 
 ## Amendment (2026-08-14): semantic technical-break parity
 
-Browser runtime lowerer 将 `<a>` 与 `<code>` 的投影 range 统一送入核心
-`LineBreakSpan(ProgressiveTechnical)`；exact-font Worker request、缓存 key 与 Kotlin/JS precompute ABI
-必须序列化同一字段。构建期 precompute 直接从已规范化的 semantic spans 派生该字段。浏览器仍只
+浏览器与构建期预排在折叠空白后，按父元素在前的顺序把 `<a>` 与 `<code>` 的文字范围交给
+`TechnicalBreaks.resolve`。两端将返回的范围写入 `LineBreakSpan(ProgressiveTechnical)`。
+浏览器排版请求、缓存键和构建期预排使用相同的断行策略字段。浏览器仍只
 重放核心给出的 cluster、断点和 spacing，不启用 `word-break`、`overflow-wrap` 或 `hyphens:auto`
 作为第二份布局真值。
+
+作者可以用 `data-tiqian-break` 指定 `prose` 或 `technical`。嵌套时，最内层的有效指定
+优先于外层指定，外层指定优先于内层默认值。缺省时，行内代码采用技术断行。链接只根据
+显示文字识别带协议或 `www.` 前缀的网址、邮箱与带明确前缀的文件路径，忽略 `href`。
+普通链接内的代码只影响代码范围。引擎按 [ADR 0029](0029-western-hyphenation.md) 处理
+其余文字中的长标识符和普通单词。缺少空格、大写字母或单个句点均不足以启用技术断行。
 
 ## Amendment (2026-08-14): native inline-code continuation decoration
 

@@ -255,7 +255,8 @@ ADR 0026 amendment 已把 UAX #14 的 `EX` / `IS` 基础 no-break 边界用于�
 
 ## Amendment (2026-08-14): ProgressiveTechnicalBreak
 
-链接与行内代码由前端降为同一个 `LineBreakSpan(ProgressiveTechnical)`，核心对其西文 token
+前端用 `LineBreakSpan(ProgressiveTechnical)` 标记技术文本。Web 前端按
+[ADR 0039](0039-web-rendering-path.md) 选择链接和行内代码的适用范围。核心对其西文 token
 先保留 source 中已有的实际空白边界，再使用三级 clean 断点：第一档为结构符号之后与 CamelCase
 hump；第二档复用当前语言 hyphenator 的音节 offset，但不进入 `hyphenOffsets`、不绘制连字符；
 第三档才是 source-grapheme 安全边界的
