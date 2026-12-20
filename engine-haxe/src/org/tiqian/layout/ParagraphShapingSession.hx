@@ -283,8 +283,9 @@ class ParagraphShapingSession {
             segmentStyle = new TextStyle(ParagraphShapingStage.copyFontFamilies(baseSegmentStyle.fontFamilies), baseSegmentStyle.fontSize, baseSegmentStyle.locale,
                 baseSegmentStyle.fontWeight, true, baseSegmentStyle.baselineShift, baseSegmentStyle.inlineAttachment);
         }
-        final shaped = textShaper.shape(UnicodeShapingScript.input(text, segmentRange, segmentStyle, decision, substitution.displayText,
-            ParagraphShapingStage.cjkPunctuationFullWidthFeatures(decision.role, substitution.displayText)));
+        final shaped = org.tiqian.shaping.TextShaper.ShapingErrors.requireOk(
+            textShaper.shape(UnicodeShapingScript.input(text, segmentRange, segmentStyle, decision, substitution.displayText,
+                ParagraphShapingStage.cjkPunctuationFullWidthFeatures(decision.role, substitution.displayText))));
         var rollbackCause:Null<String> = null;
         if (substitution.displayText != sourceText) {
             var hasUnverified = false;
@@ -309,8 +310,9 @@ class ParagraphShapingSession {
         var result:ShapingResult = shaped;
         if (rollbackCause != null) {
             putSubstitutionRollback(segmentRange, rollbackCause);
-            result = textShaper.shape(UnicodeShapingScript.input(text, segmentRange, segmentStyle, decision, sourceText,
-                ParagraphShapingStage.cjkPunctuationFullWidthFeatures(decision.role, sourceText)));
+            result = org.tiqian.shaping.TextShaper.ShapingErrors.requireOk(
+                textShaper.shape(UnicodeShapingScript.input(text, segmentRange, segmentStyle, decision, sourceText,
+                    ParagraphShapingStage.cjkPunctuationFullWidthFeatures(decision.role, sourceText))));
         }
         return result;
     }
@@ -503,7 +505,8 @@ class ParagraphShapingSession {
                                 hyphenOffsets.push(cut);
                         }
                         if (hyphenAdvanceOrNull == null) {
-                            final hyphenShaped = textShaper.shape(UnicodeShapingScript.input("-", new TextRange(0, 1), input.textStyle, decision, "-"));
+                            final hyphenShaped = org.tiqian.shaping.TextShaper.ShapingErrors.requireOk(
+                                textShaper.shape(UnicodeShapingScript.input("-", new TextRange(0, 1), input.textStyle, decision, "-")));
                             hyphenAdvanceOrNull = hyphenShaped.clusters.length == 1 ? hyphenShaped.clusters[0].advance : (0.5 * fontSize);
                             hyphenGlyphs = new Array<Glyph>();
                             for (r in 0...hyphenShaped.glyphRuns.length) {

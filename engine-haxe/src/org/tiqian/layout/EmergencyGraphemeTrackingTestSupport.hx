@@ -1,5 +1,6 @@
 package org.tiqian.layout;
 
+import std.Result;
 import org.tiqian.core.*;
 import org.tiqian.clreq.*;
 import org.tiqian.linebreak.EnglishHyphenation;
@@ -100,10 +101,10 @@ class EmergencyGraphemeTrackingTestSupport {
 class UniformAdvanceShaper implements TextShaper {
     public function new() {}
 
-    public function shape(input:ShapingInput):ShapingResult {
+    public function shape(input:ShapingInput):std.Result<ShapingResult, org.tiqian.shaping.TextShaper.ShapingError> {
         final source = input.text.substring(input.range.start, input.range.end);
-        return new ShapingResult([
+        return Ok(new ShapingResult([
             new Cluster(input.range, source, input.fontDecision.candidate.key, source.length * 10.0, input.displayText)
-        ], []);
+        ], []));
     }
 }

@@ -1,5 +1,6 @@
 package org.tiqian.layout;
 
+import std.Result;
 import org.tiqian.clreq.*;
 import org.tiqian.core.*;
 import org.tiqian.shaping.TextShaper;
@@ -48,8 +49,8 @@ class DashBoundsShaper implements TextShaper {
         this.wide = wide;
     }
 
-    public function shape(input:ShapingInput):ShapingResult {
-        final r = delegate.shape(input);
+    public function shape(input:ShapingInput):std.Result<ShapingResult, org.tiqian.shaping.TextShaper.ShapingError> {
+        final r = std.Result.ResultTools.try_(delegate.shape(input));
         var runs:Array<GlyphRun> = [];
         for (ri in 0...r.glyphRuns.length) {
             final run = r.glyphRuns[ri];
@@ -61,6 +62,6 @@ class DashBoundsShaper implements TextShaper {
             }
             runs.push(new GlyphRun(run.range, run.fontKey, gs, run.advance));
         }
-        return new ShapingResult(r.clusters, runs, r.decisions);
+        return Ok(new ShapingResult(r.clusters, runs, r.decisions));
     }
 }

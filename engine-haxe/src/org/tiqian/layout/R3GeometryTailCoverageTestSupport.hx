@@ -1,5 +1,6 @@
 package org.tiqian.layout;
 
+import std.Result;
 import org.tiqian.core.*;
 import org.tiqian.shaping.TextShaper;
 import org.tiqian.shaping.TextShaper.ShapingInput;
@@ -25,8 +26,8 @@ class R3GeometryTailCoverageTestSupport {
 class CenteredInkShaper implements TextShaper {
     public function new() {}
 
-    public function shape(input:ShapingInput):ShapingResult {
-        final res = new ExplainableStubTextShaper().shape(input);
+    public function shape(input:ShapingInput):std.Result<ShapingResult, org.tiqian.shaping.TextShaper.ShapingError> {
+        final res = std.Result.ResultTools.try_(new ExplainableStubTextShaper().shape(input));
         final runs:Array<GlyphRun> = [];
         for (i in 0...res.glyphRuns.length) {
             final run = res.glyphRuns[i];
@@ -38,6 +39,6 @@ class CenteredInkShaper implements TextShaper {
             }
             runs.push(new GlyphRun(run.range, run.fontKey, glyphs, run.advance, null));
         }
-        return new ShapingResult(res.clusters, runs, res.decisions);
+        return Ok(new ShapingResult(res.clusters, runs, res.decisions));
     }
 }

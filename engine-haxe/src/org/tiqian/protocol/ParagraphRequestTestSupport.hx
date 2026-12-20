@@ -58,10 +58,11 @@ class ParagraphRequestTestSupport {
     }
     public static function issueOf(request:ParagraphRequest):String {
         var name = "";
-        try {
-            ParagraphRequestChecks.validate(request);
-        } catch (error:ParagraphRequestException) {
-            name = issueNameOf(error.error);
+        switch (ParagraphRequestChecks.validate(request)) {
+            case Ok(_):
+                name = "";
+            case Err(error):
+                name = issueNameOf(error);
         }
         return name;
     }

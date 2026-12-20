@@ -1,5 +1,6 @@
 package org.tiqian.test;
 
+import std.Result;
 import org.tiqian.core.Cluster;
 import org.tiqian.core.Glyph;
 import org.tiqian.core.GlyphRun;
@@ -308,11 +309,11 @@ class RecordedEvidenceTextShaper implements TextShaper {
         this.evidence = evidence;
     }
 
-    public function shape(input:ShapingInput):ShapingResult {
+    public function shape(input:ShapingInput):std.Result<ShapingResult, org.tiqian.shaping.TextShaper.ShapingError> {
         final key = ShapingEvidenceFns.shapingInputToEvidenceKey(input);
         final recorded = ShapingEvidenceFns.shapingResult(evidence, key);
         if (recorded == null) {
-            throw new TiqianIllegalArgumentException(TextRangeError.Message("No recorded shaping evidence for "
+            return Err(Failed("No recorded shaping evidence for "
                 + Std.string(key)
                 + " — re-record on the JVM with "
                 + "TIQIAN_RECORD_SHAPING=1 ./gradlew :engine:jvmTest --tests '*ShapingEvidenceRecorder*'"));
@@ -330,7 +331,7 @@ class RecordedEvidenceTextShaper implements TextShaper {
             decisions.push(new ShapingDecisionInfo(input.range, sourceText, input.displayText, fontKey, d.glyphCount, d.advance, d.source, d.reason,
                 d.glyphsWithoutInkBounds, d.missingGlyphs, d.resolvedFace, d.script, d.language, d.strategy, d.featureEvidence, d.capabilityIssue));
         }
-        return new ShapingResult([cluster], [run], decisions);
+        return Ok(new ShapingResult([cluster], [run], decisions));
     }
 }
 

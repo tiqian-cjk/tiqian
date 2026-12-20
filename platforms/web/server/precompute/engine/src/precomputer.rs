@@ -6,7 +6,7 @@
 //! face specs.
 
 use tiqian::NamedError;
-use tiqian_protocol::org::tiqian::protocol::paragraph_request_exception::NamedError as ProtocolNamedError;
+use tiqian_protocol::org::tiqian::protocol::named_error::NamedError as ProtocolNamedError;
 use tiqian_shared::org::tiqian::shared::snapshot::break_source_span::BreakSourceSpan;
 use tiqian_shared::org::tiqian::shared::snapshot::technical_breaks::TechnicalBreaks;
 use tiqian_shared::runtime::u_string::UString;

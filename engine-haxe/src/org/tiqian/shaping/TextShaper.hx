@@ -3,6 +3,7 @@ package org.tiqian.shaping;
 using std.Functional;
 
 import std.ReadOnlyArray;
+import std.Result;
 import org.tiqian.core.Cluster;
 import org.tiqian.core.Glyph;
 import org.tiqian.core.GlyphRun;
@@ -52,8 +53,37 @@ class ShapingIssue {
     public static final PLATFORM_MULTI_FACE_STRING_DRAW_ISSUE:String = "PlatformMultiFaceStringDraw";
 }
 
+enum ShapingError {
+    Unimplemented(message:String);
+    Failed(message:String);
+}
+
+class ShapingErrors {
+    public static function message(error:ShapingError):String {
+        return switch (error) {
+            case Unimplemented(msg): msg;
+            case Failed(msg): msg;
+        };
+    }
+
+    public static function requireOk(result:Result<ShapingResult, ShapingError>):ShapingResult {
+        var out:Null<ShapingResult> = null;
+        var errMsg:Null<String> = null;
+        switch (result) {
+            case Ok(value):
+                out = value;
+            case Err(error):
+                errMsg = message(error);
+        }
+        if (out != null) {
+            return out;
+        }
+        throw new IllegalStateException(errMsg != null ? errMsg : "shaping failed");
+    }
+}
+
 interface TextShaper {
-    function shape(input:ShapingInput):ShapingResult;
+    function shape(input:ShapingInput):Result<ShapingResult, ShapingError>;
 }
 
 enum ShapingSource {
@@ -68,7 +98,7 @@ enum ShapingSource {
 class ExplainableStubTextShaper implements TextShaper {
     public function new() {}
 
-    public function shape(input:ShapingInput):ShapingResult {
+    public function shape(input:ShapingInput):Result<ShapingResult, ShapingError> {
         var sourceText = input.text.substring(input.range.start, input.range.end);
         var glyphCount = codePointCount(input.displayText);
         if (glyphCount < 1)
@@ -90,7 +120,7 @@ class ExplainableStubTextShaper implements TextShaper {
         var run = new GlyphRun(input.range, input.fontDecision.candidate.key, glyphs, advance);
         var decision = new ShapingDecisionInfo(input.range, sourceText, input.displayText, input.fontDecision.candidate.key, glyphCount, advance,
             Type.enumConstructor(ShapingSource.Stub), "ExplainableStubTextShaper:nominal-em-advance", glyphCount);
-        return new ShapingResult([cluster], [run], [decision]);
+        return Ok(new ShapingResult([cluster], [run], [decision]));
     }
 
     private static function nominalAdvanceEm(source:String, displayText:String):Float {
@@ -134,7 +164,7 @@ class ExplainableStubTextShaper implements TextShaper {
 class UnimplementedTextShaper implements TextShaper {
     public function new() {}
 
-    public function shape(input:ShapingInput):ShapingResult {
-        throw new IllegalStateException("Text shaping is platform-specific and has not been wired for this target yet.");
+    public function shape(input:ShapingInput):Result<ShapingResult, ShapingError> {
+        return Err(Unimplemented("Text shaping is platform-specific and has not been wired for this target yet."));
     }
 }

@@ -7,7 +7,9 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { ParagraphRequestChecks } from "@tiqian/protocol/org/tiqian/protocol/ParagraphRequestChecks";
 import type { ParagraphRequest } from "@tiqian/protocol/org/tiqian/protocol/ParagraphRequest";
-import { ParagraphRequestException } from "@tiqian/protocol/org/tiqian/protocol/ParagraphRequestException";
+import { NamedErrorNames } from "@tiqian/protocol/org/tiqian/protocol/NamedErrorNames";
+import type { NamedError } from "@tiqian/protocol/org/tiqian/protocol/NamedError";
+import { _BoringErr } from "@tiqian/protocol/runtime";
 
 const ideographicSpace = String.fromCodePoint(0x3000);
 const nbsp = String.fromCodePoint(0x00a0);
@@ -41,8 +43,8 @@ function issueOf(modified: ParagraphRequest): string {
   try {
     ParagraphRequestChecks.validate(modified);
   } catch (error) {
-    if (error instanceof ParagraphRequestException) {
-      return ParagraphRequestException.describe(error.error);
+    if (error instanceof _BoringErr) {
+      return NamedErrorNames.describe(error.payload as NamedError);
     }
     throw error;
   }

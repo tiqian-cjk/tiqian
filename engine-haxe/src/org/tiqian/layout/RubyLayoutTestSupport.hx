@@ -1,5 +1,6 @@
 package org.tiqian.layout;
 
+import std.Result;
 import org.tiqian.core.*;
 import org.tiqian.layout.ParagraphLayoutEngine.ExplainableStubParagraphLayoutEngine;
 import org.tiqian.shaping.TextShaper.ExplainableStubTextShaper;
@@ -75,8 +76,8 @@ class ContradictoryInkShaper implements TextShaper {
         delegate = new ExplainableStubTextShaper();
     }
 
-    public function shape(input:ShapingInput):ShapingResult {
-        final r = delegate.shape(input);
+    public function shape(input:ShapingInput):std.Result<ShapingResult, org.tiqian.shaping.TextShaper.ShapingError> {
+        final r = std.Result.ResultTools.try_(delegate.shape(input));
         final bounds = input.displayText == "pg" ? new Rect(0.0, -100.0, 16.0, 100.0) : new Rect(0.0, -1.0, 16.0, 1.0);
         final runs:Array<GlyphRun> = [];
         for (i in 0...r.glyphRuns.length) {
@@ -94,6 +95,6 @@ class ContradictoryInkShaper implements TextShaper {
             ds.push(new ShapingDecisionInfo(d.range, d.sourceText, d.displayText, d.fontKey, d.glyphCount, d.advance, d.source, d.reason, 0, d.missingGlyphs,
                 d.resolvedFace, d.script, d.language, d.strategy, d.featureEvidence, d.capabilityIssue));
         }
-        return new ShapingResult(r.clusters, runs, ds);
+        return Ok(new ShapingResult(r.clusters, runs, ds));
     }
 }

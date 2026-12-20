@@ -29,7 +29,9 @@ import org.tiqian.layout.PreparedParagraph.PreparedParagraphFns;
 import org.tiqian.layout.WidthIndependentAnnotationCache.LruWidthIndependentAnnotationCache;
 import org.tiqian.protocol.ParagraphRequest;
 import org.tiqian.protocol.Plan;
+import std.Result;
 import org.tiqian.shaping.TextShaper;
+import org.tiqian.shaping.TextShaper.ShapingError;
 import org.tiqian.shaping.TextShaper.ShapingInput;
 import org.tiqian.shaping.TextShaper.ShapingResult;
 
@@ -45,8 +47,18 @@ class CallbackTextShaper implements TextShaper {
         this.shapeFn = shapeFn;
     }
 
-    public function shape(input:ShapingInput):ShapingResult {
-        return shapeFn(input);
+    public function shape(input:ShapingInput):Result<ShapingResult, ShapingError> {
+        var out:Null<ShapingResult> = null;
+        var errMsg:Null<String> = null;
+        try {
+            out = shapeFn(input);
+        } catch (error:org.tiqian.core.IllegalStateException) {
+            errMsg = error.message;
+        }
+        if (out != null) {
+            return Ok(out);
+        }
+        return Err(Failed(errMsg != null ? errMsg : "shaping failed"));
     }
 }
 

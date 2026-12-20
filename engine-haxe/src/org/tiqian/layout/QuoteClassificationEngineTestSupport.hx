@@ -1,5 +1,6 @@
 package org.tiqian.layout;
 
+import std.Result;
 import org.tiqian.core.*;
 import org.tiqian.core.RoleOverrideInfo;
 import org.tiqian.core.PunctuationDecisionInfo;
@@ -181,10 +182,10 @@ class ProportionalQuoteTextShaper implements TextShaper {
     public function new()
         delegate = new ExplainableStubTextShaper();
 
-    public function shape(input:ShapingInput):ShapingResult {
-        final result = delegate.shape(input);
+    public function shape(input:ShapingInput):std.Result<ShapingResult, org.tiqian.shaping.TextShaper.ShapingError> {
+        final result = std.Result.ResultTools.try_(delegate.shape(input));
         if (input.displayText != "\u201C" && input.displayText != "\u201D")
-            return result;
+            return Ok(result);
         org.tiqian.test.trace.TracedAssertions.assertEqualsStringArray(["fwid=1"], input.openTypeFeatures);
         var clusters:Array<Cluster> = [];
         for (i in 0...result.clusters.length) {
@@ -210,6 +211,6 @@ class ProportionalQuoteTextShaper implements TextShaper {
             decisions.push(new ShapingDecisionInfo(d.range, d.sourceText, d.displayText, d.fontKey, d.glyphCount, 6.0, d.source, d.reason,
                 d.glyphsWithoutInkBounds, d.missingGlyphs, d.resolvedFace, d.script, d.language, d.strategy, d.featureEvidence, d.capabilityIssue));
         }
-        return new ShapingResult(clusters, runs, decisions);
+        return Ok(new ShapingResult(clusters, runs, decisions));
     }
 }

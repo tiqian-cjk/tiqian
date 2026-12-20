@@ -523,10 +523,11 @@ class WidthIndependentAnnotationCacheFns {
             final declaredDescent = raw.typoDescent != null ? raw.typoDescent : raw.descent;
             var shaped:Null<ShapingResult> = null;
             if (ruby.text.length > 0) {
-                shaped = engine.textShaper.shape(UnicodeShapingScript.input(ruby.text, new TextRange(0, ruby.text.length),
-                    new TextStyle(copyFontFamilies(ruby.fontFamilies), rubyFontSize, rubyLocale, rubyFontWeight, input.textStyle.italic,
-                        input.textStyle.baselineShift, input.textStyle.inlineAttachment),
-                    decision, ruby.text));
+                shaped = org.tiqian.shaping.TextShaper.ShapingErrors.requireOk(
+                    engine.textShaper.shape(UnicodeShapingScript.input(ruby.text, new TextRange(0, ruby.text.length),
+                        new TextStyle(copyFontFamilies(ruby.fontFamilies), rubyFontSize, rubyLocale, rubyFontWeight, input.textStyle.italic,
+                            input.textStyle.baselineShift, input.textStyle.inlineAttachment),
+                        decision, ruby.text)));
             }
             final rubyWidthTerms:Array<Float> = [];
             final glyphList = new Array<Glyph>();

@@ -1,5 +1,6 @@
 package org.tiqian.layout;
 
+import std.Result;
 import org.tiqian.core.*;
 import org.tiqian.clreq.*;
 import org.tiqian.test.trace.*;
@@ -53,7 +54,7 @@ class Fixed implements ClreqProfileResolver {
 class PositionedPairShaper implements TextShaper {
     public function new() {}
 
-    public function shape(input:ShapingInput):ShapingResult {
+    public function shape(input:ShapingInput):std.Result<ShapingResult, org.tiqian.shaping.TextShaper.ShapingError> {
         var text = input.text.substring(input.range.start, input.range.end);
         var advance = text == "AV" ? 10 : text.length * 16;
         var gs:Array<Glyph> = [];
@@ -62,8 +63,8 @@ class PositionedPairShaper implements TextShaper {
             gs.push(new Glyph(2, input.range, 5, 5, 0, null));
         } else
             gs.push(new Glyph(3, input.range, advance, 0, 0, null));
-        return new ShapingResult([
+        return Ok(new ShapingResult([
             new Cluster(input.range, text, input.fontDecision.candidate.key, advance, input.displayText)
-        ], [new GlyphRun(input.range, input.fontDecision.candidate.key, gs, advance)]);
+        ], [new GlyphRun(input.range, input.fontDecision.candidate.key, gs, advance)]));
     }
 }

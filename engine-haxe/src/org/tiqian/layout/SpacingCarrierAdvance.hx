@@ -1,7 +1,7 @@
 package org.tiqian.layout;
 
 import std.SortedMap;
-import org.tiqian.core.IllegalStateException;
+import std.Result;
 import org.tiqian.core.SpacingCarrierAdvanceDecisionInfo;
 import org.tiqian.core.TextRange;
 import org.tiqian.core.TextStyle;
@@ -98,10 +98,11 @@ class SpacingCarrierAdvance {
 
     static function shapeCarrier(textShaper:TextShaper, decision:FontDecision, style:TextStyle):Null<Float> {
         var shaped:Null<ShapingResult> = null;
-        try {
-            shaped = textShaper.shape(UnicodeShapingScript.input(CARRIER_TEXT, new TextRange(0, CARRIER_UTF16_LENGTH), style, decision, CARRIER_TEXT));
-        } catch (error:IllegalStateException) {
-            return null;
+        switch (textShaper.shape(UnicodeShapingScript.input(CARRIER_TEXT, new TextRange(0, CARRIER_UTF16_LENGTH), style, decision, CARRIER_TEXT))) {
+            case Ok(result):
+                shaped = result;
+            case Err(_):
+                shaped = null;
         }
         if (shaped == null || shaped.clusters.length != 1)
             return null;
