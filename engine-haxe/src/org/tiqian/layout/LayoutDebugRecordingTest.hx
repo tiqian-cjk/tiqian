@@ -40,4 +40,29 @@ class LayoutDebugRecordingTest {
         TracedAssertions.assertEqualsString(LayoutDebugRecordingTestSupport.lineSpacingText(p.lineSpacingDecision),
             LayoutDebugRecordingTestSupport.lineSpacingText(d.lineSpacingDecision));
     }
+
+    @:test public static function sharedCacheRebuildsKinsokuDebugDecisionsAfterNoDebugLayout():Void {
+        new TestTraceRecorder("LayoutDebugRecordingTest").section("sharedCacheRebuildsKinsokuDebugDecisionsAfterNoDebugLayout");
+        final sharedCache = new WidthIndependentAnnotationCache.LruWidthIndependentAnnotationCache();
+        final text = "\u524Dx \uFF0C\u540E\u6587";
+        final input = new LayoutInput(new TiqianTextContent(text), new TextStyle(16), null, new LayoutConstraints(120.0), null, null, null, null, [
+            new InlineObjectSpan(new TextRange(1, 2), 24, 16, 4, new InlineObjectBoundaryAdjustment(true), new InlineObjectBoundaryAdjustment(true))
+        ]);
+        final noDebugEngine = new ExplainableStubParagraphLayoutEngine(null, null, null, null, null, null, null, null, null, null, null, null,
+            sharedCache, null, false);
+        final skipped = noDebugEngine.layout(input);
+        TracedAssertions.assertEqualsString(LayoutDebugInfo.Default.toString(), skipped.debug.toString());
+
+        final debugEngine = new ExplainableStubParagraphLayoutEngine(null, null, null, null, null, null, null, null, null, null, null, null,
+            sharedCache, null, true);
+        final afterNoDebug = debugEngine.layout(input);
+
+        final freshDebugEngine = new ExplainableStubParagraphLayoutEngine(null, null, null, null, null, null, null, null, null, null, null, null,
+            null, null, true);
+        final freshDebug = freshDebugEngine.layout(input);
+
+        TracedAssertions.assertTrue(freshDebug.debug.inlineObjectPunctuationAttachmentDecisions.length > 0);
+        TracedAssertions.assertEqualsString(freshDebug.debug.toString(), afterNoDebug.debug.toString());
+        TracedAssertions.assertEqualsString(freshDebug.toString(), afterNoDebug.toString());
+    }
 }
