@@ -298,11 +298,16 @@ private class StrongScriptContextIndex {
             return Ok(null);
         switch (UnicodeScriptEvidenceClassifier.classify(codePoint)) {
             case Ok(ev):
-                if (ev == UnicodeScriptEvidence.EastAsian)
-                    return Ok(FontRole.CjkPunctuation);
-                if (ev == UnicodeScriptEvidence.Other)
-                    return Ok(FontRole.WesternText);
-                return Ok(currentRole);
+                var role:Null<FontRole> = currentRole;
+                switch (ev) {
+                    case UnicodeScriptEvidence.EastAsian:
+                        role = FontRole.CjkPunctuation;
+                    case UnicodeScriptEvidence.Other:
+                        role = FontRole.WesternText;
+                    case UnicodeScriptEvidence.Neutral:
+                        role = currentRole;
+                }
+                return Ok(role);
             case Err(e):
                 return Err(e);
         }

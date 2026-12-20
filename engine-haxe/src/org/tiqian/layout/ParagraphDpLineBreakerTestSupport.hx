@@ -15,11 +15,10 @@ import org.tiqian.layout.LineOptimization.LineSolution;
 import org.tiqian.layout.LineOptimization.LineCandidate;
 import org.tiqian.layout.LineOptimization.RepairOption;
 import org.tiqian.layout.LineOptimization.RepairOptions;
-import org.tiqian.test.trace.TracedAssertions;
+import std.Test;
 import org.tiqian.core.*;
-import org.tiqian.test.trace.*;
-import org.tiqian.layout.ProgressiveBreakDecisions.ShrinkChannel;
 import org.tiqian.test.trace.TestTraceRecorder;
+import org.tiqian.layout.ProgressiveBreakDecisions.ShrinkChannel;
 
 class ParagraphDpLineBreakerTestSupport {
     public static function cluster(i:Int, ?text:String, ?advance:Float):Cluster
@@ -82,10 +81,12 @@ class ParagraphDpLineBreakerTestSupport {
         var e = 0;
         for (l in s.lines)
             if (l.clusterRange.start <= l.clusterRange.end) {
-                TracedAssertions.assertEqualsInt(e, l.clusterRange.start, "lines must tile clusters in order");
+                if (e != l.clusterRange.start)
+                    Test.fail("lines must tile clusters in order: expected " + e + " got " + l.clusterRange.start);
                 e = l.clusterRange.end + 1;
             }
-        TracedAssertions.assertEqualsInt(n, e, "lines must cover every cluster");
+        if (n != e)
+            Test.fail("lines must cover every cluster: expected " + n + " got " + e);
     }
 
     public static function repairsString(s:LineSolution):String {

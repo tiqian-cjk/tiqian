@@ -187,11 +187,16 @@ class ContextualQuoteRoleResolver {
     private function strongScriptRole(index:Int, length:Int):Result<Null<FontRole>, TiqianError> {
         switch (UnicodeScriptEvidenceClassifier.classify(codePointAt(index, index + length))) {
             case Ok(ev):
-                if (ev == UnicodeScriptEvidence.EastAsian)
-                    return Ok(FontRole.CjkPunctuation);
-                if (ev == UnicodeScriptEvidence.Other)
-                    return Ok(FontRole.WesternText);
-                return Ok(null);
+                var role:Null<FontRole> = null;
+                switch (ev) {
+                    case UnicodeScriptEvidence.EastAsian:
+                        role = FontRole.CjkPunctuation;
+                    case UnicodeScriptEvidence.Other:
+                        role = FontRole.WesternText;
+                    case UnicodeScriptEvidence.Neutral:
+                        role = null;
+                }
+                return Ok(role);
             case Err(e):
                 return Err(e);
         }

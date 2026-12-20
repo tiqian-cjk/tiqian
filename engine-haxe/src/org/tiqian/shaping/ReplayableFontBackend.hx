@@ -11,12 +11,6 @@ import std.SortedSet;
 @:mainOnly
 @:valueType
 abstract FontFaceId(String) {
-    public static function create(value:String):Result<FontFaceId, TiqianError> {
-        if (value == null || StringTools.trim(value).length == 0)
-            return Err(InvalidArgument("FontFaceId must not be blank"));
-        return Ok(new FontFaceId(value));
-    }
-
     private function new(value:String) {
         this = value;
     }

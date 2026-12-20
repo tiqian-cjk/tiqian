@@ -24,14 +24,16 @@ class TestTracePlatform {
     #end
 
     public static function writeGolden(className:String, text:String):Void {
-        var _ignored:Bool = false;
+        var written:Bool = false;
         switch (Fs.makeDirs(directory)) {
             case Ok(_):
                 switch (Fs.writeText(directory + "/" + className + ".txt", text)) {
-                    case Ok(_): _ignored = true;
-                    case Err(_): _ignored = false;
+                    case Ok(_): written = true;
+                    case Err(_): written = false;
                 }
-            case Err(_): _ignored = false;
+            case Err(_): written = false;
         }
+        if (!written)
+            return;
     }
 }

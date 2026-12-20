@@ -4,14 +4,14 @@ import std.Result;
 import org.tiqian.core.RichTextLinePattern.Dashed;
 import org.tiqian.core.RichTextLinePattern.Dotted;
 import org.tiqian.core.RichTextBackgroundDrawStyle.Border;
-import org.tiqian.test.trace.TracedAssertions;
+import std.Test;
 
 class CoreTestSupport {
     public static function textRange(start:Int, end:Int):TextRange {
         var out:Null<TextRange> = null;
         switch (TextRange.create(start, end)) {
             case Ok(v): out = v;
-            case Err(e): TracedAssertions.assertTrue(false, "TextRange.create failed: " + Std.string(e));
+            case Err(e): Test.fail("TextRange.create failed: " + Std.string(e));
         }
         return cast(out, TextRange);
     }
@@ -22,7 +22,7 @@ class CoreTestSupport {
         var out:Null<RichTextBackgroundPaint> = null;
         switch (RichTextBackgroundPaint.create(horizontalPadding, verticalPadding, cornerRadius, continuationCornerRadius, metricPolicy, drawStyle)) {
             case Ok(v): out = v;
-            case Err(e): TracedAssertions.assertTrue(false, "RichTextBackgroundPaint.create failed: " + Std.string(e));
+            case Err(e): Test.fail("RichTextBackgroundPaint.create failed: " + Std.string(e));
         }
         return cast(out, RichTextBackgroundPaint);
     }
@@ -32,7 +32,7 @@ class CoreTestSupport {
         var out:Null<RichTextPaint> = null;
         switch (RichTextPaint.create(argb, linePattern, background, adjacentSameStyleClearance)) {
             case Ok(v): out = v;
-            case Err(e): TracedAssertions.assertTrue(false, "RichTextPaint.create failed: " + Std.string(e));
+            case Err(e): Test.fail("RichTextPaint.create failed: " + Std.string(e));
         }
         return cast(out, RichTextPaint);
     }
@@ -42,7 +42,7 @@ class CoreTestSupport {
         var out:Null<Glyph> = null;
         switch (Glyph.create(id, clusterRange, advance, x, y, renderFontKey, bounds, haltAdvance, haltPlacementX)) {
             case Ok(v): out = v;
-            case Err(e): TracedAssertions.assertTrue(false, "Glyph.create failed: " + Std.string(e));
+            case Err(e): Test.fail("Glyph.create failed: " + Std.string(e));
         }
         return cast(out, Glyph);
     }
@@ -52,7 +52,7 @@ class CoreTestSupport {
         var out:Null<InlineObjectPreferredStretch> = null;
         switch (InlineObjectPreferredStretch.create(kind, naturalWidth, targetWidth)) {
             case Ok(v): out = v;
-            case Err(e): TracedAssertions.assertTrue(false, "InlineObjectPreferredStretch.create failed: " + Std.string(e));
+            case Err(e): Test.fail("InlineObjectPreferredStretch.create failed: " + Std.string(e));
         }
         return cast(out, InlineObjectPreferredStretch);
     }
@@ -64,7 +64,7 @@ class CoreTestSupport {
         switch (InlineObjectBoundaryAdjustment.create(participatesInUniformStretch, preferredStretch, shrinkCapacity, lineEndDiscardableAdvance,
             preventsLineBreak)) {
             case Ok(v): out = v;
-            case Err(e): TracedAssertions.assertTrue(false, "InlineObjectBoundaryAdjustment.create failed: " + Std.string(e));
+            case Err(e): Test.fail("InlineObjectBoundaryAdjustment.create failed: " + Std.string(e));
         }
         return cast(out, InlineObjectBoundaryAdjustment);
     }
@@ -73,7 +73,7 @@ class CoreTestSupport {
         var out:Null<Dashed> = null;
         switch (Dashed.create(strokeWidth, dashLength, gapLength)) {
             case Ok(v): out = v;
-            case Err(e): TracedAssertions.assertTrue(false, "Dashed.create failed: " + Std.string(e));
+            case Err(e): Test.fail("Dashed.create failed: " + Std.string(e));
         }
         return cast(out, Dashed);
     }
@@ -82,7 +82,7 @@ class CoreTestSupport {
         var out:Null<Dotted> = null;
         switch (Dotted.create(dotDiameter, gapLength)) {
             case Ok(v): out = v;
-            case Err(e): TracedAssertions.assertTrue(false, "Dotted.create failed: " + Std.string(e));
+            case Err(e): Test.fail("Dotted.create failed: " + Std.string(e));
         }
         return cast(out, Dotted);
     }
@@ -91,7 +91,7 @@ class CoreTestSupport {
         var out:Null<LayoutConstraints> = null;
         switch (LayoutConstraints.create(maxWidth, maxHeight, maxLines)) {
             case Ok(v): out = v;
-            case Err(e): TracedAssertions.assertTrue(false, "LayoutConstraints.create failed: " + Std.string(e));
+            case Err(e): Test.fail("LayoutConstraints.create failed: " + Std.string(e));
         }
         return cast(out, LayoutConstraints);
     }
@@ -100,7 +100,7 @@ class CoreTestSupport {
         var out:Null<Border> = null;
         switch (Border.create(strokeWidth)) {
             case Ok(v): out = v;
-            case Err(e): TracedAssertions.assertTrue(false, "Border.create failed: " + Std.string(e));
+            case Err(e): Test.fail("Border.create failed: " + Std.string(e));
         }
         return cast(out, Border);
     }
@@ -109,7 +109,7 @@ class CoreTestSupport {
         var out:Null<T> = null;
         switch (result) {
             case Ok(v): out = v;
-            case Err(e): TracedAssertions.assertTrue(false, label + " failed: " + Std.string(e));
+            case Err(e): Test.fail(label + " failed: " + Std.string(e));
         }
         return out;
     }
