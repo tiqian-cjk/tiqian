@@ -366,40 +366,42 @@ class LookaheadLineBreaker implements LineBreaker {
             sinoWesternStretchCap:Float, segmentEndExclusive:Int, prevCommittedDensity:Float, prevSyntheticHyphenRun:Int, gapBoundaries:SortedSet<Int>,
             dRef:Float, unbreakableRanges:UnbreakableRanges, nonRenderingControlClusters:SortedSet<Int>,
             progressiveBreakOpportunities:SortedMap<Int, ProgressiveBreakOpportunity>):Float {
-        final firstLine:LineCandidate = switch (LineBreakerLines.rebuildLine(new IntRange(s, e - 1), adjusted, naturalAdvances, adjustedAdvances)) {
-            case Ok(l): l;
-            case Err(_): return Math.POSITIVE_INFINITY;
-        };
-        final future:Array<LineCandidate> = switch (rawGreedyLinesFrom(e, adjusted, naturalAdvances, adjustedAdvances, maxWidth, hyphenBreakClusters, cjkInterCharBoundaries, maxCjkStretchPerGap,
-            sinoWesternBoundaries, sinoWesternStretchCap, segmentEndExclusive, unbreakableRanges, nonRenderingControlClusters, futureLineHorizon + 1,
-            progressiveBreakOpportunities)) {
-            case Ok(lines): lines;
-            case Err(_): return Math.POSITIVE_INFINITY;
-        };
-        final spliced = LineRepair.applyKinsokuRepairs([firstLine].concat(future), adjusted, naturalAdvances, adjustedAdvances, maxWidth, kinsoku, shrinkOpportunities, pushInPenalty,
-            carryPreviousPenalty, leaveRaggedPenalty, unbreakableRanges, firstLineIndent, hangableClusters, extendableHangRanges, 5, forbiddenLineStartClusters)
-            .lines;
+        switch (LineBreakerLines.rebuildLine(new IntRange(s, e - 1), adjusted, naturalAdvances, adjustedAdvances)) {
+            case Err(_):
+                return Math.POSITIVE_INFINITY;
+            case Ok(firstLine):
+                switch (rawGreedyLinesFrom(e, adjusted, naturalAdvances, adjustedAdvances, maxWidth, hyphenBreakClusters, cjkInterCharBoundaries, maxCjkStretchPerGap,
+                    sinoWesternBoundaries, sinoWesternStretchCap, segmentEndExclusive, unbreakableRanges, nonRenderingControlClusters, futureLineHorizon + 1,
+                    progressiveBreakOpportunities)) {
+                    case Err(_):
+                        return Math.POSITIVE_INFINITY;
+                    case Ok(future):
+                        final spliced = LineRepair.applyKinsokuRepairs([firstLine].concat(future), adjusted, naturalAdvances, adjustedAdvances, maxWidth, kinsoku, shrinkOpportunities, pushInPenalty,
+                            carryPreviousPenalty, leaveRaggedPenalty, unbreakableRanges, firstLineIndent, hangableClusters, extendableHangRanges, 5, forbiddenLineStartClusters)
+                            .lines;
 
-        final horizon = Std.int(Math.min(1 + futureLineHorizon, spliced.length));
-        var score = 0.0;
-        var prevD = prevCommittedDensity;
-        var syntheticHyphenRun = prevSyntheticHyphenRun;
-        var idx = 0;
-        while (idx < horizon) {
-            final line = spliced[idx];
-            final isLast = idx == spliced.length - 1;
-            score += badness(line, maxWidth, isLast, firstLineIndent, prevD, gapBoundaries, dRef);
-            if (LineBreakerLines.endsWithSyntheticHyphen(line, hyphenBreakClusters)) {
-                score += consecutiveSyntheticHyphenPenalty * syntheticHyphenRun;
-                syntheticHyphenRun += 1;
-            } else {
-                syntheticHyphenRun = 0;
-            }
-            final limit = ProgressiveBreakDecisions.lineLimit(maxWidth, firstLineIndent, line.clusterRange.start);
-            prevD = LineBreakerLines.lineAdjustmentDensity(line, limit, isLast, gapBoundaries);
-            idx++;
+                        final horizon = Std.int(Math.min(1 + futureLineHorizon, spliced.length));
+                        var score = 0.0;
+                        var prevD = prevCommittedDensity;
+                        var syntheticHyphenRun = prevSyntheticHyphenRun;
+                        var idx = 0;
+                        while (idx < horizon) {
+                            final line = spliced[idx];
+                            final isLast = idx == spliced.length - 1;
+                            score += badness(line, maxWidth, isLast, firstLineIndent, prevD, gapBoundaries, dRef);
+                            if (LineBreakerLines.endsWithSyntheticHyphen(line, hyphenBreakClusters)) {
+                                score += consecutiveSyntheticHyphenPenalty * syntheticHyphenRun;
+                                syntheticHyphenRun += 1;
+                            } else {
+                                syntheticHyphenRun = 0;
+                            }
+                            final limit = ProgressiveBreakDecisions.lineLimit(maxWidth, firstLineIndent, line.clusterRange.start);
+                            prevD = LineBreakerLines.lineAdjustmentDensity(line, limit, isLast, gapBoundaries);
+                            idx++;
+                        }
+                        return score;
+                }
         }
-        return score;
     }
 
     function rawGreedyLinesFrom(start:Int, adjusted:Array<Cluster>, naturalAdvances:ReadOnlyArray<Float>, adjustedAdvances:ReadOnlyArray<Float>, maxWidth:Float, hyphenBreakClusters:SortedSet<Int>,
