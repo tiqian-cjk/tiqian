@@ -402,6 +402,7 @@ class LookaheadLineBreaker implements LineBreaker {
                         return score;
                 }
         }
+        return Math.POSITIVE_INFINITY;
     }
 
     function rawGreedyLinesFrom(start:Int, adjusted:Array<Cluster>, naturalAdvances:ReadOnlyArray<Float>, adjustedAdvances:ReadOnlyArray<Float>, maxWidth:Float, hyphenBreakClusters:SortedSet<Int>,
