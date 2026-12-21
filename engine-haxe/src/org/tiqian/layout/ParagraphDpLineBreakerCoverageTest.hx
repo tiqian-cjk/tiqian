@@ -28,13 +28,19 @@ class ParagraphDpLineBreakerCoverageTest {
     @:test public static function mismatchedNaturalAndAdjustedSizesAreRejected():Void {
         ParagraphDpLineBreakerCoverageTestSupport.rec("mismatchedNaturalAndAdjustedSizesAreRejected");
         var e = TracedAssertions.assertFailsWith(null, () -> LayoutTestSupport.paragraphDpLineBreaker().breakLines(ParagraphDpLineBreakerCoverageTestSupport.han(2), ParagraphDpLineBreakerCoverageTestSupport.han(1), 100));
-        TracedAssertions.assertTrue(e != null && TiqianErrors.message(e).indexOf("cluster-for-cluster") >= 0, e == null ? "null" : TiqianErrors.message(e));
+        var eMsg = "null";
+        if (e != null)
+            eMsg = TiqianErrors.message(e);
+        TracedAssertions.assertTrue(e != null && eMsg.indexOf("cluster-for-cluster") >= 0, eMsg);
     }
 
     @:test public static function negativeCandidateWindowIsRejected():Void {
         ParagraphDpLineBreakerCoverageTestSupport.rec("negativeCandidateWindowIsRejected");
         var e = TracedAssertions.assertFailsWith(null, () -> ParagraphDpLineBreaker.create(-1));
-        TracedAssertions.assertTrue(e != null && TiqianErrors.message(e).indexOf("non-negative") >= 0, e == null ? "null" : TiqianErrors.message(e));
+        var eMsg = "null";
+        if (e != null)
+            eMsg = TiqianErrors.message(e);
+        TracedAssertions.assertTrue(e != null && eMsg.indexOf("non-negative") >= 0, eMsg);
     }
 
     @:test public static function shrinkPrefixSkipsNonPositiveAndOutOfRangeOpportunities():Void {

@@ -38,7 +38,10 @@ class LineBreakPlanningStageCoverage2Test {
         final d = new FontDecision(CoreTestSupport.textRange(0, 3), new FontCandidate("test", "test", FontRole.WesternText), FontRole.WesternText, "test");
         final e = TracedAssertions.assertFailsWith(null,
             () -> LineBreakPlanningStageCoverage2TestSupport.plan(LineBreakPlanningStageCoverage2TestSupport.withPrep(p, [c], [c], [d])));
-        TracedAssertions.assertTrue(e != null && TiqianErrors.message(e).indexOf("crosses font decision") >= 0, e == null ? "null" : TiqianErrors.message(e));
+        var eMsg = "null";
+        if (e != null)
+            eMsg = TiqianErrors.message(e);
+        TracedAssertions.assertTrue(e != null && eMsg.indexOf("crosses font decision") >= 0, eMsg);
     }
 
     @:test public static function testEmergencyTrackingBoundaryWhitespaceAndEmpty():Void {

@@ -78,7 +78,10 @@ class LayoutQueriesResidualCoverageTest {
         final error:Null<TiqianError> = TracedAssertions.assertFailsWith(null, function() {
             return LayoutQueries.positionedClustersForLine(content, foreign);
         });
-        TracedAssertions.assertTrue((error != null ? TiqianErrors.message(error) : "").indexOf("must belong") >= 0, error != null ? TiqianErrors.message(error) : "");
+        var errorMsg = "";
+        if (error != null)
+            errorMsg = TiqianErrors.message(error);
+        TracedAssertions.assertTrue(errorMsg.indexOf("must belong") >= 0, errorMsg);
     }
 
     @:test
@@ -424,7 +427,10 @@ class LayoutQueriesResidualCoverageTest {
         final error:Null<TiqianError> = TracedAssertions.assertFailsWith(null, function() {
             return LayoutQueries.richTextDecorationLineY(content, LayoutQueriesResidualCoverageTestHelpers.plainSegment(CoreTestSupport.textRange(0, 1)), 1.0);
         });
-        TracedAssertions.assertTrue((error != null ? TiqianErrors.message(error) : "").indexOf("underline and line-through") >= 0, error != null ? TiqianErrors.message(error) : "");
+        var errorMsg = "";
+        if (error != null)
+            errorMsg = TiqianErrors.message(error);
+        TracedAssertions.assertTrue(errorMsg.indexOf("underline and line-through") >= 0, errorMsg);
         final withSpanStyle:LayoutResult = LayoutQueriesResidualCoverageTestHelpers.result("ab",
             [LayoutQueriesResidualCoverageTestHelpers.cluster(CoreTestSupport.textRange(0, 1), "a", 10.0)], [
                 LayoutQueriesResidualCoverageTestHelpers.line(CoreTestSupport.textRange(0, 2), 0, 0, 0.0, 20.0, 15.0, 0.0, 10.0)
