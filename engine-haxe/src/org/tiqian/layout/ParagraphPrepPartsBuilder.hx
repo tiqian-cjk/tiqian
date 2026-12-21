@@ -458,10 +458,10 @@ class ParagraphPrepPartsBuilder {
             if (inlineObject != null) {
                 inlineObjectByClusterIndexBuilder.put(clusterIndex, inlineObject);
                 if (clusterIndex > 0 && !isFixedBoundary(inlineObject.leadingBoundary)) {
-                    registerInlineObjectBoundary(clusterIndex - 1, inlineObject.leadingBoundary);
+                    ResultTools.propagate(registerInlineObjectBoundary(clusterIndex - 1, inlineObject.leadingBoundary));
                 }
                 if (clusterIndex < naturalClusters.length - 1 && !isFixedBoundary(inlineObject.trailingBoundary)) {
-                    registerInlineObjectBoundary(clusterIndex, inlineObject.trailingBoundary);
+                    ResultTools.propagate(registerInlineObjectBoundary(clusterIndex, inlineObject.trailingBoundary));
                 }
             }
         }

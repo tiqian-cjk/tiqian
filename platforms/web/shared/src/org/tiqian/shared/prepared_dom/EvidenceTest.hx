@@ -62,33 +62,36 @@ class EvidenceTest {
     }
 
     @:test
-    public static function appendEvidenceOverlaysMatchesTs():Void {
+    public static function appendEvidenceOverlaysMatchesTs():Result<Bool, PreparedDomError> {
         final nodes:Array<MarkupNode> = [Markup.renderedText("x")];
         final options:EvidenceOverlayOptions = { emphasisDotColor: new ClusterThreeDotColor() };
-        Evidence.appendEvidenceOverlays(nodes, EvidenceTestSupport.overlayPlan(), options);
+        ResultTools.propagate(Evidence.appendEvidenceOverlays(nodes, EvidenceTestSupport.overlayPlan(), options));
         TracedAssertions.assertEqualsInt(3, nodes.length, "overlay node count");
         TracedAssertions.assertEqualsString("<svg aria-hidden=\"true\" data-tq-copy-ignore=\"true\" data-tq-geometry=\"true\" style=\"--tq-overlay-width:200px;--tq-overlay-height:20px\"><line data-tq-decoration-line=\"true\" stroke=\"currentColor\" stroke-linecap=\"butt\" stroke-width=\"1.28\" style=\"--tq-decoration-color:currentColor;--tq-decoration-stroke-width:1.28px\" x1=\"1\" x2=\"40\" y1=\"18.5\" y2=\"18.5\"></line><path d=\"M 50 18.5 Q 51.6 16.58 53.2 18.5 Q 54.800000000000004 20.42 56.400000000000006 18.5 Q 58.00000000000001 16.58 59.60000000000001 18.5 Q 61.20000000000001 20.42 62.80000000000001 18.5 Q 64.4 16.58 66.00000000000001 18.5 Q 67.60000000000002 20.42 69.20000000000002 18.5 Q 70.80000000000001 16.58 72.40000000000002 18.5 Q 74.00000000000003 20.42 75.60000000000002 18.5 Q 77.20000000000002 16.58 78.80000000000003 18.5 Q 80.40000000000003 20.42 82.00000000000003 18.5 Q 83.60000000000002 16.58 85.20000000000003 18.5 Q 86.80000000000004 20.42 88.40000000000003 18.5 Q 90.00000000000003 16.58 91.60000000000004 18.5 Q 93.20000000000005 20.42 94.80000000000004 18.5 Q 96.40000000000003 16.58 98.00000000000004 18.5 Q 99.60000000000005 20.42 101.20000000000005 18.5 Q 102.80000000000004 16.58 104.40000000000005 18.5 Q 106.00000000000006 20.42 107.60000000000005 18.5 Q 109.20000000000005 16.58 110.80000000000005 18.5 Q 112.40000000000006 20.42 114.00000000000006 18.5 Q 115.60000000000005 16.58 117.20000000000006 18.5 Q 118.72500000000002 20.42 120.25 18.5\" data-tq-decoration-wave=\"true\" fill=\"none\" stroke=\"currentColor\" stroke-linecap=\"butt\" stroke-linejoin=\"round\" stroke-width=\"1.28\" style=\"--tq-decoration-color:currentColor;--tq-decoration-stroke-width:1.28px\"></path></svg>", nodes[1].html, "decoration overlay html");
         TracedAssertions.assertEqualsString("[\"svg\",[[\"aria-hidden\",\"true\"],[\"data-tq-copy-ignore\",\"true\"],[\"data-tq-geometry\",\"true\"],[\"style\",\"--tq-overlay-width:200px;--tq-overlay-height:20px\"]],[[\"line\",[[\"data-tq-decoration-line\",\"true\"],[\"stroke\",\"currentColor\"],[\"stroke-linecap\",\"butt\"],[\"stroke-width\",\"1.28\"],[\"style\",\"--tq-decoration-color:currentColor;--tq-decoration-stroke-width:1.28px\"],[\"x1\",\"1\"],[\"x2\",\"40\"],[\"y1\",\"18.5\"],[\"y2\",\"18.5\"]],[]],[\"path\",[[\"d\",\"M 50 18.5 Q 51.6 16.58 53.2 18.5 Q 54.800000000000004 20.42 56.400000000000006 18.5 Q 58.00000000000001 16.58 59.60000000000001 18.5 Q 61.20000000000001 20.42 62.80000000000001 18.5 Q 64.4 16.58 66.00000000000001 18.5 Q 67.60000000000002 20.42 69.20000000000002 18.5 Q 70.80000000000001 16.58 72.40000000000002 18.5 Q 74.00000000000003 20.42 75.60000000000002 18.5 Q 77.20000000000002 16.58 78.80000000000003 18.5 Q 80.40000000000003 20.42 82.00000000000003 18.5 Q 83.60000000000002 16.58 85.20000000000003 18.5 Q 86.80000000000004 20.42 88.40000000000003 18.5 Q 90.00000000000003 16.58 91.60000000000004 18.5 Q 93.20000000000005 20.42 94.80000000000004 18.5 Q 96.40000000000003 16.58 98.00000000000004 18.5 Q 99.60000000000005 20.42 101.20000000000005 18.5 Q 102.80000000000004 16.58 104.40000000000005 18.5 Q 106.00000000000006 20.42 107.60000000000005 18.5 Q 109.20000000000005 16.58 110.80000000000005 18.5 Q 112.40000000000006 20.42 114.00000000000006 18.5 Q 115.60000000000005 16.58 117.20000000000006 18.5 Q 118.72500000000002 20.42 120.25 18.5\"],[\"data-tq-decoration-wave\",\"true\"],[\"fill\",\"none\"],[\"stroke\",\"currentColor\"],[\"stroke-linecap\",\"butt\"],[\"stroke-linejoin\",\"round\"],[\"stroke-width\",\"1.28\"],[\"style\",\"--tq-decoration-color:currentColor;--tq-decoration-stroke-width:1.28px\"]],[]]]]", PreparedDomTestSupport.artifactToJson(nodes[1].artifact), "decoration overlay artifact");
         TracedAssertions.assertEqualsString("<svg aria-hidden=\"true\" data-tq-copy-ignore=\"true\" data-tq-geometry=\"true\" style=\"--tq-overlay-width:200px;--tq-overlay-height:20px\"><circle cx=\"12.5\" cy=\"21\" data-tq-decoration-dot=\"true\" fill=\"rgb(17, 34, 51)\" r=\"1.5\" style=\"--tq-decoration-color:rgb(17, 34, 51)\"></circle><circle cx=\"30\" cy=\"21\" data-tq-decoration-dot=\"true\" fill=\"currentColor\" r=\"1.25\" style=\"--tq-decoration-color:currentColor\"></circle></svg>", nodes[2].html, "emphasis dot overlay html");
         TracedAssertions.assertEqualsString("[\"svg\",[[\"aria-hidden\",\"true\"],[\"data-tq-copy-ignore\",\"true\"],[\"data-tq-geometry\",\"true\"],[\"style\",\"--tq-overlay-width:200px;--tq-overlay-height:20px\"]],[[\"circle\",[[\"cx\",\"12.5\"],[\"cy\",\"21\"],[\"data-tq-decoration-dot\",\"true\"],[\"fill\",\"rgb(17, 34, 51)\"],[\"r\",\"1.5\"],[\"style\",\"--tq-decoration-color:rgb(17, 34, 51)\"]],[]],[\"circle\",[[\"cx\",\"30\"],[\"cy\",\"21\"],[\"data-tq-decoration-dot\",\"true\"],[\"fill\",\"currentColor\"],[\"r\",\"1.25\"],[\"style\",\"--tq-decoration-color:currentColor\"]],[]]]]", PreparedDomTestSupport.artifactToJson(nodes[2].artifact), "emphasis dot overlay artifact");
+        return Ok(true);
     }
 
     @:test
-    public static function appendEvidenceOverlaysPlainDotsMatchesTs():Void {
+    public static function appendEvidenceOverlaysPlainDotsMatchesTs():Result<Bool, PreparedDomError> {
         final nodes:Array<MarkupNode> = [Markup.renderedText("x")];
         final options:EvidenceOverlayOptions = { emphasisDotColor: null };
-        Evidence.appendEvidenceOverlays(nodes, EvidenceTestSupport.plainDotPlan(), options);
+        ResultTools.propagate(Evidence.appendEvidenceOverlays(nodes, EvidenceTestSupport.plainDotPlan(), options));
         TracedAssertions.assertEqualsInt(2, nodes.length, "plain dot node count");
         TracedAssertions.assertEqualsString("<svg aria-hidden=\"true\" data-tq-copy-ignore=\"true\" data-tq-geometry=\"true\" style=\"--tq-overlay-width:100px;--tq-overlay-height:20px\"><circle cx=\"4\" cy=\"9\" data-tq-decoration-dot=\"true\" fill=\"currentColor\" r=\"1.5\" style=\"--tq-decoration-color:currentColor\"></circle></svg>", nodes[1].html, "plain dot html");
         TracedAssertions.assertEqualsString("[\"svg\",[[\"aria-hidden\",\"true\"],[\"data-tq-copy-ignore\",\"true\"],[\"data-tq-geometry\",\"true\"],[\"style\",\"--tq-overlay-width:100px;--tq-overlay-height:20px\"]],[[\"circle\",[[\"cx\",\"4\"],[\"cy\",\"9\"],[\"data-tq-decoration-dot\",\"true\"],[\"fill\",\"currentColor\"],[\"r\",\"1.5\"],[\"style\",\"--tq-decoration-color:currentColor\"]],[]]]]", PreparedDomTestSupport.artifactToJson(nodes[1].artifact), "plain dot artifact");
+        return Ok(true);
     }
 
     @:test
-    public static function appendEvidenceOverlaysEmptyPlanAppendsNothing():Void {
+    public static function appendEvidenceOverlaysEmptyPlanAppendsNothing():Result<Bool, PreparedDomError> {
         final nodes:Array<MarkupNode> = [Markup.renderedText("x")];
         final options:EvidenceOverlayOptions = { emphasisDotColor: null };
-        Evidence.appendEvidenceOverlays(nodes, EvidenceTestSupport.emptyPlan(), options);
+        ResultTools.propagate(Evidence.appendEvidenceOverlays(nodes, EvidenceTestSupport.emptyPlan(), options));
         TracedAssertions.assertEqualsInt(1, nodes.length, "empty overlay node count");
+        return Ok(true);
     }
 
     @:test
