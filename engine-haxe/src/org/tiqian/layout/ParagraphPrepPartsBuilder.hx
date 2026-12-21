@@ -272,7 +272,10 @@ class ParagraphPrepPartsBuilder {
         final shapedGlyphsByClusterRange = shapedGlyphsByClusterRangeBuilder.build();
         final openTypeFeaturesByClusterRange = openTypeFeaturesByClusterRangeBuilder.build();
 
-        ClusterRoleResolution.requireCoveredBy(rawNaturalClusters, annotation.fontDecisions);
+        switch (ClusterRoleResolution.requireCoveredBy(rawNaturalClusters, annotation.fontDecisions)) {
+            case Ok(_):
+            case Err(e): return Err(e);
+        }
 
         final inlineObjectRanges = new Array<TextRange>();
         for (i in 0...input.inlineObjects.length)
