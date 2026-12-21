@@ -518,7 +518,7 @@ class RichTextRenderTest {
         }
         val result = ParagraphMeasurer(ExplainableStubParagraphLayoutEngine()).measure(
             text = text,
-            constraints = org.tiqian.core.LayoutConstraints(maxWidth = 400f),
+            constraints = org.tiqian.core.LayoutConstraints.create(maxWidth = 400f),
             density = Density(1f),
             textStyle = CjkTextStyle(fontSize = 16.sp),
         )
@@ -547,7 +547,7 @@ class RichTextRenderTest {
         }
         val result = ParagraphMeasurer(ExplainableStubParagraphLayoutEngine()).measure(
             text = text,
-            constraints = org.tiqian.core.LayoutConstraints(maxWidth = 400f),
+            constraints = org.tiqian.core.LayoutConstraints.create(maxWidth = 400f),
             density = Density(1f),
             textStyle = CjkTextStyle(fontSize = 16.sp),
         )

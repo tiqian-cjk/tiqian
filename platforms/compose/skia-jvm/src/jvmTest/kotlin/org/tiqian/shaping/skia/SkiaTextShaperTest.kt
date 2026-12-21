@@ -69,7 +69,7 @@ class SkiaTextShaperTest {
             override fun resolve(input: ShapingInput) = font
         })
         val result = ExplainableStubParagraphLayoutEngine(textShaper = fixed, recordsDebugInfo = false).layout(
-            LayoutInput(TiqianTextContent(text), textStyle = TextStyle(fontSize = 48f), constraints = LayoutConstraints(320f)),
+            LayoutInput(TiqianTextContent(text), textStyle = TextStyle(fontSize = 48f), constraints = LayoutConstraints.create(320f)),
         )
         val shaper = Shaper.makeShaperDrivenWrapper()
         val paint = Paint()

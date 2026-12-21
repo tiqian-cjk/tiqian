@@ -10,6 +10,7 @@ import org.tiqian.core.GlyphRun;
 import org.tiqian.core.ShapingDecisionInfo;
 import org.tiqian.core.TextRange;
 import org.tiqian.core.TextStyle;
+import org.tiqian.core.TiqianError;
 import org.tiqian.core.TiqianIllegalArgumentException;
 import org.tiqian.core.IllegalStateException;
 import org.tiqian.font.FontPolicy.FontDecision;
@@ -65,21 +66,6 @@ class ShapingErrors {
             case Failed(msg): msg;
         };
     }
-
-    public static function requireOk(result:Result<ShapingResult, ShapingError>):ShapingResult {
-        var out:Null<ShapingResult> = null;
-        var errMsg:Null<String> = null;
-        switch (result) {
-            case Ok(value):
-                out = value;
-            case Err(error):
-                errMsg = message(error);
-        }
-        if (out != null) {
-            return out;
-        }
-        throw new IllegalStateException(errMsg != null ? errMsg : "shaping failed");
-    }
 }
 
 interface TextShaper {
@@ -109,7 +95,15 @@ class ExplainableStubTextShaper implements TextShaper {
         var glyphs:Array<Glyph> = [];
         var glyphId = 0;
         while (glyphId < glyphCount) {
-            glyphs.push(new Glyph(glyphId, input.range, glyphAdvance, glyphAdvance * glyphId));
+            var glyph:Null<Glyph> = null;
+            var glyphErr:Null<TiqianError> = null;
+            switch (Glyph.create(glyphId, input.range, glyphAdvance, glyphAdvance * glyphId)) {
+                case Ok(g): glyph = g;
+                case Err(e): glyphErr = e;
+            }
+            if (glyphErr != null || glyph == null)
+                return Err(Failed(glyphErr == null ? "Invalid glyph." : TiqianErrors.message(glyphErr)));
+            glyphs.push(glyph);
             glyphId++;
         }
         // The legacy stub shaper (`engine/src/commonMain/kotlin/org/tiqian/shaping/TextShaper.kt:74`)

@@ -63,7 +63,7 @@ class ContextualDashEllipsisRoleTest {
             content = TiqianTextContent(text),
             textStyle = TextStyle(locale = "zh-Hans"),
             paragraphStyle = ParagraphStyle(firstLineIndent = org.tiqian.core.Ic(0f)),
-            constraints = LayoutConstraints(maxWidth = 1000f),
+            constraints = LayoutConstraints.create(maxWidth = 1000f),
         ),
     )
 

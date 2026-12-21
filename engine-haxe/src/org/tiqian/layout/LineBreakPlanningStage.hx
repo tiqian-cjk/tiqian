@@ -22,7 +22,9 @@ import org.tiqian.core.AutoSpaceDecisionInfo;
 import org.tiqian.core.Cluster;
 import org.tiqian.core.InlineObjectSpan;
 import org.tiqian.core.InlineObjectPreferredStretch;
+import org.tiqian.core.TiqianError;
 import org.tiqian.font.FontRole;
+import std.Result;
 import org.tiqian.layout.KinsokuRule.ClreqKinsokuRule;
 import org.tiqian.layout.PunctuationGeometryStage.InlineObjectAttachedMark;
 import org.tiqian.core.InlineObjectPunctuationAttachmentDecisionInfo;
@@ -435,7 +437,7 @@ class LineBreakPlanningStage {
      * `WidthIndependentAnnotationCacheFns.buildShapedParagraphBase` for the Rust-target reason.
      */
     private static function resolveMetricDecisions(fontMetricsResolver:FontMetricsResolver, fontMetricsNormalizer:FontMetricsNormalizer,
-            prep:ParagraphLayoutPrep):ReadOnlyArray<ClusterMetricDecision> {
+            prep:ParagraphLayoutPrep):Result<ReadOnlyArray<ClusterMetricDecision>, TiqianError> {
         var metricClusterIndex = 0;
         final metricDecisions = new Array<ClusterMetricDecision>();
         for (decIdx in 0...prep.fontDecisions.length) {
@@ -449,7 +451,7 @@ class LineBreakPlanningStage {
                 && prep.naturalClusters[metricClusterIndex].range.start < decision.range.end) {
                 final cluster = prep.naturalClusters[metricClusterIndex];
                 if (cluster.range.start < decision.range.start || cluster.range.end > decision.range.end) {
-                    throw new TiqianIllegalArgumentException(org.tiqian.core.TextRangeError.Message("Shaped cluster " + cluster.range.toString()
+                    return Err(InvalidArgument("Shaped cluster " + cluster.range.toString()
                         + " crosses font decision " + decision.range.toString()));
                 }
                 textBuf.add(cluster.displayText);
@@ -468,7 +470,7 @@ class LineBreakPlanningStage {
             metricDecisions.push(new ClusterMetricDecision(decision.range, prep.text.substring(decision.range.start, decision.range.end), request, rawMetrics,
                 layoutMetrics));
         }
-        return metricDecisions;
+        return Ok(metricDecisions);
     }
 
     /** The metric decision containing each natural cluster, keyed by cluster range. */
@@ -494,8 +496,15 @@ class LineBreakPlanningStage {
         final inlineAttachments = prep.naturalInlineAttachments;
         final westernBracketBoundaries = UnicodePunctuationBoundaryResolver.resolveWesternBracketCjkInterCharBoundaries(prep.text, prep.naturalClusters,
             prep.clusterRoles);
-        final attachedInlineInterCharBoundaries = UnicodePunctuationBoundaryResolver.resolveAttachedInlineInterCharBoundaries(prep.text, prep.naturalClusters,
-            prep.clusterRoles, prep.eastAsianSpacingEdges, westernBracketBoundaries, inlineAttachments);
+        var attachedInlineInterCharBoundaries = new AttachedInlineInterCharBoundaries(SortedSet.builder().build(), SortedSet.builder().build(),
+            SortedMap.builder().build(), SortedSet.builder().build());
+        switch (UnicodePunctuationBoundaryResolver.resolveAttachedInlineInterCharBoundaries(prep.text, prep.naturalClusters,
+            prep.clusterRoles, prep.eastAsianSpacingEdges, westernBracketBoundaries, inlineAttachments)) {
+            case Ok(v): attachedInlineInterCharBoundaries = v;
+            case Err(_):
+                attachedInlineInterCharBoundaries = new AttachedInlineInterCharBoundaries(SortedSet.builder().build(), SortedSet.builder().build(),
+                    SortedMap.builder().build(), SortedSet.builder().build());
+        }
 
         final attachedInlineForbiddenLineStartClustersBuilder = SortedSet.builder();
         for (it in 0...inlineAttachments.length) {
@@ -547,9 +556,16 @@ class LineBreakPlanningStage {
         for (i in 0...rawNumberSymbolRanges.length) {
             final sourceRange = rawNumberSymbolRanges[i];
             if (!progressiveTechnicalOverlap.overlaps(sourceRange.start, sourceRange.end + 1)) {
-                final idxRange = PunctuationGeometryLedger.clusterIndexRangeFor(prep.naturalClusters, new TextRange(sourceRange.start, sourceRange.end + 1));
-                if (idxRange != null) {
-                    numberSymbolClusterRanges.push(idxRange);
+                var tr:Null<TextRange> = null;
+                switch (TextRange.create(sourceRange.start, sourceRange.end + 1)) {
+                    case Ok(r): tr = r;
+                    case Err(_): tr = null;
+                }
+                if (tr != null) {
+                    final idxRange = PunctuationGeometryLedger.clusterIndexRangeFor(prep.naturalClusters, tr);
+                    if (idxRange != null) {
+                        numberSymbolClusterRanges.push(idxRange);
+                    }
                 }
             }
         }
@@ -766,13 +782,16 @@ class LineBreakPlanningStage {
         return values;
     }
 
-    public static function planParagraphLines(engine:ExplainableStubParagraphLayoutEngine, prep:ParagraphLayoutPrep):LineBreakPlanningStageResult {
+    public static function planParagraphLines(engine:ExplainableStubParagraphLayoutEngine, prep:ParagraphLayoutPrep):Result<LineBreakPlanningStageResult, TiqianError> {
         // `WidthIndependentLayoutMemo`: a prep built on the base shaping stage carries the
         // annotation's memo, so the width-independent values below are computed once per paragraph.
         final memo = prep.layoutMemo;
         final cachedMetricDecisions = memo.metricDecisions.value;
         final metricDecisions:ReadOnlyArray<ClusterMetricDecision> = cachedMetricDecisions != null ? cachedMetricDecisions
-            : resolveMetricDecisions(engine.fontMetricsResolver, engine.fontMetricsNormalizer, prep);
+            : switch (resolveMetricDecisions(engine.fontMetricsResolver, engine.fontMetricsNormalizer, prep)) {
+                case Ok(v): v;
+                case Err(e): return Err(e);
+            };
         if (cachedMetricDecisions == null)
             memo.metricDecisions.value = metricDecisions;
 
@@ -872,10 +891,18 @@ class LineBreakPlanningStage {
         }
         final hangableClusters = hangableClustersBuilder.build();
 
-        final asciiPointMarkKinsoku = PunctuationGeometryStage.attachedAsciiPointMarkKinsoku(prep.naturalClusters, prep.clusterRoles, prep.clusters,
-            prep.resolvedKinsoku.level, prep.measure - blockIndent, prep.measure - firstLineIndent);
-        final inlineObjectKinsoku = PunctuationGeometryStage.inlineObjectAttachedKinsoku(prep.naturalClusters, prep.inlineObjectAttachedMarks, prep.clusters,
-            prep.resolvedKinsoku.level, prep.measure - blockIndent, prep.measure - firstLineIndent);
+        var asciiPointMarkKinsoku = PunctuationGeometryStage.emptyContextualKinsoku();
+        switch (PunctuationGeometryStage.attachedAsciiPointMarkKinsoku(prep.naturalClusters, prep.clusterRoles, prep.clusters,
+            prep.resolvedKinsoku.level, prep.measure - blockIndent, prep.measure - firstLineIndent)) {
+            case Ok(v): asciiPointMarkKinsoku = v;
+            case Err(_): asciiPointMarkKinsoku = PunctuationGeometryStage.emptyContextualKinsoku();
+        }
+        var inlineObjectKinsoku = PunctuationGeometryStage.emptyContextualKinsoku();
+        switch (PunctuationGeometryStage.inlineObjectAttachedKinsoku(prep.naturalClusters, prep.inlineObjectAttachedMarks, prep.clusters,
+            prep.resolvedKinsoku.level, prep.measure - blockIndent, prep.measure - firstLineIndent)) {
+            case Ok(v): inlineObjectKinsoku = v;
+            case Err(_): inlineObjectKinsoku = PunctuationGeometryStage.emptyContextualKinsoku();
+        }
 
         final resolvedHangableClustersBuilder = SortedSet.builder();
         for (i in 0...hangableClusters.size())
@@ -971,20 +998,23 @@ class LineBreakPlanningStage {
             final adjustedClusterAdvances:ReadOnlyArray<Float> = cachedAdjustedAdvances != null ? cachedAdjustedAdvances : LineBreakerLines.advancesOf(prep.clusters);
             if (cachedAdjustedAdvances == null)
                 adjustedAdvancesSlot.value = adjustedClusterAdvances;
-            lineSolution = engine.lineBreaker.breakLines(prep.naturalClusters, prep.clusters, prep.measure - blockIndent, prep.shrinkOpportunities,
+            switch (engine.lineBreaker.breakLines(prep.naturalClusters, prep.clusters, prep.measure - blockIndent, prep.shrinkOpportunities,
                 unbreakableRanges, firstLineIndent - blockIndent, resolvedHangableClusters, combinedExtendableHangRanges, forbiddenLineStartClusters,
                 forbiddenLineEndClusters, hyphenBreakClusters, cjkInterCharBoundaries, HYPHEN_LAST_RESORT_CJK_STRETCH_EM * prep.fontSize,
                 sinoWesternBoundaries, HYPHEN_SINO_WESTERN_STRETCH_CAP_EM * prep.fontSize,
                 prep.adjustmentStyle.lineAdjustment != LineAdjustmentStrategy.PushOutOnly, lineAdjustmentCompressBias, prep.mandatoryBreakClusters,
                 prep.zeroWidthBreakClusters, progressiveBreakOpportunities, kinsokuPlanning.lineGapBoundaries, naturalClusterAdvances,
-                adjustedClusterAdvances);
+                adjustedClusterAdvances)) {
+                case Ok(sol): lineSolution = sol;
+                case Err(_): lineSolution = new LineSolution([]);
+            }
         }
 
-        return new LineBreakPlanningStageResult(metricDecisions, metricDecisionByRange, baseAscent, baseDescent, baseBoxDescent, baseFaceHeight,
+        return Ok(new LineBreakPlanningStageResult(metricDecisions, metricDecisionByRange, baseAscent, baseDescent, baseBoxDescent, baseFaceHeight,
             existingInterlineSpace, rubyExtent, baseLineMetrics, lineSpacingDecision, blockIndent, firstLineIndent, firstLineIndentDecision, kinsokuDecision,
             asciiPointMarkKinsoku, inlineObjectKinsoku, unicodePunctuationBoundaries, westernBracketCjkInterCharBoundaryAfterClusters,
             attachedInlinePhysicalBoundaryAfterClusters, attachedInlineVirtualBoundaryAfterClusters, attachedInlineVirtualSinoWesternBoundaryAfterClusters,
             noStretchBoundaryClusters, noStretchBoundaryAfterClusters, technicalBoundaryAfterClusters, emergencyTrackingBoundaryAfterClusters,
-            progressiveBreakOpportunities, lineSolution, breakDecisions);
+            progressiveBreakOpportunities, lineSolution, breakDecisions));
     }
 }

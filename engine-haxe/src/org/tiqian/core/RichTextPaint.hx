@@ -1,5 +1,6 @@
 package org.tiqian.core;
 
+import std.Result;
 import org.tiqian.core.RichTextLinePattern.Solid;
 import org.tiqian.core.RichTextLinePattern.Dashed;
 import org.tiqian.core.RichTextLinePattern.Dotted;
@@ -13,16 +14,24 @@ class RichTextPaint {
     public final adjacentSameStyleClearance:Float;
 
     /** The published no-argument default, used by RichTextSpan. */
-    public static final Default:RichTextPaint = new RichTextPaint(null, null, null, null);
+    public static function defaultValue():RichTextPaint {
+        return new RichTextPaint(null, null, null, null);
+    }
 
-    public function new(?argb:Null<Int>, ?linePattern:Null<RichTextLinePattern>, ?background:Null<RichTextBackgroundPaint>, ?adjacentSameStyleClearance:Null<Float>) {
+    public static function create(?argb:Null<Int>, ?linePattern:Null<RichTextLinePattern>, ?background:Null<RichTextBackgroundPaint>,
+            ?adjacentSameStyleClearance:Null<Float>):Result<RichTextPaint, TiqianError> {
+        final resolvedClearance:Float = adjacentSameStyleClearance == null ? 0.0 : adjacentSameStyleClearance;
+        if (!isFinite(resolvedClearance) || resolvedClearance < 0.0) {
+            return Err(InvalidArgument("Failed requirement."));
+        }
+        return Ok(new RichTextPaint(argb, linePattern, background, resolvedClearance));
+    }
+
+    private function new(?argb:Null<Int>, ?linePattern:Null<RichTextLinePattern>, ?background:Null<RichTextBackgroundPaint>, ?adjacentSameStyleClearance:Null<Float>) {
         this.argb = argb == null ? null : argb;
         this.linePattern = linePattern == null ? Solid.instance : linePattern;
-        this.background = background == null ? RichTextBackgroundPaint.Default : background;
+        this.background = background == null ? RichTextBackgroundPaint.defaultValue() : background;
         this.adjacentSameStyleClearance = adjacentSameStyleClearance == null ? 0.0 : adjacentSameStyleClearance;
-        if (!isFinite(this.adjacentSameStyleClearance) || this.adjacentSameStyleClearance < 0.0) {
-            throw new TiqianIllegalArgumentException(Message("Failed requirement."));
-        }
     }
 
     public static function withBackground(background:RichTextBackgroundPaint):RichTextPaint {
@@ -30,13 +39,11 @@ class RichTextPaint {
     }
 
     public static function withClearance(clearance:Float):RichTextPaint {
-        return new RichTextPaint(null, Solid.instance,
-            new RichTextBackgroundPaint(0.0, 0.0, 0.0, 0.0, RichTextBackgroundMetricPolicy.MarkedFaces, Fill.instance), clearance);
+        return new RichTextPaint(null, Solid.instance, RichTextBackgroundPaint.defaultValue(), clearance);
     }
 
     public static function withArgb(value:Int):RichTextPaint {
-        return new RichTextPaint(value, Solid.instance,
-            new RichTextBackgroundPaint(0.0, 0.0, 0.0, 0.0, RichTextBackgroundMetricPolicy.MarkedFaces, Fill.instance), 0.0);
+        return new RichTextPaint(value, Solid.instance, RichTextBackgroundPaint.defaultValue(), 0.0);
     }
 
     public function sameVisibleStyle(other:RichTextPaint):Bool {

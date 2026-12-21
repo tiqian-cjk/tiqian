@@ -1,5 +1,7 @@
 package org.tiqian.shared.html;
 
+import std.Result;
+
 /**
  * One compound selector of an element.closest(...) list, ported from
  * platforms/web/server/precompute/engine/src/html_parse.rs L450-500. The
@@ -60,19 +62,22 @@ class CompoundSelector {
     }
 
     /** Parses a comma separated selector list for closest. */
-    public static function parseCompoundSelectorList(selector:String):Array<CompoundSelector> {
+    public static function parseCompoundSelectorList(selector:String):Result<Array<CompoundSelector>, HtmlError> {
         final compounds:Array<CompoundSelector> = [];
         for (part in selector.split(",")) {
             final trimmed = jsSelectorTrim(part);
             if (trimmed.length == 0) {
-                throw unsupported();
+                return Err(UnsupportedHtmlAncestorSelector);
             }
-            compounds.push(parseCompoundSelector(trimmed));
+            switch (parseCompoundSelector(trimmed)) {
+                case Ok(compound): compounds.push(compound);
+                case Err(err): return Err(err);
+            }
         }
-        return compounds;
+        return Ok(compounds);
     }
 
-    static function parseCompoundSelector(input:String):CompoundSelector {
+    static function parseCompoundSelector(input:String):Result<CompoundSelector, HtmlError> {
         var tag:Null<String> = null;
         var id:Null<String> = null;
         final classes:Array<String> = [];
@@ -85,24 +90,39 @@ class CompoundSelector {
                 position += 1;
             } else if (code == 0x2E) {
                 position += 1;
-                final word = readSelectorWord(input, position, false);
-                classes.push(word.name);
-                position = word.next;
+                switch (readSelectorWord(input, position, false)) {
+                    case Ok(word):
+                        classes.push(word.name);
+                        position = word.next;
+                    case Err(err):
+                        return Err(err);
+                }
             } else if (code == 0x23) {
                 position += 1;
                 if (id != null) {
-                    throw unsupported();
+                    return Err(UnsupportedHtmlAncestorSelector);
                 }
-                final word = readSelectorWord(input, position, false);
-                id = word.name;
-                position = word.next;
+                switch (readSelectorWord(input, position, false)) {
+                    case Ok(word):
+                        id = word.name;
+                        position = word.next;
+                    case Err(err):
+                        return Err(err);
+                }
             } else if (code == 0x5B) {
                 position += 1;
-                final nameWord = readSelectorWord(input, position, true);
+                var nameWord:Null<SelectorWord> = null;
+                var nameErr:Null<HtmlError> = null;
+                switch (readSelectorWord(input, position, true)) {
+                    case Ok(w): nameWord = w;
+                    case Err(err): nameErr = err;
+                }
+                if (nameErr != null || nameWord == null)
+                    return Err(nameErr != null ? nameErr : UnsupportedHtmlAncestorSelector);
                 final name = nameWord.name;
                 position = nameWord.next;
                 if (position >= input.length) {
-                    throw unsupported();
+                    return Err(UnsupportedHtmlAncestorSelector);
                 }
                 if (input.charCodeAt(position) == 0x5D) {
                     position += 1;
@@ -110,7 +130,7 @@ class CompoundSelector {
                     continue;
                 }
                 if (input.charCodeAt(position) != 0x3D) {
-                    throw unsupported();
+                    return Err(UnsupportedHtmlAncestorSelector);
                 }
                 position += 1;
                 final value = new StringBuf();
@@ -120,7 +140,7 @@ class CompoundSelector {
                     position += 1;
                     while (true) {
                         if (position >= input.length) {
-                            throw unsupported();
+                            return Err(UnsupportedHtmlAncestorSelector);
                         }
                         final unit:Int = input.charCodeAt(position);
                         if (unit == quote) {
@@ -133,48 +153,52 @@ class CompoundSelector {
                 } else {
                     while (true) {
                         if (position >= input.length) {
-                            throw unsupported();
+                            return Err(UnsupportedHtmlAncestorSelector);
                         }
                         final unit:Int = input.charCodeAt(position);
                         if (unit == 0x5D) {
                             break;
                         }
                         if (!isSelectorWordCharacter(unit, false)) {
-                            throw unsupported();
+                            return Err(UnsupportedHtmlAncestorSelector);
                         }
                         value.add(input.charAt(position));
                         position += 1;
                     }
                 }
                 if (position >= input.length || input.charCodeAt(position) != 0x5D) {
-                    throw unsupported();
+                    return Err(UnsupportedHtmlAncestorSelector);
                 }
                 position += 1;
                 attributes.push({ name: name, value: value.toString() });
             } else if (isSelectorWordStart(code)) {
                 if (tag != null || position != 0) {
-                    throw unsupported();
+                    return Err(UnsupportedHtmlAncestorSelector);
                 }
-                final word = readSelectorWord(input, position, false);
-                tag = HtmlNameCase.asciiLower(word.name);
-                position = word.next;
+                switch (readSelectorWord(input, position, false)) {
+                    case Ok(word):
+                        tag = HtmlNameCase.asciiLower(word.name);
+                        position = word.next;
+                    case Err(err):
+                        return Err(err);
+                }
             } else {
-                throw unsupported();
+                return Err(UnsupportedHtmlAncestorSelector);
             }
         }
-        return new CompoundSelector(tag, id, classes, attributes);
+        return Ok(new CompoundSelector(tag, id, classes, attributes));
     }
 
     /** Reads one identifier; a bare attribute value accepts the wider word set. */
-    static function readSelectorWord(input:String, position:Int, attributeName:Bool):SelectorWord {
+    static function readSelectorWord(input:String, position:Int, attributeName:Bool):Result<SelectorWord, HtmlError> {
         if (position >= input.length || !isSelectorWordStart(input.charCodeAt(position))) {
-            throw unsupported();
+            return Err(UnsupportedHtmlAncestorSelector);
         }
         var index = position;
         while (index < input.length && isSelectorWordCharacter(input.charCodeAt(index), attributeName)) {
             index += 1;
         }
-        return { name: input.substring(position, index), next: index };
+        return Ok({ name: input.substring(position, index), next: index });
     }
 
     static function isSelectorWordStart(code:Int):Bool {
@@ -227,10 +251,6 @@ class CompoundSelector {
             result.push(value.substring(start, value.length));
         }
         return result;
-    }
-
-    static function unsupported():HtmlParseException {
-        return new HtmlParseException(HtmlError.UnsupportedHtmlAncestorSelector);
     }
 }
 

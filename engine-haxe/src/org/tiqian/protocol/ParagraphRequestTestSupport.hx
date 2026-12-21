@@ -1,8 +1,20 @@
 package org.tiqian.protocol;
 
+import std.Result;
+import std.UString;
+
 /** Test fixtures: one plain valid request and per-field mutations, plus the
  * issue-name probe that returns the thrown variant's published name. */
 class ParagraphRequestTestSupport {
+    public static function cp(code:Int):String {
+        var result = "";
+        switch (UString.fromCodePoint(code)) {
+            case Ok(s): result = s;
+            case Err(_): result = "";
+        }
+        return result;
+    }
+
     public static function request():ParagraphRequest {
         return {
             fontSessionId: "tq-font-test-1",

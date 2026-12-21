@@ -9,6 +9,7 @@ import org.tiqian.protocol.LineBreakSpanInput;
 import org.tiqian.protocol.InlineBoxInput;
 import org.tiqian.protocol.InlineObjectInput;
 import org.tiqian.protocol.DecorationInput;
+import std.Result;
 
 /**
     Request normalization shared by the web client and its workers: fills the
@@ -79,15 +80,13 @@ class PreparedParagraphRequest {
         };
     }
 
-    /** Validates the normalized request; throws ParagraphRequestException on error. **/
-    public static function validate(request:ParagraphRequest):Void {
-        var issue:Null<NamedError> = null;
+    /** Validates the normalized request; returns Err(issue) on error. **/
+    public static function validate(request:ParagraphRequest):Result<Bool, NamedError> {
         switch (ParagraphRequestChecks.validate(request)) {
-            case Ok(_): issue = null;
-            case Err(error): issue = error;
-        }
-        if (issue != null) {
-            throw new ParagraphRequestException(issue);
+            case Ok(_):
+                return Ok(true);
+            case Err(error):
+                return Err(error);
         }
     }
 }

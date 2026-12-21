@@ -1,5 +1,7 @@
 package org.tiqian.layout;
 
+import org.tiqian.core.TiqianError;
+import org.tiqian.test.trace.TracedAssertions;
 import std.Result;
 import org.tiqian.core.*;
 import org.tiqian.shaping.TextShaper;
@@ -10,6 +12,7 @@ import org.tiqian.linebreak.EnglishHyphenation;
 import org.tiqian.layout.ParagraphLayoutEngine.ExplainableStubParagraphLayoutEngine;
 import std.ReadOnlyArray;
 
+import org.tiqian.core.LayoutConstraints;
 class LineAdjustmentStageCoverageTestSupport {
     public static function engine(?shaper:TextShaper, hyphenate:Bool):ExplainableStubParagraphLayoutEngine {
         if (shaper != null)
@@ -20,14 +23,14 @@ class LineAdjustmentStageCoverageTestSupport {
     }
 
     public static function layout(text:String, width:Float, ?spans:Array<TextSpan>, ?inlineObjects:Array<InlineObjectSpan>,
-            ?lineBreakSpans:Array<LineBreakSpan>, ?hyphenate:Bool, ?shaper:TextShaper):LayoutResult {
+            ?lineBreakSpans:Array<LineBreakSpan>, ?hyphenate:Bool, ?shaper:TextShaper):Result<LayoutResult, TiqianError> {
         final resolvedSpans = spans == null ? [] : spans;
         final resolvedObjects = inlineObjects == null ? [] : inlineObjects;
         final resolvedBreaks = lineBreakSpans == null ? [] : lineBreakSpans;
         final e = LineAdjustmentStageCoverageTestSupport.engine(shaper, hyphenate == true);
-        return e.layout(new LayoutInput(new TiqianTextContent(text, resolvedSpans, null, resolvedBreaks), null,
-            new ParagraphStyle(null, null, null, new Ic(0.0), null, null, new LineLengthGrid(false)), new LayoutConstraints(width), null, null, null, null,
-            resolvedObjects));
+        return Ok(ResultTools.propagate(e.layout(new LayoutInput(new TiqianTextContent(text, resolvedSpans, null, resolvedBreaks), null,
+            new ParagraphStyle(null, null, null, new Ic(0.0), null, null, new LineLengthGrid(false)), ResultTools.propagate(LayoutConstraints.create(width)), null, null, null, null,
+            resolvedObjects))));
     }
 
     public static function renderLines(a:ReadOnlyArray<LineBox>):String {
@@ -104,14 +107,16 @@ class LineAdjustmentStageCoverageTestSupport {
         for (i in 0...r.clusters.length)
             if (r.clusters[i].text == text)
                 return r.clusters[i];
-        throw new TiqianNoSuchElementException(NoSuchElementError.Message("missing cluster " + text));
+        TracedAssertions.assertTrue(false, "clusterByText failed: " + Std.string(TiqianError.NoSuchElement("missing cluster " + text)));
+        return r.clusters[0];
     }
 
     public static function trimByReason(r:LayoutResult, reason:String):LineEdgeTrimDecisionInfo {
         for (i in 0...r.debug.lineEdgeTrimDecisions.length)
             if (r.debug.lineEdgeTrimDecisions[i].reason == reason)
                 return r.debug.lineEdgeTrimDecisions[i];
-        throw new TiqianNoSuchElementException(NoSuchElementError.Message("missing trim " + reason));
+        TracedAssertions.assertTrue(false, "trimByReason failed: " + Std.string(TiqianError.NoSuchElement("missing trim " + reason)));
+        return r.debug.lineEdgeTrimDecisions[0];
     }
 
     public static function trimsByReason(r:LayoutResult, reason:String):Array<LineEdgeTrimDecisionInfo> {
@@ -168,8 +173,8 @@ class ZeroSpaceShaper implements TextShaper {
         delegate = new ExplainableStubTextShaper();
     }
 
-    public function shape(input:ShapingInput):std.Result<ShapingResult, org.tiqian.shaping.TextShaper.ShapingError> {
-        final shaped = std.Result.ResultTools.try_(delegate.shape(input));
+    public function shape(input:ShapingInput):Result<ShapingResult, org.tiqian.shaping.TextShaper.ShapingError> {
+        final shaped = ResultTools.propagate(delegate.shape(input));
         final clusters:Array<Cluster> = [];
         for (i in 0...shaped.clusters.length) {
             final c = shaped.clusters[i];

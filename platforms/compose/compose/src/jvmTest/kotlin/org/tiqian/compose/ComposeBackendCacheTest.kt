@@ -111,13 +111,13 @@ class ComposeBackendCacheTest {
         val input = LayoutInput(
             content = TiqianTextContent("宽度变化仍然重新断行，但不应重复塑形和读取字体度量。"),
             textStyle = TextStyle(fontSize = 20f),
-            constraints = LayoutConstraints(maxWidth = 220f),
+            constraints = LayoutConstraints.create(maxWidth = 220f),
         )
 
         val wide = engine.layout(input)
         val coldShapingCalls = shapingCalls
         val coldMetricsCalls = metricsCalls
-        val narrow = engine.layout(input.copy(constraints = LayoutConstraints(maxWidth = 140f)))
+        val narrow = engine.layout(input.copy(constraints = LayoutConstraints.create(maxWidth = 140f)))
 
         assertNotEquals(
             wide.lines.map { it.range },

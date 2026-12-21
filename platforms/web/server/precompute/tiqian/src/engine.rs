@@ -25,15 +25,13 @@ use std::rc::Rc;
 use tiqian_engine::org::tiqian::clreq::clreq_profile_resolver::ClreqProfileResolver;
 use tiqian_engine::org::tiqian::core::layout_input::LayoutInput;
 use tiqian_engine::org::tiqian::core::layout_result::LayoutResult;
+use tiqian_engine::org::tiqian::core::tiqian_error::TiqianError;
 use tiqian_engine::org::tiqian::font::font_metrics::{FontMetricsNormalizer, FontMetricsResolver};
 use tiqian_engine::org::tiqian::font::font_policy::FallbackResolver;
 use tiqian_engine::org::tiqian::font::font_role_context::FontRoleClassifier;
 use tiqian_engine::org::tiqian::layout::justifier::Justifier;
 use tiqian_engine::org::tiqian::layout::line_breaker::LineBreaker;
-use tiqian_engine::org::tiqian::layout::paragraph_layout_engine::{
-    ExplainableStubParagraphLayoutEngine,
-    ParagraphLayoutEngineLayoutWithRejectedTechnicalTiersFault,
-};
+use tiqian_engine::org::tiqian::layout::paragraph_layout_engine::ExplainableStubParagraphLayoutEngine;
 use tiqian_engine::org::tiqian::layout::punctuation_model::{
     PunctuationAtomBuilder, PunctuationSpacingCompressor,
 };
@@ -98,8 +96,7 @@ impl Engine {
             components.annotation_cache,
             components.measure_spacing_carrier_advance,
             components.records_debug_info,
-        )
-        .map_err(named_new)?;
+        );
         Ok(Self { inner })
     }
 
@@ -111,27 +108,9 @@ impl Engine {
     }
 }
 
-/// The constructor's only fault is the range error of its default fallback
-/// resolver: the default hyphenator is a lazy slot (ADR 0029), so constructing
-/// the engine no longer parses hyphenation patterns. The range error carries the
-/// engine's published sentence.
-fn named_new(
-    error: tiqian_engine::org::tiqian::core::tiqian_illegal_argument_exception::TextRangeError,
-) -> NamedError {
+/// Converts the generated `TiqianError` into the named error surface.
+fn named(error: TiqianError) -> NamedError {
     NamedError(error.to_string())
-}
-
-/// Flattens the generated layout fault union into the named error surface. The
-/// range faults carry the engine's published sentences; the remaining stage
-/// faults render through their generated `Display`.
-fn named(fault: ParagraphLayoutEngineLayoutWithRejectedTechnicalTiersFault) -> NamedError {
-    let text = match fault {
-        ParagraphLayoutEngineLayoutWithRejectedTechnicalTiersFault::TextRangeErrorFault(error) => {
-            error.to_string()
-        }
-        other => other.to_string(),
-    };
-    NamedError(text)
 }
 
 #[cfg(test)]
@@ -148,7 +127,7 @@ mod tests {
         let mut engine = Engine::new(EngineComponents::default())
             .expect("default components satisfy the generated constructor");
         let content = TiqianTextContent::new(&UString::from("正文"), None, None, None, None);
-        let constraints = LayoutConstraints::new(320.0, None, None)
+        let constraints = LayoutConstraints::layout_constraints_create(320.0, None, None)
             .expect("fixture width is positive");
         let input =
             LayoutInput::new(content, None, None, constraints, None, None, None, None, None);
@@ -173,7 +152,7 @@ mod tests {
         let mut engine = Engine::new(components)
             .expect("injected components satisfy the generated constructor");
         let content = TiqianTextContent::new(&UString::from("句号后换行。"), None, None, None, None);
-        let constraints = LayoutConstraints::new(160.0, None, None)
+        let constraints = LayoutConstraints::layout_constraints_create(160.0, None, None)
             .expect("fixture width is positive");
         let input =
             LayoutInput::new(content, None, None, constraints, None, None, None, None, None);
@@ -189,7 +168,7 @@ mod tests {
         // sentence; the same sentence reaches NamedError when a fault union
         // carries it across the facade.
         let error =
-            LayoutConstraints::new(0.0, None, None).expect_err("zero width is rejected");
+            LayoutConstraints::layout_constraints_create(0.0, None, None).expect_err("zero width is rejected");
         let named = NamedError(error.to_string());
         assert!(named.name().contains("maxWidth"));
     }

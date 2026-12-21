@@ -15,6 +15,7 @@ import org.tiqian.core.ParagraphStyle;
 import org.tiqian.core.TextRange;
 import org.tiqian.core.TextSpan;
 import org.tiqian.core.TextStyle;
+import org.tiqian.core.TiqianError;
 import org.tiqian.core.TiqianTextContent;
 import org.tiqian.core.TiqianIllegalArgumentException;
 import org.tiqian.core.TextRangeError;
@@ -27,6 +28,7 @@ import org.tiqian.layout.PlanLowering;
 import org.tiqian.layout.PreparedParagraph.PlanWithDiagnostics;
 import org.tiqian.layout.PreparedParagraph.PreparedParagraphFns;
 import org.tiqian.layout.WidthIndependentAnnotationCache.LruWidthIndependentAnnotationCache;
+import org.tiqian.protocol.NamedErrorNames;
 import org.tiqian.protocol.ParagraphRequest;
 import org.tiqian.protocol.Plan;
 import std.Result;
@@ -48,17 +50,7 @@ class CallbackTextShaper implements TextShaper {
     }
 
     public function shape(input:ShapingInput):Result<ShapingResult, ShapingError> {
-        var out:Null<ShapingResult> = null;
-        var errMsg:Null<String> = null;
-        try {
-            out = shapeFn(input);
-        } catch (error:org.tiqian.core.IllegalStateException) {
-            errMsg = error.message;
-        }
-        if (out != null) {
-            return Ok(out);
-        }
-        return Err(Failed(errMsg != null ? errMsg : "shaping failed"));
+        return Ok(shapeFn(input));
     }
 }
 
@@ -82,56 +74,152 @@ class CallbackFontMetricsResolver implements FontMetricsResolver {
 class PreparedParagraphLayout {
     public static function toPlanWithDiagnostics(request:ParagraphRequest, zeroAdvanceEpsilonPx:Float,
             callbacks:PreparedParagraphCallbacks, cache:LruWidthIndependentAnnotationCache,
-            renderEvidenceOverride:Null<Bool>):PlanWithDiagnostics {
+            renderEvidenceOverride:Null<Bool>):Result<PlanWithDiagnostics, String> {
         final model = PreparedParagraphRequest.normalize(request);
-        PreparedParagraphRequest.validate(model);
-        final result = layout(model, callbacks, cache);
+        var valErr1:Null<String> = null;
+        switch (PreparedParagraphRequest.validate(model)) {
+            case Ok(_): valErr1 = null;
+            case Err(issue): valErr1 = NamedErrorNames.describe(issue);
+        }
+        if (valErr1 != null)
+            return Err(valErr1);
+        var result:Null<LayoutResult> = null;
+        var layoutErr1:Null<String> = null;
+        switch (layout(model, callbacks, cache)) {
+            case Ok(r): result = r;
+            case Err(err): layoutErr1 = err;
+        }
+        if (layoutErr1 != null || result == null)
+            return Err(layoutErr1 != null ? layoutErr1 : "layout failed");
         final renderEvidence = renderEvidenceOverride == null ? shouldRenderEvidence(model, result) : renderEvidenceOverride;
-        return PreparedParagraphFns.toPlanWithDiagnostics(result, renderEvidence, zeroAdvanceEpsilonPx);
+        return Ok(PreparedParagraphFns.toPlanWithDiagnostics(result, renderEvidence, zeroAdvanceEpsilonPx));
     }
 
     public static function toPlan(request:ParagraphRequest, callbacks:PreparedParagraphCallbacks,
-            cache:LruWidthIndependentAnnotationCache, renderEvidenceOverride:Null<Bool>):Plan {
+            cache:LruWidthIndependentAnnotationCache, renderEvidenceOverride:Null<Bool>):Result<Plan, String> {
         final model = PreparedParagraphRequest.normalize(request);
-        PreparedParagraphRequest.validate(model);
-        final result = layout(model, callbacks, cache);
+        var valErr2:Null<String> = null;
+        switch (PreparedParagraphRequest.validate(model)) {
+            case Ok(_): valErr2 = null;
+            case Err(issue): valErr2 = NamedErrorNames.describe(issue);
+        }
+        if (valErr2 != null)
+            return Err(valErr2);
+        var result:Null<LayoutResult> = null;
+        var layoutErr2:Null<String> = null;
+        switch (layout(model, callbacks, cache)) {
+            case Ok(r): result = r;
+            case Err(err): layoutErr2 = err;
+        }
+        if (layoutErr2 != null || result == null)
+            return Err(layoutErr2 != null ? layoutErr2 : "layout failed");
         final renderEvidence = renderEvidenceOverride == null ? shouldRenderEvidence(model, result) : renderEvidenceOverride;
-        return PlanLowering.toPlan(result, renderEvidence);
+        return Ok(PlanLowering.toPlan(result, renderEvidence));
     }
 
     static function layout(model:ParagraphRequest, callbacks:PreparedParagraphCallbacks,
-            cache:LruWidthIndependentAnnotationCache):LayoutResult {
+            cache:LruWidthIndependentAnnotationCache):Result<LayoutResult, String> {
         final textSpans = [];
         for (span in model.textSpans) {
-            textSpans.push(new TextSpan(new TextRange(span.start, span.end), new TextStyle(nonBlank(span.families),
+            var range:Null<TextRange> = null;
+            var rErr:Null<String> = null;
+            switch (TextRange.create(span.start, span.end)) {
+                case Ok(r): range = r;
+                case Err(e): rErr = TiqianErrors.message(e);
+            }
+            if (rErr != null || range == null)
+                return Err(rErr != null ? rErr : "invalid text span range");
+            textSpans.push(new TextSpan(range, new TextStyle(nonBlank(span.families),
                 span.fontSizePx, model.locale, span.fontWeight, span.italic, span.baselineShift)));
         }
         final lineBreakSpans = [];
         for (span in model.lineBreakSpans) {
-            lineBreakSpans.push(new LineBreakSpan(new TextRange(span.start, span.end), lineBreakPolicy(span.policy)));
+            var policy:Null<LineBreakPolicy> = null;
+            var pErr:Null<String> = null;
+            switch (lineBreakPolicy(span.policy)) {
+                case Ok(p): policy = p;
+                case Err(err): pErr = err;
+            }
+            if (pErr != null || policy == null)
+                return Err(pErr != null ? pErr : "invalid line break policy");
+            var range:Null<TextRange> = null;
+            var rErr:Null<String> = null;
+            switch (TextRange.create(span.start, span.end)) {
+                case Ok(r): range = r;
+                case Err(e): rErr = TiqianErrors.message(e);
+            }
+            if (rErr != null || range == null)
+                return Err(rErr != null ? rErr : "invalid line break span range");
+            lineBreakSpans.push(new LineBreakSpan(range, policy));
         }
         final content = new TiqianTextContent(model.text, textSpans, model.sourceBoundaries, lineBreakSpans);
         final decorations = [];
         for (decoration in model.decorations) {
-            decorations.push(new DecorationSpan(new TextRange(decoration.start, decoration.end), decorationKind(decoration.kind)));
+            var kind:Null<DecorationKind> = null;
+            var kErr:Null<String> = null;
+            switch (decorationKind(decoration.kind)) {
+                case Ok(k): kind = k;
+                case Err(err): kErr = err;
+            }
+            if (kErr != null || kind == null)
+                return Err(kErr != null ? kErr : "invalid decoration kind");
+            var range:Null<TextRange> = null;
+            var rErr:Null<String> = null;
+            switch (TextRange.create(decoration.start, decoration.end)) {
+                case Ok(r): range = r;
+                case Err(e): rErr = TiqianErrors.message(e);
+            }
+            if (rErr != null || range == null)
+                return Err(rErr != null ? rErr : "invalid decoration range");
+            decorations.push(new DecorationSpan(range, kind));
         }
         final inlineBoxes = [];
         for (box in model.inlineBoxes) {
-            inlineBoxes.push(new InlineBoxSpan(new TextRange(box.start, box.end), box.inlineStart, box.inlineEnd,
-                inlineBoxOuterSpacing(box.outerSpacing)));
+            var spacing:Null<InlineBoxOuterSpacing> = null;
+            var sErr:Null<String> = null;
+            switch (inlineBoxOuterSpacing(box.outerSpacing)) {
+                case Ok(s): spacing = s;
+                case Err(err): sErr = err;
+            }
+            if (sErr != null || spacing == null)
+                return Err(sErr != null ? sErr : "invalid inline box spacing");
+            var range:Null<TextRange> = null;
+            var rErr:Null<String> = null;
+            switch (TextRange.create(box.start, box.end)) {
+                case Ok(r): range = r;
+                case Err(e): rErr = TiqianErrors.message(e);
+            }
+            if (rErr != null || range == null)
+                return Err(rErr != null ? rErr : "invalid inline box range");
+            inlineBoxes.push(new InlineBoxSpan(range, box.inlineStart, box.inlineEnd, spacing));
         }
         final inlineObjects = [];
         for (object in model.inlineObjects) {
-            inlineObjects.push(new InlineObjectSpan(new TextRange(object.start, object.end), object.advance, object.ascent,
-                object.descent));
+            var range:Null<TextRange> = null;
+            var rErr:Null<String> = null;
+            switch (TextRange.create(object.start, object.end)) {
+                case Ok(r): range = r;
+                case Err(e): rErr = TiqianErrors.message(e);
+            }
+            if (rErr != null || range == null)
+                return Err(rErr != null ? rErr : "invalid inline object range");
+            inlineObjects.push(new InlineObjectSpan(range, object.advance, object.ascent, object.descent));
         }
         final gapEm = model.emphasisDotGapEm == null ? 0.1 : model.emphasisDotGapEm;
+        var constraints:Null<LayoutConstraints> = null;
+        var cErr:Null<String> = null;
+        switch (LayoutConstraints.create(model.maxWidthPx)) {
+            case Ok(c): constraints = c;
+            case Err(e): cErr = TiqianErrors.message(e);
+        }
+        if (cErr != null || constraints == null)
+            return Err(cErr != null ? cErr : "invalid layout constraints");
         final input = new LayoutInput(
             content,
             new TextStyle(nonBlank(model.fontFamilies), model.fontSizePx, model.locale, model.fontWeight, model.italic),
             new ParagraphStyle(null, null, model.lineHeightPx, model.firstLineIndentIc, null, null,
                 new LineLengthGrid(model.lineLengthGridEnabled), null, null, gapEm),
-            new LayoutConstraints(model.maxWidthPx),
+            constraints,
             null,
             decorations,
             null,
@@ -141,7 +229,10 @@ class PreparedParagraphLayout {
         final engine = new ExplainableStubParagraphLayoutEngine(null, null, null,
             new CallbackFontMetricsResolver(callbacks.resolve), null, null, null, null, new LookaheadLineBreaker(), null,
             new CallbackTextShaper(callbacks.shape), null, cache, true);
-        return engine.layout(input);
+        return switch (engine.layout(input)) {
+            case Ok(r): Ok(r);
+            case Err(e): Err(TiqianErrors.message(e));
+        };
     }
 
     static function shouldRenderEvidence(model:ParagraphRequest, result:LayoutResult):Bool {
@@ -157,26 +248,26 @@ class PreparedParagraphLayout {
         return out;
     }
 
-    static function lineBreakPolicy(name:String):LineBreakPolicy {
-        if (name == "ProgressiveTechnical") return ProgressiveTechnical;
-        throw invalidEnum("org.tiqian.core.LineBreakPolicy.", name);
+    static function lineBreakPolicy(name:String):Result<LineBreakPolicy, String> {
+        if (name == "ProgressiveTechnical") return Ok(ProgressiveTechnical);
+        return Err(invalidEnumMessage("org.tiqian.core.LineBreakPolicy.", name));
     }
 
-    static function decorationKind(name:String):DecorationKind {
-        if (name == "Emphasis") return Emphasis;
-        if (name == "Mourning") return Mourning;
-        if (name == "ProperNoun") return ProperNoun;
-        if (name == "BookTitle") return BookTitle;
-        throw invalidEnum("org.tiqian.core.DecorationKind.", name);
+    static function decorationKind(name:String):Result<DecorationKind, String> {
+        if (name == "Emphasis") return Ok(Emphasis);
+        if (name == "Mourning") return Ok(Mourning);
+        if (name == "ProperNoun") return Ok(ProperNoun);
+        if (name == "BookTitle") return Ok(BookTitle);
+        return Err(invalidEnumMessage("org.tiqian.core.DecorationKind.", name));
     }
 
-    static function inlineBoxOuterSpacing(name:String):InlineBoxOuterSpacing {
-        if (name == "Narrow") return Narrow;
-        if (name == "Source") return Source;
-        throw invalidEnum("org.tiqian.core.InlineBoxOuterSpacing.", name);
+    static function inlineBoxOuterSpacing(name:String):Result<InlineBoxOuterSpacing, String> {
+        if (name == "Narrow") return Ok(Narrow);
+        if (name == "Source") return Ok(Source);
+        return Err(invalidEnumMessage("org.tiqian.core.InlineBoxOuterSpacing.", name));
     }
 
-    static function invalidEnum(qualified:String, name:String):TiqianIllegalArgumentException {
-        return new TiqianIllegalArgumentException(TextRangeError.Message("No enum constant " + qualified + name));
+    static function invalidEnumMessage(qualified:String, name:String):String {
+        return "No enum constant " + qualified + name;
     }
 }

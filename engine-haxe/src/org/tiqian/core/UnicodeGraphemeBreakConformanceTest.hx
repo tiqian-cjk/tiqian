@@ -3,16 +3,17 @@ package org.tiqian.core;
 import org.tiqian.test.trace.TestTraceRecorder;
 import org.tiqian.test.trace.TracedAssertions;
 
+import std.Result;
 class UnicodeGraphemeBreakConformanceTest {
     @:test
-    public static function sourceBoundariesMatchEveryGraphemeBreakTestCase():Void {
+    public static function sourceBoundariesMatchEveryGraphemeBreakTestCase():Result<Bool, TiqianError> {
         new TestTraceRecorder("UnicodeGraphemeBreakConformanceTest").section("sourceBoundariesMatchEveryGraphemeBreakTestCase");
         final units:Array<Int> = UnicodeGraphemeBreakTestSource.TEST_UNITS;
         final lines:Array<Int> = UnicodeGraphemeBreakConformanceTestHelpers.caseLines(units);
         final failures:Array<String> = [];
         var index:Int = 0;
         while (index < lines.length) {
-            final failure:String = UnicodeGraphemeBreakConformanceTestHelpers.checkCase(units, lines[index], lines[index + 1]);
+            final failure:String = ResultTools.propagate(UnicodeGraphemeBreakConformanceTestHelpers.checkCase(units, lines[index], lines[index + 1]));
             if (failure.length > 0) {
                 failures.push(failure);
             }
@@ -20,6 +21,8 @@ class UnicodeGraphemeBreakConformanceTest {
         }
         TracedAssertions.assertEqualsInt(853, Std.int(lines.length / 2));
         TracedAssertions.assertEqualsRendered("", failures.join("\n"));
+    
+        return Ok(true);
     }
 
     public static function flushTestTrace():Void {
@@ -53,7 +56,7 @@ class UnicodeGraphemeBreakConformanceTestHelpers {
     }
 
     /** Empty when the boundaries match; otherwise the case line with both boundary lists. */
-    public static function checkCase(units:Array<Int>, start:Int, end:Int):String {
+    public static function checkCase(units:Array<Int>, start:Int, end:Int):Result<String, TiqianError> {
         final text = new StringBuf();
         final expected:Array<Int> = [];
         var offset:Int = 0;
@@ -76,11 +79,11 @@ class UnicodeGraphemeBreakConformanceTestHelpers {
             }
         }
         final source:String = text.toString();
-        final actual:Array<Int> = SourceInteractionBoundaries.interactionBoundaries(source, new TextRange(0, source.length));
+        final actual:Array<Int> = SourceInteractionBoundaries.interactionBoundaries(source, ResultTools.propagate(TextRange.create(0, source.length)));
         final expectedText:String = render(expected);
         final actualText:String = render(actual);
         if (expectedText == actualText) {
-            return "";
+            return Ok("");
         }
         final line = new StringBuf();
         var lineIndex:Int = start;
@@ -88,7 +91,7 @@ class UnicodeGraphemeBreakConformanceTestHelpers {
             line.add(String.fromCharCode(units[lineIndex]));
             lineIndex++;
         }
-        return line.toString() + " expected " + expectedText + " actual " + actualText;
+        return Ok(line.toString() + " expected " + expectedText + " actual " + actualText);
     }
 
     private static function hexValue(unit:Int):Int {

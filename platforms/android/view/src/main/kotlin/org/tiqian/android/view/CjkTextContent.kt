@@ -63,7 +63,7 @@ data class CjkTextContent(
             ),
             textStyle = textStyle,
             paragraphStyle = paragraphStyle,
-            constraints = LayoutConstraints(
+            constraints = LayoutConstraints.create(
                 maxWidth = maxWidth,
                 maxHeight = maxHeight,
                 maxLines = maxLines,

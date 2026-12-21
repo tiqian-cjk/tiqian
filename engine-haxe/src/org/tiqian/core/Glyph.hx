@@ -1,5 +1,7 @@
 package org.tiqian.core;
 
+import std.Result;
+
 @:dataClass
 class Glyph {
     public final id:Int;
@@ -12,9 +14,16 @@ class Glyph {
     public final haltAdvance:Null<Float>;
     public final haltPlacementX:Null<Float>;
 
-    public function new(id:Int, clusterRange:TextRange, advance:Float, ?x:Null<Float>, ?y:Null<Float>, ?renderFontKey:Null<String>, ?bounds:Null<Rect>,
+    public static function create(id:Int, clusterRange:TextRange, advance:Float, ?x:Null<Float>, ?y:Null<Float>, ?renderFontKey:Null<String>,
+            ?bounds:Null<Rect>, ?haltAdvance:Null<Float>, ?haltPlacementX:Null<Float>):Result<Glyph, TiqianError> {
+        if (id < 0 || id > 65535) {
+            return Err(InvalidState("Glyph id outside the OpenType uint16 range: " + id));
+        }
+        return Ok(new Glyph(id, clusterRange, advance, x, y, renderFontKey, bounds, haltAdvance, haltPlacementX));
+    }
+
+    private function new(id:Int, clusterRange:TextRange, advance:Float, ?x:Null<Float>, ?y:Null<Float>, ?renderFontKey:Null<String>, ?bounds:Null<Rect>,
             ?haltAdvance:Null<Float>, ?haltPlacementX:Null<Float>) {
-        if (id < 0 || id > 65535) throw new IllegalStateException("Glyph id outside the OpenType uint16 range: " + id);
         this.id = id;
         this.clusterRange = clusterRange;
         this.advance = advance;

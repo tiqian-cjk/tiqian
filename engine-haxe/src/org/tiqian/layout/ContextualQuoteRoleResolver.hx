@@ -2,6 +2,7 @@ package org.tiqian.layout;
 
 using std.Functional;
 
+import org.tiqian.core.TiqianError;
 import org.tiqian.core.UnicodeEastAsianSpacing;
 import org.tiqian.core.UnicodeScriptEvidence;
 import org.tiqian.core.UnicodeScriptEvidenceClassifier;
@@ -11,6 +12,7 @@ import org.tiqian.font.FontRole;
 import org.tiqian.font.FontRoleContext;
 import org.tiqian.layout.QuotePairAnalyzer.QuotePair;
 import org.tiqian.layout.QuotePairAnalyzer.QuoteRoleDecision;
+import std.Result;
 import std.SortedMap;
 import std.SortedSet;
 
@@ -47,7 +49,7 @@ class ContextualQuoteRoleResolver {
         parentByPair = parentBuilder.build();
     }
 
-    public function resolve():Array<QuoteRoleDecision> {
+    public function resolve():Result<Array<QuoteRoleDecision>, TiqianError> {
         final decisions:Array<QuoteRoleDecision> = [];
         final resolvedPairs:SortedMapBuilder<Int, FontRole> = SortedMap.builder();
         final ordered:Array<QuotePair> = pairs.sortedBy(function(pair:QuotePair):Int return pair.openIndex);
@@ -55,7 +57,7 @@ class ContextualQuoteRoleResolver {
         while (oi < ordered.length) {
             final pair = ordered[oi];
             oi++;
-            final resolution:Resolution = resolvePair(pair, resolvedPairs);
+            final resolution:Resolution = ResultTools.propagate(resolvePair(pair, resolvedPairs));
             resolvedPairs.put(pair.openIndex, resolution.role);
             decisions.push(new QuoteRoleDecision(pair.openIndex, resolution.role, resolution.source, resolution.reason));
             decisions.push(new QuoteRoleDecision(pair.closeIndex, resolution.role, resolution.source, resolution.reason));
@@ -73,67 +75,67 @@ class ContextualQuoteRoleResolver {
         for (index in 0...text.length) {
             if (pairedIndices.has(index) || !isAmbiguousCurlyQuote(text.charCodeAt(index)))
                 continue;
-            final resolution:Resolution = resolveUnmatched(index);
+            final resolution:Resolution = ResultTools.propagate(resolveUnmatched(index));
             decisions.push(new QuoteRoleDecision(index, resolution.role, resolution.source, resolution.reason));
         }
         final sorted = decisions.sortedBy(function(d:QuoteRoleDecision):Int return d.index);
-        return sorted;
+        return Ok(sorted);
     }
 
-    private function resolvePair(pair:QuotePair, resolvedPairs:SortedMapBuilder<Int, FontRole>):Resolution {
+    private function resolvePair(pair:QuotePair, resolvedPairs:SortedMapBuilder<Int, FontRole>):Result<Resolution, TiqianError> {
         final parent:Null<QuotePair> = parentByPair.get(pair.openIndex);
         final enclosingStart:Int = parent == null ? 0 : parent.openIndex + 1;
         final enclosingEnd:Int = parent == null ? text.length : parent.closeIndex;
         final outerEvidence:ScriptEvidence = new ScriptEvidence(this);
-        outerEvidence.addRange(enclosingStart, pair.openIndex);
-        outerEvidence.addRange(pair.closeIndex + 1, enclosingEnd);
+        ResultTools.propagate(outerEvidence.addRange(enclosingStart, pair.openIndex));
+        ResultTools.propagate(outerEvidence.addRange(pair.closeIndex + 1, enclosingEnd));
         final contentEvidence:ScriptEvidence = new ScriptEvidence(this);
-        contentEvidence.addRange(pair.openIndex + 1, pair.closeIndex);
+        ResultTools.propagate(contentEvidence.addRange(pair.openIndex + 1, pair.closeIndex));
 
         if (charAt(pair.openIndex - 1) != null
             && isAsciiSpaceOrTab(charAt(pair.openIndex - 1))
             && contentEvidence.hasWestern
             && !contentEvidence.hasCjk) {
-            return new Resolution(FontRole.WesternText, "DelimitedWesternQuotationRun", "whitespace-delimited-wholly-western-quotation");
+            return Ok(new Resolution(FontRole.WesternText, "DelimitedWesternQuotationRun", "whitespace-delimited-wholly-western-quotation"));
         }
-        if (isNonCjkWordInternalQuotePair(pair)) {
-            return new Resolution(FontRole.WesternText, "NonCjkWordInternalQuotePair", "non-cjk-word-internal-quotation");
+        if (ResultTools.propagate(isNonCjkWordInternalQuotePair(pair))) {
+            return Ok(new Resolution(FontRole.WesternText, "NonCjkWordInternalQuotePair", "non-cjk-word-internal-quotation"));
         }
         final outerRole:Null<FontRole> = outerEvidence.unambiguousRole();
         if (outerRole != null) {
-            return new Resolution(outerRole, "PairedPunctuationOuterScriptContext", "quote-pair-inherits-enclosing-level-script");
+            return Ok(new Resolution(outerRole, "PairedPunctuationOuterScriptContext", "quote-pair-inherits-enclosing-level-script"));
         }
         if (outerEvidence.isMixed)
-            return paragraphLanguageResolution("mixed-enclosing-level-script");
+            return Ok(paragraphLanguageResolution("mixed-enclosing-level-script"));
         if (parent != null) {
             final enclosingRole:Null<FontRole> = resolvedPairs.get(parent.openIndex);
             if (enclosingRole != null)
-                return new Resolution(enclosingRole, "PairedPunctuationEnclosingQuoteContext", "quote-pair-inherits-enclosing-quotation");
+                return Ok(new Resolution(enclosingRole, "PairedPunctuationEnclosingQuoteContext", "quote-pair-inherits-enclosing-quotation"));
         }
         final contentRole:Null<FontRole> = contentEvidence.unambiguousRole();
         if (contentRole != null)
-            return new Resolution(contentRole, "PairedPunctuationContentScriptContext", "quoted-content-script");
-        return paragraphLanguageResolution(contentEvidence.isMixed ? "mixed-quoted-content" : "no-strong-script-context");
+            return Ok(new Resolution(contentRole, "PairedPunctuationContentScriptContext", "quoted-content-script"));
+        return Ok(paragraphLanguageResolution(contentEvidence.isMixed ? "mixed-quoted-content" : "no-strong-script-context"));
     }
 
-    private function resolveUnmatched(index:Int):Resolution {
-        if (text.charCodeAt(index) == 0x2019 && isNonCjkInWordApostrophe(index))
-            return new Resolution(FontRole.WesternText, "NonCjkInWordApostrophe", "non-cjk-in-word-apostrophe");
-        if (isDigitBoundClosingQuote(index))
-            return new Resolution(FontRole.WesternText, "NumericPrimeUnmatchedQuote", "digit-bound-unmatched-quote-as-prime");
-        final leftRole:Null<FontRole> = nearestStrongScriptRole(index - 1, -1);
-        final rightRole:Null<FontRole> = nearestStrongScriptRole(index + 1, 1);
+    private function resolveUnmatched(index:Int):Result<Resolution, TiqianError> {
+        if (text.charCodeAt(index) == 0x2019 && ResultTools.propagate(isNonCjkInWordApostrophe(index)))
+            return Ok(new Resolution(FontRole.WesternText, "NonCjkInWordApostrophe", "non-cjk-in-word-apostrophe"));
+        if (ResultTools.propagate(isDigitBoundClosingQuote(index)))
+            return Ok(new Resolution(FontRole.WesternText, "NumericPrimeUnmatchedQuote", "digit-bound-unmatched-quote-as-prime"));
+        final leftRole:Null<FontRole> = ResultTools.propagate(nearestStrongScriptRole(index - 1, -1));
+        final rightRole:Null<FontRole> = ResultTools.propagate(nearestStrongScriptRole(index + 1, 1));
         if (isAsciiSpaceOrTab(charAt(index - 1)) && rightRole == FontRole.WesternText)
-            return new Resolution(FontRole.WesternText, "DelimitedUnmatchedWesternQuote", "whitespace-delimited-unmatched-western-quote");
+            return Ok(new Resolution(FontRole.WesternText, "DelimitedUnmatchedWesternQuote", "whitespace-delimited-unmatched-western-quote"));
         if (leftRole != null && (rightRole == null || rightRole == leftRole))
-            return new Resolution(leftRole, "UnmatchedQuoteSurroundingScriptContext", "unmatched-quote-surrounding-script");
+            return Ok(new Resolution(leftRole, "UnmatchedQuoteSurroundingScriptContext", "unmatched-quote-surrounding-script"));
         if (rightRole != null && leftRole == null)
-            return new Resolution(rightRole, "UnmatchedQuoteSurroundingScriptContext", "unmatched-quote-surrounding-script");
+            return Ok(new Resolution(rightRole, "UnmatchedQuoteSurroundingScriptContext", "unmatched-quote-surrounding-script"));
         final reason:String = leftRole != null && rightRole != null ? "conflicting-unmatched-quote-context" : "no-unmatched-quote-context";
-        return paragraphLanguageResolution(reason);
+        return Ok(paragraphLanguageResolution(reason));
     }
 
-    private function nearestStrongScriptRole(startIndex:Int, direction:Int):Null<FontRole> {
+    private function nearestStrongScriptRole(startIndex:Int, direction:Int):Result<Null<FontRole>, TiqianError> {
         var index:Int = startIndex;
         while (index >= 0 && index < text.length) {
             if (direction < 0) {
@@ -154,12 +156,12 @@ class ContextualQuoteRoleResolver {
                 && index > 0
                 && isHighSurrogate(text.charCodeAt(index - 1)) ? index - 1 : index;
             final length:Int = codePointLengthAt(scalarStart, text.length);
-            final role:Null<FontRole> = strongScriptRole(scalarStart, length);
+            final role:Null<FontRole> = ResultTools.propagate(strongScriptRole(scalarStart, length));
             if (role != null)
-                return role;
+                return Ok(role);
             index = direction < 0 ? scalarStart - 1 : scalarStart + length;
         }
-        return null;
+        return Ok(null);
     }
 
     private function paragraphLanguageResolution(reason:String):Resolution {
@@ -182,51 +184,79 @@ class ContextualQuoteRoleResolver {
         return result;
     }
 
-    private function strongScriptRole(index:Int, length:Int):Null<FontRole> {
-        final evidence = UnicodeScriptEvidenceClassifier.classify(codePointAt(index, index + length));
-        return switch (evidence) {
-            case UnicodeScriptEvidence.EastAsian: FontRole.CjkPunctuation;
-            case UnicodeScriptEvidence.Other: FontRole.WesternText;
-            case UnicodeScriptEvidence.Neutral: null;
-        };
+    private function strongScriptRole(index:Int, length:Int):Result<Null<FontRole>, TiqianError> {
+        switch (UnicodeScriptEvidenceClassifier.classify(codePointAt(index, index + length))) {
+            case Ok(ev):
+                switch (ev) {
+                    case UnicodeScriptEvidence.EastAsian:
+                        return Ok(FontRole.CjkPunctuation);
+                    case UnicodeScriptEvidence.Other:
+                        return Ok(FontRole.WesternText);
+                    case UnicodeScriptEvidence.Neutral:
+                        return Ok(null);
+                }
+            case Err(e):
+                return Err(e);
+        }
     }
 
-    private function isNonCjkInWordApostrophe(index:Int):Bool {
+    private function isNonCjkInWordApostrophe(index:Int):Result<Bool, TiqianError> {
         final before:Null<Int> = codePointBefore(index);
         final after:Null<Int> = codePointAtOrNull(index + 1);
-        return before != null
-            && after != null
-            && isNonCjkWordCharacter(before)
-            && isNonCjkWordCharacter(after)
-            && (isNonCjkNonNumericWordCharacter(before) || isNonCjkNonNumericWordCharacter(after));
+        if (before == null || after == null)
+            return Ok(false);
+        if (!ResultTools.propagate(isNonCjkWordCharacter(before)) || !ResultTools.propagate(isNonCjkWordCharacter(after)))
+            return Ok(false);
+        if (ResultTools.propagate(isNonCjkNonNumericWordCharacter(before)))
+            return Ok(true);
+        return isNonCjkNonNumericWordCharacter(after);
     }
 
-    private function isDigitBoundClosingQuote(index:Int):Bool {
+    private function isDigitBoundClosingQuote(index:Int):Result<Bool, TiqianError> {
         final before:Null<Int> = codePointBefore(index);
-        return (text.charCodeAt(index) == 0x2019 || text.charCodeAt(index) == 0x201D) && before != null && UnicodeNumber.contains(before);
+        if ((text.charCodeAt(index) != 0x2019 && text.charCodeAt(index) != 0x201D) || before == null)
+            return Ok(false);
+        return UnicodeNumber.contains(before);
     }
 
-    private function isNonCjkWordInternalQuotePair(pair:QuotePair):Bool {
+    private function isNonCjkWordInternalQuotePair(pair:QuotePair):Result<Bool, TiqianError> {
         final before:Null<Int> = codePointBefore(pair.openIndex);
         final after:Null<Int> = codePointAtOrNull(pair.closeIndex + 1);
-        if (before == null || after == null || !isNonCjkNonNumericWordCharacter(before) || !isNonCjkNonNumericWordCharacter(after))
-            return false;
+        if (before == null || after == null)
+            return Ok(false);
+        if (!ResultTools.propagate(isNonCjkNonNumericWordCharacter(before)) || !ResultTools.propagate(isNonCjkNonNumericWordCharacter(after)))
+            return Ok(false);
         var index:Int = pair.openIndex + 1;
         while (index < pair.closeIndex) {
             final codePoint:Null<Int> = codePointAtOrNull(index);
-            if (codePoint == null || !isNonCjkWordCharacter(codePoint))
-                return false;
+            if (codePoint == null || !ResultTools.propagate(isNonCjkWordCharacter(codePoint)))
+                return Ok(false);
             index += codePoint > 0xFFFF ? 2 : 1;
         }
-        return true;
+        return Ok(true);
     }
 
-    private function isNonCjkWordCharacter(codePoint:Int):Bool
-        return UnicodeWordCharacter.contains(codePoint)
-            && UnicodeScriptEvidenceClassifier.classify(codePoint) != UnicodeScriptEvidence.EastAsian;
+    private function isNonCjkWordCharacter(codePoint:Int):Result<Bool, TiqianError> {
+        if (!ResultTools.propagate(UnicodeWordCharacter.contains(codePoint)))
+            return Ok(false);
+        switch (UnicodeScriptEvidenceClassifier.classify(codePoint)) {
+            case Ok(ev):
+                return Ok(ev != UnicodeScriptEvidence.EastAsian);
+            case Err(e):
+                return Err(e);
+        }
+    }
 
-    private function isNonCjkNonNumericWordCharacter(codePoint:Int):Bool
-        return isNonCjkWordCharacter(codePoint) && !UnicodeNumber.contains(codePoint) && !isFullwidth(codePoint);
+    private function isNonCjkNonNumericWordCharacter(codePoint:Int):Result<Bool, TiqianError> {
+        if (!ResultTools.propagate(isNonCjkWordCharacter(codePoint)) || isFullwidth(codePoint))
+            return Ok(false);
+        switch (UnicodeNumber.contains(codePoint)) {
+            case Ok(v):
+                return Ok(!v);
+            case Err(e):
+                return Err(e);
+        }
+    }
 
     private function isFullwidth(codePoint:Int):Bool
         return codePoint == 0x3000 || (codePoint >= 0xFF01 && codePoint <= 0xFF60) || (codePoint >= 0xFFE0 && codePoint <= 0xFFE6);
@@ -291,7 +321,7 @@ private class ScriptEvidence {
         this.resolver = resolver;
     }
 
-    public function addRange(start:Int, end:Int):Void {
+    public function addRange(start:Int, end:Int):Result<Bool, TiqianError> {
         var index:Int = start;
         while (index < end) {
             final nested:Null<QuotePair> = resolver.pairByOpen.get(index);
@@ -300,13 +330,14 @@ private class ScriptEvidence {
                 continue;
             }
             final length:Int = resolver.codePointLengthAt(index, end);
-            final role:Null<FontRole> = resolver.strongScriptRole(index, length);
+            final role:Null<FontRole> = ResultTools.propagate(resolver.strongScriptRole(index, length));
             if (role == FontRole.CjkPunctuation)
                 hasCjk = true;
             else if (role == FontRole.WesternText)
                 hasWestern = true;
             index += length;
         }
+        return Ok(true);
     }
 
     public function unambiguousRole():Null<FontRole>

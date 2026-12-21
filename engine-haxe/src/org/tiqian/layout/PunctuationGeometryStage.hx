@@ -9,6 +9,7 @@ import org.tiqian.layout.PunctuationModel.PunctuationAtomBuilder;
 import org.tiqian.layout.PunctuationModel.PunctuationAtom;
 import org.tiqian.layout.PunctuationModel.PunctuationInkInput;
 import org.tiqian.clreq.PunctuationWidthPolicy;
+import std.Result;
 import std.SortedMap;
 import std.SortedSet;
 
@@ -107,11 +108,11 @@ class PunctuationGeometryStage {
     }
 
     public static function inlineObjectAttachedKinsoku(c:Array<Cluster>, attachments:Array<InlineObjectAttachedMark>, lineBreakClusters:Array<Cluster>,
-            level:KinsokuLevel, bodyLineWidth:Float, firstLineWidth:Float):ContextualKinsoku {
+            level:KinsokuLevel, bodyLineWidth:Float, firstLineWidth:Float):Result<ContextualKinsoku, TiqianError> {
         if (level == KinsokuLevel.None)
-            return emptyContextualKinsoku();
+            return Ok(emptyContextualKinsoku());
         if (c.length != lineBreakClusters.length)
-            throw new org.tiqian.core.TiqianIllegalArgumentException(Message("Inline-object kinsoku requires cluster-for-cluster line-break geometry"));
+            return Err(InvalidArgument("Inline-object kinsoku requires cluster-for-cluster line-break geometry"));
         final forbidden = SortedSet.builder();
         final unbreakableRanges:Array<IntRange> = [];
         final forcedHangable = SortedSet.builder();
@@ -157,15 +158,15 @@ class PunctuationGeometryStage {
             decisions.push(new ContextualKinsokuDecisionInfo(mark.range, mark.text, index, "LineStart",
                 attachment.separatorClusterIndices.length == 0 ? "InlineObjectAttachedKinsoku" : "InlineObjectAttachedKinsokuAcrossCollapsedSeparatorSpace"));
         }
-        return new ContextualKinsoku(forbidden.build(), unbreakableRanges, forcedHangable.build(), extendableHangRanges, decisions);
+        return Ok(new ContextualKinsoku(forbidden.build(), unbreakableRanges, forcedHangable.build(), extendableHangRanges, decisions));
     }
 
     public static function attachedAsciiPointMarkKinsoku(c:Array<Cluster>, clusterRoles:Array<FontRole>, lineBreakClusters:Array<Cluster>, level:KinsokuLevel,
-            bodyLineWidth:Float, firstLineWidth:Float):ContextualKinsoku {
+            bodyLineWidth:Float, firstLineWidth:Float):Result<ContextualKinsoku, TiqianError> {
         if (level == KinsokuLevel.None)
-            return emptyContextualKinsoku();
+            return Ok(emptyContextualKinsoku());
         if (c.length != lineBreakClusters.length)
-            throw new org.tiqian.core.TiqianIllegalArgumentException(Message("Contextual kinsoku requires cluster-for-cluster line-break geometry"));
+            return Err(InvalidArgument("Contextual kinsoku requires cluster-for-cluster line-break geometry"));
         final forbidden = SortedSet.builder();
         final unbreakableRanges:Array<IntRange> = [];
         final forcedHangable = SortedSet.builder();
@@ -226,7 +227,7 @@ class PunctuationGeometryStage {
             }
             index = runEnd + 1;
         }
-        return new ContextualKinsoku(forbidden.build(), unbreakableRanges, forcedHangable.build(), extendableHangRanges, decisions);
+        return Ok(new ContextualKinsoku(forbidden.build(), unbreakableRanges, forcedHangable.build(), extendableHangRanges, decisions));
     }
 
     public static function isCjkKinsokuRole(role:Null<FontRole>):Bool
@@ -261,8 +262,12 @@ class PunctuationGeometryStage {
                 i++;
             }
             final characterPen = AccurateSum.of(penTerms);
-            glyph = new Glyph(source.id, source.clusterRange, source.advance, source.x - characterPen, source.y, source.renderFontKey, source.bounds,
-                source.haltAdvance, source.haltPlacementX);
+            final glyphResult = Glyph.create(source.id, source.clusterRange, source.advance, source.x - characterPen, source.y, source.renderFontKey,
+                source.bounds, source.haltAdvance, source.haltPlacementX);
+            switch (glyphResult) {
+                case Ok(g): glyph = g;
+                case Err(_): glyph = null;
+            }
         } else if (c.displayText.length == 1)
             glyph = unionAsSingleGlyph(shapedGlyphs);
         if (glyph == null)
@@ -302,11 +307,24 @@ class PunctuationGeometryStage {
             bottom = Math.max(bottom, bounds[i].bottom);
             i++;
         }
-        return new Glyph(first.id, first.clusterRange, totalAdvance, 0, 0, first.renderFontKey, new Rect(left, top, right, bottom), null, null);
+        var result = first;
+        switch (Glyph.create(first.id, first.clusterRange, totalAdvance, 0, 0, first.renderFontKey, new Rect(left, top, right, bottom), null, null)) {
+            case Ok(g): result = g;
+            case Err(_): result = first;
+        }
+        return result;
     }
 
-    static function displayCharSourceRange(c:Cluster, displayIndex:Int):TextRange
-        return c.displayText.length == c.text.length ? new TextRange(c.range.start + displayIndex, c.range.start + displayIndex + 1) : c.range;
+    static function displayCharSourceRange(c:Cluster, displayIndex:Int):TextRange {
+        if (c.displayText.length != c.text.length)
+            return c.range;
+        var result = c.range;
+        switch (TextRange.create(c.range.start + displayIndex, c.range.start + displayIndex + 1)) {
+            case Ok(r): result = r;
+            case Err(_): result = c.range;
+        }
+        return result;
+    }
 
     public static function isSpaceRun(c:Cluster):Bool {
         if (c.text.length == 0)
@@ -322,13 +340,13 @@ class PunctuationGeometryStage {
 
     public static function applyAutoSpacePolicy(c:Array<Cluster>, eastAsianSpacingEdges:Array<EastAsianSpacingEdges>,
             inlineAttachments:Array<InlineAttachment>, policy:AutoSpacePolicy, fontSize:Float, ?narrowInlineBoxLeadingClusters:Null<SortedSet<Int>>,
-            ?narrowInlineBoxTrailingClusters:Null<SortedSet<Int>>):AutoSpaceApplicationResult {
+            ?narrowInlineBoxTrailingClusters:Null<SortedSet<Int>>):Result<AutoSpaceApplicationResult, TiqianError> {
         if (c.length == 0)
-            return new AutoSpaceApplicationResult([], []);
+            return Ok(new AutoSpaceApplicationResult([], []));
         if (eastAsianSpacingEdges.length != c.length)
-            throw new org.tiqian.core.TiqianIllegalArgumentException(Message("East_Asian_Spacing values must align with natural clusters."));
+            return Err(InvalidArgument("East_Asian_Spacing values must align with natural clusters."));
         if (inlineAttachments.length != c.length)
-            throw new org.tiqian.core.TiqianIllegalArgumentException(Message("Inline attachments must align with natural clusters."));
+            return Err(InvalidArgument("Inline attachments must align with natural clusters."));
         final narrowLeading = narrowInlineBoxLeadingClusters == null ? SortedSet.builder().build() : narrowInlineBoxLeadingClusters;
         final narrowTrailing = narrowInlineBoxTrailingClusters == null ? SortedSet.builder().build() : narrowInlineBoxTrailingClusters;
         final decisions:Array<AutoSpaceDecisionInfo> = [];
@@ -433,7 +451,7 @@ class PunctuationGeometryStage {
                     cluster.leadingLayoutAdvance, cluster.glyphInlineShift));
             idx++;
         }
-        return new AutoSpaceApplicationResult(updated, decisions);
+        return Ok(new AutoSpaceApplicationResult(updated, decisions));
     }
 
     public static function isEastAsianSpacingBoundaryAt(rightIndex:Int, clusters:Array<Cluster>, spacingEdges:Array<EastAsianSpacingEdges>):Bool {
@@ -545,7 +563,7 @@ class PunctuationGeometryStage {
         return first < lastExclusive ? new IntRange(first, lastExclusive - 1) : null;
     }
 
-    static function emptyContextualKinsoku():ContextualKinsoku {
+    public static function emptyContextualKinsoku():ContextualKinsoku {
         return new ContextualKinsoku(SortedSet.builder().build(), [], SortedSet.builder().build(), [], []);
     }
 

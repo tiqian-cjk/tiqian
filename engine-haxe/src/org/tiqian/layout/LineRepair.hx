@@ -11,6 +11,7 @@ import org.tiqian.core.AccurateSum;
 import org.tiqian.core.IntRange;
 import org.tiqian.core.LineEndReason;
 import org.tiqian.core.TextRange;
+import org.tiqian.core.TiqianError;
 import org.tiqian.core.TiqianIllegalArgumentException;
 import org.tiqian.core.TextRangeError.Message;
 import org.tiqian.layout.LineOptimization.LineCandidate;
@@ -23,6 +24,7 @@ import org.tiqian.layout.ProgressiveBreakDecisions.ShrinkOpportunity;
 import org.tiqian.layout.ProgressiveBreakDecisions.ShrinkChannel;
 import org.tiqian.layout.ProgressiveBreakDecisions.UnbreakableRanges;
 import org.tiqian.layout.LineBreaker.LineBreakerLines;
+import std.Result;
 import org.tiqian.layout.ProgressiveBreakDecisions.ProgressiveBreakOpportunity;
 import std.SortedSet;
 import std.SortedMap;
@@ -80,12 +82,19 @@ class LineRepair {
 
             final repairCandidates:Array<RepairCandidate> = [];
             final groupEnd = ranges.groupEnd(firstIndex, curr.clusterRange.end);
-            final pushIn = groupEnd == null
-                ? new PushInResult(prev, curr, new RepairCandidate("PushIn", "ForbiddenAtLineStart", firstIndex, pushInPenalty, false,
-                    "group-crosses-current-line"))
-                : LineRepair.tryPushIn(prev, curr, adjustedClusters, naturalAdvances, adjustedAdvances,
+            var pushIn = new PushInResult(prev, curr, new RepairCandidate("PushIn", "ForbiddenAtLineStart", firstIndex, pushInPenalty, false,
+                "group-crosses-current-line"));
+            if (groupEnd != null) {
+                switch (LineRepair.tryPushIn(prev, curr, adjustedClusters, naturalAdvances, adjustedAdvances,
                     ProgressiveBreakDecisions.lineLimit(maxWidth, indent, prev.clusterRange.start), shrinkOpportunities, pushInPenalty, groupEnd,
-                    "ForbiddenAtLineStart");
+                    "ForbiddenAtLineStart")) {
+                    case Ok(r):
+                        pushIn = r;
+                    case Err(_):
+                        pushIn = new PushInResult(prev, curr, new RepairCandidate("PushIn", "ForbiddenAtLineStart", firstIndex, pushInPenalty, false,
+                            "invalid-push-in"));
+                }
+            }
             repairCandidates.push(pushIn.candidate);
             if (pushIn.candidate.accepted) {
                 mutable[i - 1] = pushIn.previous;
@@ -153,15 +162,41 @@ class LineRepair {
                     candidateList.push(repairCandidates[cpi]);
                     cpi++;
                 }
-                mutable[i - 1] = new LineCandidate(mergedRange,
-                    new TextRange(adjustedClusters[mergedRange.start].range.start, adjustedClusters[mergeEndIndex].range.end), mergedNatural,
+                var mergedSourceRange:Null<TextRange> = null;
+                switch (TextRange.create(adjustedClusters[mergedRange.start].range.start, adjustedClusters[mergeEndIndex].range.end)) {
+                    case Ok(r): mergedSourceRange = r;
+                    case Err(_): mergedSourceRange = null;
+                }
+                if (mergedSourceRange == null) {
+                    i++;
+                    continue;
+                }
+                var mergedPrev:Null<LineCandidate> = null;
+                switch (LineCandidate.create(mergedRange, mergedSourceRange, mergedNatural,
                     prev.adjustedWidth, mergeEndIndex == curr.clusterRange.end ? curr.endReason : prev.endReason,
-                    RepairOption.Hang(hangCost, "ForbiddenAtLineStart:" + firstCluster.text + ":hang", offenderIndex), candidateList, hangIndices.build());
+                    RepairOption.Hang(hangCost, "ForbiddenAtLineStart:" + firstCluster.text + ":hang", offenderIndex), candidateList, hangIndices.build())) {
+                    case Ok(lc): mergedPrev = lc;
+                    case Err(_): mergedPrev = null;
+                }
+                if (mergedPrev == null) {
+                    i++;
+                    continue;
+                }
+                mutable[i - 1] = mergedPrev;
                 if (mergeEndIndex == curr.clusterRange.end) {
                     mutable.splice(i, 1);
                 } else {
-                    mutable[i] = LineBreakerLines.rebuildLine(new IntRange(mergeEndIndex + 1, curr.clusterRange.end), adjustedClusters, naturalAdvances,
-                        adjustedAdvances, curr.endReason);
+                    var rebuiltCurr:Null<LineCandidate> = null;
+                    switch (LineBreakerLines.rebuildLine(new IntRange(mergeEndIndex + 1, curr.clusterRange.end), adjustedClusters, naturalAdvances,
+                        adjustedAdvances, curr.endReason)) {
+                        case Ok(lc): rebuiltCurr = lc;
+                        case Err(_): rebuiltCurr = null;
+                    }
+                    if (rebuiltCurr == null) {
+                        i++;
+                        continue;
+                    }
+                    mutable[i] = rebuiltCurr;
                 }
                 continue;
             }
@@ -171,9 +206,12 @@ class LineRepair {
                 repairCandidates.push(new RepairCandidate("CarryPrevious", "ForbiddenAtLineStart", firstIndex, carryPreviousPenalty, false,
                     "no-room-to-carry"));
                 repairCandidates.push(new RepairCandidate("LeaveRagged", "ForbiddenAtLineStart", firstIndex, leaveRaggedPenalty, true));
-                mutable[i] = new LineCandidate(curr.clusterRange, curr.sourceRange, curr.naturalWidth, curr.adjustedWidth, curr.endReason,
+                switch (LineCandidate.create(curr.clusterRange, curr.sourceRange, curr.naturalWidth, curr.adjustedWidth, curr.endReason,
                     RepairOption.LeaveRagged(leaveRaggedPenalty, "ForbiddenAtLineStart:" + firstCluster.text + ":no-room-to-carry", firstIndex),
-                    repairCandidates, curr.hangingClusterIndices);
+                    repairCandidates, curr.hangingClusterIndices)) {
+                    case Ok(lc): mutable[i] = lc;
+                    case Err(_): false;
+                }
                 i++;
                 continue;
             }
@@ -183,34 +221,60 @@ class LineRepair {
                 repairCandidates.push(new RepairCandidate("CarryPrevious", "ForbiddenAtLineStart", firstIndex, carryPreviousPenalty, false,
                     "carry-would-split-mourning-span", null, carriedIndex));
                 repairCandidates.push(new RepairCandidate("LeaveRagged", "ForbiddenAtLineStart", firstIndex, leaveRaggedPenalty, true));
-                mutable[i] = new LineCandidate(curr.clusterRange, curr.sourceRange, curr.naturalWidth, curr.adjustedWidth, curr.endReason,
+                switch (LineCandidate.create(curr.clusterRange, curr.sourceRange, curr.naturalWidth, curr.adjustedWidth, curr.endReason,
                     RepairOption.LeaveRagged(leaveRaggedPenalty, "ForbiddenAtLineStart:" + firstCluster.text + ":carry-would-split-mourning-span", firstIndex),
-                    repairCandidates, curr.hangingClusterIndices);
+                    repairCandidates, curr.hangingClusterIndices)) {
+                    case Ok(lc): mutable[i] = lc;
+                    case Err(_): false;
+                }
                 i++;
                 continue;
             }
             final newPrevRange = new IntRange(prev.clusterRange.start, carriedIndex - 1);
             final newCurrRange = new IntRange(carriedIndex, curr.clusterRange.end);
-            final carriedCurrent = LineBreakerLines.rebuildLine(newCurrRange, adjustedClusters, naturalAdvances, adjustedAdvances, curr.endReason);
+            var carriedCurrent:Null<LineCandidate> = null;
+            switch (LineBreakerLines.rebuildLine(newCurrRange, adjustedClusters, naturalAdvances, adjustedAdvances, curr.endReason)) {
+                case Ok(lc): carriedCurrent = lc;
+                case Err(_): carriedCurrent = null;
+            }
+            if (carriedCurrent == null) {
+                i++;
+                continue;
+            }
             if (carriedCurrent.adjustedWidth > maxWidth) {
                 repairCandidates.push(new RepairCandidate("CarryPrevious", "ForbiddenAtLineStart", firstIndex, carryPreviousPenalty, false, "carry-overflows",
                     null, carriedIndex));
                 repairCandidates.push(new RepairCandidate("LeaveRagged", "ForbiddenAtLineStart", firstIndex, leaveRaggedPenalty, true));
-                mutable[i] = new LineCandidate(curr.clusterRange, curr.sourceRange, curr.naturalWidth, curr.adjustedWidth, curr.endReason,
+                switch (LineCandidate.create(curr.clusterRange, curr.sourceRange, curr.naturalWidth, curr.adjustedWidth, curr.endReason,
                     RepairOption.LeaveRagged(leaveRaggedPenalty, "ForbiddenAtLineStart:" + firstCluster.text + ":carry-overflows", firstIndex),
-                    repairCandidates, curr.hangingClusterIndices);
+                    repairCandidates, curr.hangingClusterIndices)) {
+                    case Ok(lc): mutable[i] = lc;
+                    case Err(_): false;
+                }
                 i++;
                 continue;
             }
 
             repairCandidates.push(new RepairCandidate("CarryPrevious", "ForbiddenAtLineStart", firstIndex, carryPreviousPenalty, true, null, null,
                 carriedIndex));
-            mutable[i - 1] = LineBreakerLines.rebuildLine(newPrevRange, adjustedClusters, naturalAdvances, adjustedAdvances, prev.endReason);
-            mutable[i] = new LineCandidate(carriedCurrent.clusterRange, carriedCurrent.sourceRange, carriedCurrent.naturalWidth, carriedCurrent.adjustedWidth,
+            var rebuiltPrev:Null<LineCandidate> = null;
+            switch (LineBreakerLines.rebuildLine(newPrevRange, adjustedClusters, naturalAdvances, adjustedAdvances, prev.endReason)) {
+                case Ok(lc): rebuiltPrev = lc;
+                case Err(_): rebuiltPrev = null;
+            }
+            if (rebuiltPrev == null) {
+                i++;
+                continue;
+            }
+            mutable[i - 1] = rebuiltPrev;
+            switch (LineCandidate.create(carriedCurrent.clusterRange, carriedCurrent.sourceRange, carriedCurrent.naturalWidth, carriedCurrent.adjustedWidth,
                 carriedCurrent.endReason,
                 RepairOption.CarryPrevious(carryPreviousPenalty,
                     "ForbiddenAtLineStart:" + firstCluster.text + ":carried=" + adjustedClusters[carriedIndex].text, firstIndex, carriedIndex),
-                repairCandidates, carriedCurrent.hangingClusterIndices);
+                repairCandidates, carriedCurrent.hangingClusterIndices)) {
+                case Ok(lc): mutable[i] = lc;
+                case Err(_): false;
+            }
             i++;
         }
 
@@ -223,14 +287,22 @@ class LineRepair {
 
     public static function tryPushIn(prev:LineCandidate, curr:LineCandidate, adjustedClusters:Array<Cluster>, naturalAdvances:ReadOnlyArray<Float>,
             adjustedAdvances:ReadOnlyArray<Float>, maxWidth:Float,
-            shrinkOpportunities:Array<ShrinkOpportunity>, pushInPenalty:Int, ?mergeThroughClusterIndex:Null<Int>, ?reasonCode:Null<String>):PushInResult {
+            shrinkOpportunities:Array<ShrinkOpportunity>, pushInPenalty:Int, ?mergeThroughClusterIndex:Null<Int>,
+            ?reasonCode:Null<String>):Result<PushInResult, TiqianError> {
         final code = reasonCode == null ? "ForbiddenAtLineStart" : reasonCode;
         final offenderIndex = mergeThroughClusterIndex == null ? curr.clusterRange.start : mergeThroughClusterIndex;
         if (offenderIndex < curr.clusterRange.start || offenderIndex > curr.clusterRange.end)
-            throw new TiqianIllegalArgumentException(Message("PushIn merge-through cluster must belong to the current line."));
+            return Err(InvalidArgument("PushIn merge-through cluster must belong to the current line."));
         final mergeEndIndex = LineRepair.mandatoryBreakTailEnd(curr, offenderIndex, adjustedClusters);
         final expandedRange = new IntRange(prev.clusterRange.start, mergeEndIndex);
-        final expanded = LineBreakerLines.rebuildLine(expandedRange, adjustedClusters, naturalAdvances, adjustedAdvances);
+        var expanded:Null<LineCandidate> = null;
+        var expandedErr:Null<TiqianError> = null;
+        switch (LineBreakerLines.rebuildLine(expandedRange, adjustedClusters, naturalAdvances, adjustedAdvances)) {
+            case Ok(lc): expanded = lc;
+            case Err(e): expandedErr = e;
+        }
+        if (expandedErr != null || expanded == null)
+            return Err(expandedErr == null ? InvalidArgument("Invalid expanded line.") : expandedErr);
         final overflow = expanded.adjustedWidth - maxWidth;
 
         final inLine:Array<ShrinkOpportunity> = shrinkOpportunities.filter(opp -> opp.clusterIndex >= expandedRange.start
@@ -250,9 +322,9 @@ class LineRepair {
 
         if (overflow > totalCapacity) {
             final required = overflow > 0 ? overflow : 0;
-            return new PushInResult(prev, curr,
+            return Ok(new PushInResult(prev, curr,
                 new RepairCandidate("PushIn", code, offenderIndex, pushInPenalty, false, "insufficient-capacity", offenderIndex, null, null, required,
-                    totalCapacity));
+                    totalCapacity)));
         }
 
         final shrink = overflow > 0 ? overflow : 0;
@@ -266,12 +338,28 @@ class LineRepair {
             + ":fits-no-shrink";
         final candidateList = prev.repairCandidates.copy();
         candidateList.push(candidate);
-        final repairedPrevious = new LineCandidate(expanded.clusterRange, expanded.sourceRange, expanded.naturalWidth, expanded.adjustedWidth - shrink,
+        var repairedPrevious:Null<LineCandidate> = null;
+        var repPrevErr:Null<TiqianError> = null;
+        switch (LineCandidate.create(expanded.clusterRange, expanded.sourceRange, expanded.naturalWidth, expanded.adjustedWidth - shrink,
             mergeEndIndex == curr.clusterRange.end ? curr.endReason : prev.endReason,
-            RepairOption.PushIn(pushInPenalty, reasonText, offenderIndex, allocations, shrink, totalCapacity), candidateList, expanded.hangingClusterIndices);
-        final repairedCurrent = mergeEndIndex == curr.clusterRange.end ? null : LineBreakerLines.rebuildLine(new IntRange(mergeEndIndex + 1,
-            curr.clusterRange.end), adjustedClusters, naturalAdvances, adjustedAdvances, curr.endReason);
-        return new PushInResult(repairedPrevious, repairedCurrent, candidate);
+            RepairOption.PushIn(pushInPenalty, reasonText, offenderIndex, allocations, shrink, totalCapacity), candidateList, expanded.hangingClusterIndices)) {
+            case Ok(lc): repairedPrevious = lc;
+            case Err(e): repPrevErr = e;
+        }
+        if (repPrevErr != null || repairedPrevious == null)
+            return Err(repPrevErr == null ? InvalidArgument("Invalid repaired line.") : repPrevErr);
+        var repairedCurrent:Null<LineCandidate> = null;
+        var repCurrErr:Null<TiqianError> = null;
+        if (mergeEndIndex != curr.clusterRange.end) {
+            switch (LineBreakerLines.rebuildLine(new IntRange(mergeEndIndex + 1, curr.clusterRange.end), adjustedClusters, naturalAdvances,
+                adjustedAdvances, curr.endReason)) {
+                case Ok(lc): repairedCurrent = lc;
+                case Err(e): repCurrErr = e;
+            }
+            if (repCurrErr != null)
+                return Err(repCurrErr);
+        }
+        return Ok(new PushInResult(repairedPrevious, repairedCurrent, candidate));
     }
 
     static function mandatoryBreakTailEnd(curr:LineCandidate, mergeThroughClusterIndex:Int, adjustedClusters:Array<Cluster>):Int {
@@ -495,8 +583,16 @@ class LineRepair {
                     continue;
                 }
             }
-            final result = tryPushIn(prev, curr, adjustedClusters, naturalAdvances, adjustedAdvances, limit, shrinkOpportunities, pushInPenalty, groupEnd,
-                promotesProgressiveTier ? "ProgressiveTechnicalTierPromotion" : "LineAdjustmentPushIn");
+            var result:Null<PushInResult> = null;
+            switch (tryPushIn(prev, curr, adjustedClusters, naturalAdvances, adjustedAdvances, limit, shrinkOpportunities, pushInPenalty, groupEnd,
+                promotesProgressiveTier ? "ProgressiveTechnicalTierPromotion" : "LineAdjustmentPushIn")) {
+                case Ok(r): result = r;
+                case Err(_): result = null;
+            }
+            if (result == null) {
+                i += 1;
+                continue;
+            }
             if (result.candidate.accepted) {
                 out[i] = result.previous;
                 if (result.current == null) {

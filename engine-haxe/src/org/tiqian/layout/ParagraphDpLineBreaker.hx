@@ -8,6 +8,7 @@ import org.tiqian.core.Cluster;
 import org.tiqian.core.IntRange;
 import org.tiqian.core.LineEndReason;
 import org.tiqian.core.TextRange;
+import org.tiqian.core.TiqianError;
 import org.tiqian.layout.KinsokuRule;
 import org.tiqian.layout.KinsokuRule.ClreqKinsokuRule;
 import org.tiqian.layout.LineBreaker;
@@ -16,6 +17,7 @@ import org.tiqian.layout.LineOptimization.LineSolution;
 import org.tiqian.layout.ProgressiveBreakDecisions.ProgressiveBreakOpportunity;
 import org.tiqian.layout.ProgressiveBreakDecisions.ShrinkOpportunity;
 import org.tiqian.layout.ProgressiveBreakDecisions.UnbreakableRanges;
+import std.Result;
 import std.SortedMap;
 import std.SortedSet;
 
@@ -32,21 +34,39 @@ class ParagraphDpLineBreaker implements LineBreaker {
     private final consecutiveStretchPenalty:Float;
     private final compressionVisibility:Float;
 
-    public function new(?candidateWindow:Int, ?raggednessWeight:Float, ?kinsoku:KinsokuRule, ?pushInPenalty:Int, ?carryPreviousPenalty:Int,
+    private function new(candidateWindow:Int, raggednessWeight:Float, kinsoku:KinsokuRule, pushInPenalty:Int, carryPreviousPenalty:Int,
+            leaveRaggedPenalty:Int, syntheticHyphenBreakPenalty:Float, consecutiveSyntheticHyphenPenalty:Float, consecutiveStretchPenalty:Float,
+            compressionVisibility:Float) {
+        this.candidateWindow = candidateWindow;
+        this.raggednessWeight = raggednessWeight;
+        this.kinsoku = kinsoku;
+        this.pushInPenalty = pushInPenalty;
+        this.carryPreviousPenalty = carryPreviousPenalty;
+        this.leaveRaggedPenalty = leaveRaggedPenalty;
+        this.syntheticHyphenBreakPenalty = syntheticHyphenBreakPenalty;
+        this.consecutiveSyntheticHyphenPenalty = consecutiveSyntheticHyphenPenalty;
+        this.consecutiveStretchPenalty = consecutiveStretchPenalty;
+        this.compressionVisibility = compressionVisibility;
+    }
+
+    public static function create(?candidateWindow:Int, ?raggednessWeight:Float, ?kinsoku:KinsokuRule, ?pushInPenalty:Int, ?carryPreviousPenalty:Int,
             ?leaveRaggedPenalty:Int, ?syntheticHyphenBreakPenalty:Float, ?consecutiveSyntheticHyphenPenalty:Float, ?consecutiveStretchPenalty:Float,
-            ?compressionVisibility:Float) {
-        this.candidateWindow = candidateWindow == null ? 8 : candidateWindow;
-        if (this.candidateWindow < 0)
-            throw new org.tiqian.core.TiqianIllegalArgumentException(org.tiqian.core.TextRangeError.Message("candidateWindow must be non-negative."));
-        this.raggednessWeight = raggednessWeight == null ? 0.5 : raggednessWeight;
-        this.kinsoku = kinsoku == null ? new ClreqKinsokuRule() : kinsoku;
-        this.pushInPenalty = pushInPenalty == null ? 2 : pushInPenalty;
-        this.carryPreviousPenalty = carryPreviousPenalty == null ? 10 : carryPreviousPenalty;
-        this.leaveRaggedPenalty = leaveRaggedPenalty == null ? 20 : leaveRaggedPenalty;
-        this.syntheticHyphenBreakPenalty = syntheticHyphenBreakPenalty == null ? 12 : syntheticHyphenBreakPenalty;
-        this.consecutiveSyntheticHyphenPenalty = consecutiveSyntheticHyphenPenalty == null ? 12 : consecutiveSyntheticHyphenPenalty;
-        this.consecutiveStretchPenalty = consecutiveStretchPenalty == null ? 3 : consecutiveStretchPenalty;
-        this.compressionVisibility = compressionVisibility == null ? 1 : compressionVisibility;
+            ?compressionVisibility:Float):Result<ParagraphDpLineBreaker, TiqianError> {
+        final window = candidateWindow == null ? 8 : candidateWindow;
+        if (window < 0)
+            return Err(InvalidArgument("candidateWindow must be non-negative."));
+        return Ok(new ParagraphDpLineBreaker(
+            window,
+            raggednessWeight == null ? 0.5 : raggednessWeight,
+            kinsoku == null ? new ClreqKinsokuRule() : kinsoku,
+            pushInPenalty == null ? 2 : pushInPenalty,
+            carryPreviousPenalty == null ? 10 : carryPreviousPenalty,
+            leaveRaggedPenalty == null ? 20 : leaveRaggedPenalty,
+            syntheticHyphenBreakPenalty == null ? 12 : syntheticHyphenBreakPenalty,
+            consecutiveSyntheticHyphenPenalty == null ? 12 : consecutiveSyntheticHyphenPenalty,
+            consecutiveStretchPenalty == null ? 3 : consecutiveStretchPenalty,
+            compressionVisibility == null ? 1 : compressionVisibility
+        ));
     }
 
     public var strategyName(get, never):String;
@@ -60,11 +80,11 @@ class ParagraphDpLineBreaker implements LineBreaker {
             ?cjkInterCharBoundaries:SortedSet<Int>, ?maxCjkStretchPerGap:Float, ?sinoWesternBoundaries:SortedSet<Int>, sinoWesternStretchCap:Float = 0.0,
             lineAdjustmentPushIn:Bool = false, lineAdjustmentCompressBias:Float = 1.0, ?hardBreakAfterClusters:SortedSet<Int>,
             ?nonRenderingControlClusters:SortedSet<Int>, ?progressiveBreakOpportunities:SortedMap<Int, ProgressiveBreakOpportunity>,
-            ?lineGapBoundaries:SortedSet<Int>, ?naturalClusterAdvances:ReadOnlyArray<Float>, ?adjustedClusterAdvances:ReadOnlyArray<Float>):LineSolution {
+            ?lineGapBoundaries:SortedSet<Int>, ?naturalClusterAdvances:ReadOnlyArray<Float>, ?adjustedClusterAdvances:ReadOnlyArray<Float>):Result<LineSolution, TiqianError> {
         if (adjustedClusters.length == 0)
-            return new LineSolution([]);
+            return Ok(new LineSolution([]));
         if (naturalClusters.length != adjustedClusters.length)
-            throw new org.tiqian.core.TiqianIllegalArgumentException(org.tiqian.core.TextRangeError.Message("naturalClusters and adjustedClusters must align cluster-for-cluster."));
+            return Err(InvalidArgument("naturalClusters and adjustedClusters must align cluster-for-cluster."));
         final shrink = shrinkOpportunities == null ? [] : shrinkOpportunities;
         final ranges = unbreakableRanges == null ? new UnbreakableRanges([]) : unbreakableRanges;
         final indent = firstLineIndent;
@@ -94,12 +114,20 @@ class ParagraphDpLineBreaker implements LineBreaker {
                 cursor++;
             final mandatory = cursor < sortedBreaks.length ? sortedBreaks[cursor] : null;
             final end = mandatory == null ? adjustedClusters.length : mandatory + 1;
-            final ends = solveSegment(context, segmentStart, end, mandatory != null);
-            commitSegment(committed, ends, segmentStart, mandatory, context, hard);
+            final ends = switch (solveSegment(context, segmentStart, end, mandatory != null)) {
+                case Ok(v): v;
+                case Err(e): return Err(e);
+            };
+            var _checkErr = null;
+            switch (commitSegment(committed, ends, segmentStart, mandatory, context, hard)) {
+                case Ok(_): _checkErr = null;
+                case Err(e): _checkErr = e;
+            }
+            if (_checkErr != null) return Err(_checkErr);
             segmentStart = end;
         }
-        return LineRepair.applyKinsokuRepairs(committed, adjustedClusters, context.naturalAdvances, context.adjustedAdvances, maxWidth, kinsoku, shrink, pushInPenalty, carryPreviousPenalty,
-            leaveRaggedPenalty, ranges, indent, hangables, extendableHangRanges == null ? [] : extendableHangRanges, 5, forbidStart);
+        return Ok(LineRepair.applyKinsokuRepairs(committed, adjustedClusters, context.naturalAdvances, context.adjustedAdvances, maxWidth, kinsoku, shrink, pushInPenalty, carryPreviousPenalty,
+            leaveRaggedPenalty, ranges, indent, hangables, extendableHangRanges == null ? [] : extendableHangRanges, 5, forbidStart));
     }
 
     private function candidateEnds(context:DpContext, start:Int, segmentEndExclusive:Int, endsWithMandatory:Bool):Array<Int> {
@@ -231,7 +259,7 @@ class ParagraphDpLineBreaker implements LineBreaker {
             Math.max(dSino, dCjk) > VISIBLE_STRETCH_FLOOR_PX);
     }
 
-    private function solveSegment(context:DpContext, segmentStart:Int, segmentEndExclusive:Int, endsWithMandatory:Bool):Array<Int> {
+    private function solveSegment(context:DpContext, segmentStart:Int, segmentEndExclusive:Int, endsWithMandatory:Bool):Result<Array<Int>, TiqianError> {
         // SortedMap is an immutable extern: build() snapshots, so late builder
         // puts never reach the built map. Keep the builders as the live stores
         // and read through builder.get for the whole segment.
@@ -256,7 +284,10 @@ class ParagraphDpLineBreaker implements LineBreaker {
                 final last = e >= segmentEndExclusive;
                 final reason = !last ? LineEndReason.AutoWrap : (endsWithMandatory ? LineEndReason.MandatoryBreak : LineEndReason.ParagraphEnd);
                 final lineEnd = e - 1 < segmentEndExclusive - 1 ? e - 1 : segmentEndExclusive - 1;
-                final line = context.buildLine(new IntRange(start, lineEnd), reason);
+                final line = switch (context.buildLine(new IntRange(start, lineEnd), reason)) {
+                    case Ok(v): v;
+                    case Err(err): return Err(err);
+                };
                 final hyphenEnd = !last && context.hyphenBreakClusters.has(e);
                 final geometry = edgeGeometry(context, line, last, hyphenEnd);
                 for (prev in incoming) {
@@ -297,7 +328,7 @@ class ParagraphDpLineBreaker implements LineBreaker {
             start++;
         }
         if (terminalBest == null)
-            return greedyFallbackEnds(context, segmentStart, segmentEndExclusive);
+            return Ok(greedyFallbackEnds(context, segmentStart, segmentEndExclusive));
         final result:Array<Int> = [];
         var cursor:Null<EdgeState> = terminalBest;
         while (cursor != null) {
@@ -305,7 +336,7 @@ class ParagraphDpLineBreaker implements LineBreaker {
             cursor = cursor.parent;
         }
         result.reverse();
-        return result;
+        return Ok(result);
     }
 
     private function greedyFallbackEnds(context:DpContext, segmentStart:Int, segmentEndExclusive:Int):Array<Int> {
@@ -327,7 +358,7 @@ class ParagraphDpLineBreaker implements LineBreaker {
     }
 
     private function commitSegment(committed:Array<LineCandidate>, ends:Array<Int>, segmentStart:Int, mandatoryEnd:Null<Int>, context:DpContext,
-            hardBreakAfterClusters:SortedSet<Int>):Void {
+            hardBreakAfterClusters:SortedSet<Int>):Result<Bool, TiqianError> {
         var lineStart = segmentStart;
         for (chosenEnd in ends) {
             if (lineStart >= chosenEnd)
@@ -337,8 +368,11 @@ class ParagraphDpLineBreaker implements LineBreaker {
                 && mandatoryEnd != null ? LineEndReason.MandatoryBreak : (finalLine ? LineEndReason.ParagraphEnd : LineEndReason.AutoWrap);
             final lastIndex = finalLine && mandatoryEnd != null ? mandatoryEnd : chosenEnd - 1;
             final limit = ProgressiveBreakDecisions.lineLimit(context.maxWidth, context.firstLineIndent, lineStart);
-            final naturalLine = LineBreakerLines.rebuildLine(new IntRange(lineStart, lastIndex), context.adjustedClusters, context.naturalAdvances,
-                context.adjustedAdvances, reason);
+            final naturalLine = switch (LineBreakerLines.rebuildLine(new IntRange(lineStart, lastIndex), context.adjustedClusters, context.naturalAdvances,
+                context.adjustedAdvances, reason)) {
+                case Ok(v): v;
+                case Err(e): return Err(e);
+            };
             var compressed:Null<LineCandidate> = null;
             if (naturalLine.adjustedWidth > limit && lastIndex > lineStart) {
                 final resultingBreak = context.progressiveBreakOpportunities.get(chosenEnd);
@@ -354,37 +388,61 @@ class ParagraphDpLineBreaker implements LineBreaker {
                     && resultingBreak.tier.priority() < originalBreak.tier.priority();
                 // CompressionAsDpEdge realization: identical repair records to
                 // the fill pass. Same tiered capacity, same promotion reason.
-                final result = LineRepair.tryPushIn(LineBreakerLines.rebuildLine(new IntRange(lineStart, lineStart), context.adjustedClusters,
-                    context.naturalAdvances, context.adjustedAdvances),
-                    LineBreakerLines.rebuildLine(new IntRange(lineStart + 1, lastIndex), context.adjustedClusters, context.naturalAdvances,
-                        context.adjustedAdvances, reason),
+                final prevLine = switch (LineBreakerLines.rebuildLine(new IntRange(lineStart, lineStart), context.adjustedClusters,
+                    context.naturalAdvances, context.adjustedAdvances)) {
+                    case Ok(v): v;
+                    case Err(e): return Err(e);
+                };
+                final currLine = switch (LineBreakerLines.rebuildLine(new IntRange(lineStart + 1, lastIndex), context.adjustedClusters, context.naturalAdvances,
+                    context.adjustedAdvances, reason)) {
+                    case Ok(v): v;
+                    case Err(e): return Err(e);
+                };
+                final result = switch (LineRepair.tryPushIn(prevLine, currLine,
                     context.adjustedClusters, context.naturalAdvances, context.adjustedAdvances, limit, context.shrinkOpportunities, pushInPenalty, lastIndex,
-                    promotesProgressiveTier ? "ProgressiveTechnicalTierPromotion" : "LineAdjustmentPushIn");
+                    promotesProgressiveTier ? "ProgressiveTechnicalTierPromotion" : "LineAdjustmentPushIn")) {
+                    case Ok(v): v;
+                    case Err(e): return Err(e);
+                };
                 if (result.candidate.accepted && result.current == null)
                     compressed = result.previous;
             }
             if (finalLine) {
                 committed.push(compressed == null ? naturalLine : compressed);
                 lineStart = chosenEnd;
-                if (mandatoryEnd != null && lineStart == context.adjustedClusters.length)
-                    committed.push(LineBreakerLines.emptyLineCandidate(context.adjustedClusters[context.adjustedClusters.length - 1].range.end,
-                        LineEndReason.ParagraphEnd));
+                if (mandatoryEnd != null && lineStart == context.adjustedClusters.length) {
+                    final empty = switch (LineBreakerLines.emptyLineCandidate(context.adjustedClusters[context.adjustedClusters.length - 1].range.end,
+                        LineEndReason.ParagraphEnd)) {
+                        case Ok(v): v;
+                        case Err(e): return Err(e);
+                    };
+                    committed.push(empty);
+                }
             } else if (compressed != null) {
                 committed.push(compressed);
                 lineStart = chosenEnd;
             } else {
                 final committedEnd = ProgressiveBreakDecisions.adjustBreakForLineEnd(chosenEnd, lineStart, context.forbiddenLineEndClusters, context.unbreakableRanges);
                 if (hardBreakAfterClusters.has(committedEnd) && lineStart < committedEnd) {
-                    committed.push(LineBreakerLines.rebuildLine(new IntRange(lineStart, committedEnd), context.adjustedClusters, context.naturalAdvances,
-                        context.adjustedAdvances, LineEndReason.MandatoryBreak));
+                    final rebuilt = switch (LineBreakerLines.rebuildLine(new IntRange(lineStart, committedEnd), context.adjustedClusters, context.naturalAdvances,
+                        context.adjustedAdvances, LineEndReason.MandatoryBreak)) {
+                        case Ok(v): v;
+                        case Err(e): return Err(e);
+                    };
+                    committed.push(rebuilt);
                     lineStart = committedEnd + 1;
                 } else {
-                    committed.push(LineBreakerLines.closeFilledLine(new IntRange(lineStart, committedEnd - 1), chosenEnd, context.adjustedClusters,
-                        context.naturalAdvances, context.adjustedAdvances));
+                    final closed = switch (LineBreakerLines.closeFilledLine(new IntRange(lineStart, committedEnd - 1), chosenEnd, context.adjustedClusters,
+                        context.naturalAdvances, context.adjustedAdvances)) {
+                        case Ok(v): v;
+                        case Err(e): return Err(e);
+                    };
+                    committed.push(closed);
                     lineStart = committedEnd;
                 }
             }
         }
+        return Ok(true);
     }
 
     private static function rangeHasOnlyNonControlClusters(start:Int, endExclusive:Int, set:SortedSet<Int>):Bool {
@@ -518,8 +576,12 @@ class DpContext {
         }
     }
 
-    public function buildLine(clusterRange:IntRange, endReason:LineEndReason):LineCandidate {
-        return new LineCandidate(clusterRange, new TextRange(adjustedClusters[clusterRange.start].range.start, adjustedClusters[clusterRange.end].range.end),
+    public function buildLine(clusterRange:IntRange, endReason:LineEndReason):Result<LineCandidate, TiqianError> {
+        final range = switch (TextRange.create(adjustedClusters[clusterRange.start].range.start, adjustedClusters[clusterRange.end].range.end)) {
+            case Ok(v): v;
+            case Err(e): return Err(e);
+        };
+        return LineCandidate.create(clusterRange, range,
             naturalPrefix[clusterRange.end + 1] - naturalPrefix[clusterRange.start],
             adjustedPrefix[clusterRange.end + 1] - adjustedPrefix[clusterRange.start], endReason);
     }

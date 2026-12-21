@@ -1,5 +1,7 @@
 package org.tiqian.shared.html;
 
+import std.Result;
+
 /**
  * The shared HTML scan and injection lane, ported verbatim from the Rust
  * addon (platforms/web/server/precompute/engine/src/precompute_html.rs).
@@ -92,7 +94,7 @@ class HtmlScan {
         return tags;
     }
 
-    public static function injectHtmlAttributes(html:String, insertions:Array<HtmlAttributeInsertion>):String {
+    public static function injectHtmlAttributes(html:String, insertions:Array<HtmlAttributeInsertion>):Result<String, HtmlError> {
         final rows = insertions.copy();
         var i = 1;
         while (i < rows.length) {
@@ -111,12 +113,12 @@ class HtmlScan {
             final safeInteger = offset % 1.0 == 0.0 && Math.abs(offset) <= 9007199254740991.0;
             final length:Float = result.length;
             if (!safeInteger || offset < 0.0 || offset > length) {
-                throw new HtmlParseException(HtmlError.InvalidHtmlAttributeInsertionOffset);
+                return Err(InvalidHtmlAttributeInsertionOffset);
             }
             final at = Std.int(offset);
             result = result.substring(0, at) + row.attribute + result.substring(at);
         }
-        return result;
+        return Ok(result);
     }
 
     private static function parseTagSource(source:String):Null<ParsedTag> {

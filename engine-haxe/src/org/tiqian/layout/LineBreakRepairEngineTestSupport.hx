@@ -1,5 +1,4 @@
 package org.tiqian.layout;
-
 import org.tiqian.clreq.*;
 import org.tiqian.core.*;
 import org.tiqian.linebreak.*;
@@ -10,21 +9,24 @@ import org.tiqian.layout.LineBreaker.LookaheadLineBreaker;
 import org.tiqian.test.trace.*;
 import org.tiqian.layout.ParagraphLayoutEngine.ExplainableStubParagraphLayoutEngine;
 
+import org.tiqian.core.LayoutConstraints;
+import org.tiqian.core.TiqianError;
+import std.Result;
 class LineBreakRepairEngineTestSupport {
-    public static function input(text:String, width:Float, ?spans:Array<LineBreakSpan>):LayoutInput
-        return new LayoutInput(new TiqianTextContent(text, spans == null ? [] : spans), null, new ParagraphStyle(null, null, null, Ic.Zero),
-            new LayoutConstraints(width));
+    public static function input(text:String, width:Float, ?spans:Array<LineBreakSpan>):Result<LayoutInput, TiqianError>
+        return Ok(new LayoutInput(new TiqianTextContent(text, spans == null ? [] : spans), null, new ParagraphStyle(null, null, null, Ic.Zero),
+            ResultTools.propagate(LayoutConstraints.create(width))));
 
-    public static function layout(text:String, width:Float, ?breaker:LineBreaker, ?hyphenator:Hyphenator, ?spans:Array<LineBreakSpan>):LayoutResult {
-        return new ExplainableStubParagraphLayoutEngine(null, null, null, null, null, null, null, null, breaker, null, null, hyphenator,
-            null).layout(input(text, width, spans));
+    public static function layout(text:String, width:Float, ?breaker:LineBreaker, ?hyphenator:Hyphenator, ?spans:Array<LineBreakSpan>):Result<LayoutResult, TiqianError> {
+        return Ok(ResultTools.propagate(new ExplainableStubParagraphLayoutEngine(null, null, null, null, null, null, null, null, breaker, null, null, hyphenator,
+            null).layout(ResultTools.propagate(input(text, width, spans)))));
     }
 
     public static function layoutWithGrid(text:String, width:Float, gridEnabled:Bool, ?breaker:LineBreaker, ?hyphenator:Hyphenator,
-            ?spans:Array<LineBreakSpan>):LayoutResult {
-        return new ExplainableStubParagraphLayoutEngine(null, null, null, null, null, null, null, null, breaker, null, null, hyphenator,
+            ?spans:Array<LineBreakSpan>):Result<LayoutResult, TiqianError> {
+        return Ok(ResultTools.propagate(new ExplainableStubParagraphLayoutEngine(null, null, null, null, null, null, null, null, breaker, null, null, hyphenator,
             null).layout(new LayoutInput(new TiqianTextContent(text, spans == null ? [] : spans), null,
-                new ParagraphStyle(null, null, null, Ic.Zero, null, null, new LineLengthGrid(gridEnabled)), new LayoutConstraints(width)));
+                new ParagraphStyle(null, null, null, Ic.Zero, null, null, new LineLengthGrid(gridEnabled)), ResultTools.propagate(LayoutConstraints.create(width))))));
     }
 
     public static function lineText(r:LayoutResult, n:Int):String {
@@ -68,42 +70,50 @@ class LineBreakRepairEngineTestSupport {
         return "[" + parts.join(", ") + "]";
     }
 
-    public static function blobTestTail(t:TestTraceRecorder):Void {
+    public static function blobTestTail(t:TestTraceRecorder):Result<Bool, TiqianError> {
         final p = "为什么历史是 ";
         final s = StringTools.lpad("", "s", 40) + "herstory";
-        final r = LineBreakRepairEngineTestSupport.layout(p + s, 160, new LookaheadLineBreaker(), new TailHyphenator());
+        final r = ResultTools.propagate(LineBreakRepairEngineTestSupport.layout(p + s, 160, new LookaheadLineBreaker(), new TailHyphenator()));
         final x = LineBreakRepairEngineTestSupport.lineText(r, 0);
         TracedAssertions.assertTrue(x.length > 7, "first line should carry part of the opaque letter blob: " + x);
         TracedAssertions.assertTrue(LineBreakRepairEngineTestSupport.noHyphen(r));
         TracedAssertions.assertTrue(!LineBreakRepairEngineTestSupport.hasText(r, s));
+    
+        return Ok(true);
     }
 
-    public static function blobTestFitsAlone(t:TestTraceRecorder):Void {
+    public static function blobTestFitsAlone(t:TestTraceRecorder):Result<Bool, TiqianError> {
         final p = "为什么历史是 ";
         final s = StringTools.lpad("", "s", 40) + "herstory";
-        final r = LineBreakRepairEngineTestSupport.layout(p + s, 800, new LookaheadLineBreaker(), new TailHyphenator());
+        final r = ResultTools.propagate(LineBreakRepairEngineTestSupport.layout(p + s, 800, new LookaheadLineBreaker(), new TailHyphenator()));
         final x = LineBreakRepairEngineTestSupport.lineText(r, 0);
         TracedAssertions.assertTrue(x.length > 7, "first line should carry part of the long opaque token instead of stretching only '" + p + "': " + x);
         TracedAssertions.assertTrue(!LineBreakRepairEngineTestSupport.hasText(r, s));
         TracedAssertions.assertTrue(LineBreakRepairEngineTestSupport.noHyphen(r));
+    
+        return Ok(true);
     }
 
-    public static function blobTestNonLexical(t:TestTraceRecorder):Void {
+    public static function blobTestNonLexical(t:TestTraceRecorder):Result<Bool, TiqianError> {
         final p = "为什么历史是 ";
         final s = StringTools.lpad("", "s", 40) + "herstory";
-        final r = LineBreakRepairEngineTestSupport.layout(p + s, 160, new LookaheadLineBreaker(), new NoHyphenator());
+        final r = ResultTools.propagate(LineBreakRepairEngineTestSupport.layout(p + s, 160, new LookaheadLineBreaker(), new NoHyphenator()));
         final x = LineBreakRepairEngineTestSupport.lineText(r, 0);
         TracedAssertions.assertTrue(x.length > 7, "first line should carry part of the non-lexical letter run: " + x);
         TracedAssertions.assertTrue(LineBreakRepairEngineTestSupport.noHyphen(r));
+    
+        return Ok(true);
     }
 
-    public static function blobTest(t:TestTraceRecorder, w:Float, ignored:Bool):Void {
+    public static function blobTest(t:TestTraceRecorder, w:Float, ignored:Bool):Result<Bool, TiqianError> {
         final p = "为什么历史是 ", s = StringTools.lpad("", "s", 40) + "herstory";
-        final r = LineBreakRepairEngineTestSupport.layout(p + s, w, new LookaheadLineBreaker(), new NoHyphenator());
+        final r = ResultTools.propagate(LineBreakRepairEngineTestSupport.layout(p + s, w, new LookaheadLineBreaker(), new NoHyphenator()));
         var x = LineBreakRepairEngineTestSupport.lineText(r, 0);
         TracedAssertions.assertTrue(x.length > 7, "first line should carry part of the long opaque token instead of stretching only '" + p + "': " + x);
         TracedAssertions.assertTrue(LineBreakRepairEngineTestSupport.noHyphen(r));
         TracedAssertions.assertTrue(!LineBreakRepairEngineTestSupport.hasText(r, s));
+    
+        return Ok(true);
     }
 
     public static function kinsokuStart(n:String):TestTraceRecorder {

@@ -22,7 +22,7 @@ class CjkTextPreLayoutInteropTest {
         ),
     )
     private val density = Density(1f)
-    private val constraints = LayoutConstraints(maxWidth = 160f)
+    private val constraints = LayoutConstraints.create(maxWidth = 160f)
 
     @Test
     fun annotatedStringMeasureUsesComposeTextNoIndentDefault() {

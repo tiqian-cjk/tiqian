@@ -1,5 +1,4 @@
 package org.tiqian.layout;
-
 import org.tiqian.core.*;
 import org.tiqian.test.trace.*;
 import org.tiqian.layout.ParagraphLayoutEngine.ExplainableStubParagraphLayoutEngine;
@@ -9,17 +8,21 @@ import org.tiqian.layout.ParagraphDpLineBreaker.ParagraphDpLineBreaker;
 import org.tiqian.layout.PreparedParagraph.PreparedParagraphFns;
 import StringTools;
 
+import org.tiqian.core.LayoutConstraints;
+import org.tiqian.core.TextRange;
+import org.tiqian.core.TiqianError;
+import std.Result;
 class PreparedParagraphRenderEvidenceTest {
-    @:test public static function plainParagraphEvidenceIsAppendOnly():Void {
+    @:test public static function plainParagraphEvidenceIsAppendOnly():Result<Bool, TiqianError> {
         final t = new TestTraceRecorder("PreparedParagraphRenderEvidenceTest");
         t.section("plainParagraphEvidenceIsAppendOnly");
-        final a = PreparedParagraphRenderEvidenceTestSupport.layout(new LayoutInput(new TiqianTextContent("中文段落纯文本测试"), null, null,
-            new LayoutConstraints(200)));
+        final a = ResultTools.propagate(PreparedParagraphRenderEvidenceTestSupport.layout(new LayoutInput(new TiqianTextContent("中文段落纯文本测试"), null, null,
+            ResultTools.propagate(LayoutConstraints.create(200)))));
         final ap = PreparedParagraphRenderEvidenceTestSupport.plain(a);
         final ae = PreparedParagraphRenderEvidenceTestSupport.evidence(a);
         TracedAssertions.assertTrue(StringTools.startsWith(ae, ap.substr(0, ap.length - 1)));
-        final r = PreparedParagraphRenderEvidenceTestSupport.layout(new LayoutInput(new TiqianTextContent("中文段落，含标点与替换破折号——测试。"), null, null,
-            new LayoutConstraints(200)));
+        final r = ResultTools.propagate(PreparedParagraphRenderEvidenceTestSupport.layout(new LayoutInput(new TiqianTextContent("中文段落，含标点与替换破折号——测试。"), null, null,
+            ResultTools.propagate(LayoutConstraints.create(200)))));
         final p = PreparedParagraphRenderEvidenceTestSupport.plain(r);
         final e = PreparedParagraphRenderEvidenceTestSupport.evidence(r);
         TracedAssertions.assertFalse(p.indexOf("\"fontSize\"") >= 0);
@@ -28,16 +31,18 @@ class PreparedParagraphRenderEvidenceTest {
         TracedAssertions.assertTrue(e.indexOf("\"schema\":1,") >= 0);
         TracedAssertions.assertTrue(e.indexOf("\"fontSize\":") >= 0);
         TracedAssertions.assertTrue(e.indexOf("\"overlayWidth\":") >= 0);
+    
+        return Ok(true);
     }
 
-    @:test public static function spacingCarrierAdvanceFollowsShapedSegments():Void {
+    @:test public static function spacingCarrierAdvanceFollowsShapedSegments():Result<Bool, TiqianError> {
         final t = new TestTraceRecorder("PreparedParagraphRenderEvidenceTest");
         t.section("spacingCarrierAdvanceFollowsShapedSegments");
-        final unprobed = PreparedParagraphRenderEvidenceTestSupport.layout(new LayoutInput(new TiqianTextContent("中文 Latin words 混排段落测试。"), null,
-            null, new LayoutConstraints(120)));
+        final unprobed = ResultTools.propagate(PreparedParagraphRenderEvidenceTestSupport.layout(new LayoutInput(new TiqianTextContent("中文 Latin words 混排段落测试。"), null,
+            null, ResultTools.propagate(LayoutConstraints.create(120)))));
         TracedAssertions.assertEquals(0, unprobed.debug.spacingCarrierAdvanceDecisions.length, "the default engine skips the carrier probe");
-        final r = PreparedParagraphRenderEvidenceTestSupport.layoutWithSpacingCarrierProbe(new LayoutInput(new TiqianTextContent("中文 Latin words 混排段落测试。"),
-            null, null, new LayoutConstraints(120)));
+        final r = ResultTools.propagate(PreparedParagraphRenderEvidenceTestSupport.layoutWithSpacingCarrierProbe(new LayoutInput(new TiqianTextContent("中文 Latin words 混排段落测试。"),
+            null, null, ResultTools.propagate(LayoutConstraints.create(120)))));
         final records = r.debug.spacingCarrierAdvanceDecisions;
         TracedAssertions.assertTrue(records.length > 0, "carrier advance records");
         var previousEnd = 0;
@@ -71,13 +76,15 @@ class PreparedParagraphRenderEvidenceTest {
             }
         }
         TracedAssertions.assertTrue(latinCells > 0, "fixture has latin cells");
+    
+        return Ok(true);
     }
 
-    @:test public static function pinyinRubyEmitsRubyDecisions():Void {
+    @:test public static function pinyinRubyEmitsRubyDecisions():Result<Bool, TiqianError> {
         final t = new TestTraceRecorder("PreparedParagraphRenderEvidenceTest");
         t.section("pinyinRubyEmitsRubyDecisions");
-        final r = PreparedParagraphRenderEvidenceTestSupport.layout(new LayoutInput(new TiqianTextContent("北京是首都。"), null, null, new LayoutConstraints(200),
-            null, null, [new RubySpan(new TextRange(0, 2), "Běijīng")], null));
+        final r = ResultTools.propagate(PreparedParagraphRenderEvidenceTestSupport.layout(new LayoutInput(new TiqianTextContent("北京是首都。"), null, null, ResultTools.propagate(LayoutConstraints.create(200)),
+            null, null, [new RubySpan(ResultTools.propagate(TextRange.create(0, 2)), "Běijīng")], null)));
         final p = PreparedParagraphRenderEvidenceTestSupport.plain(r);
         final e = PreparedParagraphRenderEvidenceTestSupport.evidence(r);
         TracedAssertions.assertFalse(p.indexOf("rubyDecisions") >= 0);
@@ -90,13 +97,15 @@ class PreparedParagraphRenderEvidenceTest {
         PreparedParagraphRenderEvidenceTestSupport.contains(e, "\"fontSize\":", "fontSize");
         PreparedParagraphRenderEvidenceTestSupport.contains(e, "\"ascent\":", "ascent");
         PreparedParagraphRenderEvidenceTestSupport.contains(e, "\"fontWeight\":500", "fontWeight");
+    
+        return Ok(true);
     }
 
-    @:test public static function bopomofoRubyEmitsBopomofoDecisions():Void {
+    @:test public static function bopomofoRubyEmitsBopomofoDecisions():Result<Bool, TiqianError> {
         final t = new TestTraceRecorder("PreparedParagraphRenderEvidenceTest");
         t.section("bopomofoRubyEmitsBopomofoDecisions");
-        final r = PreparedParagraphRenderEvidenceTestSupport.layout(new LayoutInput(new TiqianTextContent("好文。"), null, null, new LayoutConstraints(200),
-            null, null, [new RubySpan(new TextRange(0, 1), "ㄏㄠˇ", RubyKind.Bopomofo, "zh-TW")], null));
+        final r = ResultTools.propagate(PreparedParagraphRenderEvidenceTestSupport.layout(new LayoutInput(new TiqianTextContent("好文。"), null, null, ResultTools.propagate(LayoutConstraints.create(200)),
+            null, null, [new RubySpan(ResultTools.propagate(TextRange.create(0, 1)), "ㄏㄠˇ", RubyKind.Bopomofo, "zh-TW")], null)));
         final p = PreparedParagraphRenderEvidenceTestSupport.plain(r);
         final e = PreparedParagraphRenderEvidenceTestSupport.evidence(r);
         TracedAssertions.assertFalse(p.indexOf("bopomofoDecisions") >= 0);
@@ -104,17 +113,19 @@ class PreparedParagraphRenderEvidenceTest {
         PreparedParagraphRenderEvidenceTestSupport.contains(e, "\"placements\":[", "placements");
         PreparedParagraphRenderEvidenceTestSupport.contains(e, "\"role\":\"", "role");
         TracedAssertions.assertFalse(e.indexOf("\"rubyDecisions\"") >= 0);
+    
+        return Ok(true);
     }
 
-    @:test public static function decorationsEmitSegmentsDotsAndRanges():Void {
+    @:test public static function decorationsEmitSegmentsDotsAndRanges():Result<Bool, TiqianError> {
         final t = new TestTraceRecorder("PreparedParagraphRenderEvidenceTest");
         t.section("decorationsEmitSegmentsDotsAndRanges");
-        final r = PreparedParagraphRenderEvidenceTestSupport.layout(new LayoutInput(new TiqianTextContent("鲁迅的小说在中国现代文学里很重要。"), null, null,
-            new LayoutConstraints(200), null, [
-                new DecorationSpan(new TextRange(0, 2), DecorationKind.ProperNoun),
-                new DecorationSpan(new TextRange(3, 5), DecorationKind.BookTitle),
-                new DecorationSpan(new TextRange(6, 9), DecorationKind.Emphasis)
-            ], null, null));
+        final r = ResultTools.propagate(PreparedParagraphRenderEvidenceTestSupport.layout(new LayoutInput(new TiqianTextContent("鲁迅的小说在中国现代文学里很重要。"), null, null,
+            ResultTools.propagate(LayoutConstraints.create(200)), null, [
+                new DecorationSpan(ResultTools.propagate(TextRange.create(0, 2)), DecorationKind.ProperNoun),
+                new DecorationSpan(ResultTools.propagate(TextRange.create(3, 5)), DecorationKind.BookTitle),
+                new DecorationSpan(ResultTools.propagate(TextRange.create(6, 9)), DecorationKind.Emphasis)
+            ], null, null)));
         final p = PreparedParagraphRenderEvidenceTestSupport.plain(r);
         final e = PreparedParagraphRenderEvidenceTestSupport.evidence(r);
         TracedAssertions.assertFalse(p.indexOf("decorationSegments") >= 0);
@@ -129,25 +140,29 @@ class PreparedParagraphRenderEvidenceTest {
             PreparedParagraphRenderEvidenceTestSupport.contains(e, "\"anchorX\":", "anchor");
             PreparedParagraphRenderEvidenceTestSupport.contains(e, "\"dotDiameter\":", "diameter");
         }
+    
+        return Ok(true);
     }
 
-    @:test public static function styleDeltaEmitsPerCellStyleBlock():Void {
+    @:test public static function styleDeltaEmitsPerCellStyleBlock():Result<Bool, TiqianError> {
         final t = new TestTraceRecorder("PreparedParagraphRenderEvidenceTest");
         t.section("styleDeltaEmitsPerCellStyleBlock");
-        final r = PreparedParagraphRenderEvidenceTestSupport.layout(new LayoutInput(new TiqianTextContent("普通字与小字混排的段落。",
-            [new TextSpan(new TextRange(4, 6), new TextStyle(12, null, 700))]), null, null, new LayoutConstraints(200)));
+        final r = ResultTools.propagate(PreparedParagraphRenderEvidenceTestSupport.layout(new LayoutInput(new TiqianTextContent("普通字与小字混排的段落。",
+            [new TextSpan(ResultTools.propagate(TextRange.create(4, 6)), new TextStyle(12, null, 700))]), null, null, ResultTools.propagate(LayoutConstraints.create(200)))));
         final p = PreparedParagraphRenderEvidenceTestSupport.plain(r);
         final e = PreparedParagraphRenderEvidenceTestSupport.evidence(r);
         TracedAssertions.assertFalse(p.indexOf("\"style\":{") >= 0);
         PreparedParagraphRenderEvidenceTestSupport.contains(e, "\"style\":{\"fontSize\":", "style");
         PreparedParagraphRenderEvidenceTestSupport.contains(e, "\"fontWeight\":700", "weight");
+    
+        return Ok(true);
     }
 
-    @:test public static function inlineBoxesEmitInlineEdges():Void {
+    @:test public static function inlineBoxesEmitInlineEdges():Result<Bool, TiqianError> {
         final t = new TestTraceRecorder("PreparedParagraphRenderEvidenceTest");
         t.section("inlineBoxesEmitInlineEdges");
-        final r = PreparedParagraphRenderEvidenceTestSupport.layout(new LayoutInput(new TiqianTextContent("文字与边距。"), null, null, new LayoutConstraints(200),
-            null, null, null, [new InlineBoxSpan(new TextRange(0, 1), 2, 3)]));
+        final r = ResultTools.propagate(PreparedParagraphRenderEvidenceTestSupport.layout(new LayoutInput(new TiqianTextContent("文字与边距。"), null, null, ResultTools.propagate(LayoutConstraints.create(200)),
+            null, null, null, [new InlineBoxSpan(ResultTools.propagate(TextRange.create(0, 1)), 2, 3)])));
         final p = PreparedParagraphRenderEvidenceTestSupport.plain(r);
         final e = PreparedParagraphRenderEvidenceTestSupport.evidence(r);
         TracedAssertions.assertFalse(p.indexOf("inlineEdges") >= 0);
@@ -156,6 +171,8 @@ class PreparedParagraphRenderEvidenceTest {
         PreparedParagraphRenderEvidenceTestSupport.contains(e, "\"offset\":1", "offset");
         PreparedParagraphRenderEvidenceTestSupport.contains(e, "\"inlineStart\":2", "start");
         PreparedParagraphRenderEvidenceTestSupport.contains(e, "\"inlineEnd\":3", "end");
+    
+        return Ok(true);
     }
 
     public static function flushTestTrace():Void {

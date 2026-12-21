@@ -47,8 +47,9 @@ use tiqian_engine::org::tiqian::font::font_metrics::{
 use tiqian_engine::org::tiqian::font::raw_font_metrics::RawFontMetrics;
 use tiqian_engine::org::tiqian::layout::prepared_paragraph::PreparedParagraphFns;
 use tiqian_engine::org::tiqian::shaping::text_shaper::{
-    ShapingError, ShapingInput, ShapingResult, ShapingSource, TextShaper, TextShaperShapeFault,
+    ShapingError, ShapingInput, ShapingResult, ShapingSource, TextShaper,
 };
+use tiqian_engine::std::u_string_exception::UStringFault;
 use tiqian_engine::runtime::shared_slice::SharedSlice;
 use tiqian_engine::runtime::u_string::UString;
 
@@ -180,8 +181,7 @@ impl SessionBackend {
                     None,
                 )
             })
-            .collect::<Result<Vec<Glyph>, IllegalStateException>>()
-            .map_err(|error| error.message)?;
+            .collect();
         let advance = record.advance;
         let key = input.font_decision.candidate.key.clone();
         let features = record.features.clone();
@@ -296,7 +296,7 @@ impl TextShaper for SessionBackend {
     fn shape(
         &mut self,
         input: ShapingInput,
-    ) -> Result<Result<ShapingResult, ShapingError>, TextShaperShapeFault> {
+    ) -> Result<Result<ShapingResult, ShapingError>, UStringFault> {
         Ok(self.shape_record(&input).map_err(|message| {
             ShapingError::Failed {
                 message: UString::from(message.as_str()),
@@ -348,7 +348,8 @@ impl FontMetricsResolver for SessionBackend {
 /// ran on the i32 values the caller passed.
 fn layout_input(request: &ParagraphRequest) -> Result<LayoutInput, NamedError> {
     fn text_range(start: i32, end: i32) -> Result<TextRange, NamedError> {
-        TextRange::new(start as u32, end as u32).map_err(|error| NamedError(error.to_string()))
+        TextRange::text_range_create(start as u32, end as u32)
+            .map_err(|error| NamedError(error.to_string()))
     }
     // The generated engine input carries Haxe strings (UTF-16 units); the
     // lane request keeps `String`, so every text field converts through
@@ -413,7 +414,7 @@ fn layout_input(request: &ParagraphRequest) -> Result<LayoutInput, NamedError> {
         Some(line_break_spans),
         None,
     );
-    let constraints = LayoutConstraints::new(request.max_width_px, None, None)
+    let constraints = LayoutConstraints::layout_constraints_create(request.max_width_px, None, None)
         .map_err(|error| NamedError(error.to_string()))?;
     let paragraph_style = ParagraphStyle::new(
         None,

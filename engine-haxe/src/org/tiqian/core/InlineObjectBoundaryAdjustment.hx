@@ -1,5 +1,7 @@
 package org.tiqian.core;
 
+import std.Result;
+
 @:dataClass
 class InlineObjectBoundaryAdjustment {
     public final participatesInUniformStretch:Bool;
@@ -8,19 +10,28 @@ class InlineObjectBoundaryAdjustment {
     public final lineEndDiscardableAdvance:Float;
     public final preventsLineBreak:Bool;
 
-    public function new(?participatesInUniformStretch:Null<Bool>, ?preferredStretch:Null<InlineObjectPreferredStretch>, ?shrinkCapacity:Null<Float>,
+    public static function create(?participatesInUniformStretch:Null<Bool>, ?preferredStretch:Null<InlineObjectPreferredStretch>,
+            ?shrinkCapacity:Null<Float>, ?lineEndDiscardableAdvance:Null<Float>,
+            ?preventsLineBreak:Null<Bool>):Result<InlineObjectBoundaryAdjustment, TiqianError> {
+        final resolvedShrink:Float = shrinkCapacity == null ? 0.0 : shrinkCapacity;
+        final resolvedDiscardable:Float = lineEndDiscardableAdvance == null ? 0.0 : lineEndDiscardableAdvance;
+        if (!isFinite(resolvedShrink) || resolvedShrink < 0.0) {
+            return Err(InvalidArgument("Inline-object boundary shrink capacity must be finite and non-negative"));
+        }
+        if (!isFinite(resolvedDiscardable) || resolvedDiscardable < 0.0) {
+            return Err(InvalidArgument("Inline-object line-end discardable advance must be finite and non-negative"));
+        }
+        return Ok(new InlineObjectBoundaryAdjustment(participatesInUniformStretch, preferredStretch, resolvedShrink, resolvedDiscardable,
+            preventsLineBreak));
+    }
+
+    private function new(?participatesInUniformStretch:Null<Bool>, ?preferredStretch:Null<InlineObjectPreferredStretch>, ?shrinkCapacity:Null<Float>,
             ?lineEndDiscardableAdvance:Null<Float>, ?preventsLineBreak:Null<Bool>) {
         this.participatesInUniformStretch = participatesInUniformStretch == null ? false : participatesInUniformStretch;
         this.preferredStretch = preferredStretch == null ? null : preferredStretch;
         this.shrinkCapacity = shrinkCapacity == null ? 0.0 : shrinkCapacity;
         this.lineEndDiscardableAdvance = lineEndDiscardableAdvance == null ? 0.0 : lineEndDiscardableAdvance;
         this.preventsLineBreak = preventsLineBreak == null ? false : preventsLineBreak;
-        if (!isFinite(this.shrinkCapacity) || this.shrinkCapacity < 0.0) {
-            throw new TiqianIllegalArgumentException(Message("Inline-object boundary shrink capacity must be finite and non-negative"));
-        }
-        if (!isFinite(this.lineEndDiscardableAdvance) || this.lineEndDiscardableAdvance < 0.0) {
-            throw new TiqianIllegalArgumentException(Message("Inline-object line-end discardable advance must be finite and non-negative"));
-        }
     }
 
     public static function fixed():InlineObjectBoundaryAdjustment {

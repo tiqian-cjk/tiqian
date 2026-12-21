@@ -380,7 +380,7 @@ class ParagraphDpReferenceExperiment {
         engine.layout(
             LayoutInput(
                 content = TiqianTextContent(text),
-                constraints = LayoutConstraints(maxWidth = maxWidth),
+                constraints = LayoutConstraints.create(maxWidth = maxWidth),
                 paragraphStyle = org.tiqian.core.ParagraphStyle(
                     lineHeight = lineHeight,
                     firstLineIndent = firstLineIndentEm?.let { org.tiqian.core.Ic(it) },
@@ -460,7 +460,7 @@ class ParagraphDpReferenceExperiment {
         println("== production ParagraphDpLineBreaker vs LookaheadLineBreaker (committed output) ==")
         for (case in cases) {
             val look = layoutWithRecorder(case.text, case.width, case.useHyphenation, case.pinBasicNoHang, case.lineHeight, case.indentEm, case.decorations)
-            val dp = layoutWithRecorder(case.text, case.width, case.useHyphenation, case.pinBasicNoHang, case.lineHeight, case.indentEm, case.decorations, breaker = ParagraphDpLineBreaker())
+            val dp = layoutWithRecorder(case.text, case.width, case.useHyphenation, case.pinBasicNoHang, case.lineHeight, case.indentEm, case.decorations, breaker = ParagraphDpLineBreaker.create())
             val inputs = look.recorded ?: continue
             val lookLines = look.solution?.lines?.filter { !it.clusterRange.isEmptyClusterRange() } ?: continue
             val dpLines = dp.solution?.lines?.filter { !it.clusterRange.isEmptyClusterRange() } ?: continue
@@ -550,10 +550,10 @@ class ParagraphDpReferenceExperiment {
             // End-to-end engine.layout, fresh engine per breaker (shared caches warm inside).
             fun engineFor(breaker: LineBreaker) = ExplainableStubParagraphLayoutEngine(lineBreaker = breaker)
             val lookEngine = engineFor(LookaheadLineBreaker())
-            val dpEngine = engineFor(ParagraphDpLineBreaker())
+            val dpEngine = engineFor(ParagraphDpLineBreaker.create())
             val input = org.tiqian.core.LayoutInput(
                 content = TiqianTextContent(case.text),
-                constraints = LayoutConstraints(maxWidth = case.width),
+                constraints = LayoutConstraints.create(maxWidth = case.width),
                 paragraphStyle = org.tiqian.core.ParagraphStyle(firstLineIndent = org.tiqian.core.Ic(2f)),
             )
             repeat(30) { lookEngine.layout(input); dpEngine.layout(input) } // warmup/JIT
@@ -565,7 +565,7 @@ class ParagraphDpReferenceExperiment {
             ExplainableStubParagraphLayoutEngine(lineBreaker = recorder).layout(input)
             val inputs = recorder.recorded!!
             val lookBreaker = LookaheadLineBreaker()
-            val dpBreaker = ParagraphDpLineBreaker()
+            val dpBreaker = ParagraphDpLineBreaker.create()
             fun runBreaker(b: LineBreaker) {
                 b.breakLines(
                     inputs.naturalClusters.toMutableList(), inputs.adjustedClusters.toMutableList(), inputs.maxWidth,

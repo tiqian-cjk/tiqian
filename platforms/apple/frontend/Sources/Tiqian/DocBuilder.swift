@@ -244,7 +244,7 @@ struct DocumentLayout {
             TiqianTextContent(lowered.text, lowered.spans.boringArray, lowered.sourceBoundaries.boringArray),
             TextStyle(BoringArray(), baseSize, lowered.locale.engineText),
             Self.paragraphStyle(firstLineIndent: firstLineIndent, blockIndent: blockIndent),
-            try LayoutConstraints(columnWidth),
+            try LayoutConstraints.create(columnWidth),
             BuiltInLayoutProfiles.ClreqHorizontal,
             lowered.decorations.readOnlyArray,
             lowered.rubySpans.readOnlyArray,
@@ -269,7 +269,7 @@ struct DocumentLayout {
             TiqianTextContent(text.engineText),
             TextStyle(BoringArray(), baseSize),
             markerStyle,
-            try LayoutConstraints(width),
+            try LayoutConstraints.create(width),
         )
     }
 

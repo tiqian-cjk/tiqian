@@ -1,5 +1,4 @@
 package org.tiqian.layout;
-
 import org.tiqian.clreq.AutoSpaceMode;
 import org.tiqian.clreq.AutoSpacePolicy;
 import org.tiqian.clreq.ClreqProfile;
@@ -16,6 +15,8 @@ import std.ReadOnlyArray;
 import org.tiqian.core.TiqianTextContent;
 import org.tiqian.layout.ParagraphLayoutEngine.ExplainableStubParagraphLayoutEngine;
 
+import org.tiqian.core.TiqianError;
+import std.Result;
 class AutoSpaceSingleGapTestSupport {
     public static function renderAutoSpaceDecisions(list:ReadOnlyArray<AutoSpaceDecisionInfo>):String {
         final parts:Array<String> = [];
@@ -28,16 +29,16 @@ class AutoSpaceSingleGapTestSupport {
         return "[" + parts.join(", ") + "]";
     }
 
-    public static function layout(text:String, spans:Array<TextSpan>):LayoutResult {
-        return new ExplainableStubParagraphLayoutEngine().layout(new LayoutInput(new TiqianTextContent(text, spans), null,
-            new ParagraphStyle(null, null, null, Ic.Zero), new LayoutConstraints(320.0)));
+    public static function layout(text:String, spans:Array<TextSpan>):Result<LayoutResult, TiqianError> {
+        return Ok(ResultTools.propagate(new ExplainableStubParagraphLayoutEngine().layout(new LayoutInput(new TiqianTextContent(text, spans), null,
+            new ParagraphStyle(null, null, null, Ic.Zero), ResultTools.propagate(LayoutConstraints.create(320.0))))));
     }
 
-    public static function letterDigit():LayoutResult {
+    public static function letterDigit():Result<LayoutResult, TiqianError> {
         final engine = new ExplainableStubParagraphLayoutEngine(null, null, new AutoSpaceLetterDigitResolver(), null, null, null, null, null, null, null,
             null, null, null);
-        return engine.layout(new LayoutInput(new TiqianTextContent("甲A乙9丙"), null, new ParagraphStyle(null, null, null, Ic.Zero),
-            new LayoutConstraints(320.0)));
+        return Ok(ResultTools.propagate(engine.layout(new LayoutInput(new TiqianTextContent("甲A乙9丙"), null, new ParagraphStyle(null, null, null, Ic.Zero),
+            ResultTools.propagate(LayoutConstraints.create(320.0))))));
     }
 
     public static function sameRange(first:TextRange, second:TextRange):Bool {

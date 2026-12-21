@@ -1,5 +1,5 @@
 package org.tiqian.layout;
-
+import std.Result;
 import org.tiqian.core.*;
 import org.tiqian.clreq.*;
 import org.tiqian.shaping.TextShaper;
@@ -15,6 +15,8 @@ import org.tiqian.test.trace.TestTraceRender;
 import org.tiqian.test.TestHelpers;
 import org.tiqian.test.trace.TracedAssertions;
 
+import org.tiqian.core.LayoutConstraints;
+import org.tiqian.core.TiqianError;
 using std.RecordCopy;
 
 class CountingTextShaper implements TextShaper {
@@ -26,7 +28,7 @@ class CountingTextShaper implements TextShaper {
         this.delegate = delegate;
     }
 
-    public function shape(input:ShapingInput):std.Result<ShapingResult, org.tiqian.shaping.TextShaper.ShapingError> {
+    public function shape(input:ShapingInput):Result<ShapingResult, org.tiqian.shaping.TextShaper.ShapingError> {
         shapeCallCount += 1;
         final d = delegate == null ? new ExplainableStubTextShaper() : delegate;
         return d.shape(input);
@@ -34,10 +36,10 @@ class CountingTextShaper implements TextShaper {
 }
 
 class WidthIndependentAnnotationCacheTestSupport {
-    public static function layoutWithCache(cache:WidthIndependentAnnotationCache, text:String, maxWidth:Float, ?firstLineIndent:Ic):LayoutResult {
+    public static function layoutWithCache(cache:WidthIndependentAnnotationCache, text:String, maxWidth:Float, ?firstLineIndent:Ic):Result<LayoutResult, TiqianError> {
         final indent = firstLineIndent != null ? firstLineIndent : Ic.Zero;
         final engine = new ExplainableStubParagraphLayoutEngine(null, null, null, null, null, null, null, null, null, null, null, null, cache);
-        return engine.layout(new LayoutInput(new TiqianTextContent(text), null, new ParagraphStyle(null, null, null, indent), new LayoutConstraints(maxWidth)));
+        return Ok(ResultTools.propagate(engine.layout(new LayoutInput(new TiqianTextContent(text), null, new ParagraphStyle(null, null, null, indent), ResultTools.propagate(LayoutConstraints.create(maxWidth))))));
     }
 
     public static function annotationKey(input:LayoutInput):WidthIndependentAnnotationKey {

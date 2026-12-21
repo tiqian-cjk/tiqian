@@ -39,7 +39,7 @@ class SlashLedRunGeometryTest {
             content = TiqianTextContent(text),
             textStyle = TextStyle(fontSize = fontSize, locale = "zh-Hans"),
             paragraphStyle = ParagraphStyle(firstLineIndent = org.tiqian.core.Ic(0f)),
-            constraints = LayoutConstraints(maxWidth = width),
+            constraints = LayoutConstraints.create(maxWidth = width),
         ),
     )
 

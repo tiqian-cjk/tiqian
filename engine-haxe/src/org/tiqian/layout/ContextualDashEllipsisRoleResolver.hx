@@ -4,6 +4,7 @@ using std.Functional;
 
 import org.tiqian.core.RoleOverrideInfo;
 import org.tiqian.core.TextRange;
+import org.tiqian.core.TiqianError;
 import org.tiqian.core.UnicodeEastAsianSpacing;
 import org.tiqian.core.UnicodeScriptEvidence;
 import org.tiqian.core.UnicodeScriptEvidenceClassifier;
@@ -12,6 +13,7 @@ import org.tiqian.font.FontRole;
 import org.tiqian.font.FontRoleContext;
 import org.tiqian.font.FontRoleContext.FontRoleClassifier;
 import org.tiqian.linebreak.LineBreakFns;
+import std.Result;
 import std.SortedMap;
 
 @:dataClass class DashEllipsisRoleDecision {
@@ -31,7 +33,7 @@ import std.SortedMap;
 class ContextualDashEllipsisRoleResolver {
     public function new() {}
 
-    public function resolve(text:String, ?context:Null<FontRoleContext>):Array<DashEllipsisRoleDecision> {
+    public function resolve(text:String, ?context:Null<FontRoleContext>):Result<Array<DashEllipsisRoleDecision>, TiqianError> {
         final actualContext:FontRoleContext = context == null ? new FontRoleContext() : context;
         var hasMark = false;
         var ci = 0;
@@ -43,10 +45,10 @@ class ContextualDashEllipsisRoleResolver {
             ci++;
         }
         if (!hasMark)
-            return [];
-        final strongScriptContext = new StrongScriptContextIndex(text);
-        final runs = collectRuns(text);
-        final pairResolutions = resolveParentheticalPairs(text, runs, strongScriptContext, actualContext);
+            return Ok([]);
+        final strongScriptContext = ResultTools.propagate(StrongScriptContextIndex.create(text));
+        final runs = ResultTools.propagate(collectRuns(text));
+        final pairResolutions = ResultTools.propagate(resolveParentheticalPairs(text, runs, strongScriptContext, actualContext));
         final result:Array<DashEllipsisRoleDecision> = [];
         var ri = 0;
         while (ri < runs.length) {
@@ -56,10 +58,10 @@ class ContextualDashEllipsisRoleResolver {
             result.push(new DashEllipsisRoleDecision(range, resolution.role, resolution.source, resolution.reason));
             ri++;
         }
-        return result;
+        return Ok(result);
     }
 
-    private function collectRuns(text:String):Array<TextRange> {
+    private function collectRuns(text:String):Result<Array<TextRange>, TiqianError> {
         final runs:Array<TextRange> = [];
         var index = 0;
         while (index < text.length) {
@@ -70,9 +72,9 @@ class ContextualDashEllipsisRoleResolver {
             final start = index;
             while (index < text.length && isContextualDashOrEllipsis(text.charCodeAt(index)))
                 index++;
-            runs.push(new TextRange(start, index));
+            runs.push(ResultTools.propagate(TextRange.create(start, index)));
         }
-        return runs;
+        return Ok(runs);
     }
 
     private function resolveSingleRun(range:TextRange, strongScriptContext:StrongScriptContextIndex, context:FontRoleContext):Resolution {
@@ -89,13 +91,13 @@ class ContextualDashEllipsisRoleResolver {
     }
 
     private function resolveParentheticalPairs(text:String, runs:Array<TextRange>, strongScriptContext:StrongScriptContextIndex,
-            context:FontRoleContext):SortedMap<Int, Resolution> {
+            context:FontRoleContext):Result<SortedMap<Int, Resolution>, TiqianError> {
         final resolutions = SortedMap.builder();
         var index = 0;
         while (index + 1 < runs.length) {
             final first = runs[index];
             final second = runs[index + 1];
-            if (!isParentheticalDashPair(text, first, second)) {
+            if (!ResultTools.propagate(isParentheticalDashPair(text, first, second))) {
                 index++;
                 continue;
             }
@@ -106,7 +108,7 @@ class ContextualDashEllipsisRoleResolver {
             resolutions.put(second.start, resolution);
             index += 2;
         }
-        return resolutions.build();
+        return Ok(resolutions.build());
     }
 
     // Kotlin spells this as a `when` expression initializing `val resolution`;
@@ -131,19 +133,20 @@ class ContextualDashEllipsisRoleResolver {
     private static function isContextualDashOrEllipsis(codePoint:Int):Bool
         return codePoint == 0x2014 || codePoint == 0x2026;
 
-    private static function isParentheticalDashPair(text:String, first:TextRange, second:TextRange):Bool {
+    private static function isParentheticalDashPair(text:String, first:TextRange, second:TextRange):Result<Bool, TiqianError> {
         if (!isPureDashRun(text, first) || !isPureDashRun(text, second))
-            return false;
+            return Ok(false);
         if (first.end - first.start != second.end - second.start)
-            return false;
+            return Ok(false);
         var index = first.end;
         while (index < second.start) {
             final cp = codePointAtCompat(text, index);
-            if (cp != 0x20 && !UnicodeWordCharacter.contains(cp))
-                return false;
+            final isWord = ResultTools.propagate(UnicodeWordCharacter.contains(cp));
+            if (cp != 0x20 && !isWord)
+                return Ok(false);
             index += charCount(cp);
         }
-        return true;
+        return Ok(true);
     }
 
     private static function isPureDashRun(text:String, range:TextRange):Bool {
@@ -201,8 +204,10 @@ class ContextualDashEllipsisAwareFontRoleClassifier implements FontRoleClassifie
 
 class ContextualDashEllipsisRoles {
     public static function withContextualDashEllipsisRoles(base:FontRoleClassifier, text:String, ?context:Null<FontRoleContext>):FontRoleClassifier {
-        final decisions = new ContextualDashEllipsisRoleResolver().resolve(text, context);
-        return decisions.length == 0 ? base : new ContextualDashEllipsisAwareFontRoleClassifier(base, decisions);
+        switch (new ContextualDashEllipsisRoleResolver().resolve(text, context)) {
+            case Err(_): return base;
+            case Ok(decisions): return decisions.length == 0 ? base : new ContextualDashEllipsisAwareFontRoleClassifier(base, decisions);
+        }
     }
 
     public static function toRoleOverrideInfos(decisions:Array<DashEllipsisRoleDecision>, text:String, baseClassifier:FontRoleClassifier,
@@ -211,9 +216,12 @@ class ContextualDashEllipsisRoles {
         var index = 0;
         while (index < decisions.length) {
             final d = decisions[index];
-            final first = new TextRange(d.range.start, d.range.start + 1);
-            result.push(new RoleOverrideInfo(d.range, text.substring(d.range.start, d.range.end), Std.string(baseClassifier.classify(text, first, context)),
-                Std.string(d.role), d.source, d.reason));
+            switch (TextRange.create(d.range.start, d.range.start + 1)) {
+                case Ok(first):
+                    result.push(new RoleOverrideInfo(d.range, text.substring(d.range.start, d.range.end), Std.string(baseClassifier.classify(text, first, context)),
+                        Std.string(d.role), d.source, d.reason));
+                case Err(_): false;
+            }
             index++;
         }
         return result;
@@ -236,9 +244,14 @@ private class StrongScriptContextIndex {
     private final leftRoleBeforeBoundary:Array<Null<FontRole>>;
     private final rightRoleFromBoundary:Array<Null<FontRole>>;
 
-    public function new(text:String) {
-        leftRoleBeforeBoundary = [];
-        rightRoleFromBoundary = [];
+    private function new(leftRoleBeforeBoundary:Array<Null<FontRole>>, rightRoleFromBoundary:Array<Null<FontRole>>) {
+        this.leftRoleBeforeBoundary = leftRoleBeforeBoundary;
+        this.rightRoleFromBoundary = rightRoleFromBoundary;
+    }
+
+    public static function create(text:String):Result<StrongScriptContextIndex, TiqianError> {
+        final leftRoleBeforeBoundary:Array<Null<FontRole>> = [];
+        final rightRoleFromBoundary:Array<Null<FontRole>> = [];
         var i = 0;
         while (i <= text.length) {
             leftRoleBeforeBoundary[i] = null;
@@ -250,7 +263,7 @@ private class StrongScriptContextIndex {
         while (scalarStart < text.length) {
             final cp = ContextualDashEllipsisRoleResolver.codePointAtCompat(text, scalarStart);
             final scalarEnd = scalarStart + ContextualDashEllipsisRoleResolver.charCount(cp);
-            currentRole = nextStrongScriptRole(cp, currentRole);
+            currentRole = ResultTools.propagate(nextStrongScriptRole(cp, currentRole));
             var boundary = scalarStart + 1;
             while (boundary <= scalarEnd) {
                 leftRoleBeforeBoundary[boundary] = currentRole;
@@ -263,7 +276,7 @@ private class StrongScriptContextIndex {
         while (scalarEnd > 0) {
             scalarStart = scalarStartBefore(text, scalarEnd);
             final cp = ContextualDashEllipsisRoleResolver.codePointAtCompat(text, scalarStart);
-            currentRole = nextStrongScriptRole(cp, currentRole);
+            currentRole = ResultTools.propagate(nextStrongScriptRole(cp, currentRole));
             var boundary = scalarStart;
             while (boundary < scalarEnd) {
                 rightRoleFromBoundary[boundary] = currentRole;
@@ -271,6 +284,7 @@ private class StrongScriptContextIndex {
             }
             scalarEnd = scalarStart;
         }
+        return Ok(new StrongScriptContextIndex(leftRoleBeforeBoundary, rightRoleFromBoundary));
     }
 
     public function leftOf(boundary:Int):Null<FontRole>
@@ -279,15 +293,24 @@ private class StrongScriptContextIndex {
     public function rightOf(boundary:Int):Null<FontRole>
         return rightRoleFromBoundary[boundary];
 
-    private static function nextStrongScriptRole(codePoint:Int, currentRole:Null<FontRole>):Null<FontRole> {
+    private static function nextStrongScriptRole(codePoint:Int, currentRole:Null<FontRole>):Result<Null<FontRole>, TiqianError> {
         if (LineBreakFns.isMandatoryBreakCodePoint(codePoint))
-            return null;
-        final evidence = UnicodeScriptEvidenceClassifier.classify(codePoint);
-        return switch (evidence) {
-            case UnicodeScriptEvidence.EastAsian: FontRole.CjkPunctuation;
-            case UnicodeScriptEvidence.Other: FontRole.WesternText;
-            case UnicodeScriptEvidence.Neutral: currentRole;
-        };
+            return Ok(null);
+        switch (UnicodeScriptEvidenceClassifier.classify(codePoint)) {
+            case Ok(ev):
+                var role:Null<FontRole> = currentRole;
+                switch (ev) {
+                    case UnicodeScriptEvidence.EastAsian:
+                        role = FontRole.CjkPunctuation;
+                    case UnicodeScriptEvidence.Other:
+                        role = FontRole.WesternText;
+                    case UnicodeScriptEvidence.Neutral:
+                        role = currentRole;
+                }
+                return Ok(role);
+            case Err(e):
+                return Err(e);
+        }
     }
 
     private static function scalarStartBefore(text:String, endExclusive:Int):Int {

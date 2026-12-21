@@ -1,5 +1,4 @@
 package org.tiqian.layout;
-
 using std.RecordCopy;
 
 import org.tiqian.core.*;
@@ -10,6 +9,9 @@ import org.tiqian.test.trace.TestTraceRender;
 import org.tiqian.layout.LineBreaker.GreedyLineBreaker;
 import std.ReadOnlyArray;
 
+import org.tiqian.core.LayoutConstraints;
+import org.tiqian.core.TiqianError;
+import std.Result;
 class InlineObjectLayoutTestSupport {
     public static function renderNullableDecision(v:Null<InlineObjectLineHeightDecisionInfo>):String
         return v == null ? "null" : renderDecision(v);
@@ -39,9 +41,9 @@ class InlineObjectLayoutTestSupport {
         return new ExplainableStubParagraphLayoutEngine(null, null, resolver(ClreqProfile.MainlandHorizontal), null, null, null, null, null,
             b == null ? new GreedyLineBreaker() : b);
 
-    public static function layout(text:String, width:Float, ?objects:Array<InlineObjectSpan>, ?b:LineBreaker):LayoutResult
-        return fixed(b).layout(new LayoutInput(new TiqianTextContent(text), new TextStyle(16), style, new LayoutConstraints(width), null, null, null, null,
-            objects));
+    public static function layout(text:String, width:Float, ?objects:Array<InlineObjectSpan>, ?b:LineBreaker):Result<LayoutResult, TiqianError>
+        return Ok(ResultTools.propagate(fixed(b).layout(new LayoutInput(new TiqianTextContent(text), new TextStyle(16), style, ResultTools.propagate(LayoutConstraints.create(width)), null, null, null, null,
+            objects))));
 
     public static function fixedBasicKinsokuEngine(?b:LineBreaker):ExplainableStubParagraphLayoutEngine {
         final base = ClreqProfile.MainlandHorizontal;

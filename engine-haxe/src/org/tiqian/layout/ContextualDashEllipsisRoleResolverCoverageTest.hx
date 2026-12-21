@@ -35,21 +35,39 @@ class ContextualDashEllipsisRoleResolverCoverageSupport {
 class ContextualDashEllipsisRoleResolverCoverageTest {
     @:test public static function parentheticalPairWithOnlyLeftOuterScriptTakesTheLeftRole():Void {
         ContextualDashEllipsisRoleResolverCoverageSupport.start("parentheticalPairWithOnlyLeftOuterScriptTakesTheLeftRole");
-        final d = new ContextualDashEllipsisRoleResolver().resolve("\u4E2D\u6587\u2014\u2014word\u2014\u2014", new FontRoleContext("zh-Hans"));
+        var d = [];
+        switch (new ContextualDashEllipsisRoleResolver().resolve("\u4E2D\u6587\u2014\u2014word\u2014\u2014", new FontRoleContext("zh-Hans"))) {
+            case Ok(ds): d = ds;
+            case Err(e):
+                TracedAssertions.fail(Std.string(e));
+                d = [];
+        }
         if (!ContextualDashEllipsisRoleResolverCoverageSupport.valid(d, "ParentheticalDashPairContext", "only-left-outer-script"))
             TracedAssertions.fail(Std.string(d));
     }
 
     @:test public static function parentheticalPairWithOnlyRightOuterScriptTakesTheRightRole():Void {
         ContextualDashEllipsisRoleResolverCoverageSupport.start("parentheticalPairWithOnlyRightOuterScriptTakesTheRightRole");
-        final d = new ContextualDashEllipsisRoleResolver().resolve("\u2014\u2014word\u2014\u2014\u4E2D\u6587", new FontRoleContext("zh-Hans"));
+        var d = [];
+        switch (new ContextualDashEllipsisRoleResolver().resolve("\u2014\u2014word\u2014\u2014\u4E2D\u6587", new FontRoleContext("zh-Hans"))) {
+            case Ok(ds): d = ds;
+            case Err(e):
+                TracedAssertions.fail(Std.string(e));
+                d = [];
+        }
         if (!ContextualDashEllipsisRoleResolverCoverageSupport.valid(d, "ParentheticalDashPairContext", "only-right-outer-script"))
             TracedAssertions.fail(Std.string(d));
     }
 
     @:test public static function parentheticalPairWithoutOuterScriptFallsBackToParagraphLanguage():Void {
         ContextualDashEllipsisRoleResolverCoverageSupport.start("parentheticalPairWithoutOuterScriptFallsBackToParagraphLanguage");
-        final d = new ContextualDashEllipsisRoleResolver().resolve("\u2014\u2014word\u2014\u2014", new FontRoleContext("zh-Hans"));
+        var d = [];
+        switch (new ContextualDashEllipsisRoleResolver().resolve("\u2014\u2014word\u2014\u2014", new FontRoleContext("zh-Hans"))) {
+            case Ok(ds): d = ds;
+            case Err(e):
+                TracedAssertions.fail(Std.string(e));
+                d = [];
+        }
         if (!ContextualDashEllipsisRoleResolverCoverageSupport.valid(d, "ParagraphLanguageDashEllipsisContext", "parenthetical-pair-no-outer-context"))
             TracedAssertions.fail(Std.string(d));
     }

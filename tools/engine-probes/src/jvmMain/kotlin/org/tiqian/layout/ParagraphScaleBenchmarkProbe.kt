@@ -68,13 +68,13 @@ class ParagraphScaleBenchmarkProbe {
 
             val baseInput = LayoutInput(
                 content = TiqianTextContent(text),
-                constraints = LayoutConstraints(maxWidth = widths[0]),
+                constraints = LayoutConstraints.create(maxWidth = widths[0]),
                 paragraphStyle = ParagraphStyle(firstLineIndent = Ic(2f)),
             )
 
             // Warm up JVM JIT compiler
             repeat(3) {
-                engine.layout(baseInput.copy(constraints = LayoutConstraints(maxWidth = widths[it % widths.size])))
+                engine.layout(baseInput.copy(constraints = LayoutConstraints.create(maxWidth = widths[it % widths.size])))
             }
             cache.clear()
 
@@ -94,7 +94,7 @@ class ParagraphScaleBenchmarkProbe {
             val resizeNanos = measureNanoTime {
                 repeat(resizeIterations) { i ->
                     val w = widths[(i + 1) % widths.size]
-                    engine.layout(baseInput.copy(constraints = LayoutConstraints(maxWidth = w)))
+                    engine.layout(baseInput.copy(constraints = LayoutConstraints.create(maxWidth = w)))
                 }
             }
             val resizeMs = (resizeNanos / 1_000_000.0) / resizeIterations

@@ -1,6 +1,7 @@
 package org.tiqian.linebreak;
 
-import org.tiqian.core.TiqianIllegalArgumentException;
+import std.Result;
+import org.tiqian.core.TiqianError;
 import org.tiqian.core.TextRangeError;
 
 enum UnicodePunctuationLineBreakClass {
@@ -25,38 +26,38 @@ class UnicodePunctuationLineBreak {
     public static inline final DATA_SOURCE:String = "https://www.unicode.org/Public/18.0.0/ucd/LineBreak.txt";
     public static inline final DATA_SHA256:String = "ae8cf1970c73f3f1a12d77852df96c4b2b1723ca8b388e36bb5739250c6849de";
 
-    public static function classOf(codePoint:Int):UnicodePunctuationLineBreakClass {
+    public static function classOf(codePoint:Int):Result<UnicodePunctuationLineBreakClass, TiqianError> {
         if (codePoint < 0 || codePoint > 0x10FFFF)
-            throw new TiqianIllegalArgumentException(Message("Not a Unicode scalar value: " + codePoint));
+            return Err(InvalidArgument("Not a Unicode scalar value: " + codePoint));
         if (codePoint >= 0xD800 && codePoint <= 0xDFFF)
-            throw new TiqianIllegalArgumentException(Message("Surrogate is not a Unicode scalar value: " + codePoint));
+            return Err(InvalidArgument("Surrogate is not a Unicode scalar value: " + codePoint));
         final kind:Int = UnicodeLineBreakData.lookup(codePoint) & UnicodeLineBreakData.CLASS_MASK;
         if (kind == UnicodeLineBreakData.BA)
-            return BreakAfter;
+            return Ok(BreakAfter);
         if (kind == UnicodeLineBreakData.B2)
-            return BreakBoth;
+            return Ok(BreakBoth);
         if (kind == UnicodeLineBreakData.CL)
-            return ClosePunctuation;
+            return Ok(ClosePunctuation);
         if (kind == UnicodeLineBreakData.CP)
-            return CloseParenthesis;
+            return Ok(CloseParenthesis);
         if (kind == UnicodeLineBreakData.EX)
-            return Exclamation;
+            return Ok(Exclamation);
         if (kind == UnicodeLineBreakData.HH)
-            return HyphenHH;
+            return Ok(HyphenHH);
         if (kind == UnicodeLineBreakData.HY)
-            return Hyphen;
+            return Ok(Hyphen);
         if (kind == UnicodeLineBreakData.IN)
-            return Inseparable;
+            return Ok(Inseparable);
         if (kind == UnicodeLineBreakData.IS)
-            return InfixNumericSeparator;
+            return Ok(InfixNumericSeparator);
         if (kind == UnicodeLineBreakData.NS)
-            return Nonstarter;
+            return Ok(Nonstarter);
         if (kind == UnicodeLineBreakData.OP)
-            return OpenPunctuation;
+            return Ok(OpenPunctuation);
         if (kind == UnicodeLineBreakData.QU)
-            return Quotation;
+            return Ok(Quotation);
         if (kind == UnicodeLineBreakData.SY)
-            return SymbolsAllowingBreakAfter;
-        return Other;
+            return Ok(SymbolsAllowingBreakAfter);
+        return Ok(Other);
     }
 }

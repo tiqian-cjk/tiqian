@@ -8,6 +8,7 @@ import org.tiqian.core.IntRange;
 import org.tiqian.core.LineEdgeTrimDecisionInfo;
 import org.tiqian.core.SpacingDecisionInfo;
 import org.tiqian.core.TextRange;
+import org.tiqian.core.TiqianError;
 import org.tiqian.layout.LineOptimization.LineCandidate;
 import org.tiqian.layout.PunctuationModel.PunctuationAnchor;
 import org.tiqian.layout.PunctuationModel.PunctuationAtom;
@@ -15,6 +16,7 @@ import org.tiqian.layout.PunctuationModel.PunctuationSpacingCompressionResult;
 import org.tiqian.clreq.PunctuationClass;
 import org.tiqian.clreq.ClreqPunctuationPolicies;
 import std.ReadOnlyArray;
+import std.Result;
 import std.SortedMap;
 import std.SortedMap.SortedMapBuilder;
 
@@ -486,18 +488,18 @@ import std.SortedMap.SortedMapBuilder;
     }
 
     public function resolveAttachedInlinePunctuationBoundaries(inlineAttachments:Array<InlineAttachment>, punctuationAtoms:Array<PunctuationAtom>,
-            em:Float, ?recordsDebugInfo:Null<Bool>):AttachedInlinePunctuationBoundaryResult {
+            em:Float, ?recordsDebugInfo:Null<Bool>):Result<AttachedInlinePunctuationBoundaryResult, TiqianError> {
         final recordDecisions = recordsDebugInfo == null ? true : recordsDebugInfo;
         if (inlineAttachments.length != naturalClusters.length)
-            throw new org.tiqian.core.TiqianIllegalArgumentException(org.tiqian.core.TextRangeError.Message("Inline attachments must align with punctuation geometry clusters."));
+            return Err(InvalidArgument("Inline attachments must align with punctuation geometry clusters."));
         if (budgets.size() == 0)
-            return new AttachedInlinePunctuationBoundaryResult(this, emptyF(), []);
+            return Ok(new AttachedInlinePunctuationBoundaryResult(this, emptyF(), []));
         var hasPrevious = false;
         for (x in inlineAttachments)
             if (x == InlineAttachment.Previous)
                 hasPrevious = true;
         if (!hasPrevious)
-            return new AttachedInlinePunctuationBoundaryResult(this, emptyF(), []);
+            return Ok(new AttachedInlinePunctuationBoundaryResult(this, emptyF(), []));
         // Keys are the cluster indices present in budgets, ascending. Updating
         // the values in place and building the maps once after the loop avoids
         // rebuilding a SortedMap on every boundary (boundaries x budgets).
@@ -563,8 +565,15 @@ import std.SortedMap.SortedMapBuilder;
                         && leftAtom.punctuationClass == PunctuationClass.Closing
                         && nextChar != null
                         && ClreqPunctuationPolicies.isAsciiPointMark(nextChar) ? "AttachedInlineVirtualPunctuationBoundary:ascii-point-mark" : "AttachedInlineVirtualPunctuationBoundary:natural"));
-                decisions.push(new SpacingDecisionInfo(new TextRange(naturalClusters[previous].range.start,
-                    n == null ? naturalClusters[end].range.end : n.range.end),
+                var decisionRange:Null<TextRange> = null;
+                var rangeErr:Null<TiqianError> = null;
+                switch (TextRange.create(naturalClusters[previous].range.start, n == null ? naturalClusters[end].range.end : n.range.end)) {
+                    case Ok(r): decisionRange = r;
+                    case Err(e): rangeErr = e;
+                }
+                if (rangeErr != null || decisionRange == null)
+                    return Err(rangeErr == null ? InvalidArgument("Invalid decision range.") : rangeErr);
+                decisions.push(new SpacingDecisionInfo(decisionRange,
                     naturalClusters[previous].text.length > 0 ? naturalClusters[previous].text.charAt(naturalClusters[previous].text.length - 1) : "\u0000",
                     n == null ? "\u0000" : n.text.length > 0 ? n.text.charAt(0) : "\u0000", natural, adjusted, natural
                     - adjusted,
@@ -588,9 +597,9 @@ import std.SortedMap.SortedMapBuilder;
             attachedBuilder.put(k, Math.max(attachedEntry == null ? 0 : attachedEntry, trailing.valueAt(i)));
         }
         final attached:SortedMap<Int, Float> = attachedBuilder.build();
-        return new AttachedInlinePunctuationBoundaryResult(new PunctuationGeometryLedger(naturalClusters, geometries, updated, justificationDeltaByCluster,
+        return Ok(new AttachedInlinePunctuationBoundaryResult(new PunctuationGeometryLedger(naturalClusters, geometries, updated, justificationDeltaByCluster,
             rawEdgeTrimByCluster, rubySpreadByCluster, inlineBoxAdvanceByCluster, attached),
-            trailing, decisions);
+            trailing, decisions));
     }
 
     static function findSortedKey(keys:Array<Int>, target:Int):Int {

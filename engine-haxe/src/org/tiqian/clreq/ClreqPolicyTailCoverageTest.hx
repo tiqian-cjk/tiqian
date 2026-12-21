@@ -1,11 +1,12 @@
 package org.tiqian.clreq;
-
 import org.tiqian.core.Cluster;
 import org.tiqian.core.TextRange;
 import org.tiqian.layout.KinsokuRule.ClreqKinsokuRule;
 import org.tiqian.test.trace.TestTraceRecorder;
 import org.tiqian.test.trace.TracedAssertions;
 
+import org.tiqian.core.TiqianError;
+import std.Result;
 /**
  * Coverage for the ClreqProfile kinsoku policy arms, the ClreqKinsokuRule
  * empty-display guard, and every BopomofoParser tone arm.
@@ -54,12 +55,14 @@ class ClreqPolicyTailCoverageTest {
     }
 
     @:test
-    public static function kinsokuRuleAllowsClustersWithoutDisplayText():Void {
+    public static function kinsokuRuleAllowsClustersWithoutDisplayText():Result<Bool, TiqianError> {
         new TestTraceRecorder("ClreqPolicyTailCoverageTest").section("kinsokuRuleAllowsClustersWithoutDisplayText");
-        final empty = new Cluster(new TextRange(0, 0), "", "stub", 0.0, "");
+        final empty = new Cluster(ResultTools.propagate(TextRange.create(0, 0)), "", "stub", 0.0, "");
         final rule = new ClreqKinsokuRule();
         TracedAssertions.assertFalse(rule.forbiddenAtLineStart(empty));
         TracedAssertions.assertFalse(rule.forbiddenAtLineEnd(empty));
+    
+        return Ok(true);
     }
 
     @:test

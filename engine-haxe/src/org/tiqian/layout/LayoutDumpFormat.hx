@@ -1,5 +1,7 @@
 package org.tiqian.layout;
 
+import org.tiqian.core.TiqianError;
+import std.Result;
 import org.tiqian.core.*;
 import org.tiqian.test.LayoutFixtures.LayoutFixture;
 import org.tiqian.font.FontMetrics.StubFontMetricsResolver;
@@ -88,7 +90,10 @@ class LayoutDumpFormat {
             final input = new LayoutInput(new TiqianTextContent(f.text, f.lineBreakSpans), null,
                 new ParagraphStyle(null, null, f.lineHeight, indent, null, null, f.lineLengthGrid, f.rubyLineHeightMode), f.constraints, null, f.decorations,
                 f.rubySpans);
-            out.add(decisionDump(engine.layout(input), n == 0 ? "greedy" : n == 1 ? "lookahead" : "paragraph-dp"));
+            switch (engine.layout(input)) {
+                case Ok(res): out.add(decisionDump(res, n == 0 ? "greedy" : n == 1 ? "lookahead" : "paragraph-dp"));
+                case Err(e): out.add("ERROR: " + TiqianErrors.message(e) + "\n");
+            }
         }
         return out.toString();
     }

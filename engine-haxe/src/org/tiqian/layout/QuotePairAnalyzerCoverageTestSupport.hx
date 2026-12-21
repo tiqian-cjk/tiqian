@@ -18,7 +18,13 @@ class QuotePairAnalyzerCoverageTestSupport {
         return new QuotePairAnalyzer();
 
     public static function nonEmpty(t:String):Void {
-        var d = a().classifyQuoteRoles(t, []);
+        var d = [];
+        switch (a().classifyQuoteRoles(t, [])) {
+            case Ok(ds): d = ds;
+            case Err(e):
+                TracedAssertions.fail(Std.string(e));
+                d = [];
+        }
         TracedAssertions.assertTrue(d.length > 0);
     }
 

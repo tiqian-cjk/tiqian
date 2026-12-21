@@ -44,17 +44,17 @@ class ComposeReflowBenchmarkTest {
             val engine = engine(cached)
             val base = LayoutInput(
                 content = TiqianTextContent(paragraph),
-                constraints = LayoutConstraints(maxWidth = widths.first()),
+                constraints = LayoutConstraints.create(maxWidth = widths.first()),
                 paragraphStyle = ParagraphStyle(firstLineIndent = Ic.Zero),
             )
             val coldMicros = measureNanoTime { engine.layout(base) } / 1000.0
             repeat(4) { cycle ->
-                engine.layout(base.copy(constraints = LayoutConstraints(maxWidth = widths[cycle % widths.size])))
+                engine.layout(base.copy(constraints = LayoutConstraints.create(maxWidth = widths[cycle % widths.size])))
             }
             val resizeNanos = measureNanoTime {
                 repeat(iterations) { index ->
                     engine.layout(
-                        base.copy(constraints = LayoutConstraints(maxWidth = widths[index % widths.size])),
+                        base.copy(constraints = LayoutConstraints.create(maxWidth = widths[index % widths.size])),
                     )
                 }
             }

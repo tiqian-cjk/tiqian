@@ -63,7 +63,7 @@ internal fun CjkInlineBackground.toCore(density: Density): RichTextSpan = RichTe
     role = org.tiqian.core.Background.instance,
     paint = RichTextPaint(
         argb = color.toArgb(),
-        background = RichTextBackgroundPaint(
+        background = RichTextBackgroundPaint.create(
             horizontalPadding = with(density) { horizontalPadding.toPx() },
             verticalPadding = with(density) { verticalPadding.toPx() },
             cornerRadius = with(density) { cornerRadius.toPx() },
@@ -86,7 +86,7 @@ internal fun CjkInlineBackground.toCore(density: Density): RichTextSpan = RichTe
 )
 
 internal fun defaultInlineCodePaint(density: Density): RichTextPaint = RichTextPaint(
-    background = RichTextBackgroundPaint(
+    background = RichTextBackgroundPaint.create(
         horizontalPadding = with(density) { 4.dp.toPx() },
         verticalPadding = with(density) { 3.dp.toPx() },
         cornerRadius = with(density) { 3.dp.toPx() },

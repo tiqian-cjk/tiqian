@@ -1,5 +1,4 @@
 package org.tiqian.layout;
-
 import org.tiqian.core.Ic;
 import org.tiqian.core.LayoutConstraints;
 import org.tiqian.core.LayoutInput;
@@ -11,8 +10,10 @@ import org.tiqian.test.trace.TestTraceRecorder;
 import org.tiqian.test.TestHelpers;
 import org.tiqian.test.trace.TracedAssertions;
 
+import org.tiqian.core.TiqianError;
+import std.Result;
 class PunctuationBodyFloorInvariantTest {
-    @:test public static function punctuationNeverResolvesBelowItsBodyWidth():Void {
+    @:test public static function punctuationNeverResolvesBelowItsBodyWidth():Result<Bool, TiqianError> {
         final t = new TestTraceRecorder("PunctuationBodyFloorInvariantTest");
         t.section("punctuationNeverResolvesBelowItsBodyWidth");
         final fixtures = [
@@ -26,8 +27,8 @@ class PunctuationBodyFloorInvariantTest {
         final engine = new ExplainableStubParagraphLayoutEngine();
         for (text in fixtures)
             for (maxWidth in widths) {
-                final result = engine.layout(new LayoutInput(new TiqianTextContent(text), null, new ParagraphStyle(null, null, null, Ic.Zero),
-                    new LayoutConstraints(maxWidth)));
+                final result = ResultTools.propagate(engine.layout(new LayoutInput(new TiqianTextContent(text), null, new ParagraphStyle(null, null, null, Ic.Zero),
+                    ResultTools.propagate(LayoutConstraints.create(maxWidth)))));
                 for (i in 0...result.debug.geometryDecisions.length) {
                     final geometry = result.debug.geometryDecisions[i];
                     TracedAssertions.assertTrue(geometry.resolvedAdvance >= geometry.bodyWidth - 1e-3,
@@ -47,6 +48,8 @@ class PunctuationBodyFloorInvariantTest {
                         + TestTraceRender.floatText(geometry.bodyWidth));
                 }
             }
+    
+        return Ok(true);
     }
 
     public static function flushTestTrace():Void {

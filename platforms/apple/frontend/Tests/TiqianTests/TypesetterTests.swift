@@ -18,7 +18,7 @@ final class TypesetterTests: XCTestCase {
             decorations: [.emphasis, .bookTitle],
         ).lowered(baseSize: 20)
 
-        let whole = try TextRange(0, 1)
+        let whole = try TextRange.create(0, 1)
         XCTAssertEqual(String(engineText: lowered.text), "重")
         XCTAssertEqual(lowered.spans.map(\.range), [whole])
         XCTAssertEqual(lowered.spans.map(\.style.fontSize), [25])
@@ -188,7 +188,7 @@ final class TypesetterTests: XCTestCase {
                 TiqianTextContent(text.engineText),
                 TextStyle(BoringArray(), 18),
                 ParagraphStyle(),
-                try LayoutConstraints(18 * 17),
+                try LayoutConstraints.create(18 * 17),
             )
         }
         let sequential = try AppleParagraphEngines(count: 1).layout(inputs)

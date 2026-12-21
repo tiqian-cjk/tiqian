@@ -211,7 +211,7 @@ class ParagraphDpTuningProbe {
         engine.layout(
             LayoutInput(
                 content = TiqianTextContent(text),
-                constraints = LayoutConstraints(maxWidth = maxWidth),
+                constraints = LayoutConstraints.create(maxWidth = maxWidth),
                 paragraphStyle = ParagraphStyle(
                     lineHeight = lineHeight,
                     firstLineIndent = indentEm?.let { Ic(it) },
@@ -243,7 +243,7 @@ class ParagraphDpTuningProbe {
         var fewerLines = 0
         for (case in cases) {
             val look = run(case.text, case.width, LookaheadLineBreaker(), case.indent, case.hyphen, case.pin, case.lh, case.deco)
-            val dp = run(case.text, case.width, ParagraphDpLineBreaker(), case.indent, case.hyphen, case.pin, case.lh, case.deco)
+            val dp = run(case.text, case.width, ParagraphDpLineBreaker.create(), case.indent, case.hyphen, case.pin, case.lh, case.deco)
             val r = look.recorded ?: continue
             val lookLines = look.solution?.lines ?: continue
             val dpLines = dp.solution?.lines ?: continue
@@ -288,11 +288,11 @@ class ParagraphDpTuningProbe {
 
         val variants: List<Pair<String, LineBreaker>> = listOf(
             "lookahead" to LookaheadLineBreaker(),
-            "dp v=1.0 " to ParagraphDpLineBreaker(compressionVisibility = 1f),
-            "dp v=0.5 " to ParagraphDpLineBreaker(compressionVisibility = 0.5f),
-            "dp v=0.35" to ParagraphDpLineBreaker(compressionVisibility = 0.35f),
-            "dp v=0.2 " to ParagraphDpLineBreaker(compressionVisibility = 0.2f),
-            "dp v=0.05" to ParagraphDpLineBreaker(compressionVisibility = 0.05f),
+            "dp v=1.0 " to ParagraphDpLineBreaker.create(compressionVisibility = 1f),
+            "dp v=0.5 " to ParagraphDpLineBreaker.create(compressionVisibility = 0.5f),
+            "dp v=0.35" to ParagraphDpLineBreaker.create(compressionVisibility = 0.35f),
+            "dp v=0.2 " to ParagraphDpLineBreaker.create(compressionVisibility = 0.2f),
+            "dp v=0.05" to ParagraphDpLineBreaker.create(compressionVisibility = 0.05f),
         )
 
         println()

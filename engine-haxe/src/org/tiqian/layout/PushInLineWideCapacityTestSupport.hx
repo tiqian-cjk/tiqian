@@ -1,5 +1,4 @@
 package org.tiqian.layout;
-
 import org.tiqian.core.Cluster;
 import org.tiqian.core.TextRange;
 import org.tiqian.layout.LineOptimization.RepairOption;
@@ -8,9 +7,11 @@ import org.tiqian.layout.LineOptimization.PushInAllocation;
 import org.tiqian.test.trace.TracedAssertions;
 import org.tiqian.test.trace.TestTraceRender;
 
+import org.tiqian.core.TiqianError;
+import std.Result;
 class PushInLineWideCapacityTestSupport {
-    public static function cluster(s:Int, e:Int, text:String, a:Float):Cluster
-        return new Cluster(new TextRange(s, e), text, "test", a);
+    public static function cluster(s:Int, e:Int, text:String, a:Float):Result<Cluster, TiqianError>
+        return Ok(new Cluster(ResultTools.propagate(TextRange.create(s, e)), text, "test", a));
 
     public static function renderNullableCandidate(v:Null<RepairCandidate>):String
         return v == null ? "null" : renderCandidate(v);

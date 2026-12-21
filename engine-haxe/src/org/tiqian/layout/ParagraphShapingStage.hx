@@ -408,14 +408,20 @@ class ParagraphShapingStage {
             final result = new Array<Glyph>();
             for (i in 0...glyphs.length) {
                 final g = glyphs[i];
-                result.push(new Glyph(g.id, cluster.range, fallbackAdvance, g.x, g.y, g.renderFontKey, g.bounds, g.haltAdvance, g.haltPlacementX));
+                switch (Glyph.create(g.id, cluster.range, fallbackAdvance, g.x, g.y, g.renderFontKey, g.bounds, g.haltAdvance, g.haltPlacementX)) {
+                    case Ok(glyph): result.push(glyph);
+                    case Err(_): false;
+                }
             }
             return result;
         }
         final result = new Array<Glyph>();
         for (i in 0...glyphs.length) {
             final g = glyphs[i];
-            result.push(new Glyph(g.id, cluster.range, g.advance, g.x, g.y, g.renderFontKey, g.bounds, g.haltAdvance, g.haltPlacementX));
+            switch (Glyph.create(g.id, cluster.range, g.advance, g.x, g.y, g.renderFontKey, g.bounds, g.haltAdvance, g.haltPlacementX)) {
+                case Ok(glyph): result.push(glyph);
+                case Err(_): false;
+            }
         }
         return result;
     }
@@ -445,12 +451,18 @@ class ParagraphShapingStage {
             final start = boundaries[g];
             final isSpace = text.charCodeAt(start) == 32;
             if (isSpace != inSpace) {
-                segments.push(new TextRange(segStart, start));
+                switch (TextRange.create(segStart, start)) {
+                    case Ok(r): segments.push(r);
+                    case Err(_): false;
+                }
                 segStart = start;
                 inSpace = isSpace;
             }
         }
-        segments.push(new TextRange(segStart, range.end));
+        switch (TextRange.create(segStart, range.end)) {
+            case Ok(r): segments.push(r);
+            case Err(_): false;
+        }
         return segments;
     }
 
@@ -466,13 +478,23 @@ class ParagraphShapingStage {
             final cp = SourceInteractionBoundaries.codePointAtCompat(text, start, end);
             final tag = UnicodeShapingScript.specificTag(cp);
             if (tag != 0 && script != 0 && tag != script) {
-                segments.push(new TextRange(segStart, start));
+                switch (TextRange.create(segStart, start)) {
+                    case Ok(r): segments.push(r);
+                    case Err(_): false;
+                }
                 segStart = start;
             }
             if (tag != 0)
                 script = tag;
         }
-        segments.push(segStart == range.start ? range : new TextRange(segStart, range.end));
+        if (segStart == range.start) {
+            segments.push(range);
+        } else {
+            switch (TextRange.create(segStart, range.end)) {
+                case Ok(r): segments.push(r);
+                case Err(_): false;
+            }
+        }
         return segments;
     }
 

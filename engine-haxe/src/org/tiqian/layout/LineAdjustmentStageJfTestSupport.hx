@@ -1,5 +1,4 @@
 package org.tiqian.layout;
-
 import std.Result;
 import org.tiqian.clreq.*;
 import org.tiqian.core.*;
@@ -11,6 +10,8 @@ import org.tiqian.shaping.TextShaper;
 import org.tiqian.linebreak.EnglishHyphenation;
 import org.tiqian.layout.ParagraphLayoutEngine.ExplainableStubParagraphLayoutEngine;
 
+import org.tiqian.core.LayoutConstraints;
+import org.tiqian.core.TiqianError;
 class LineAdjustmentStageJfTestSupport {
     public static function resolver(p:ClreqProfile):ClreqProfileResolver
         return new FixedClreqResolver(p);
@@ -23,10 +24,10 @@ class LineAdjustmentStageJfTestSupport {
     }
 
     public static function layout(text:String, width:Float, ?objects:Array<InlineObjectSpan>, ?hyphenate:Bool = false, ?shaper:TextShaper,
-            ?profile:ClreqProfile):LayoutResult {
+            ?profile:ClreqProfile):Result<LayoutResult, TiqianError> {
         final e = LineAdjustmentStageJfTestSupport.engine(shaper, hyphenate, profile);
-        return e.layout(new LayoutInput(new TiqianTextContent(text), null, new ParagraphStyle(null, null, null, Ic.Zero), new LayoutConstraints(width), null,
-            null, null, null, objects));
+        return Ok(ResultTools.propagate(e.layout(new LayoutInput(new TiqianTextContent(text), null, new ParagraphStyle(null, null, null, Ic.Zero), ResultTools.propagate(LayoutConstraints.create(width)), null,
+            null, null, null, objects))));
     }
 }
 
@@ -49,16 +50,24 @@ class DashBoundsShaper implements TextShaper {
         this.wide = wide;
     }
 
-    public function shape(input:ShapingInput):std.Result<ShapingResult, org.tiqian.shaping.TextShaper.ShapingError> {
-        final r = std.Result.ResultTools.try_(delegate.shape(input));
+    public function shape(input:ShapingInput):Result<ShapingResult, org.tiqian.shaping.TextShaper.ShapingError> {
+        final r = ResultTools.propagate(delegate.shape(input));
         var runs:Array<GlyphRun> = [];
         for (ri in 0...r.glyphRuns.length) {
             final run = r.glyphRuns[ri];
             var gs:Array<Glyph> = [];
             for (gi in 0...run.glyphs.length) {
                 final g = run.glyphs[gi];
-                gs.push(input.displayText.indexOf("⸺") >= 0 ? new Glyph(g.id, g.clusterRange, g.advance, g.x, g.y, g.renderFontKey,
-                    new Rect(wide ? 0.0 : 1.0, 0, wide ? 31.5 : 29, 16), g.haltAdvance, g.haltPlacementX) : g);
+                if (input.displayText.indexOf("⸺") >= 0) {
+                    var ng:Glyph = null;
+                    switch (Glyph.create(g.id, g.clusterRange, g.advance, g.x, g.y, g.renderFontKey, new Rect(wide ? 0.0 : 1.0, 0, wide ? 31.5 : 29, 16), g.haltAdvance, g.haltPlacementX)) {
+                        case Ok(v): ng = v;
+                        case Err(e): return Err(org.tiqian.shaping.TextShaper.ShapingError.Failed(org.tiqian.core.TiqianError.TiqianErrors.message(e)));
+                    }
+                    gs.push(ng);
+                } else {
+                    gs.push(g);
+                }
             }
             runs.push(new GlyphRun(run.range, run.fontKey, gs, run.advance));
         }

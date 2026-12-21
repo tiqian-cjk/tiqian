@@ -1,5 +1,4 @@
 package org.tiqian.layout;
-
 import std.Result;
 import org.tiqian.core.*;
 import org.tiqian.clreq.*;
@@ -13,6 +12,8 @@ import org.tiqian.test.trace.TestTraceRender;
 import org.tiqian.test.trace.TracedAssertions;
 import org.tiqian.layout.ParagraphLayoutEngine.ExplainableStubParagraphLayoutEngine;
 
+import org.tiqian.core.LayoutConstraints;
+import org.tiqian.core.TiqianError;
 class EmergencyGraphemeTrackingTestSupport {
     public static final noIndent:ParagraphStyle = new ParagraphStyle(null, null, null, Ic.Zero, null, null, new LineLengthGrid(false));
 
@@ -48,21 +49,21 @@ class EmergencyGraphemeTrackingTestSupport {
         return "[" + parts.join(", ") + "]";
     }
 
-    public static function layout(text:String, maxWidth:Float, ?lineBreakSpans:Array<LineBreakSpan>):LayoutResult {
-        return engine(null,
+    public static function layout(text:String, maxWidth:Float, ?lineBreakSpans:Array<LineBreakSpan>):Result<LayoutResult, TiqianError> {
+        return Ok(ResultTools.propagate(engine(null,
             EnglishHyphenation.enUs()).layout(new LayoutInput(new TiqianTextContent(text, null, null, lineBreakSpans), null, noIndent,
-            new LayoutConstraints(maxWidth)));
+            ResultTools.propagate(LayoutConstraints.create(maxWidth))))));
     }
 
-    public static function layoutWithShaper(text:String, maxWidth:Float, textShaper:TextShaper, ?lineBreakSpans:Array<LineBreakSpan>):LayoutResult {
-        return engine(textShaper,
+    public static function layoutWithShaper(text:String, maxWidth:Float, textShaper:TextShaper, ?lineBreakSpans:Array<LineBreakSpan>):Result<LayoutResult, TiqianError> {
+        return Ok(ResultTools.propagate(engine(textShaper,
             EnglishHyphenation.enUs()).layout(new LayoutInput(new TiqianTextContent(text, null, null, lineBreakSpans), null, noIndent,
-            new LayoutConstraints(maxWidth)));
+            ResultTools.propagate(LayoutConstraints.create(maxWidth))))));
     }
 
-    public static function layoutWithObjects(text:String, maxWidth:Float, objects:Array<InlineObjectSpan>, ?lineBreakSpans:Array<LineBreakSpan>):LayoutResult {
-        return new ExplainableStubParagraphLayoutEngine().layout(new LayoutInput(new TiqianTextContent(text, null, null, lineBreakSpans), null, noIndent,
-            new LayoutConstraints(maxWidth), null, null, null, null, objects));
+    public static function layoutWithObjects(text:String, maxWidth:Float, objects:Array<InlineObjectSpan>, ?lineBreakSpans:Array<LineBreakSpan>):Result<LayoutResult, TiqianError> {
+        return Ok(ResultTools.propagate(new ExplainableStubParagraphLayoutEngine().layout(new LayoutInput(new TiqianTextContent(text, null, null, lineBreakSpans), null, noIndent,
+            ResultTools.propagate(LayoutConstraints.create(maxWidth)), null, null, null, null, objects))));
     }
 
     public static function breakOffsetsForTier(decisions:ReadOnlyArray<BreakOpportunityDecisionInfo>, tier:String):Array<Int> {
@@ -101,7 +102,7 @@ class EmergencyGraphemeTrackingTestSupport {
 class UniformAdvanceShaper implements TextShaper {
     public function new() {}
 
-    public function shape(input:ShapingInput):std.Result<ShapingResult, org.tiqian.shaping.TextShaper.ShapingError> {
+    public function shape(input:ShapingInput):Result<ShapingResult, org.tiqian.shaping.TextShaper.ShapingError> {
         final source = input.text.substring(input.range.start, input.range.end);
         return Ok(new ShapingResult([
             new Cluster(input.range, source, input.fontDecision.candidate.key, source.length * 10.0, input.displayText)

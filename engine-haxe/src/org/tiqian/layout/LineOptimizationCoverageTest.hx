@@ -1,5 +1,4 @@
 package org.tiqian.layout;
-
 import org.tiqian.core.IntRange;
 import org.tiqian.core.TextRange;
 import org.tiqian.linebreak.BreakKind;
@@ -14,6 +13,8 @@ import org.tiqian.test.trace.TestTraceRecorder;
 import org.tiqian.test.trace.TracedAssertions;
 import std.SortedSet;
 
+import org.tiqian.core.TiqianError;
+import std.Result;
 /**
  * Coverage for LineOptimization: the BreakCandidate default-parameter
  * constructors, the LineCandidate hanging-suffix invariants, the hanging
@@ -36,43 +37,53 @@ class LineOptimizationCoverageTest {
         TracedAssertions.assertEqualsRepairOptionArray([repair], candidate.repairOptions);
     }
 
-    @:test public static function lineCandidateRejectsHangingThatIsNotATrailingSuffix():Void {
+    @:test public static function lineCandidateRejectsHangingThatIsNotATrailingSuffix():Result<Bool, TiqianError> {
         LineOptimizationCoverageSupport.start("lineCandidateRejectsHangingThatIsNotATrailingSuffix");
-        TracedAssertions.assertFailsWith(null, function() LineOptimizationCoverageSupport.line(LineOptimizationCoverageSupport.set([0, 1])));
+        final r0 = ResultTools.propagate(TextRange.create(0, 5));
+        TracedAssertions.assertFailsWith(null, function() return LineCandidate.create(new IntRange(0, 4), r0, 80.0, 80.0, null, null, null, LineOptimizationCoverageSupport.set([0, 1])));
         // In range but not reaching the last cluster: same invariant.
-        TracedAssertions.assertFailsWith(null, function() LineOptimizationCoverageSupport.line(LineOptimizationCoverageSupport.set([2, 3])));
+        TracedAssertions.assertFailsWith(null, function() return LineCandidate.create(new IntRange(0, 4), r0, 80.0, 80.0, null, null, null, LineOptimizationCoverageSupport.set([2, 3])));
         // Outside the line entirely: the first conjunct rejects it.
-        TracedAssertions.assertFailsWith(null, function() LineOptimizationCoverageSupport.line(LineOptimizationCoverageSupport.set([7])));
+        TracedAssertions.assertFailsWith(null, function() return LineCandidate.create(new IntRange(0, 4), r0, 80.0, 80.0, null, null, null, LineOptimizationCoverageSupport.set([7])));
+        return Ok(true);
     }
 
-    @:test public static function lineCandidateRejectsDiscontiguousHanging():Void {
+    @:test public static function lineCandidateRejectsDiscontiguousHanging():Result<Bool, TiqianError> {
         LineOptimizationCoverageSupport.start("lineCandidateRejectsDiscontiguousHanging");
-        TracedAssertions.assertFailsWith(null, function() LineOptimizationCoverageSupport.line(LineOptimizationCoverageSupport.set([2, 4])));
+        final r1 = ResultTools.propagate(TextRange.create(0, 5));
+        TracedAssertions.assertFailsWith(null, function() return LineCandidate.create(new IntRange(0, 4), r1, 80.0, 80.0, null, null, null, LineOptimizationCoverageSupport.set([2, 4])));
+        return Ok(true);
     }
 
-    @:test public static function lineCandidateAcceptsAContiguousTrailingHangingSuffix():Void {
+    @:test public static function lineCandidateAcceptsAContiguousTrailingHangingSuffix():Result<Bool, TiqianError> {
         LineOptimizationCoverageSupport.start("lineCandidateAcceptsAContiguousTrailingHangingSuffix");
-        final line = LineOptimizationCoverageSupport.line(LineOptimizationCoverageSupport.set([3, 4]));
+        final line = ResultTools.propagate(LineOptimizationCoverageSupport.line(LineOptimizationCoverageSupport.set([3, 4])));
         TracedAssertions.assertEqualsIntSet(LineOptimizationCoverageSupport.set([3, 4]), line.hangingClusterIndices);
+    
+        return Ok(true);
     }
 
-    @:test public static function hangingClusterIndexPrefersTheHangOffenderOverTheSuffixEnd():Void {
+    @:test public static function hangingClusterIndexPrefersTheHangOffenderOverTheSuffixEnd():Result<Bool, TiqianError> {
         LineOptimizationCoverageSupport.start("hangingClusterIndexPrefersTheHangOffenderOverTheSuffixEnd");
-        final withRepair = LineOptimizationCoverageSupport.line(LineOptimizationCoverageSupport.set([3, 4]),
-            RepairOption.Hang(5, "ForbiddenAtLineStart:，:hang", 3));
+        final withRepair = ResultTools.propagate(LineOptimizationCoverageSupport.line(LineOptimizationCoverageSupport.set([3, 4]),
+            RepairOption.Hang(5, "ForbiddenAtLineStart:，:hang", 3)));
         TracedAssertions.assertEqualsNullableInt(3, withRepair.hangingClusterIndex);
 
-        final withoutRepair = LineOptimizationCoverageSupport.line(LineOptimizationCoverageSupport.set([3, 4]));
+        final withoutRepair = ResultTools.propagate(LineOptimizationCoverageSupport.line(LineOptimizationCoverageSupport.set([3, 4])));
         TracedAssertions.assertEqualsNullableInt(4, withoutRepair.hangingClusterIndex);
+    
+        return Ok(true);
     }
 
-    @:test public static function inMeasureClusterRangeExcludesTheHangingSuffix():Void {
+    @:test public static function inMeasureClusterRangeExcludesTheHangingSuffix():Result<Bool, TiqianError> {
         LineOptimizationCoverageSupport.start("inMeasureClusterRangeExcludesTheHangingSuffix");
-        final hanging = LineOptimizationCoverageSupport.line(LineOptimizationCoverageSupport.set([3, 4]));
+        final hanging = ResultTools.propagate(LineOptimizationCoverageSupport.line(LineOptimizationCoverageSupport.set([3, 4])));
         TracedAssertions.assertEqualsIntRange(new IntRange(0, 2), hanging.inMeasureClusterRange);
 
-        final plain = LineOptimizationCoverageSupport.line(null);
+        final plain = ResultTools.propagate(LineOptimizationCoverageSupport.line(null));
         TracedAssertions.assertEqualsIntRange(new IntRange(0, 4), plain.inMeasureClusterRange);
+    
+        return Ok(true);
     }
 
     @:test public static function carryNextRecordsTheMovedMark():Void {
@@ -125,8 +136,8 @@ class LineOptimizationCoverageSupport {
         return b.build();
     }
 
-    public static function line(?hanging:Null<SortedSet<Int>>, ?repair:Null<RepairOption>):LineCandidate {
-        return new LineCandidate(new IntRange(0, 4), new TextRange(0, 5), 80.0, 80.0, null, repair, null, hanging);
+    public static function line(?hanging:Null<SortedSet<Int>>, ?repair:Null<RepairOption>):Result<LineCandidate, TiqianError> {
+        return Ok(ResultTools.propagate(LineCandidate.create(new IntRange(0, 4), ResultTools.propagate(TextRange.create(0, 5)), 80.0, 80.0, null, repair, null, hanging)));
     }
 
     public static function movedIndex(o:RepairOption):Int

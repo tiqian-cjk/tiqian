@@ -27,7 +27,7 @@ class ProgressiveTechnicalCurrentLineDeviceTest {
         }.toAnnotatedString()
         val result = createPlatformParagraphMeasurer().measureWithInlineContent(
             text = annotated,
-            constraints = LayoutConstraints(maxWidth = 1288f),
+            constraints = LayoutConstraints.create(maxWidth = 1288f),
             density = Density(density = 3.5f, fontScale = 1f),
             style = TextStyle(fontSize = 16.sp, lineHeight = 25.6.sp),
             paragraphStyle = ParagraphStyle(
@@ -70,7 +70,7 @@ class ProgressiveTechnicalCurrentLineDeviceTest {
         val density = Density(density = 3f, fontScale = 1f)
         val result = createPlatformParagraphMeasurer().measureWithInlineContent(
             text = annotated,
-            constraints = LayoutConstraints(maxWidth = 1248f),
+            constraints = LayoutConstraints.create(maxWidth = 1248f),
             density = density,
             style = TextStyle(fontSize = 16.sp, lineHeight = 25.6.sp),
             paragraphStyle = ParagraphStyle(

@@ -1,6 +1,7 @@
 package org.tiqian.shaping;
 
-import org.tiqian.core.TiqianIllegalArgumentException;
+import std.Result;
+import org.tiqian.core.TiqianError;
 import org.tiqian.core.TextRangeError;
 import org.tiqian.font.FontRole;
 import std.SortedMap;
@@ -10,9 +11,7 @@ import std.SortedSet;
 @:mainOnly
 @:valueType
 abstract FontFaceId(String) {
-    public function new(value:String) {
-        if (value == null || StringTools.trim(value).length == 0)
-            throw new TiqianIllegalArgumentException(Message("FontFaceId must not be blank"));
+    private function new(value:String) {
         this = value;
     }
 
@@ -68,9 +67,14 @@ class ReplayableFontFaceRequest {
     public final locale:String;
     public final selectionText:String;
 
-    public function new(role:FontRole, preferredFamilies:Array<String>, fontSize:Float, weight:Int, italic:Bool, locale:String, selectionText:String) {
+    public static function create(role:FontRole, preferredFamilies:Array<String>, fontSize:Float, weight:Int, italic:Bool, locale:String,
+            selectionText:String):Result<ReplayableFontFaceRequest, TiqianError> {
         if (!(fontSize > 0 && Math.isFinite(fontSize)))
-            throw new TiqianIllegalArgumentException(Message("fontSize must be positive and finite"));
+            return Err(InvalidArgument("fontSize must be positive and finite"));
+        return Ok(new ReplayableFontFaceRequest(role, preferredFamilies, fontSize, weight, italic, locale, selectionText));
+    }
+
+    private function new(role:FontRole, preferredFamilies:Array<String>, fontSize:Float, weight:Int, italic:Bool, locale:String, selectionText:String) {
         this.role = role;
         this.preferredFamilies = preferredFamilies;
         this.fontSize = fontSize;

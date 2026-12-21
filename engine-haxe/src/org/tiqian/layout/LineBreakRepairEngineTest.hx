@@ -1,5 +1,4 @@
 package org.tiqian.layout;
-
 import org.tiqian.core.*;
 import org.tiqian.linebreak.*;
 import org.tiqian.linebreak.Hyphenator.NoHyphenator;
@@ -11,28 +10,35 @@ import org.tiqian.layout.LineBreaker.LookaheadLineBreaker;
 import org.tiqian.layout.LineBreaker.GreedyLineBreaker;
 import org.tiqian.layout.ParagraphDpLineBreaker;
 
+import org.tiqian.core.TextRange;
+import org.tiqian.core.TiqianError;
+import std.Result;
 class LineBreakRepairEngineTest {
-    @:test public static function allCapsAbbreviationIsNeverBroken():Void {
+    @:test public static function allCapsAbbreviationIsNeverBroken():Result<Bool, TiqianError> {
         final t = new TestTraceRecorder("LineBreakRepairEngineTest");
         t.section("allCapsAbbreviationIsNeverBroken");
-        final r = LineBreakRepairEngineTestSupport.layout("INTERNATIONALIZATION中", 128);
+        final r = ResultTools.propagate(LineBreakRepairEngineTestSupport.layout("INTERNATIONALIZATION中", 128));
         TracedAssertions.assertTrue(LineBreakRepairEngineTestSupport.hasText(r, "INTERNATIONALIZATION"));
+    
+        return Ok(true);
     }
 
-    @:test public static function camelCaseTokenBreaksAtTheHumpWithoutAHyphen():Void {
+    @:test public static function camelCaseTokenBreaksAtTheHumpWithoutAHyphen():Result<Bool, TiqianError> {
         final t = new TestTraceRecorder("LineBreakRepairEngineTest");
         t.section("camelCaseTokenBreaksAtTheHumpWithoutAHyphen");
-        final r = LineBreakRepairEngineTestSupport.layout("PowerPoint", 128);
+        final r = ResultTools.propagate(LineBreakRepairEngineTestSupport.layout("PowerPoint", 128));
         TracedAssertions.assertEqualsInt(2, r.lines.length);
         TracedAssertions.assertTrue(LineBreakRepairEngineTestSupport.noHyphen(r));
         TracedAssertions.assertTrue(LineBreakRepairEngineTestSupport.hasText(r, "Power"));
         TracedAssertions.assertTrue(LineBreakRepairEngineTestSupport.hasText(r, "Point"));
+    
+        return Ok(true);
     }
 
-    @:test public static function greedyBreakerProducesMultipleLinesWhenWidthOverflows():Void {
+    @:test public static function greedyBreakerProducesMultipleLinesWhenWidthOverflows():Result<Bool, TiqianError> {
         final t = new TestTraceRecorder("LineBreakRepairEngineTest");
         t.section("greedyBreakerProducesMultipleLinesWhenWidthOverflows");
-        final r = LineBreakRepairEngineTestSupport.layout("中文排版引擎测试", 64);
+        final r = ResultTools.propagate(LineBreakRepairEngineTestSupport.layout("中文排版引擎测试", 64));
         TracedAssertions.assertEqualsInt(2, r.lines.length);
         TracedAssertions.assertEqualsInt(8, r.clusters.length);
         final a = r.lines[0];
@@ -55,12 +61,14 @@ class LineBreakRepairEngineTest {
         }
         TracedAssertions.assertTrue(ok);
         TracedAssertions.assertEqualsFloat(48, r.size.height);
+    
+        return Ok(true);
     }
 
-    @:test public static function hyphenatedCompoundBreaksAtExistingHyphenWithoutAddingOne():Void {
+    @:test public static function hyphenatedCompoundBreaksAtExistingHyphenWithoutAddingOne():Result<Bool, TiqianError> {
         final t = new TestTraceRecorder("LineBreakRepairEngineTest");
         t.section("hyphenatedCompoundBreaksAtExistingHyphenWithoutAddingOne");
-        final r = LineBreakRepairEngineTestSupport.layout("out-of-the-way", 128);
+        final r = ResultTools.propagate(LineBreakRepairEngineTestSupport.layout("out-of-the-way", 128));
         TracedAssertions.assertEqualsInt(2, r.lines.length);
         TracedAssertions.assertTrue(LineBreakRepairEngineTestSupport.noHyphen(r));
         TracedAssertions.assertTrue(LineBreakRepairEngineTestSupport.hasText(r, "out-"));
@@ -71,52 +79,64 @@ class LineBreakRepairEngineTest {
                 x = r.clusters[i].text;
         }
         TracedAssertions.assertTrue(StringTools.endsWith(x, "-"), "line 0 should end at the existing hyphen: " + x);
+    
+        return Ok(true);
     }
 
-    @:test public static function latinSolidusBreaksAfterSlashWithoutAddingHyphen():Void {
+    @:test public static function latinSolidusBreaksAfterSlashWithoutAddingHyphen():Result<Bool, TiqianError> {
         final t = new TestTraceRecorder("LineBreakRepairEngineTest");
         t.section("latinSolidusBreaksAfterSlashWithoutAddingHyphen");
-        final r = LineBreakRepairEngineTestSupport.layoutWithGrid("TeX/LaTeX", 80, false);
+        final r = ResultTools.propagate(LineBreakRepairEngineTestSupport.layoutWithGrid("TeX/LaTeX", 80, false));
         TracedAssertions.assertTrue(LineBreakRepairEngineTestSupport.hasText(r, "TeX/"));
         TracedAssertions.assertTrue(LineBreakRepairEngineTestSupport.hasText(r, "LaTeX"));
         TracedAssertions.assertEqualsString("TeX/", LineBreakRepairEngineTestSupport.lineText(r, 0));
         TracedAssertions.assertEqualsString("LaTeX", LineBreakRepairEngineTestSupport.lineText(r, 1));
         TracedAssertions.assertTrue(LineBreakRepairEngineTestSupport.noHyphen(r));
+    
+        return Ok(true);
     }
 
-    @:test public static function longAllCapsOpaqueTokenHardBreaksWithoutSyntheticHyphen():Void {
+    @:test public static function longAllCapsOpaqueTokenHardBreaksWithoutSyntheticHyphen():Result<Bool, TiqianError> {
         final t = new TestTraceRecorder("LineBreakRepairEngineTest");
         t.section("longAllCapsOpaqueTokenHardBreaksWithoutSyntheticHyphen");
         final s = "QUJDREVGR0hJSktMTU5PUFFSU1RVVldYWVo";
-        final r = LineBreakRepairEngineTestSupport.layout(s, 96, null, new NoHyphenator());
+        final r = ResultTools.propagate(LineBreakRepairEngineTestSupport.layout(s, 96, null, new NoHyphenator()));
         TracedAssertions.assertTrue(r.lines.length > 1);
         TracedAssertions.assertTrue(LineBreakRepairEngineTestSupport.noHyphen(r));
         TracedAssertions.assertTrue(!LineBreakRepairEngineTestSupport.hasText(r, s));
+    
+        return Ok(true);
     }
 
-    @:test public static function longLetterBlobStaysOpaqueEvenWhenTailLooksHyphenatable():Void {
+    @:test public static function longLetterBlobStaysOpaqueEvenWhenTailLooksHyphenatable():Result<Bool, TiqianError> {
         final t = new TestTraceRecorder("LineBreakRepairEngineTest");
         t.section("longLetterBlobStaysOpaqueEvenWhenTailLooksHyphenatable");
-        LineBreakRepairEngineTestSupport.blobTestTail(t);
+        ResultTools.propagate(LineBreakRepairEngineTestSupport.blobTestTail(t));
+    
+        return Ok(true);
     }
 
-    @:test public static function longOpaqueTokenCanBreakEvenWhenItFitsAloneButNotAfterCjkPrefix():Void {
+    @:test public static function longOpaqueTokenCanBreakEvenWhenItFitsAloneButNotAfterCjkPrefix():Result<Bool, TiqianError> {
         final t = new TestTraceRecorder("LineBreakRepairEngineTest");
         t.section("longOpaqueTokenCanBreakEvenWhenItFitsAloneButNotAfterCjkPrefix");
-        LineBreakRepairEngineTestSupport.blobTestFitsAlone(t);
+        ResultTools.propagate(LineBreakRepairEngineTestSupport.blobTestFitsAlone(t));
+    
+        return Ok(true);
     }
 
-    @:test public static function nonLexicalLetterRunAfterCjkPullsPrefixOntoLooseLineWithoutSyntheticHyphen():Void {
+    @:test public static function nonLexicalLetterRunAfterCjkPullsPrefixOntoLooseLineWithoutSyntheticHyphen():Result<Bool, TiqianError> {
         final t = new TestTraceRecorder("LineBreakRepairEngineTest");
         t.section("nonLexicalLetterRunAfterCjkPullsPrefixOntoLooseLineWithoutSyntheticHyphen");
-        LineBreakRepairEngineTestSupport.blobTestNonLexical(t);
+        ResultTools.propagate(LineBreakRepairEngineTestSupport.blobTestNonLexical(t));
+    
+        return Ok(true);
     }
 
-    @:test public static function opaqueLatinTokenAfterCjkPullsPrefixOntoLooseLine():Void {
+    @:test public static function opaqueLatinTokenAfterCjkPullsPrefixOntoLooseLine():Result<Bool, TiqianError> {
         final t = new TestTraceRecorder("LineBreakRepairEngineTest");
         t.section("opaqueLatinTokenAfterCjkPullsPrefixOntoLooseLine");
         final prefix = "为什么历史是 ";
-        final r = LineBreakRepairEngineTestSupport.layout(prefix + "abc123def456ghi789", 160, new LookaheadLineBreaker(), new NoHyphenator());
+        final r = ResultTools.propagate(LineBreakRepairEngineTestSupport.layout(prefix + "abc123def456ghi789", 160, new LookaheadLineBreaker(), new NoHyphenator()));
         final firstLineText = LineBreakRepairEngineTestSupport.lineText(r, 0);
         TracedAssertions.assertTrue(firstLineText.length > 7,
             "first line should carry part of the opaque token instead of stretching only '"
@@ -124,23 +144,27 @@ class LineBreakRepairEngineTest {
             + "': "
             + firstLineText);
         TracedAssertions.assertTrue(r.lines[0].hyphenAdvance == 0);
+    
+        return Ok(true);
     }
 
-    @:test public static function overlongLatinWordHardBreaksWithAHangingHyphen():Void {
+    @:test public static function overlongLatinWordHardBreaksWithAHangingHyphen():Result<Bool, TiqianError> {
         final t = new TestTraceRecorder("LineBreakRepairEngineTest");
         t.section("overlongLatinWordHardBreaksWithAHangingHyphen");
-        final r = LineBreakRepairEngineTestSupport.layout("中English", 80, null, new NoHyphenator());
+        final r = ResultTools.propagate(LineBreakRepairEngineTestSupport.layout("中English", 80, null, new NoHyphenator()));
         TracedAssertions.assertTrue(!LineBreakRepairEngineTestSupport.hasText(r, "English"));
         TracedAssertions.assertTrue(LineBreakRepairEngineTestSupport.hasText(r, "En"));
         TracedAssertions.assertTrue(LineBreakRepairEngineTestSupport.hasText(r, "ish"));
         TracedAssertions.assertEqualsInt(2, r.lines.length);
         TracedAssertions.assertTrue(r.lines[0].hyphenAdvance > 0);
+    
+        return Ok(true);
     }
 
-    @:test public static function overlongOpaqueLatinTokenHardBreaksWithoutSyntheticHyphen():Void {
+    @:test public static function overlongOpaqueLatinTokenHardBreaksWithoutSyntheticHyphen():Result<Bool, TiqianError> {
         final t = new TestTraceRecorder("LineBreakRepairEngineTest");
         t.section("overlongOpaqueLatinTokenHardBreaksWithoutSyntheticHyphen");
-        final r = LineBreakRepairEngineTestSupport.layout("abc123def456ghi789", 96, null, new NoHyphenator());
+        final r = ResultTools.propagate(LineBreakRepairEngineTestSupport.layout("abc123def456ghi789", 96, null, new NoHyphenator()));
         TracedAssertions.assertTrue(r.lines.length > 1);
         TracedAssertions.assertTrue(LineBreakRepairEngineTestSupport.noHyphen(r));
         TracedAssertions.assertTrue(!LineBreakRepairEngineTestSupport.hasText(r, "abc123def456ghi789"));
@@ -150,18 +174,20 @@ class LineBreakRepairEngineTest {
                 allWithin = false;
         }
         TracedAssertions.assertTrue(allWithin);
+    
+        return Ok(true);
     }
 
-    @:test public static function progressiveTechnicalBreakFallsThroughStructuralTierBeforeOverstretchingOutsideText():Void {
+    @:test public static function progressiveTechnicalBreakFallsThroughStructuralTierBeforeOverstretchingOutsideText():Result<Bool, TiqianError> {
         final t = new TestTraceRecorder("LineBreakRepairEngineTest");
         t.section("progressiveTechnicalBreakFallsThroughStructuralTierBeforeOverstretchingOutsideText");
         final text = "中 ab/cdefghijk";
-        final technical = new LineBreakSpan(new TextRange(2, 14), LineBreakPolicy.ProgressiveTechnical);
+        final technical = new LineBreakSpan(ResultTools.propagate(TextRange.create(2, 14)), LineBreakPolicy.ProgressiveTechnical);
         final syllables = new SyllableHyphenator([2, 4, 6]);
-        final breakers:Array<LineBreaker> = [new GreedyLineBreaker(), new LookaheadLineBreaker(), new ParagraphDpLineBreaker()];
+        final breakers:Array<LineBreaker> = [new GreedyLineBreaker(), new LookaheadLineBreaker(), ResultTools.propagate(ParagraphDpLineBreaker.create())];
         for (i in 0...breakers.length) {
             final breaker = breakers[i];
-            final result = LineBreakRepairEngineTestSupport.layoutWithGrid(text, 100, false, breaker, syllables, [technical]);
+            final result = ResultTools.propagate(LineBreakRepairEngineTestSupport.layoutWithGrid(text, 100, false, breaker, syllables, [technical]));
             TracedAssertions.assertEqualsInt(7, result.lines[0].range.end, breaker.strategyName);
             TracedAssertions.assertEqualsFloat(0, result.lines[0].hyphenAdvance, breaker.strategyName);
             var hasNote = false;
@@ -190,18 +216,20 @@ class LineBreakRepairEngineTest {
             }
             TracedAssertions.assertTrue(noneInSpan, breaker.strategyName + ": " + LineBreakRepairEngineTestSupport.renderList(adjustment.allocations));
         }
+    
+        return Ok(true);
     }
 
-    @:test public static function progressiveTechnicalBreakKeepsCjkBodyUnstretchedInEveryStrategy():Void {
+    @:test public static function progressiveTechnicalBreakKeepsCjkBodyUnstretchedInEveryStrategy():Result<Bool, TiqianError> {
         final t = new TestTraceRecorder("LineBreakRepairEngineTest");
         t.section("progressiveTechnicalBreakKeepsCjkBodyUnstretchedInEveryStrategy");
         final text = "中文abcdefghij";
-        final technical = new LineBreakSpan(new TextRange(2, 12), LineBreakPolicy.ProgressiveTechnical);
+        final technical = new LineBreakSpan(ResultTools.propagate(TextRange.create(2, 12)), LineBreakPolicy.ProgressiveTechnical);
         final syllables = new SyllableHyphenator([4, 7]);
-        final breakers:Array<LineBreaker> = [new GreedyLineBreaker(), new LookaheadLineBreaker(), new ParagraphDpLineBreaker()];
+        final breakers:Array<LineBreaker> = [new GreedyLineBreaker(), new LookaheadLineBreaker(), ResultTools.propagate(ParagraphDpLineBreaker.create())];
         for (i in 0...breakers.length) {
             final breaker = breakers[i];
-            final result = LineBreakRepairEngineTestSupport.layoutWithGrid(text, 104, false, breaker, syllables, [technical]);
+            final result = ResultTools.propagate(LineBreakRepairEngineTestSupport.layoutWithGrid(text, 104, false, breaker, syllables, [technical]));
             TracedAssertions.assertEqualsInt(6, result.lines[0].range.end, breaker.strategyName);
             TracedAssertions.assertEqualsFloat(0, result.lines[0].hyphenAdvance, breaker.strategyName);
             var hasEmergency = false;
@@ -241,15 +269,17 @@ class LineBreakRepairEngineTest {
                 breaker.strategyName + ": " + LineBreakRepairEngineTestSupport.renderList(adjustment.allocations));
             TracedAssertions.assertEqualsFloatTolerance(0, adjustment.deficitAfter, 0.001, breaker.strategyName);
         }
+    
+        return Ok(true);
     }
 
-    @:test public static function progressiveTechnicalCleanBreakMayNotStretchEarlierOpaqueToken():Void {
+    @:test public static function progressiveTechnicalCleanBreakMayNotStretchEarlierOpaqueToken():Result<Bool, TiqianError> {
         final t = new TestTraceRecorder("LineBreakRepairEngineTest");
         t.section("progressiveTechnicalCleanBreakMayNotStretchEarlierOpaqueToken");
         final text = "deadbeef1234deadbeef1234 ab.cdEfghijklmnop";
-        final terminalTechnicalRange = new TextRange(25, text.length);
-        final result = LineBreakRepairEngineTestSupport.layoutWithGrid(text, 300, false, new LookaheadLineBreaker(), new SyllableHyphenator([2, 4, 6]),
-            [new LineBreakSpan(terminalTechnicalRange, LineBreakPolicy.ProgressiveTechnical)]);
+        final terminalTechnicalRange = ResultTools.propagate(TextRange.create(25, text.length));
+        final result = ResultTools.propagate(LineBreakRepairEngineTestSupport.layoutWithGrid(text, 300, false, new LookaheadLineBreaker(), new SyllableHyphenator([2, 4, 6]),
+            [new LineBreakSpan(terminalTechnicalRange, LineBreakPolicy.ProgressiveTechnical)]));
 
         var affectedLineIndex = -1;
         for (i in 0...result.debug.lineDecisions.length) {
@@ -306,19 +336,21 @@ class LineBreakRepairEngineTest {
         }
         TracedAssertions.assertTrue(allInTechnical,
             "a later clean break borrowed tracking from the earlier hash: " + LineBreakRepairEngineTestSupport.renderList(emergencyTracking));
+    
+        return Ok(true);
     }
 
-    @:test public static function progressiveTechnicalEmergencyIsExposedByCurrentLineStretchNotFullMeasure():Void {
+    @:test public static function progressiveTechnicalEmergencyIsExposedByCurrentLineStretchNotFullMeasure():Result<Bool, TiqianError> {
         final t = new TestTraceRecorder("LineBreakRepairEngineTest");
         t.section("progressiveTechnicalEmergencyIsExposedByCurrentLineStretchNotFullMeasure");
         final text = "Swift 这边是我最有体感的。JSONDecoder 慢是个老问题，" + "SR-6252[36] 那个 issue 里挖出的根因是底层走 NSJSONSerialization "
             + "再桥接回 Objective-C，swift_dynamicCast 吃掉大量时间。";
-        final swiftRange = new TextRange(104, 121);
-        final result = LineBreakRepairEngineTestSupport.layoutWithGrid(text, 579, false, new LookaheadLineBreaker(), new NoHyphenator(), [
-            new LineBreakSpan(new TextRange(16, 27), LineBreakPolicy.ProgressiveTechnical),
-            new LineBreakSpan(new TextRange(67, 86), LineBreakPolicy.ProgressiveTechnical),
+        final swiftRange = ResultTools.propagate(TextRange.create(104, 121));
+        final result = ResultTools.propagate(LineBreakRepairEngineTestSupport.layoutWithGrid(text, 579, false, new LookaheadLineBreaker(), new NoHyphenator(), [
+            new LineBreakSpan(ResultTools.propagate(TextRange.create(16, 27)), LineBreakPolicy.ProgressiveTechnical),
+            new LineBreakSpan(ResultTools.propagate(TextRange.create(67, 86)), LineBreakPolicy.ProgressiveTechnical),
             new LineBreakSpan(swiftRange, LineBreakPolicy.ProgressiveTechnical)
-        ]);
+        ]));
 
         final lineTexts:Array<String> = [];
         for (i in 0...result.lines.length)
@@ -385,18 +417,20 @@ class LineBreakRepairEngineTest {
             }
         }
         TracedAssertions.assertTrue(hasTrackingElig);
+    
+        return Ok(true);
     }
 
-    @:test public static function progressiveTechnicalHardBreakOverridesNumberRunCohesion():Void {
+    @:test public static function progressiveTechnicalHardBreakOverridesNumberRunCohesion():Result<Bool, TiqianError> {
         final t = new TestTraceRecorder("LineBreakRepairEngineTest");
         t.section("progressiveTechnicalHardBreakOverridesNumberRunCohesion");
         final text = "aaaaa1234567890bbbb";
-        final technical = new LineBreakSpan(new TextRange(0, text.length), LineBreakPolicy.ProgressiveTechnical);
-        final breakers:Array<LineBreaker> = [new GreedyLineBreaker(), new LookaheadLineBreaker(), new ParagraphDpLineBreaker()];
+        final technical = new LineBreakSpan(ResultTools.propagate(TextRange.create(0, text.length)), LineBreakPolicy.ProgressiveTechnical);
+        final breakers:Array<LineBreaker> = [new GreedyLineBreaker(), new LookaheadLineBreaker(), ResultTools.propagate(ParagraphDpLineBreaker.create())];
 
         for (i in 0...breakers.length) {
             final breaker = breakers[i];
-            final result = LineBreakRepairEngineTestSupport.layoutWithGrid(text, 160, false, breaker, new NoHyphenator(), [technical]);
+            final result = ResultTools.propagate(LineBreakRepairEngineTestSupport.layoutWithGrid(text, 160, false, breaker, new NoHyphenator(), [technical]));
             TracedAssertions.assertEqualsString("aaaaa12345", LineBreakRepairEngineTestSupport.lineText(result, 0), breaker.strategyName);
             var hasEmergency = false;
             for (j in 0...result.debug.lineDecisions[0].notes.length) {
@@ -405,15 +439,17 @@ class LineBreakRepairEngineTest {
             }
             TracedAssertions.assertTrue(hasEmergency, breaker.strategyName + ": " + LineBreakRepairEngineTestSupport.renderList(result.debug.lineDecisions));
         }
+    
+        return Ok(true);
     }
 
-    @:test public static function progressiveTechnicalStructuralBreakFallsThroughToEmergencyBeforeTracking():Void {
+    @:test public static function progressiveTechnicalStructuralBreakFallsThroughToEmergencyBeforeTracking():Result<Bool, TiqianError> {
         final t = new TestTraceRecorder("LineBreakRepairEngineTest");
         t.section("progressiveTechnicalStructuralBreakFallsThroughToEmergencyBeforeTracking");
         final text = "中文ab.cdEfghij";
-        final technical = new LineBreakSpan(new TextRange(2, 13), LineBreakPolicy.ProgressiveTechnical);
-        final result = LineBreakRepairEngineTestSupport.layoutWithGrid(text, 124, false, new LookaheadLineBreaker(), new SyllableHyphenator([2, 4, 6]),
-            [technical]);
+        final technical = new LineBreakSpan(ResultTools.propagate(TextRange.create(2, 13)), LineBreakPolicy.ProgressiveTechnical);
+        final result = ResultTools.propagate(LineBreakRepairEngineTestSupport.layoutWithGrid(text, 124, false, new LookaheadLineBreaker(), new SyllableHyphenator([2, 4, 6]),
+            [technical]));
 
         TracedAssertions.assertEqualsString("中文ab.cd", LineBreakRepairEngineTestSupport.lineText(result, 0));
         var hasEmergency = false;
@@ -456,15 +492,17 @@ class LineBreakRepairEngineTest {
             }
         }
         TracedAssertions.assertTrue(hasTracking);
+    
+        return Ok(true);
     }
 
-    @:test public static function unbrokenProgressiveSpanUsesSourceSpaceThenKeepsBodyOpportunitiesAvailable():Void {
+    @:test public static function unbrokenProgressiveSpanUsesSourceSpaceThenKeepsBodyOpportunitiesAvailable():Result<Bool, TiqianError> {
         final t = new TestTraceRecorder("LineBreakRepairEngineTest");
         t.section("unbrokenProgressiveSpanUsesSourceSpaceThenKeepsBodyOpportunitiesAvailable");
         final text = "甲乙ab cd丙丁戊己";
-        final technical = new LineBreakSpan(new TextRange(2, 7), LineBreakPolicy.ProgressiveTechnical);
-        final result = LineBreakRepairEngineTestSupport.layoutWithGrid(text, 129, false, null, new NoHyphenator(), [technical]);
-        final baseline = LineBreakRepairEngineTestSupport.layoutWithGrid(text, 129, false, null, new NoHyphenator());
+        final technical = new LineBreakSpan(ResultTools.propagate(TextRange.create(2, 7)), LineBreakPolicy.ProgressiveTechnical);
+        final result = ResultTools.propagate(LineBreakRepairEngineTestSupport.layoutWithGrid(text, 129, false, null, new NoHyphenator(), [technical]));
+        final baseline = ResultTools.propagate(LineBreakRepairEngineTestSupport.layoutWithGrid(text, 129, false, null, new NoHyphenator()));
 
         var noneTech = true;
         for (i in 0...result.debug.lineDecisions[0].notes.length) {
@@ -509,13 +547,15 @@ class LineBreakRepairEngineTest {
         TracedAssertions.assertTrue(hasRemainingBodyOpp,
             "bounded technical whitespace must not freeze the remaining body opportunities: " +
             LineBreakRepairEngineTestSupport.renderList(adjustment.allocations));
+    
+        return Ok(true);
     }
 
-    @:test public static function urlLikeLatinTokenBreaksAtSeparatorsWithoutSyntheticHyphen():Void {
+    @:test public static function urlLikeLatinTokenBreaksAtSeparatorsWithoutSyntheticHyphen():Result<Bool, TiqianError> {
         final t = new TestTraceRecorder("LineBreakRepairEngineTest");
         t.section("urlLikeLatinTokenBreaksAtSeparatorsWithoutSyntheticHyphen");
         final url = "https://example.com/path/to/abc123def456ghi789";
-        final result = LineBreakRepairEngineTestSupport.layout(url, 128, null, new NoHyphenator());
+        final result = ResultTools.propagate(LineBreakRepairEngineTestSupport.layout(url, 128, null, new NoHyphenator()));
 
         TracedAssertions.assertTrue(result.lines.length > 1);
         TracedAssertions.assertTrue(LineBreakRepairEngineTestSupport.noHyphen(result));
@@ -537,6 +577,8 @@ class LineBreakRepairEngineTest {
             }
         }
         TracedAssertions.assertTrue(noneForbidden, "URL separators are WesternText and must not trigger CJK line-start kinsoku");
+    
+        return Ok(true);
     }
 
     public static function flushTestTrace():Void {

@@ -1,6 +1,7 @@
 package org.tiqian.core;
 
 import std.ReadOnlyArray;
+import std.Result;
 
 /**
  * Kotlin extension receivers for the LayoutQueries statics.
@@ -25,7 +26,7 @@ class LayoutQueryFns {
         return LayoutQueries.getLineForOffset(result, offset);
 
     @:extension
-    public static function getBoundingBox(result:LayoutResult, offset:Int):Rect
+    public static function getBoundingBox(result:LayoutResult, offset:Int):Result<Rect, TiqianError>
         return LayoutQueries.getBoundingBox(result, offset);
 
     @:extension
@@ -45,11 +46,11 @@ class LayoutQueryFns {
         return LayoutQueries.trimmedRichTextDecorationSegments(result, toArray(occupiedSegments));
 
     @:extension
-    public static function richTextDecorationLineY(result:LayoutResult, segment:RichTextLineSegment, strokeWidth:Float):Float
+    public static function richTextDecorationLineY(result:LayoutResult, segment:RichTextLineSegment, strokeWidth:Float):Result<Float, TiqianError>
         return LayoutQueries.richTextDecorationLineY(result, segment, strokeWidth);
 
     @:extension
-    public static function getCursorRect(result:LayoutResult, offset:Int):Rect
+    public static function getCursorRect(result:LayoutResult, offset:Int):Result<Rect, TiqianError>
         return LayoutQueries.getCursorRect(result, offset);
 
     @:extension
@@ -73,7 +74,7 @@ class LayoutQueryFns {
         return LayoutQueries.getSelectionWordBoundaryForPosition(result, x, y);
 
     @:extension
-    public static function resolvedBackgroundCornerRadii(segment:RichTextLineSegment, ?inset:Null<Float>):RichTextCornerRadii
+    public static function resolvedBackgroundCornerRadii(segment:RichTextLineSegment, ?inset:Null<Float>):Result<RichTextCornerRadii, TiqianError>
         return LayoutQueries.resolvedBackgroundCornerRadii(segment, inset == null ? 0.0 : inset);
 
     @:allow(org.tiqian.core.LayoutQueryFns)
@@ -92,7 +93,7 @@ class LayoutQueryFns {
 class LayoutQueryRangeFns {
     /** Int-pair overload of getBoundingBoxes; Haxe has no overloading. */
     @:extension
-    public static function getBoundingBoxes(result:LayoutResult, start:Int, end:Int):Array<Rect>
+    public static function getBoundingBoxes(result:LayoutResult, start:Int, end:Int):Result<Array<Rect>, TiqianError>
         return LayoutQueries.getBoundingBoxesInt(result, start, end);
 }
 

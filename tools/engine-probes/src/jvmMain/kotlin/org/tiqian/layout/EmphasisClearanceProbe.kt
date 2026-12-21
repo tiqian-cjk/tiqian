@@ -33,7 +33,7 @@ class EmphasisClearanceProbe {
         val result = engine.layout(
             LayoutInput(
                 content = TiqianTextContent(text),
-                constraints = LayoutConstraints(maxWidth = 160f),
+                constraints = LayoutConstraints.create(maxWidth = 160f),
                 decorations = listOf(DecorationSpan(TextRange(4, 16), DecorationKind.Emphasis)),
             ),
         )

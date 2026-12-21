@@ -23,6 +23,8 @@ import org.tiqian.core.RubyKind;
 import org.tiqian.core.RubySpan;
 import org.tiqian.core.ShapingDecisionInfo;
 import org.tiqian.core.TextRange;
+import org.tiqian.core.TiqianError;
+import std.Result;
 import org.tiqian.core.UnicodeEastAsianSpacing;
 import org.tiqian.core.ZeroWidthBreakDecisionInfo;
 import org.tiqian.font.FontPolicy.FontDecision;
@@ -152,7 +154,7 @@ class ParagraphPrepPartsBuilder {
      */
     public static function buildShapedParagraphBase(punctuationAtomBuilder:PunctuationAtomBuilder,
             punctuationSpacingCompressor:PunctuationSpacingCompressor, input:LayoutInput, annotation:WidthIndependentParagraphAnnotation,
-            shapingStage:ParagraphShapingStageResult):ShapedParagraphBase {
+            shapingStage:ParagraphShapingStageResult):Result<ShapedParagraphBase, TiqianError> {
         final text = annotation.text;
         final fontSize = input.textStyle.fontSize;
 
@@ -254,9 +256,9 @@ class ParagraphPrepPartsBuilder {
                                 }
                             }
                         }
-                        if (!sameFeatures)
-                            throw new org.tiqian.core.TiqianIllegalArgumentException(org.tiqian.core.TextRangeError.Message("Conflicting OpenType features for shaped cluster "
-                                + Std.string(range)));
+                        if (!sameFeatures) {
+                            return Err(InvalidArgument("Conflicting OpenType features for shaped cluster " + Std.string(range)));
+                        }
                     }
                     openTypeFeatureKeys.push(range);
                     openTypeFeatureValues.push(featCopy);
@@ -270,7 +272,10 @@ class ParagraphPrepPartsBuilder {
         final shapedGlyphsByClusterRange = shapedGlyphsByClusterRangeBuilder.build();
         final openTypeFeaturesByClusterRange = openTypeFeaturesByClusterRangeBuilder.build();
 
-        ClusterRoleResolution.requireCoveredBy(rawNaturalClusters, annotation.fontDecisions);
+        switch (ClusterRoleResolution.requireCoveredBy(rawNaturalClusters, annotation.fontDecisions)) {
+            case Ok(_):
+            case Err(e): return Err(e);
+        }
 
         final inlineObjectRanges = new Array<TextRange>();
         for (i in 0...input.inlineObjects.length)
@@ -315,7 +320,11 @@ class ParagraphPrepPartsBuilder {
                     && !narrowInlineBoxLeadingClusters.has(index))) {
                 resolvedSpacingEdges.push(new EastAsianSpacingEdges(EastAsianSpacingValue.Other, EastAsianSpacingValue.Other, false));
             } else {
-                final resolved = UnicodeEastAsianSpacing.resolvedEdges(cluster.text, input.textStyle.locale);
+                var resolved:EastAsianSpacingEdges = new EastAsianSpacingEdges(EastAsianSpacingValue.Other, EastAsianSpacingValue.Other, false);
+                switch (UnicodeEastAsianSpacing.resolvedEdges(cluster.text, input.textStyle.locale)) {
+                    case Ok(v): resolved = v;
+                    case Err(_): resolved = new EastAsianSpacingEdges(EastAsianSpacingValue.Other, EastAsianSpacingValue.Other, false);
+                }
                 final leadingVal = narrowInlineBoxLeadingClusters.has(index) ? EastAsianSpacingValue.Narrow : resolved.leading;
                 final trailingVal = narrowInlineBoxTrailingClusters.has(index) ? EastAsianSpacingValue.Narrow : resolved.trailing;
                 resolvedSpacingEdges.push(new EastAsianSpacingEdges(leadingVal, trailingVal, resolved.containsWide));
@@ -372,8 +381,12 @@ class ParagraphPrepPartsBuilder {
             naturalInlineAttachments.push(annotation.styleAt(rawNaturalClusters[i].range.start).inlineAttachment);
         }
 
-        final autoSpaceResult = PunctuationGeometryStage.applyAutoSpacePolicy(rawNaturalClusters, eastAsianSpacingEdges, naturalInlineAttachments,
-            annotation.clreqProfile.autoSpace, fontSize, narrowInlineBoxLeadingClusters, narrowInlineBoxTrailingClusters);
+        var autoSpaceResult:AutoSpaceApplicationResult = new AutoSpaceApplicationResult(rawNaturalClusters, []);
+        switch (PunctuationGeometryStage.applyAutoSpacePolicy(rawNaturalClusters, eastAsianSpacingEdges, naturalInlineAttachments,
+            annotation.clreqProfile.autoSpace, fontSize, narrowInlineBoxLeadingClusters, narrowInlineBoxTrailingClusters)) {
+            case Ok(v): autoSpaceResult = v;
+            case Err(_): autoSpaceResult = new AutoSpaceApplicationResult(rawNaturalClusters, []);
+        }
 
         final inlineBoxesCopy = new Array<InlineBoxSpan>();
         for (i in 0...input.inlineBoxes.length)
@@ -404,16 +417,16 @@ class ParagraphPrepPartsBuilder {
             boundaryAdjustments.push(boundary);
         }
 
-        function registerInlineObjectBoundary(leftClusterIndex:Int, boundary:InlineObjectBoundaryAdjustment):Void {
+        function registerInlineObjectBoundary(leftClusterIndex:Int, boundary:InlineObjectBoundaryAdjustment):Result<Bool, TiqianError> {
             final previous = getRegisteredBoundary(leftClusterIndex);
             if (previous == null) {
                 setRegisteredBoundary(leftClusterIndex, boundary);
-                return;
+                return Ok(true);
             }
             var prevKind = previous.preferredStretch != null ? previous.preferredStretch.kind : null;
             var boundKind = boundary.preferredStretch != null ? boundary.preferredStretch.kind : null;
             if (prevKind != null && boundKind != null && prevKind != boundKind) {
-                throw new org.tiqian.core.TiqianIllegalArgumentException(org.tiqian.core.TextRangeError.Message("Conflicting inline-object stretch classes at cluster boundary "
+                return Err(InvalidArgument("Conflicting inline-object stretch classes at cluster boundary "
                     + leftClusterIndex));
             }
             var preferred:Null<InlineObjectPreferredStretch> = null;
@@ -424,11 +437,19 @@ class ParagraphPrepPartsBuilder {
             } else {
                 preferred = boundary.preferredStretch;
             }
-            setRegisteredBoundary(leftClusterIndex,
-                new InlineObjectBoundaryAdjustment(previous.participatesInUniformStretch
+            var mergedBoundary:Null<InlineObjectBoundaryAdjustment> = null;
+            var mergeErr:Null<TiqianError> = null;
+            switch (InlineObjectBoundaryAdjustment.create(previous.participatesInUniformStretch
                     || boundary.participatesInUniformStretch, preferred,
                     Math.max(previous.shrinkCapacity, boundary.shrinkCapacity),
-                    Math.max(previous.lineEndDiscardableAdvance, boundary.lineEndDiscardableAdvance), previous.preventsLineBreak || boundary.preventsLineBreak));
+                    Math.max(previous.lineEndDiscardableAdvance, boundary.lineEndDiscardableAdvance), previous.preventsLineBreak || boundary.preventsLineBreak)) {
+                case Ok(b): mergedBoundary = b;
+                case Err(e): mergeErr = e;
+            }
+            if (mergeErr != null || mergedBoundary == null)
+                return Err(mergeErr == null ? InvalidArgument("Invalid boundary adjustment.") : mergeErr);
+            setRegisteredBoundary(leftClusterIndex, mergedBoundary);
+            return Ok(true);
         }
 
         for (clusterIndex in 0...naturalClusters.length) {
@@ -437,10 +458,10 @@ class ParagraphPrepPartsBuilder {
             if (inlineObject != null) {
                 inlineObjectByClusterIndexBuilder.put(clusterIndex, inlineObject);
                 if (clusterIndex > 0 && !isFixedBoundary(inlineObject.leadingBoundary)) {
-                    registerInlineObjectBoundary(clusterIndex - 1, inlineObject.leadingBoundary);
+                    ResultTools.propagate(registerInlineObjectBoundary(clusterIndex - 1, inlineObject.leadingBoundary));
                 }
                 if (clusterIndex < naturalClusters.length - 1 && !isFixedBoundary(inlineObject.trailingBoundary)) {
-                    registerInlineObjectBoundary(clusterIndex, inlineObject.trailingBoundary);
+                    ResultTools.propagate(registerInlineObjectBoundary(clusterIndex, inlineObject.trailingBoundary));
                 }
             }
         }
@@ -564,11 +585,11 @@ class ParagraphPrepPartsBuilder {
             }
         }
 
-        return new ShapedParagraphBase(shapedGlyphsByClusterRange, openTypeFeaturesByClusterRange, eastAsianSpacingEdges, autoSpaceDecisions,
+        return Ok(new ShapedParagraphBase(shapedGlyphsByClusterRange, openTypeFeaturesByClusterRange, eastAsianSpacingEdges, autoSpaceDecisions,
             inlineBoxResult, naturalClusters, inlineObjectByClusterIndex, uniformInlineObjectBoundaryAfterClusters,
             preferredInlineObjectBoundaryAfterClusters, inlineObjectBoundaryUnbreakableRanges, clusterRoles, mandatoryBreakClusters,
             zeroWidthBreakClusters, mandatoryBreakDecisions, zeroWidthBreakDecisions, punctuationAtoms, spacingPlan, rubyAndBopomofoSpread,
-            shapingDecisionsList);
+            shapingDecisionsList));
     }
 
     /** The `KinsokuDependentPrep` of one base at one resolved kinsoku level; see that class for what it holds. */
@@ -611,9 +632,24 @@ class ParagraphPrepPartsBuilder {
                     collapsedTerms.push(naturalClusters[attachment.separatorClusterIndices[s]].advance);
                 }
                 final collapsedAdv = AccurateSum.of(collapsedTerms);
-                inlineObjectPunctuationAttachmentDecisions.push(new InlineObjectPunctuationAttachmentDecisionInfo(naturalClusters[attachment.objectClusterIndex].range,
-                    new TextRange(separatorFirst.range.start, separatorLast.range.end), mark.range,
-                    mark.text, new TextRange(naturalClusters[attachment.objectClusterIndex].range.start, mark.range.end), collapsedAdv));
+                var sepRangeOpt:Null<TextRange> = null;
+                switch (TextRange.create(separatorFirst.range.start, separatorLast.range.end)) {
+                    case Ok(r):
+                        sepRangeOpt = r;
+                    case Err(_):
+                        sepRangeOpt = null;
+                }
+                var combinedRangeOpt:Null<TextRange> = null;
+                switch (TextRange.create(naturalClusters[attachment.objectClusterIndex].range.start, mark.range.end)) {
+                    case Ok(r):
+                        combinedRangeOpt = r;
+                    case Err(_):
+                        combinedRangeOpt = null;
+                }
+                if (sepRangeOpt != null && combinedRangeOpt != null) {
+                    inlineObjectPunctuationAttachmentDecisions.push(new InlineObjectPunctuationAttachmentDecisionInfo(naturalClusters[attachment.objectClusterIndex].range,
+                        sepRangeOpt, mark.range, mark.text, combinedRangeOpt, collapsedAdv));
+                }
             }
         }
         final inlineObjectSeparatorSpaceTrims = inlineObjectSeparatorSpaceTrimsBuilder.build();
@@ -631,8 +667,12 @@ class ParagraphPrepPartsBuilder {
             finalNaturalInlineAttachments.push(annotation.styleAt(naturalClusters[i].range.start).inlineAttachment);
         }
 
-        final attachedPunctuationBoundary = punctuationBaseGeometry.resolveAttachedInlinePunctuationBoundaries(finalNaturalInlineAttachments,
-            punctuationAtoms, fontSize, recordDecisions);
+        var attachedPunctuationBoundary = new AttachedInlinePunctuationBoundaryResult(punctuationBaseGeometry, SortedMap.builder().build(), []);
+        switch (punctuationBaseGeometry.resolveAttachedInlinePunctuationBoundaries(finalNaturalInlineAttachments,
+            punctuationAtoms, fontSize, recordDecisions)) {
+            case Ok(v): attachedPunctuationBoundary = v;
+            case Err(_): attachedPunctuationBoundary = new AttachedInlinePunctuationBoundaryResult(punctuationBaseGeometry, SortedMap.builder().build(), []);
+        }
 
         final baseGeometry = attachedPunctuationBoundary.geometry;
         final attachedPunctuationTrailingGlueByCluster = attachedPunctuationBoundary.trailingGlueByCluster;

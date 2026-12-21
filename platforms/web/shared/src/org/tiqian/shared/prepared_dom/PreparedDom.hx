@@ -1,5 +1,7 @@
 package org.tiqian.shared.prepared_dom;
 
+import std.Result;
+
 /**
  * Shared prepared-dom lowering (web/TS-only, research 5.4/5.5).
  *
@@ -131,14 +133,14 @@ class PreparedDom {
      * TS oracle byte-for-byte.
      */
     public static function renderRun(input:PreparedRunRenderInput, styleClassFor:Null<StyleClassResolver>,
-        spacingBoundary:String = ""):MarkupNode {
+        spacingBoundary:String = ""):Result<MarkupNode, PreparedDomError> {
         final featureSignature = preparedFeatureSignature(input.openTypeFeatures);
         final renderFontFamilies = input.renderFontFamilies;
         final needsElement = input.shapingBoundary || featureSignature != ""
             || renderFontFamilies.length > 0 || input.source != input.display || input.spacing.kind != "none"
             || input.styleDelta != null || input.italicEffect || input.evidenceRenderFontFamily != null
             || input.dashStrategy != null || input.punctuationInkFloor != null;
-        if (!needsElement) return Markup.renderedText(input.display);
+        if (!needsElement) return Ok(Markup.renderedText(input.display));
 
         final attributes:Array<AttributeEntry> = [];
         final advance = input.spacing.kind == "letter" || input.spacing.kind == "trailing-letter"
@@ -154,7 +156,7 @@ class PreparedDom {
         }
         if (featureSignature != "") {
             if (!isPreparedOpenTypeFeatureSignature(featureSignature)) {
-                throw new PreparedDomException(UnsupportedOpenTypeFeatures(featureSignature));
+                return Err(UnsupportedOpenTypeFeatures(featureSignature));
             }
             Markup.setAttribute(attributes, "data-tq-open-type-features", featureSignature);
         }
@@ -250,7 +252,7 @@ class PreparedDom {
                 Markup.applyDynamicStyles(carrierEntries, ["word-spacing:" + Markup.px(input.spacing.px - noBreakSpaceAdvance) + "!important"],
                     styleClassFor);
                 container.appendChild(Markup.renderedElement("span", carrierEntries, "\u00A0", false));
-                return container;
+                return Ok(container);
             }
 
             // The marker lets host decoration stop without changing the gap.
@@ -266,9 +268,9 @@ class PreparedDom {
             ];
             Markup.applyDynamicStyles(carrierEntries, carrierStyles, styleClassFor);
             container.appendChild(Markup.renderedElement("span", carrierEntries, "\u00A0", false));
-            return container;
+            return Ok(container);
         }
-        return Markup.renderedElement("span", attributes, input.display, false);
+        return Ok(Markup.renderedElement("span", attributes, input.display, false));
     }
 
     /** Non-negative base-36 encoding matching JS Number.prototype.toString(36). */

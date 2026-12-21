@@ -1,5 +1,7 @@
 package org.tiqian.layout;
 
+import org.tiqian.core.TiqianError;
+import std.Result;
 import org.tiqian.core.*;
 import org.tiqian.font.FontRole;
 import org.tiqian.clreq.PunctuationClass;
@@ -15,25 +17,27 @@ import org.tiqian.test.trace.TracedAssertions;
 import std.SortedMap;
 import std.SortedSet;
 
+import org.tiqian.core.LayoutConstraints;
+import org.tiqian.core.TextRange;
 class LineBreakPlanningStageCoverage2TestSupport {
     public static function engine():ExplainableStubParagraphLayoutEngine
         return new ExplainableStubParagraphLayoutEngine();
 
-    public static function layout(text:String, width:Float = 200, ?objects:Array<InlineObjectSpan>):LayoutResult {
+    public static function layout(text:String, width:Float = 200, ?objects:Array<InlineObjectSpan>):Result<LayoutResult, TiqianError> {
         final e = engine();
-        return e.layout(new LayoutInput(new TiqianTextContent(text), null, new ParagraphStyle(), new LayoutConstraints(width), null, null, null, null,
-            objects));
+        return Ok(ResultTools.propagate(e.layout(new LayoutInput(new TiqianTextContent(text), null, new ParagraphStyle(), ResultTools.propagate(LayoutConstraints.create(width)), null, null, null, null,
+            objects))));
     }
 
-    public static function input(text:String):LayoutInput
-        return new LayoutInput(new TiqianTextContent(text), null, new ParagraphStyle(), new LayoutConstraints(200), null, null, null, null, null);
+    public static function input(text:String):Result<LayoutInput, TiqianError>
+        return Ok(new LayoutInput(new TiqianTextContent(text), null, new ParagraphStyle(), ResultTools.propagate(LayoutConstraints.create(200)), null, null, null, null, null));
 
-    public static function prep(text:String):ParagraphLayoutPrep {
+    public static function prep(text:String):Result<ParagraphLayoutPrep, TiqianError> {
         final e = engine();
-        final i = input(text);
+        final i = ResultTools.propagate(input(text));
         final z:SortedMap<TextRange, SortedSet<Int>> = SortedMap.builder().build();
         final a = WidthIndependentAnnotationCacheFns.prepareWidthIndependentAnnotation(e, i, z);
-        return WidthIndependentAnnotationCacheFns.buildParagraphLayoutPrep(e, i, a, z);
+        return Ok(ResultTools.propagate(WidthIndependentAnnotationCacheFns.buildParagraphLayoutPrep(e, i, a, z)));
     }
 
     public static function withPrep(p:ParagraphLayoutPrep, ?natural:Array<Cluster>, ?clusters:Array<Cluster>, ?fonts:Array<FontDecision>,
@@ -69,20 +73,20 @@ class LineBreakPlanningStageCoverage2TestSupport {
             atoms == null ? p.atomClassByRange : atoms, p.shrinkOpportunities, new WidthIndependentLayoutMemo());
     }
 
-    public static function plan(p:ParagraphLayoutPrep):LineBreakPlanningStageResult
+    public static function plan(p:ParagraphLayoutPrep):Result<LineBreakPlanningStageResult, TiqianError>
         return LineBreakPlanningStage.planParagraphLines(engine(), p);
 
-    public static function mapOpp():SortedMap<Int, ProgressiveBreakOpportunity> {
+    public static function mapOpp():Result<SortedMap<Int, ProgressiveBreakOpportunity>, TiqianError> {
         final b = SortedMap.builder();
-        b.put(999, new ProgressiveBreakOpportunity(ProgressiveBreakTier.Whitespace, new TextRange(0, 3)));
-        return b.build();
+        b.put(999, new ProgressiveBreakOpportunity(ProgressiveBreakTier.Whitespace, ResultTools.propagate(TextRange.create(0, 3))));
+        return Ok(b.build());
     }
 
-    public static function mapAtom():SortedMap<TextRange, PunctuationClass> {
+    public static function mapAtom():Result<SortedMap<TextRange, PunctuationClass>, TiqianError> {
         final b = SortedMap.builder();
-        b.put(new TextRange(0, 1), PunctuationClass.Dash);
-        b.put(new TextRange(2, 3), PunctuationClass.Connector);
-        return b.build();
+        b.put(ResultTools.propagate(TextRange.create(0, 1)), PunctuationClass.Dash);
+        b.put(ResultTools.propagate(TextRange.create(2, 3)), PunctuationClass.Connector);
+        return Ok(b.build());
     }
 
     public static function setUniform():SortedSet<Int> {

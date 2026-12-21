@@ -6,6 +6,7 @@ import org.tiqian.core.LayoutInput;
 import org.tiqian.core.LayoutResult;
 import org.tiqian.core.TextRange;
 import org.tiqian.core.InlineObjectSpan;
+import org.tiqian.core.TiqianError;
 import org.tiqian.core.TiqianIllegalArgumentException;
 import org.tiqian.core.TextRangeError.Message;
 import org.tiqian.font.CjkFontRoleClassifier;
@@ -27,6 +28,7 @@ import org.tiqian.layout.LineBreaker.GreedyLineBreaker;
 import org.tiqian.layout.Justifier;
 import org.tiqian.layout.DefaultHyphenator;
 import org.tiqian.layout.ProgressiveBreakDecisions.ProgressiveBreakTier;
+import std.Result;
 import std.SortedMap;
 import std.SortedSet;
 import org.tiqian.layout.WidthIndependentAnnotationCache;
@@ -42,7 +44,7 @@ class ParagraphLayoutEngineFns {
 }
 
 interface ParagraphLayoutEngine {
-    function layout(input:LayoutInput):LayoutResult;
+    function layout(input:LayoutInput):Result<LayoutResult, TiqianError>;
 }
 
 class ExplainableStubParagraphLayoutEngine implements ParagraphLayoutEngine {
@@ -94,7 +96,7 @@ class ExplainableStubParagraphLayoutEngine implements ParagraphLayoutEngine {
         this.recordsDebugInfo = recordsDebugInfo == null ? true : recordsDebugInfo;
     }
 
-    public function layout(input:LayoutInput):LayoutResult {
+    public function layout(input:LayoutInput):Result<LayoutResult, TiqianError> {
         return layoutWithRejectedTechnicalTiers(input, SortedMap.builder().build());
     }
 
@@ -103,8 +105,13 @@ class ExplainableStubParagraphLayoutEngine implements ParagraphLayoutEngine {
      * line adjustment rejects further tiers returns them in a `ParagraphFinishOutcome`, and the
      * next attempt lays the paragraph out again with the larger map, until an attempt finishes.
      */
-    public function layoutWithRejectedTechnicalTiers(input:LayoutInput, rejectedTechnicalTiersBySpan:SortedMap<TextRange, SortedSet<Int>>):LayoutResult {
-        validateLayoutInput(input);
+    public function layoutWithRejectedTechnicalTiers(input:LayoutInput, rejectedTechnicalTiersBySpan:SortedMap<TextRange, SortedSet<Int>>):Result<LayoutResult, TiqianError> {
+        var _checkErr = null;
+        switch (validateLayoutInput(input)) {
+            case Ok(_): _checkErr = null;
+            case Err(e): _checkErr = e;
+        }
+        if (_checkErr != null) return Err(_checkErr);
         var rejectedTiers = rejectedTechnicalTiersBySpan;
         while (true) {
             final cacheKey = WidthIndependentAnnotationCacheFns.toWidthIndependentAnnotationKey(input, rejectedTiers);
@@ -116,23 +123,30 @@ class ExplainableStubParagraphLayoutEngine implements ParagraphLayoutEngine {
                 annotation = WidthIndependentAnnotationCacheFns.prepareWidthIndependentAnnotation(this, input, rejectedTiers);
                 annotationCache.put(cacheKey, annotation);
             }
-            final prep = WidthIndependentAnnotationCacheFns.buildParagraphLayoutPrep(this, input, annotation, rejectedTiers);
-            final outcome = LineAdjustmentStage.finishParagraphLayout(this, prep, LineBreakPlanningStage.planParagraphLines(this, prep));
+            final prep = switch (WidthIndependentAnnotationCacheFns.buildParagraphLayoutPrep(this, input, annotation, rejectedTiers)) {
+                case Ok(v): v;
+                case Err(e): return Err(e);
+            };
+            final plan = switch (LineBreakPlanningStage.planParagraphLines(this, prep)) {
+                case Ok(v): v;
+                case Err(e): return Err(e);
+            };
+            final outcome = LineAdjustmentStage.finishParagraphLayout(this, prep, plan);
             final result = outcome.result;
             if (result != null)
-                return result;
+                return Ok(result);
             rejectedTiers = outcome.retryRejectedTechnicalTiersBySpan;
         }
     }
 
-    private function validateLayoutInput(input:LayoutInput):Void {
+    private function validateLayoutInput(input:LayoutInput):Result<Bool, TiqianError> {
         final text = input.content.text;
         if (!Math.isFinite(input.paragraphStyle.emphasisDotGapEm) || input.paragraphStyle.emphasisDotGapEm < 0) {
-            throw new TiqianIllegalArgumentException(Message("ParagraphStyle.emphasisDotGapEm must be finite and non-negative"));
+            return Err(InvalidArgument("ParagraphStyle.emphasisDotGapEm must be finite and non-negative"));
         }
         if (!Math.isFinite(input.paragraphStyle.inlineObjectMinimumClearanceEm)
             || input.paragraphStyle.inlineObjectMinimumClearanceEm < 0) {
-            throw new TiqianIllegalArgumentException(Message("ParagraphStyle.inlineObjectMinimumClearanceEm must be finite and non-negative"));
+            return Err(InvalidArgument("ParagraphStyle.inlineObjectMinimumClearanceEm must be finite and non-negative"));
         }
         var surrogateScan = 0;
         while (surrogateScan < text.length) {
@@ -141,12 +155,12 @@ class ExplainableStubParagraphLayoutEngine implements ParagraphLayoutEngine {
                 if (!(surrogateScan + 1 < text.length
                     && text.charCodeAt(surrogateScan + 1) >= 0xDC00
                     && text.charCodeAt(surrogateScan + 1) <= 0xDFFF)) {
-                    throw new TiqianIllegalArgumentException(Message("SourceText has an unpaired high surrogate at char " + surrogateScan));
+                    return Err(InvalidArgument("SourceText has an unpaired high surrogate at char " + surrogateScan));
                 }
                 surrogateScan += 2;
             } else {
                 if (code >= 0xDC00 && code <= 0xDFFF) {
-                    throw new TiqianIllegalArgumentException(Message("SourceText has an unpaired low surrogate at char " + surrogateScan));
+                    return Err(InvalidArgument("SourceText has an unpaired low surrogate at char " + surrogateScan));
                 }
                 surrogateScan += 1;
             }
@@ -154,22 +168,22 @@ class ExplainableStubParagraphLayoutEngine implements ParagraphLayoutEngine {
         for (i in 0...input.inlineBoxes.length) {
             final inlineBox = input.inlineBoxes[i];
             if (!(inlineBox.range.start >= 0 && inlineBox.range.start < inlineBox.range.end && inlineBox.range.end <= text.length)) {
-                throw new TiqianIllegalArgumentException(Message("InlineBoxSpan " + Std.string(inlineBox.range) + " must be a non-empty source range"));
+                return Err(InvalidArgument("InlineBoxSpan " + Std.string(inlineBox.range) + " must be a non-empty source range"));
             }
             if (!(Math.isFinite(inlineBox.inlineStart) && Math.isFinite(inlineBox.inlineEnd))) {
-                throw new TiqianIllegalArgumentException(Message("InlineBoxSpan " + Std.string(inlineBox.range) + " must have finite inline edges"));
+                return Err(InvalidArgument("InlineBoxSpan " + Std.string(inlineBox.range) + " must have finite inline edges"));
             }
         }
         for (i in 0...input.content.lineBreakSpans.length) {
             final span = input.content.lineBreakSpans[i];
             if (!(span.range.start >= 0 && span.range.start < span.range.end && span.range.end <= text.length)) {
-                throw new TiqianIllegalArgumentException(Message("LineBreakSpan " + Std.string(span.range) + " must be a non-empty source range"));
+                return Err(InvalidArgument("LineBreakSpan " + Std.string(span.range) + " must be a non-empty source range"));
             }
         }
         for (i in 0...input.content.autoSpaceSuppressedRanges.length) {
             final range = input.content.autoSpaceSuppressedRanges[i];
             if (!(range.start >= 0 && range.start < range.end && range.end <= text.length)) {
-                throw new TiqianIllegalArgumentException(Message("Auto-space suppressed range " + Std.string(range) + " must be a non-empty source range"));
+                return Err(InvalidArgument("Auto-space suppressed range " + Std.string(range) + " must be a non-empty source range"));
             }
         }
         final seenRanges = new Array<TextRange>();
@@ -178,7 +192,7 @@ class ExplainableStubParagraphLayoutEngine implements ParagraphLayoutEngine {
             for (j in 0...seenRanges.length) {
                 final seen = seenRanges[j];
                 if (seen.start == inlineObject.range.start && seen.end == inlineObject.range.end) {
-                    throw new TiqianIllegalArgumentException(Message("InlineObjectSpan ranges must be unique"));
+                    return Err(InvalidArgument("InlineObjectSpan ranges must be unique"));
                 }
             }
             seenRanges.push(inlineObject.range);
@@ -202,7 +216,7 @@ class ExplainableStubParagraphLayoutEngine implements ParagraphLayoutEngine {
             final prevObj = sortedObjects[idx];
             final nextObj = sortedObjects[idx + 1];
             if (prevObj.range.end > nextObj.range.start) {
-                throw new TiqianIllegalArgumentException(Message("InlineObjectSpan ranges must not overlap: " + Std.string(prevObj.range) + " and "
+                return Err(InvalidArgument("InlineObjectSpan ranges must not overlap: " + Std.string(prevObj.range) + " and "
                     + Std.string(nextObj.range)));
             }
         }
@@ -211,29 +225,30 @@ class ExplainableStubParagraphLayoutEngine implements ParagraphLayoutEngine {
             if (!(inlineObject.range.start >= 0
                 && inlineObject.range.start < inlineObject.range.end
                 && inlineObject.range.end <= text.length)) {
-                throw new TiqianIllegalArgumentException(Message("InlineObjectSpan " + Std.string(inlineObject.range) +
+                return Err(InvalidArgument("InlineObjectSpan " + Std.string(inlineObject.range) +
                     " must cover a non-empty source range"));
             }
             if (!(Math.isFinite(inlineObject.advance) && inlineObject.advance > 0 && Math.isFinite(inlineObject.ascent) && inlineObject.ascent >= 0
                 && Math.isFinite(inlineObject.descent) && inlineObject.descent >= 0)) {
-                throw new TiqianIllegalArgumentException(Message("InlineObjectSpan " + Std.string(inlineObject.range) + " must have finite positive geometry"));
+                return Err(InvalidArgument("InlineObjectSpan " + Std.string(inlineObject.range) + " must have finite positive geometry"));
             }
             if (inlineObject.leadingBoundary.shrinkCapacity != 0) {
-                throw new TiqianIllegalArgumentException(Message("InlineObjectSpan " + Std.string(inlineObject.range) + " cannot shrink its leading boundary"));
+                return Err(InvalidArgument("InlineObjectSpan " + Std.string(inlineObject.range) + " cannot shrink its leading boundary"));
             }
             if (inlineObject.leadingBoundary.lineEndDiscardableAdvance != 0) {
-                throw new TiqianIllegalArgumentException(Message("InlineObjectSpan " + Std.string(inlineObject.range)
+                return Err(InvalidArgument("InlineObjectSpan " + Std.string(inlineObject.range)
                     + " cannot discard advance at its leading boundary"));
             }
             if (inlineObject.trailingBoundary.shrinkCapacity > inlineObject.advance) {
-                throw new TiqianIllegalArgumentException(Message("InlineObjectSpan " + Std.string(inlineObject.range)
+                return Err(InvalidArgument("InlineObjectSpan " + Std.string(inlineObject.range)
                     + " trailing shrink capacity must not exceed its advance"));
             }
             if (inlineObject.trailingBoundary.lineEndDiscardableAdvance > inlineObject.advance) {
-                throw new TiqianIllegalArgumentException(Message("InlineObjectSpan " + Std.string(inlineObject.range)
+                return Err(InvalidArgument("InlineObjectSpan " + Std.string(inlineObject.range)
                     + " trailing line-end discard must not exceed its advance"));
             }
         }
+        return Ok(true);
     }
 }
 

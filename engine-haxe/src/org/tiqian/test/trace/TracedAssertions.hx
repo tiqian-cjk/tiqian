@@ -1,5 +1,6 @@
 package org.tiqian.test.trace;
 
+import org.tiqian.core.TiqianError;
 import org.tiqian.core.TiqianIllegalArgumentException;
 import org.tiqian.core.IllegalStateException;
 import org.tiqian.core.TiqianNoSuchElementException;
@@ -21,7 +22,9 @@ import org.tiqian.clreq.KinsokuLevel;
 import org.tiqian.clreq.PunctuationClass;
 import org.tiqian.clreq.PunctuationGluePlacement;
 import std.ReadOnlyArray;
+import std.Result;
 import std.SortedSet;
+import std.Test;
 import org.tiqian.test.TestHelpers;
 import std.StringBuf;
 
@@ -619,59 +622,57 @@ class TracedAssertions {
     }
 
     /**
-        Records the reference name of the raised failure. The derived type
-        gets its own nested try region: a runtime type test written as
-        \`Std.isOfType(error, IllegalStateException)\` inside the base catch is
-        folded to \`false\` at compile time, which recorded
-        \`TiqianIllegalArgumentException\` for the shaping stub's
-        \`IllegalStateException\` and broke TextShaperCoverageTest byte parity,
-        and one try region carries one exception domain.
+        Records the reference name of the raised failure from a Result-returning
+        operation.
     **/
-    public static function assertFailsWith(?message:String, block:() -> Void):TiqianIllegalArgumentException {
-        var caught:TiqianIllegalArgumentException = null;
-        var derived = false;
-        try {
-            try {
-                block();
-            } catch (error:IllegalStateException) {
-                caught = error;
-                derived = true;
-            }
-        } catch (error:TiqianIllegalArgumentException) {
-            caught = error;
-            derived = false;
+    public static function assertFailsWith<T>(?message:String, block:() -> Result<T, TiqianError>):Null<TiqianError> {
+        switch (block()) {
+            case Err(error):
+                final kind = switch (error) {
+                    case InvalidState(_): "IllegalStateException";
+                    case InvalidArgument(_): "TiqianIllegalArgumentException";
+                    case NoSuchElement(_): "TiqianNoSuchElementException";
+                };
+                recordEvent("raises", [
+                    field("exception", kind),
+                    field("thrown", TestTraceRender.renderString(TiqianErrors.message(error))),
+                    msgField(message)
+                ]);
+                return error;
+            case Ok(_):
+                recordEvent("fail", [msgField(message)]);
+                Test.fail(message == null ? "Expected an error." : message);
+                return null;
         }
-        if (caught != null) {
-            recordEvent("raises", [
-                field("exception", derived ? "IllegalStateException" : "TiqianIllegalArgumentException"),
-                field("thrown", TestTraceRender.renderString(caught.message)),
-                msgField(message)
-            ]);
-            return caught;
-        }
-        recordEvent("fail", [msgField(message)]);
-        throw new TraceAssertionException(TraceAssertionError.AssertionFailed(message == null ? "Expected an exception." : message));
     }
 
-    public static function assertFailsWithNoSuchElement(?message:String, block:() -> Void):TiqianNoSuchElementException {
-        try {
-            block();
-        } catch (error:TiqianNoSuchElementException) {
-            recordEvent("raises", [
-                field("exception", "TiqianNoSuchElementException"),
-                field("thrown", TestTraceRender.renderString(error.message)),
-                msgField(message)
-            ]);
-            return error;
+    public static function assertFailsWithNoSuchElement<T>(?message:String, block:() -> Result<T, TiqianError>):Null<TiqianError> {
+        var result:Null<TiqianError> = null;
+        switch (block()) {
+            case Err(error):
+                switch (error) {
+                    case NoSuchElement(msg):
+                        recordEvent("raises", [
+                            field("exception", "TiqianNoSuchElementException"),
+                            field("thrown", TestTraceRender.renderString(msg)),
+                            msgField(message)
+                        ]);
+                        result = error;
+                    case InvalidArgument(_) | InvalidState(_):
+                        recordEvent("fail", [msgField(message)]);
+                        Test.fail(message == null ? "Expected NoSuchElement error." : message);
+                }
+            case Ok(_):
+                recordEvent("fail", [msgField(message)]);
+                Test.fail(message == null ? "Expected an error." : message);
         }
-        recordEvent("fail", [msgField(message)]);
-        throw new TraceAssertionException(TraceAssertionError.AssertionFailed(message == null ? "Expected an exception." : message));
+        return result;
     }
 
     public static function fail(?message:String, ?cause:haxe.Exception):Void {
         final text = message == null ? "Assertion failed." : message;
         recordEvent("fail", [msgField(message)]);
-        throw new TraceAssertionException(TraceAssertionError.AssertionFailed(text));
+        Test.fail(text);
     }
 
     public static function assertDoesNotThrow<T>(block:() -> T):T {

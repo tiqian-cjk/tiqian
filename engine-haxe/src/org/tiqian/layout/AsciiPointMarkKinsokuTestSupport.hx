@@ -1,5 +1,4 @@
 package org.tiqian.layout;
-
 import org.tiqian.clreq.ClreqProfile;
 import org.tiqian.clreq.ClreqProfileResolver;
 import org.tiqian.clreq.HangingPunctuationStyle;
@@ -26,6 +25,8 @@ import org.tiqian.core.LineBox;
 import org.tiqian.core.LineDecisionInfo;
 import org.tiqian.core.TextRange;
 
+import org.tiqian.core.TiqianError;
+import std.Result;
 typedef BreakerChoice = {label:String, breaker:LineBreaker};
 
 class AsciiPointMarkKinsokuTestSupport {
@@ -160,24 +161,24 @@ class AsciiPointMarkKinsokuTestSupport {
     }
 
     public static function layout(text:String, maxWidth:Float, breaker:LineBreaker, ?level:Null<KinsokuLevel>, ?hanging:Null<HangingPunctuationStyle>,
-            ?firstLineIndent:Null<Ic>, ?rubySpans:Array<RubySpan>, ?spans:Array<TextSpan>, ?lineLengthGrid:Null<LineLengthGrid>):LayoutResult {
+            ?firstLineIndent:Null<Ic>, ?rubySpans:Array<RubySpan>, ?spans:Array<TextSpan>, ?lineLengthGrid:Null<LineLengthGrid>):Result<LayoutResult, TiqianError> {
         final resolvedLevel = level == null ? KinsokuLevel.Basic : level;
         final resolvedHanging = hanging == null ? HangingPunctuationStyle.Disabled : hanging;
         final resolvedIndent = firstLineIndent == null ? Ic.Zero : firstLineIndent;
         final resolvedGrid = lineLengthGrid == null ? new LineLengthGrid() : lineLengthGrid;
         final engine = new ExplainableStubParagraphLayoutEngine(null, null, new AsciiKinsokuFixedResolver(resolvedLevel, resolvedHanging), null, null, null,
             null, null, breaker, null, null, new NoHyphenator(), null);
-        return engine.layout(new LayoutInput(new TiqianTextContent(text, spans), null,
-            new ParagraphStyle(null, null, null, resolvedIndent, null, null, resolvedGrid), new LayoutConstraints(maxWidth), null, null, rubySpans, null,
-            null));
+        return Ok(ResultTools.propagate(engine.layout(new LayoutInput(new TiqianTextContent(text, spans), null,
+            new ParagraphStyle(null, null, null, resolvedIndent, null, null, resolvedGrid), ResultTools.propagate(LayoutConstraints.create(maxWidth)), null, null, rubySpans, null,
+            null))));
     }
 
-    public static function layoutWithoutExplicitIndent(text:String, maxWidth:Float, breaker:LineBreaker):LayoutResult {
+    public static function layoutWithoutExplicitIndent(text:String, maxWidth:Float, breaker:LineBreaker):Result<LayoutResult, TiqianError> {
         final engine = new ExplainableStubParagraphLayoutEngine(null, null,
             new AsciiKinsokuFixedResolver(KinsokuLevel.Basic, HangingPunctuationStyle.Disabled), null, null, null, null, null, breaker, null, null,
             new NoHyphenator(), null);
-        return engine.layout(new LayoutInput(new TiqianTextContent(text, null), null,
-            new ParagraphStyle(null, null, null, null, null, null, new LineLengthGrid()), new LayoutConstraints(maxWidth), null, null, null, null, null));
+        return Ok(ResultTools.propagate(engine.layout(new LayoutInput(new TiqianTextContent(text, null), null,
+            new ParagraphStyle(null, null, null, null, null, null, new LineLengthGrid()), ResultTools.propagate(LayoutConstraints.create(maxWidth)), null, null, null, null, null))));
     }
 
     public static function lineTexts(result:LayoutResult, source:String):Array<String> {

@@ -63,9 +63,13 @@ class SpacingCarrierAdvance {
 
             if (out.length > 0 && lastKey == key && out[out.length - 1].range.end >= segment.start) {
                 final last = out[out.length - 1];
-                if (segment.end > last.range.end)
-                    out[out.length - 1] = new SpacingCarrierAdvanceDecisionInfo(new TextRange(last.range.start, segment.end), last.fontKey,
-                        last.advance, last.reason);
+                if (segment.end > last.range.end) {
+                    switch (TextRange.create(last.range.start, segment.end)) {
+                        case Ok(merged):
+                            out[out.length - 1] = new SpacingCarrierAdvanceDecisionInfo(merged, last.fontKey, last.advance, last.reason);
+                        case Err(_): out.length;
+                    }
+                }
                 continue;
             }
             if (out.length > 0 && out[out.length - 1].range.end > segment.start)
@@ -97,8 +101,15 @@ class SpacingCarrierAdvance {
     }
 
     static function shapeCarrier(textShaper:TextShaper, decision:FontDecision, style:TextStyle):Null<Float> {
+        var range:Null<TextRange> = null;
+        switch (TextRange.create(0, CARRIER_UTF16_LENGTH)) {
+            case Ok(r): range = r;
+            case Err(_): range = null;
+        }
+        if (range == null)
+            return null;
         var shaped:Null<ShapingResult> = null;
-        switch (textShaper.shape(UnicodeShapingScript.input(CARRIER_TEXT, new TextRange(0, CARRIER_UTF16_LENGTH), style, decision, CARRIER_TEXT))) {
+        switch (textShaper.shape(UnicodeShapingScript.input(CARRIER_TEXT, range, style, decision, CARRIER_TEXT))) {
             case Ok(result):
                 shaped = result;
             case Err(_):

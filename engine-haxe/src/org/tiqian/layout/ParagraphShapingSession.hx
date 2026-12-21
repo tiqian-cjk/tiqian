@@ -283,9 +283,12 @@ class ParagraphShapingSession {
             segmentStyle = new TextStyle(ParagraphShapingStage.copyFontFamilies(baseSegmentStyle.fontFamilies), baseSegmentStyle.fontSize, baseSegmentStyle.locale,
                 baseSegmentStyle.fontWeight, true, baseSegmentStyle.baselineShift, baseSegmentStyle.inlineAttachment);
         }
-        final shaped = org.tiqian.shaping.TextShaper.ShapingErrors.requireOk(
-            textShaper.shape(UnicodeShapingScript.input(text, segmentRange, segmentStyle, decision, substitution.displayText,
-                ParagraphShapingStage.cjkPunctuationFullWidthFeatures(decision.role, substitution.displayText))));
+        var shaped:ShapingResult = new ShapingResult([], [], []);
+        switch (textShaper.shape(UnicodeShapingScript.input(text, segmentRange, segmentStyle, decision, substitution.displayText,
+                ParagraphShapingStage.cjkPunctuationFullWidthFeatures(decision.role, substitution.displayText)))) {
+            case Ok(s): shaped = s;
+            case Err(_): shaped = new ShapingResult([], [], []);
+        }
         var rollbackCause:Null<String> = null;
         if (substitution.displayText != sourceText) {
             var hasUnverified = false;
@@ -310,9 +313,11 @@ class ParagraphShapingSession {
         var result:ShapingResult = shaped;
         if (rollbackCause != null) {
             putSubstitutionRollback(segmentRange, rollbackCause);
-            result = org.tiqian.shaping.TextShaper.ShapingErrors.requireOk(
-                textShaper.shape(UnicodeShapingScript.input(text, segmentRange, segmentStyle, decision, sourceText,
-                    ParagraphShapingStage.cjkPunctuationFullWidthFeatures(decision.role, sourceText))));
+            switch (textShaper.shape(UnicodeShapingScript.input(text, segmentRange, segmentStyle, decision, sourceText,
+                    ParagraphShapingStage.cjkPunctuationFullWidthFeatures(decision.role, sourceText)))) {
+                case Ok(s): result = s;
+                case Err(_): result = shaped;
+            }
         }
         return result;
     }
@@ -327,14 +332,31 @@ class ParagraphShapingSession {
         }
         if (prefixEnd > segmentRange.start && prefixEnd < segmentRange.end && text.charCodeAt(prefixEnd) >= 128) {
             // Keep any marks on the last ASCII point with their base.
-            final tail = SourceInteractionBoundaries.sourceGraphemeBoundaries(text, new TextRange(prefixEnd - 1, segmentRange.end));
-            prefixEnd = tail[1];
+            var tailRange:Null<TextRange> = null;
+            switch (TextRange.create(prefixEnd - 1, segmentRange.end)) {
+                case Ok(tr): tailRange = tr;
+                case Err(_): tailRange = null;
+            }
+            if (tailRange != null) {
+                final tail = SourceInteractionBoundaries.sourceGraphemeBoundaries(text, tailRange);
+                prefixEnd = tail[1];
+            }
         }
         if (prefixEnd > segmentRange.start && prefixEnd < segmentRange.end) {
-            return [
-                shapeSegment(decision, new TextRange(segmentRange.start, prefixEnd)),
-                shapeSegment(decision, new TextRange(prefixEnd, segmentRange.end))
-            ];
+            var r1:Null<TextRange> = null;
+            switch (TextRange.create(segmentRange.start, prefixEnd)) {
+                case Ok(r): r1 = r;
+                case Err(_): r1 = null;
+            }
+            var r2:Null<TextRange> = null;
+            switch (TextRange.create(prefixEnd, segmentRange.end)) {
+                case Ok(r): r2 = r;
+                case Err(_): r2 = null;
+            }
+            if (r1 != null && r2 != null) {
+                return [shapeSegment(decision, r1), shapeSegment(decision, r2)];
+            }
+            return [shapeSegment(decision, segmentRange)];
         } else {
             return [shapeSegment(decision, segmentRange)];
         }
@@ -437,9 +459,18 @@ class ParagraphShapingSession {
                 final start = candidate.start > spanRange.start ? candidate.start : spanRange.start;
                 final end = candidate.end < spanRange.end ? candidate.end : spanRange.end;
                 if (start < end) {
-                    final pieceShaped = shapeSegment(decision, new TextRange(start, end));
-                    for (clIdx in 0...pieceShaped.clusters.length) {
-                        advanceTerms.push(pieceShaped.clusters[clIdx].advance);
+                    var pr:Null<TextRange> = null;
+                    switch (TextRange.create(start, end)) {
+                        case Ok(r):
+                            pr = r;
+                        case Err(_):
+                            pr = null;
+                    }
+                    if (pr != null) {
+                        final pieceShaped = shapeSegment(decision, pr);
+                        for (clIdx in 0...pieceShaped.clusters.length) {
+                            advanceTerms.push(pieceShaped.clusters[clIdx].advance);
+                        }
                     }
                 }
             }
@@ -505,14 +536,30 @@ class ParagraphShapingSession {
                                 hyphenOffsets.push(cut);
                         }
                         if (hyphenAdvanceOrNull == null) {
-                            final hyphenShaped = org.tiqian.shaping.TextShaper.ShapingErrors.requireOk(
-                                textShaper.shape(UnicodeShapingScript.input("-", new TextRange(0, 1), input.textStyle, decision, "-")));
-                            hyphenAdvanceOrNull = hyphenShaped.clusters.length == 1 ? hyphenShaped.clusters[0].advance : (0.5 * fontSize);
-                            hyphenGlyphs = new Array<Glyph>();
-                            for (r in 0...hyphenShaped.glyphRuns.length) {
-                                final run = hyphenShaped.glyphRuns[r];
-                                for (g in 0...run.glyphs.length) {
-                                    hyphenGlyphs.push(run.glyphs[g]);
+                            var hr:Null<TextRange> = null;
+                            switch (TextRange.create(0, 1)) {
+                                case Ok(r):
+                                    hr = r;
+                                case Err(_):
+                                    hr = null;
+                            }
+                            if (hr != null) {
+                                var hyphenShaped:Null<ShapingResult> = null;
+                                switch (textShaper.shape(UnicodeShapingScript.input("-", hr, input.textStyle, decision, "-"))) {
+                                    case Ok(s):
+                                        hyphenShaped = s;
+                                    case Err(_):
+                                        hyphenShaped = null;
+                                }
+                                if (hyphenShaped != null) {
+                                    hyphenAdvanceOrNull = hyphenShaped.clusters.length == 1 ? hyphenShaped.clusters[0].advance : (0.5 * fontSize);
+                                    hyphenGlyphs = new Array<Glyph>();
+                                    for (r in 0...hyphenShaped.glyphRuns.length) {
+                                        final run = hyphenShaped.glyphRuns[r];
+                                        for (g in 0...run.glyphs.length) {
+                                            hyphenGlyphs.push(run.glyphs[g]);
+                                        }
+                                    }
                                 }
                             }
                         }
@@ -523,9 +570,18 @@ class ParagraphShapingSession {
                     bounds.push(segmentRange.end);
 
                     for (k in 0...(bounds.length - 1)) {
-                        final pieces = shapeSegmentWithPointMarkPrefix(decision, new TextRange(bounds[k], bounds[k + 1]));
-                        for (p in 0...pieces.length) {
-                            shapingResults.push(pieces[p]);
+                        var pieceRange:Null<TextRange> = null;
+                        switch (TextRange.create(bounds[k], bounds[k + 1])) {
+                            case Ok(r):
+                                pieceRange = r;
+                            case Err(_):
+                                pieceRange = null;
+                        }
+                        if (pieceRange != null) {
+                            final pieces = shapeSegmentWithPointMarkPrefix(decision, pieceRange);
+                            for (p in 0...pieces.length) {
+                                shapingResults.push(pieces[p]);
+                            }
                         }
                     }
                 }

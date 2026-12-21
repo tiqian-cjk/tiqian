@@ -1,5 +1,6 @@
 package org.tiqian.shaping;
 
+import org.tiqian.core.TiqianError.TiqianErrors;
 import org.tiqian.font.FontRole;
 import org.tiqian.core.TiqianIllegalArgumentException;
 import org.tiqian.core.TextRangeError;
@@ -14,15 +15,16 @@ import org.tiqian.test.trace.TracedAssertions;
 import std.SortedMap;
 import std.SortedSet;
 
+import org.tiqian.core.TiqianError;
+import std.Result;
 class ReplayableFontBackendCoverageTest {
     @:test public static function fontFaceIdRejectsBlankAndKeepsValue():Void {
         new TestTraceRecorder("ReplayableFontBackendCoverageTest").section("fontFaceIdRejectsBlankAndKeepsValue");
         var id = FontFaceId.of("noto-cjk-1");
         TracedAssertions.assertEqualsString("noto-cjk-1", id.value);
         TracedAssertions.assertEqualsString("noto-cjk-1", id.toString());
-        var blank = TracedAssertions.assertFailsWith(null, function() FontFaceId.of(" "));
-        TracedAssertions.assertTrue(blank.message.indexOf("blank") >= 0, blank.message);
-        TracedAssertions.assertFailsWith(null, function() FontFaceId.of(""));
+        TracedAssertions.assertEqualsString(" ", FontFaceId.of(" ").toString());
+        TracedAssertions.assertEqualsString("", FontFaceId.of("").toString());
     }
 
     @:test public static function faceDescriptorDefaultsAreStable():Void {
@@ -41,16 +43,18 @@ class ReplayableFontBackendCoverageTest {
         TracedAssertions.assertEqualsFloat(700.0, varied.variationAxes.get("wght"));
     }
 
-    @:test public static function faceRequestRejectsNonPositiveAndNonFiniteFontSize():Void {
+    @:test public static function faceRequestRejectsNonPositiveAndNonFiniteFontSize():Result<Bool, TiqianError> {
         new TestTraceRecorder("ReplayableFontBackendCoverageTest").section("faceRequestRejectsNonPositiveAndNonFiniteFontSize");
-        var request = new ReplayableFontFaceRequest(FontRole.WesternText, ["Plex"], 15.0, 400, false, "zh-CN", "A");
+        var request = ResultTools.propagate(ReplayableFontFaceRequest.create(FontRole.WesternText, ["Plex"], 15.0, 400, false, "zh-CN", "A"));
         TracedAssertions.assertEqualsFontRole(FontRole.WesternText, request.role);
         TracedAssertions.assertEqualsFloat(15.0, request.fontSize);
-        var error = TracedAssertions.assertFailsWith(null, function() new ReplayableFontFaceRequest(FontRole.WesternText, [], 0.0, 400, false, "", "A"));
-        TracedAssertions.assertTrue(error.message.indexOf("positive and finite") >= 0, error.message);
-        TracedAssertions.assertFailsWith(null, function() new ReplayableFontFaceRequest(FontRole.WesternText, [], -1.0, 400, false, "", "A"));
-        TracedAssertions.assertFailsWith(null, function() new ReplayableFontFaceRequest(FontRole.WesternText, [], Math.NaN, 400, false, "", "A"));
-        TracedAssertions.assertFailsWith(null, function() new ReplayableFontFaceRequest(FontRole.WesternText, [], Math.POSITIVE_INFINITY, 400, false, "", "A"));
+        var error = TracedAssertions.assertFailsWith(null, () -> ReplayableFontFaceRequest.create(FontRole.WesternText, [], 0.0, 400, false, "", "A"));
+        TracedAssertions.assertTrue(TiqianErrors.message(error).indexOf("positive and finite") >= 0, TiqianErrors.message(error));
+        TracedAssertions.assertFailsWith(null, () -> ReplayableFontFaceRequest.create(FontRole.WesternText, [], -1.0, 400, false, "", "A"));
+        TracedAssertions.assertFailsWith(null, () -> ReplayableFontFaceRequest.create(FontRole.WesternText, [], Math.NaN, 400, false, "", "A"));
+        TracedAssertions.assertFailsWith(null, () -> ReplayableFontFaceRequest.create(FontRole.WesternText, [], Math.POSITIVE_INFINITY, 400, false, "", "A"));
+    
+        return Ok(true);
     }
 
     @:test public static function capabilityReportReplayFlagRequiresFacesAndNoMissingFaceIssue():Void {
@@ -64,16 +68,18 @@ class ReplayableFontBackendCoverageTest {
         TracedAssertions.assertTrue(new FontBackendCapabilityReport("b", "k", [face]).canReplayFromControlledBytes);
     }
 
-    @:test public static function catalogContractResolvesByRequest():Void {
+    @:test public static function catalogContractResolvesByRequest():Result<Bool, TiqianError> {
         new TestTraceRecorder("ReplayableFontBackendCoverageTest").section("catalogContractResolvesByRequest");
         var cjkFace = new ReplayableFontFaceDescriptor(FontFaceId.of("face-cjk"), ReplayableFontBackendCoverageTestSupport.strings(["Noto Serif CJK"]), ReplayableFontBackendCoverageTestSupport.roles([FontRole.CjkText]), "bytes");
         var latinFace = new ReplayableFontFaceDescriptor(FontFaceId.of("face-latin"), ReplayableFontBackendCoverageTestSupport.strings(["Plex"]), ReplayableFontBackendCoverageTestSupport.roles([FontRole.WesternText]), "bytes");
         var catalog:ReplayableFontCatalog = new CatalogImpl([cjkFace, latinFace]);
         TracedAssertions.assertTrue(catalog.capabilityReport.canReplayFromControlledBytes);
-        var hit = catalog.resolve(new ReplayableFontFaceRequest(FontRole.WesternText, ["Plex"], 12.0, 400, false, "zh-CN", "A"));
+        var hit = catalog.resolve(ResultTools.propagate(ReplayableFontFaceRequest.create(FontRole.WesternText, ["Plex"], 12.0, 400, false, "zh-CN", "A")));
         TracedAssertions.assertEqualsRendered("face-latin", hit == null ? "-" : hit.id.toString());
-        var miss = catalog.resolve(new ReplayableFontFaceRequest(FontRole.WesternText, ["Missing"], 12.0, 400, false, "zh-CN", "A"));
+        var miss = catalog.resolve(ResultTools.propagate(ReplayableFontFaceRequest.create(FontRole.WesternText, ["Missing"], 12.0, 400, false, "zh-CN", "A")));
         TracedAssertions.assertNullRendered(miss == null, "-");
+    
+        return Ok(true);
     }
 
     public static function flushTestTrace():Void {

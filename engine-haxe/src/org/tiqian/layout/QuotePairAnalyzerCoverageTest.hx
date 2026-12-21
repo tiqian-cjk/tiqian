@@ -1,5 +1,4 @@
 package org.tiqian.layout;
-
 import org.tiqian.layout.QuotePairAnalyzer.QuotePairAwareFontRoleClassifier;
 import org.tiqian.core.TextRange;
 import org.tiqian.font.CjkFontRoleClassifier;
@@ -10,22 +9,32 @@ import org.tiqian.test.TestHelpers;
 import org.tiqian.test.trace.TestTraceRecorder;
 import org.tiqian.test.trace.TracedAssertions;
 
+import org.tiqian.core.TiqianError;
+import std.Result;
 class QuotePairAnalyzerCoverageTest {
     @:test public static function deprecatedClassifyPairsWithFontRoleClassifierDelegates():Void {
         QuotePairAnalyzerCoverageTestSupport.rec("deprecatedClassifyPairsWithFontRoleClassifierDelegates");
         var t = "\u4ED6\u8BF4\u201C\u4F60\u597D\u201D";
-        TracedAssertions.assertEqualsFontRole(FontRole.CjkPunctuation, QuotePairAnalyzerCoverageTestSupport.a().classifyPairsWithClassifier(t, QuotePairAnalyzerCoverageTestSupport.a().analyze(t), new CjkFontRoleClassifier()).get(2));
+        final res = QuotePairAnalyzerCoverageTestSupport.a().classifyPairsWithClassifier(t, QuotePairAnalyzerTestSupport.analyzeOk(t), new CjkFontRoleClassifier());
+        switch (res) {
+            case Ok(m): TracedAssertions.assertEqualsFontRole(FontRole.CjkPunctuation, m.get(2));
+            case Err(e): TracedAssertions.fail(Std.string(e));
+        }
     }
 
     @:test public static function deprecatedClassifyQuoteRolesWithFontRoleClassifierDelegates():Void {
         QuotePairAnalyzerCoverageTestSupport.rec("deprecatedClassifyQuoteRolesWithFontRoleClassifierDelegates");
         var t = "\u4ED6\u8BF4\u201C\u4F60\u597D\u201D";
-        TracedAssertions.assertTrue(QuotePairAnalyzerCoverageTestSupport.a().classifyQuoteRolesWithClassifier(t, QuotePairAnalyzerCoverageTestSupport.a().analyze(t), new CjkFontRoleClassifier()).length > 0);
+        final res = QuotePairAnalyzerCoverageTestSupport.a().classifyQuoteRolesWithClassifier(t, QuotePairAnalyzerTestSupport.analyzeOk(t), new CjkFontRoleClassifier());
+        switch (res) {
+            case Ok(ds): TracedAssertions.assertTrue(ds.length > 0);
+            case Err(e): TracedAssertions.fail(Std.string(e));
+        }
     }
 
     @:test public static function codePointBeforeSurrogatePairReturnsSupplementary():Void {
         QuotePairAnalyzerCoverageTestSupport.rec("codePointBeforeSurrogatePairReturnsSupplementary");
-        TracedAssertions.assertEquals(0, QuotePairAnalyzerCoverageTestSupport.a().analyze(TestHelpers.surrogateText([0xD83D, 0xDE00, 0x2019])).length);
+        TracedAssertions.assertEquals(0, QuotePairAnalyzerTestSupport.analyzeOk(TestHelpers.surrogateText([0xD83D, 0xDE00, 0x2019])).length);
     }
 
     @:test public static function codePointAtOrNullSurrogatePairReturnsSupplementary():Void {
@@ -35,7 +44,10 @@ class QuotePairAnalyzerCoverageTest {
 
     @:test public static function codePointAtOrNullNonSurrogateReturnsSelf():Void {
         QuotePairAnalyzerCoverageTestSupport.rec("codePointAtOrNullNonSurrogateReturnsSelf");
-        TracedAssertions.assertTrue(QuotePairAnalyzerCoverageTestSupport.a().classifyQuoteRoles("abc", []).length == 0);
+        switch (QuotePairAnalyzerCoverageTestSupport.a().classifyQuoteRoles("abc", [])) {
+            case Ok(ds): TracedAssertions.assertTrue(ds.length == 0);
+            case Err(e): TracedAssertions.fail(Std.string(e));
+        }
     }
 
     @:test public static function codePointBeforeReturnsNullAtStart():Void {
@@ -48,31 +60,35 @@ class QuotePairAnalyzerCoverageTest {
         QuotePairAnalyzerCoverageTestSupport.nonEmpty(TestHelpers.surrogateText([0xD83D, 0xDE00, 0x2019]));
     }
 
-    @:test public static function quotePairAwareFontRoleClassifierUsesOverride():Void {
+    @:test public static function quotePairAwareFontRoleClassifierUsesOverride():Result<Bool, TiqianError> {
         QuotePairAnalyzerCoverageTestSupport.rec("quotePairAwareFontRoleClassifierUsesOverride");
         var b = std.SortedMap.builder();
         b.put(2, FontRole.WesternText);
         var c = new QuotePairAwareFontRoleClassifier(new CjkFontRoleClassifier(), b.build());
-        TracedAssertions.assertEqualsFontRole(FontRole.WesternText, c.classify("ab", new TextRange(0, 2), new FontRoleContext()));
+        TracedAssertions.assertEqualsFontRole(FontRole.WesternText, c.classify("ab", ResultTools.propagate(TextRange.create(0, 2)), new FontRoleContext()));
+    
+        return Ok(true);
     }
 
-    @:test public static function quotePairAwareFontRoleClassifierDelegatesWhenNoOverride():Void {
+    @:test public static function quotePairAwareFontRoleClassifierDelegatesWhenNoOverride():Result<Bool, TiqianError> {
         QuotePairAnalyzerCoverageTestSupport.rec("quotePairAwareFontRoleClassifierDelegatesWhenNoOverride");
         var b = std.SortedMap.builder();
         var c = new CjkFontRoleClassifier();
         var w = new QuotePairAwareFontRoleClassifier(c, b.build());
-        TracedAssertions.assertEqualsFontRole(c.classify("ab", new TextRange(0, 2), new FontRoleContext()),
-            w.classify("ab", new TextRange(0, 2), new FontRoleContext()));
+        TracedAssertions.assertEqualsFontRole(c.classify("ab", ResultTools.propagate(TextRange.create(0, 2)), new FontRoleContext()),
+            w.classify("ab", ResultTools.propagate(TextRange.create(0, 2)), new FontRoleContext()));
+    
+        return Ok(true);
     }
 
     @:test public static function doubleQuoteCloseWithEmptyStackIgnores():Void {
         QuotePairAnalyzerCoverageTestSupport.rec("doubleQuoteCloseWithEmptyStackIgnores");
-        TracedAssertions.assertEquals(0, QuotePairAnalyzerCoverageTestSupport.a().analyze("\u201D").length);
+        TracedAssertions.assertEquals(0, QuotePairAnalyzerTestSupport.analyzeOk("\u201D").length);
     }
 
     @:test public static function singleQuoteCloseWithEmptyStackIgnores():Void {
         QuotePairAnalyzerCoverageTestSupport.rec("singleQuoteCloseWithEmptyStackIgnores");
-        TracedAssertions.assertEquals(0, QuotePairAnalyzerCoverageTestSupport.a().analyze("\u2019").length);
+        TracedAssertions.assertEquals(0, QuotePairAnalyzerTestSupport.analyzeOk("\u2019").length);
     }
 
     @:test public static function inWordApostropheAfterSupplementaryDoesNotClose():Void {
@@ -117,7 +133,7 @@ class QuotePairAnalyzerCoverageTest {
 
     @:test public static function analyzeWithDoubleQuoteOpen():Void {
         QuotePairAnalyzerCoverageTestSupport.rec("analyzeWithDoubleQuoteOpen");
-        TracedAssertions.assertEquals(0, QuotePairAnalyzerCoverageTestSupport.a().analyze("\u201Cabc").length);
+        TracedAssertions.assertEquals(0, QuotePairAnalyzerTestSupport.analyzeOk("\u201Cabc").length);
     }
 
     @:test public static function codePointAtOrNullHighSurrogateNotInRangeReturnsHigh():Void {
@@ -132,7 +148,7 @@ class QuotePairAnalyzerCoverageTest {
 
     @:test public static function singleQuotePairMatch():Void {
         QuotePairAnalyzerCoverageTestSupport.rec("singleQuotePairMatch");
-        var p = QuotePairAnalyzerCoverageTestSupport.a().analyze("\u2018\u2019");
+        var p = QuotePairAnalyzerTestSupport.analyzeOk("\u2018\u2019");
         TracedAssertions.assertEquals(1, p.length);
         TracedAssertions.assertEqualsQuoteType(QuoteType.Single, p[0].quoteType);
     }
@@ -149,7 +165,7 @@ class QuotePairAnalyzerCoverageTest {
 
     @:test public static function analyzeWithAllQuoteTypes():Void {
         QuotePairAnalyzerCoverageTestSupport.rec("analyzeWithAllQuoteTypes");
-        TracedAssertions.assertEquals(2, QuotePairAnalyzerCoverageTestSupport.a().analyze("\u201C\u2018abc\u2019\u201D").length);
+        TracedAssertions.assertEquals(2, QuotePairAnalyzerTestSupport.analyzeOk("\u201C\u2018abc\u2019\u201D").length);
     }
 
     @:test public static function codePointBeforeNonSurrogateBmpChar():Void {

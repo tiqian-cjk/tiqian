@@ -1,5 +1,7 @@
 package org.tiqian.core;
 
+import std.Result;
+
 import org.tiqian.core.Ic;
 import org.tiqian.core.Units.FloatIc;
 import org.tiqian.core.Units.IntIc;
@@ -52,31 +54,31 @@ class CoreUnitsGeometryTest {
     @:test
     public static function textRangeRejectsStartGreaterThanEnd():Void {
         new TestTraceRecorder("CoreUnitsGeometryTest").section("textRangeRejectsStartGreaterThanEnd");
-        CoreUnitsGeometryTestHelpers.expectArgumentFailure(() -> new TextRange(5, 2));
+        CoreUnitsGeometryTestHelpers.expectArgumentFailure(() -> TextRange.create(5, 2));
     }
 
     @:test
     public static function textRangeRejectsNegativeStart():Void {
         new TestTraceRecorder("CoreUnitsGeometryTest").section("textRangeRejectsNegativeStart");
-        CoreUnitsGeometryTestHelpers.expectArgumentFailure(() -> new TextRange(-1, 1));
+        CoreUnitsGeometryTestHelpers.expectArgumentFailure(() -> TextRange.create(-1, 1));
     }
 
     @:test
     public static function layoutConstraintsRejectsNonPositiveMaxWidth():Void {
         new TestTraceRecorder("CoreUnitsGeometryTest").section("layoutConstraintsRejectsNonPositiveMaxWidth");
-        CoreUnitsGeometryTestHelpers.expectArgumentFailure(() -> new LayoutConstraints(-1.0, Math.POSITIVE_INFINITY, 2147483647));
+        CoreUnitsGeometryTestHelpers.expectArgumentFailure(() -> LayoutConstraints.create(-1.0, Math.POSITIVE_INFINITY, 2147483647));
     }
 
     @:test
     public static function layoutConstraintsRejectsNonPositiveMaxHeight():Void {
         new TestTraceRecorder("CoreUnitsGeometryTest").section("layoutConstraintsRejectsNonPositiveMaxHeight");
-        CoreUnitsGeometryTestHelpers.expectArgumentFailure(() -> new LayoutConstraints(100.0, -1.0, 2147483647));
+        CoreUnitsGeometryTestHelpers.expectArgumentFailure(() -> LayoutConstraints.create(100.0, -1.0, 2147483647));
     }
 
     @:test
     public static function layoutConstraintsRejectsNonPositiveMaxLines():Void {
         new TestTraceRecorder("CoreUnitsGeometryTest").section("layoutConstraintsRejectsNonPositiveMaxLines");
-        CoreUnitsGeometryTestHelpers.expectArgumentFailure(() -> new LayoutConstraints(100.0, 100.0, 0));
+        CoreUnitsGeometryTestHelpers.expectArgumentFailure(() -> LayoutConstraints.create(100.0, 100.0, 0));
     }
 
     @:test
@@ -107,7 +109,7 @@ class CoreUnitsGeometryTest {
 }
 
 class CoreUnitsGeometryTestHelpers {
-    public static function expectArgumentFailure(block:() -> Void):Void {
+    public static function expectArgumentFailure<T>(block:() -> Result<T, TiqianError>):Void {
         TracedAssertions.assertFailsWith(null, block);
     }
 }

@@ -35,7 +35,7 @@ class AndroidHostTypefaceResolverTest {
             content = TiqianTextContent("Hamburgefonstiv 中文"),
             textStyle = TextStyle(fontSize = 32f),
             paragraphStyle = ParagraphStyle(),
-            constraints = LayoutConstraints(maxWidth = 2000f),
+            constraints = LayoutConstraints.create(maxWidth = 2000f),
         )
         val defaultLayout = AndroidParagraphMeasurer().measure(input)
         val host = CountingResolver(Typeface.createFromFile(serif), SystemAndroidTypefaceResolver())
