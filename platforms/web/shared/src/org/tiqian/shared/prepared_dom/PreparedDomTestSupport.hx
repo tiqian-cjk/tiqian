@@ -1,7 +1,7 @@
 package org.tiqian.shared.prepared_dom;
 
 import std.Result;
-import org.tiqian.test.trace.TracedAssertions;
+import std.Test;
 
 class PreparedDomTestSupport {
     public static function input(
@@ -104,7 +104,7 @@ class PreparedDomTestSupport {
             case Ok(node):
                 out = node;
             case Err(err):
-                TracedAssertions.assertTrue(false, label + " failed: " + Std.string(err));
+                Test.fail(label + " failed: " + Std.string(err));
         }
         return out;
     }

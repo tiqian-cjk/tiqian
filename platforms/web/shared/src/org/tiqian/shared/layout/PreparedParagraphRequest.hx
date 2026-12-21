@@ -82,13 +82,11 @@ class PreparedParagraphRequest {
 
     /** Validates the normalized request; returns Err(issue) on error. **/
     public static function validate(request:ParagraphRequest):Result<Bool, NamedError> {
-        var out:Result<Bool, NamedError> = Ok(true);
         switch (ParagraphRequestChecks.validate(request)) {
             case Ok(_):
-                out = Ok(true);
+                return Ok(true);
             case Err(error):
-                out = Err(error);
+                return Err(error);
         }
-        return out;
     }
 }
