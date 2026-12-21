@@ -28,8 +28,10 @@ class ExplainableStubParagraphLayoutEngineTestSupport {
     public static function textLength(s:String):Int
         return s.length;
 
-    public static function graphemeBoundaries(s:String):Result<Array<Int>, TiqianError>
-        return Ok(SourceInteractionBoundaries.sourceGraphemeBoundaries(s, ResultTools.propagate(TextRange.create(0, s.length))));
+    public static function graphemeBoundaries(s:String):Result<std.ReadOnlyArray<Int>, TiqianError> {
+        final boundaries:std.ReadOnlyArray<Int> = SourceInteractionBoundaries.sourceGraphemeBoundaries(s, ResultTools.propagate(TextRange.create(0, s.length)));
+        return Ok(boundaries);
+    }
 
     public static function renderRanges(a:Array<TextRange>):String {
         var s = "[";

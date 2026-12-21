@@ -310,8 +310,10 @@ class ExplainableStubParagraphLayoutEngineTest {
 
     @:test public static function sourceGraphemeBoundariesDoNotJoinZwJWithOrdinaryText():Result<Bool, TiqianError> {
         var t = ExplainableStubParagraphLayoutEngineTestSupport.start("sourceGraphemeBoundariesDoNotJoinZwJWithOrdinaryText");
-        TracedAssertions.assertEqualsIntArray([0, 3, 4], ResultTools.propagate(ExplainableStubParagraphLayoutEngineTestSupport.graphemeBoundaries("👩‍中")));
-        TracedAssertions.assertEqualsIntArray([0, 2, 4], ResultTools.propagate(ExplainableStubParagraphLayoutEngineTestSupport.graphemeBoundaries("中‍👩")));
+        final actual1:std.ReadOnlyArray<Int> = ResultTools.propagate(ExplainableStubParagraphLayoutEngineTestSupport.graphemeBoundaries("👩‍中"));
+        TracedAssertions.assertEqualsIntArray([0, 3, 4], actual1);
+        final actual2:std.ReadOnlyArray<Int> = ResultTools.propagate(ExplainableStubParagraphLayoutEngineTestSupport.graphemeBoundaries("中‍👩"));
+        TracedAssertions.assertEqualsIntArray([0, 2, 4], actual2);
     
         return Ok(true);
     }

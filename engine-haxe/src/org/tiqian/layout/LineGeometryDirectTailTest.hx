@@ -187,11 +187,11 @@ class LineGeometryDirectTailSupport {
     public static function geometry(?spans:Array<RubySpan>, lines:Array<LineCandidate>, ?rmap:SortedMap<RubySpan, RubyFontGeometry>,
             ?objects:Map<Int, InlineObjectSpan>, ?existing:Float = 0.0, ?ascent:Float = 8.0, ?descent:Float = 4.0,
             ?objectIndex:Null<Int>, ?objectSpan:Null<InlineObjectSpan>):Result<LineVerticalGeometryStageResult, TiqianError> {
-        var cs = clusters();
+        var cs = ResultTools.propagate(clusters());
         var inlineObjects = objects == null ? new Map() : objects;
         if (objectIndex != null && objectSpan != null)
             inlineObjects.set(objectIndex, objectSpan);
-        return Ok(LineGeometryStageFns.resolveLineVerticalGeometry(ResultTools.propagate(input()), 16.0, spans == null ? [] : spans, ResultTools.propagate(cs), new LineSolution(lines),
+        return Ok(LineGeometryStageFns.resolveLineVerticalGeometry(ResultTools.propagate(input()), 16.0, spans == null ? [] : spans, cs, new LineSolution(lines),
             rmap == null ? SortedMap.builder().build() : rmap, existing, new ResolvedLineMetrics(12.0, 16.0), 16.0, 0.0, inlineObjects, ascent, descent));
     }
 
