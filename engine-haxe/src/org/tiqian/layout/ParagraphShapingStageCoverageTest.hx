@@ -215,7 +215,7 @@ class ParagraphShapingStageCoverageTest {
             var m = SortedMap.builder();
             m.put(key, tiers.build());
             var ann = WidthIndependentAnnotationCacheFns.prepareWidthIndependentAnnotation(e, i, m.build());
-            var prep = WidthIndependentAnnotationCacheFns.buildParagraphLayoutPrep(e, i, ann, m.build());
+            var prep = ResultTools.propagate(WidthIndependentAnnotationCacheFns.buildParagraphLayoutPrep(e, i, ann, m.build()));
             TracedAssertions.recordRenderedNotNull(TestTraceRender.cap(prep == null ? "null" : "ParagraphLayoutPrep@identity"));
         }
         var annEmpty = WidthIndependentAnnotationCacheFns.prepareWidthIndependentAnnotation(e, i, SortedMap.builder().build());
@@ -224,7 +224,7 @@ class ParagraphShapingStageCoverageTest {
         multi.put(ProgressiveBreakTier.Syllable.priority());
         var mm = SortedMap.builder();
         mm.put(key, multi.build());
-        var prepMulti = WidthIndependentAnnotationCacheFns.buildParagraphLayoutPrep(e, i, annEmpty, mm.build());
+        var prepMulti = ResultTools.propagate(WidthIndependentAnnotationCacheFns.buildParagraphLayoutPrep(e, i, annEmpty, mm.build()));
         TracedAssertions.recordRenderedNotNull(TestTraceRender.cap(prepMulti == null ? "null" : "ParagraphLayoutPrep@identity"));
     
         return Ok(true);
