@@ -1,6 +1,4 @@
 package org.tiqian.layout;
-
-import org.tiqian.core.CoreTestSupport;
 import std.Result;
 import org.tiqian.core.*;
 import org.tiqian.clreq.*;
@@ -11,6 +9,8 @@ import org.tiqian.shaping.TextShaper;
 import org.tiqian.shaping.TextShaper.ShapingResult;
 import org.tiqian.linebreak.Hyphenator.NoHyphenator;
 
+import org.tiqian.core.LayoutConstraints;
+import org.tiqian.core.TiqianError;
 using std.RecordCopy;
 
 class JustifierEngineTestSupport {
@@ -31,8 +31,8 @@ class JustifierEngineTestSupport {
             new Fixed(ClreqProfile.MainlandHorizontal.copy(adjustment = ClreqProfile.MainlandHorizontal.adjustment.copy(lineAdjustment = LineAdjustmentStrategy.PushOutOnly))),
             null, null, null, null, null, null, null, new PositionedPairShaper(), new NoHyphenator());
 
-    public static function layout(text:String, width:Float):LayoutResult
-        return CoreTestSupport.expectOk(engine().layout(new LayoutInput(new TiqianTextContent(text), null, new ParagraphStyle(null, null, null, Ic.Zero), CoreTestSupport.layoutConstraints(width))), "layout");
+    public static function layout(text:String, width:Float):Result<LayoutResult, TiqianError>
+        return Ok(ResultTools.propagate(engine().layout(new LayoutInput(new TiqianTextContent(text), null, new ParagraphStyle(null, null, null, Ic.Zero), ResultTools.propagate(LayoutConstraints.create(width))))));
 
     public static function allocationsText(list:std.ReadOnlyArray<JustificationAllocationInfo>):String {
         var out:Array<String> = [];

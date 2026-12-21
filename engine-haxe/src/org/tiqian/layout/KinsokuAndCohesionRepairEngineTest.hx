@@ -1,20 +1,23 @@
 package org.tiqian.layout;
-
-import org.tiqian.core.CoreTestSupport;
 import org.tiqian.core.*;
 import org.tiqian.clreq.*;
 import org.tiqian.linebreak.*;
 import org.tiqian.test.trace.*;
 import org.tiqian.layout.ParagraphLayoutEngine.ExplainableStubParagraphLayoutEngine;
 
+import org.tiqian.core.LayoutConstraints;
+import org.tiqian.core.TextRange;
+import org.tiqian.core.TiqianError;
+import std.Result;
 class KinsokuAndCohesionRepairEngineTest {
-    @:test public static function bibliographicNumericLocatorExposesStructuralBreaks():Void {
+    @:test public static function bibliographicNumericLocatorExposesStructuralBreaks():Result<Bool, TiqianError> {
         final t = LineBreakRepairEngineTestSupport.kinsokuStart("bibliographicNumericLocatorExposesStructuralBreaks");
         final text = "中文中文中文44(10):21-38.";
-        final result = CoreTestSupport.expectOk(new ExplainableStubParagraphLayoutEngine().layout(new LayoutInput(new TiqianTextContent(text), null,
-            new ParagraphStyle(null, null, null, Ic.Zero, null, null, new LineLengthGrid(false)), CoreTestSupport.layoutConstraints(224))), "layout");
+        final result = ResultTools.propagate(new ExplainableStubParagraphLayoutEngine().layout(new LayoutInput(new TiqianTextContent(text), null,
+            new ParagraphStyle(null, null, null, Ic.Zero, null, null, new LineLengthGrid(false)), ResultTools.propagate(LayoutConstraints.create(224)))));
         final decision = result.debug.breakOpportunityDecisions[0];
-        TracedAssertions.assertEqualsRendered(Std.string(CoreTestSupport.textRange(6, 19)), Std.string(decision.range));
+        final expectedRange:TextRange = ResultTools.propagate(TextRange.create(6, 19));
+        TracedAssertions.assertEqualsRendered(Std.string(expectedRange), Std.string(decision.range));
         TracedAssertions.assertEqualsString("44(10):21-38.", decision.sourceText);
         TracedAssertions.assertEqualsIntArray([8, 13], decision.breakOffsets);
         TracedAssertions.assertEqualsString("BibliographicNumericLocatorBreak", decision.reason);
@@ -34,12 +37,14 @@ class KinsokuAndCohesionRepairEngineTest {
             if (StringTools.startsWith(lineTexts[i], ")"))
                 noStartClose = false;
         TracedAssertions.assertTrue(noStartClose, "closing bracket cannot start a line: " + LineBreakRepairEngineTestSupport.renderStrings(lineTexts));
+    
+        return Ok(true);
     }
 
-    @:test public static function hangingPunctuationFillsLineToMeasureAndOverflowsVisual():Void {
+    @:test public static function hangingPunctuationFillsLineToMeasureAndOverflowsVisual():Result<Bool, TiqianError> {
         final t = LineBreakRepairEngineTestSupport.kinsokuStart("hangingPunctuationFillsLineToMeasureAndOverflowsVisual");
         final engine = LineBreakRepairEngineTestSupport.fixed(KinsokuLevel.Basic, HangingPunctuationStyle.PauseStops);
-        final result = CoreTestSupport.expectOk(engine.layout(LineBreakRepairEngineTestSupport.input("中文中文，中文。", 64)), "layout");
+        final result = ResultTools.propagate(engine.layout(ResultTools.propagate(LineBreakRepairEngineTestSupport.input("中文中文，中文。", 64))));
         TracedAssertions.assertTrue(result.lines.length >= 2);
         final line0 = result.lines[0];
         TracedAssertions.assertEqualsInt(0, line0.range.start);
@@ -48,8 +53,8 @@ class KinsokuAndCohesionRepairEngineTest {
         TracedAssertions.assertTrue(line0.visualWidth > 64, "hung mark must overflow: " + line0.visualWidth);
         TracedAssertions.assertEqualsFloat(line0.visualWidth - line0.adjustedWidth, line0.hangingPunctuationAdvance);
         TracedAssertions.assertEqualsString("Hang", result.debug.lineDecisions[0].repair);
-        final plain = CoreTestSupport.expectOk(LineBreakRepairEngineTestSupport.fixed(KinsokuLevel.Basic, HangingPunctuationStyle.Disabled)
-            .layout(LineBreakRepairEngineTestSupport.input("中文中文，中文。", 64)), "layout");
+        final plain = ResultTools.propagate(LineBreakRepairEngineTestSupport.fixed(KinsokuLevel.Basic, HangingPunctuationStyle.Disabled)
+            .layout(ResultTools.propagate(LineBreakRepairEngineTestSupport.input("中文中文，中文。", 64))));
         var noneOverflow = true;
         for (i in 0...plain.lines.length)
             if (plain.lines[i].visualWidth > 64)
@@ -60,11 +65,13 @@ class KinsokuAndCohesionRepairEngineTest {
             if (plain.debug.lineDecisions[i].repair == "Hang")
                 noneHang = false;
         TracedAssertions.assertTrue(noneHang);
+    
+        return Ok(true);
     }
 
-    @:test public static function kinsokuCarriesPreviousClusterWhenLineWouldStartWithForbiddenPunctuation():Void {
+    @:test public static function kinsokuCarriesPreviousClusterWhenLineWouldStartWithForbiddenPunctuation():Result<Bool, TiqianError> {
         final t = LineBreakRepairEngineTestSupport.kinsokuStart("kinsokuCarriesPreviousClusterWhenLineWouldStartWithForbiddenPunctuation");
-        final result = CoreTestSupport.expectOk(LineBreakRepairEngineTestSupport.fixed().layout(LineBreakRepairEngineTestSupport.input("中文中文。", 64)), "layout");
+        final result = ResultTools.propagate(LineBreakRepairEngineTestSupport.fixed().layout(ResultTools.propagate(LineBreakRepairEngineTestSupport.input("中文中文。", 64))));
         TracedAssertions.assertEqualsInt(2, result.lines.length);
         TracedAssertions.assertEqualsInt(0, result.lines[0].range.start);
         TracedAssertions.assertEqualsInt(3, result.lines[0].range.end);
@@ -97,11 +104,13 @@ class KinsokuAndCohesionRepairEngineTest {
             }
         }
         TracedAssertions.assertTrue(notesMatch);
+    
+        return Ok(true);
     }
 
-    @:test public static function kinsokuFallsBackToLeaveRaggedWhenPreviousLineCannotSpareACluster():Void {
+    @:test public static function kinsokuFallsBackToLeaveRaggedWhenPreviousLineCannotSpareACluster():Result<Bool, TiqianError> {
         final t = LineBreakRepairEngineTestSupport.kinsokuStart("kinsokuFallsBackToLeaveRaggedWhenPreviousLineCannotSpareACluster");
-        final result = CoreTestSupport.expectOk(LineBreakRepairEngineTestSupport.fixed().layout(LineBreakRepairEngineTestSupport.input("Coffee。", 96)), "layout");
+        final result = ResultTools.propagate(LineBreakRepairEngineTestSupport.fixed().layout(ResultTools.propagate(LineBreakRepairEngineTestSupport.input("Coffee。", 96))));
         TracedAssertions.assertEqualsInt(2, result.lines.length);
         var coffeeText = "";
         for (i in 0...result.clusters.length)
@@ -119,11 +128,13 @@ class KinsokuAndCohesionRepairEngineTest {
             }
         }
         TracedAssertions.assertTrue(notesMatch);
+    
+        return Ok(true);
     }
 
-    @:test public static function kinsokuLeavesGreedyBreakAloneWhenNoForbiddenPunctAtLineStart():Void {
+    @:test public static function kinsokuLeavesGreedyBreakAloneWhenNoForbiddenPunctAtLineStart():Result<Bool, TiqianError> {
         final t = LineBreakRepairEngineTestSupport.kinsokuStart("kinsokuLeavesGreedyBreakAloneWhenNoForbiddenPunctAtLineStart");
-        final result = CoreTestSupport.expectOk(LineBreakRepairEngineTestSupport.fixed().layout(LineBreakRepairEngineTestSupport.input("中文中文哈哈", 64)), "layout");
+        final result = ResultTools.propagate(LineBreakRepairEngineTestSupport.fixed().layout(ResultTools.propagate(LineBreakRepairEngineTestSupport.input("中文中文哈哈", 64))));
         TracedAssertions.assertEqualsInt(2, result.lines.length);
         TracedAssertions.assertEqualsInt(0, result.lines[0].range.start);
         TracedAssertions.assertEqualsInt(4, result.lines[0].range.end);
@@ -131,12 +142,14 @@ class KinsokuAndCohesionRepairEngineTest {
         TracedAssertions.assertEqualsInt(6, result.lines[1].range.end);
         TracedAssertions.assertEqualsNullableString(null, result.debug.lineDecisions[0].repair);
         TracedAssertions.assertEqualsNullableString(null, result.debug.lineDecisions[1].repair);
+    
+        return Ok(true);
     }
 
-    @:test public static function kinsokuLevelNoneLeavesForbiddenMarksAtLineStart():Void {
+    @:test public static function kinsokuLevelNoneLeavesForbiddenMarksAtLineStart():Result<Bool, TiqianError> {
         final t = LineBreakRepairEngineTestSupport.kinsokuStart("kinsokuLevelNoneLeavesForbiddenMarksAtLineStart");
-        final input = LineBreakRepairEngineTestSupport.input("中文中。中", 48);
-        final none = CoreTestSupport.expectOk(LineBreakRepairEngineTestSupport.fixed(KinsokuLevel.None, HangingPunctuationStyle.Disabled).layout(input), "layout");
+        final input = ResultTools.propagate(LineBreakRepairEngineTestSupport.input("中文中。中", 48));
+        final none = ResultTools.propagate(LineBreakRepairEngineTestSupport.fixed(KinsokuLevel.None, HangingPunctuationStyle.Disabled).layout(input));
         var allNull = true;
         for (i in 0...none.debug.lineDecisions.length)
             if (none.debug.lineDecisions[i].repair != null)
@@ -147,35 +160,39 @@ class KinsokuAndCohesionRepairEngineTest {
             if (none.lines[i].range.start == 3)
                 anyStart3 = true;
         TracedAssertions.assertTrue(anyStart3);
-        final basic = CoreTestSupport.expectOk(LineBreakRepairEngineTestSupport.fixed(KinsokuLevel.Basic, HangingPunctuationStyle.Disabled).layout(input), "layout");
+        final basic = ResultTools.propagate(LineBreakRepairEngineTestSupport.fixed(KinsokuLevel.Basic, HangingPunctuationStyle.Disabled).layout(input));
         var anyRepair = false;
         for (i in 0...basic.debug.lineDecisions.length)
             if (basic.debug.lineDecisions[i].repair != null)
                 anyRepair = true;
         TracedAssertions.assertTrue(anyRepair);
+    
+        return Ok(true);
     }
 
-    @:test public static function kinsokuLevelStrictForbidsDashAtLineStart():Void {
+    @:test public static function kinsokuLevelStrictForbidsDashAtLineStart():Result<Bool, TiqianError> {
         final t = LineBreakRepairEngineTestSupport.kinsokuStart("kinsokuLevelStrictForbidsDashAtLineStart");
-        final input = LineBreakRepairEngineTestSupport.input("中文中——文", 48);
-        final basic = CoreTestSupport.expectOk(LineBreakRepairEngineTestSupport.fixed(KinsokuLevel.Basic, HangingPunctuationStyle.Disabled).layout(input), "layout");
+        final input = ResultTools.propagate(LineBreakRepairEngineTestSupport.input("中文中——文", 48));
+        final basic = ResultTools.propagate(LineBreakRepairEngineTestSupport.fixed(KinsokuLevel.Basic, HangingPunctuationStyle.Disabled).layout(input));
         var allNull = true;
         for (i in 0...basic.debug.lineDecisions.length)
             if (basic.debug.lineDecisions[i].repair != null)
                 allNull = false;
         TracedAssertions.assertTrue(allNull);
-        final strict = CoreTestSupport.expectOk(LineBreakRepairEngineTestSupport.fixed(KinsokuLevel.Strict, HangingPunctuationStyle.Disabled).layout(input), "layout");
+        final strict = ResultTools.propagate(LineBreakRepairEngineTestSupport.fixed(KinsokuLevel.Strict, HangingPunctuationStyle.Disabled).layout(input));
         var anyRepair = false;
         for (i in 0...strict.debug.lineDecisions.length)
             if (strict.debug.lineDecisions[i].repair != null)
                 anyRepair = true;
         TracedAssertions.assertTrue(anyRepair);
+    
+        return Ok(true);
     }
 
-    @:test public static function kinsokuPushesLineStartPunctuationIntoPreviousLineWhenTrailingGlueCanShrink():Void {
+    @:test public static function kinsokuPushesLineStartPunctuationIntoPreviousLineWhenTrailingGlueCanShrink():Result<Bool, TiqianError> {
         final t = LineBreakRepairEngineTestSupport.kinsokuStart("kinsokuPushesLineStartPunctuationIntoPreviousLineWhenTrailingGlueCanShrink");
-        final result = CoreTestSupport.expectOk(new ExplainableStubParagraphLayoutEngine().layout(new LayoutInput(new TiqianTextContent("中文中。"), null,
-            new ParagraphStyle(null, null, null, Ic.Zero, null, null, new LineLengthGrid(false)), CoreTestSupport.layoutConstraints(60))), "layout");
+        final result = ResultTools.propagate(new ExplainableStubParagraphLayoutEngine().layout(new LayoutInput(new TiqianTextContent("中文中。"), null,
+            new ParagraphStyle(null, null, null, Ic.Zero, null, null, new LineLengthGrid(false)), ResultTools.propagate(LayoutConstraints.create(60)))));
         TracedAssertions.assertEqualsInt(1, result.lines.length);
         final line = result.lines[0];
         TracedAssertions.assertEqualsInt(0, line.range.start);
@@ -232,11 +249,13 @@ class KinsokuAndCohesionRepairEngineTest {
             }
         }
         TracedAssertions.assertTrue(notesMatch);
+    
+        return Ok(true);
     }
 
-    @:test public static function lineEndKinsokuMovesDanglingOpenerToNextLine():Void {
+    @:test public static function lineEndKinsokuMovesDanglingOpenerToNextLine():Result<Bool, TiqianError> {
         final t = LineBreakRepairEngineTestSupport.kinsokuStart("lineEndKinsokuMovesDanglingOpenerToNextLine");
-        final result = CoreTestSupport.expectOk(LineBreakRepairEngineTestSupport.fixed().layout(LineBreakRepairEngineTestSupport.input("中中中（中中）中", 64)), "layout");
+        final result = ResultTools.propagate(LineBreakRepairEngineTestSupport.fixed().layout(ResultTools.propagate(LineBreakRepairEngineTestSupport.input("中中中（中中）中", 64))));
         for (i in 0...result.lines.length) {
             final line = result.lines[i];
             var lastCluster:Cluster = null;
@@ -251,11 +270,13 @@ class KinsokuAndCohesionRepairEngineTest {
             if (result.debug.lineDecisions[i].repair == "CarryNext")
                 anyCarryNext = true;
         TracedAssertions.assertTrue(anyCarryNext);
+    
+        return Ok(true);
     }
 
-    @:test public static function longLatinSentenceWrapsAtWordBoundaries():Void {
+    @:test public static function longLatinSentenceWrapsAtWordBoundaries():Result<Bool, TiqianError> {
         final t = LineBreakRepairEngineTestSupport.kinsokuStart("longLatinSentenceWrapsAtWordBoundaries");
-        final result = LineBreakRepairEngineTestSupport.layout("The quick brown fox", 160);
+        final result = ResultTools.propagate(LineBreakRepairEngineTestSupport.layout("The quick brown fox", 160));
         TracedAssertions.assertTrue(result.lines.length > 1, "long Latin must wrap at word boundaries");
         for (i in 0...result.lines.length) {
             final line = result.lines[i];
@@ -280,13 +301,15 @@ class KinsokuAndCohesionRepairEngineTest {
             if (lastAllSpace)
                 TracedAssertions.assertEqualsFloat(0, last.advance);
         }
+    
+        return Ok(true);
     }
 
-    @:test public static function numberWithSuffixSymbolNeverSplitsAcrossLines():Void {
+    @:test public static function numberWithSuffixSymbolNeverSplitsAcrossLines():Result<Bool, TiqianError> {
         final t = LineBreakRepairEngineTestSupport.kinsokuStart("numberWithSuffixSymbolNeverSplitsAcrossLines");
         final text = "销量增长了50%呢";
-        final result = CoreTestSupport.expectOk(new ExplainableStubParagraphLayoutEngine().layout(new LayoutInput(new TiqianTextContent(text), null,
-            new ParagraphStyle(null, null, null, Ic.Zero, null, null, new LineLengthGrid(false)), CoreTestSupport.layoutConstraints(120))), "layout");
+        final result = ResultTools.propagate(new ExplainableStubParagraphLayoutEngine().layout(new LayoutInput(new TiqianTextContent(text), null,
+            new ParagraphStyle(null, null, null, Ic.Zero, null, null, new LineLengthGrid(false)), ResultTools.propagate(LayoutConstraints.create(120)))));
         final lineTexts:Array<String> = [];
         for (i in 0...result.lines.length)
             lineTexts.push(LineBreakRepairEngineTestSupport.lineText(result, i));
@@ -300,19 +323,23 @@ class KinsokuAndCohesionRepairEngineTest {
             if (StringTools.endsWith(lineTexts[i], "50"))
                 noneEnd50 = false;
         TracedAssertions.assertTrue(noneEnd50, "no line may end mid-number: " + LineBreakRepairEngineTestSupport.renderStrings(lineTexts));
+    
+        return Ok(true);
     }
 
-    @:test public static function ordinaryNumericFormsDoNotBecomeBibliographicLocators():Void {
+    @:test public static function ordinaryNumericFormsDoNotBecomeBibliographicLocators():Result<Bool, TiqianError> {
         final t = LineBreakRepairEngineTestSupport.kinsokuStart("ordinaryNumericFormsDoNotBecomeBibliographicLocators");
         final tokens = ["3.14", "1,000", "12:34", "2023-08-11"];
         for (i in 0...tokens.length) {
             final token = tokens[i];
-            final result = CoreTestSupport.expectOk(new ExplainableStubParagraphLayoutEngine().layout(new LayoutInput(new TiqianTextContent("中文" + token), null,
-                new ParagraphStyle(null, null, null, Ic.Zero, null, null, new LineLengthGrid(false)), CoreTestSupport.layoutConstraints(320))), "layout");
+            final result = ResultTools.propagate(new ExplainableStubParagraphLayoutEngine().layout(new LayoutInput(new TiqianTextContent("中文" + token), null,
+                new ParagraphStyle(null, null, null, Ic.Zero, null, null, new LineLengthGrid(false)), ResultTools.propagate(LayoutConstraints.create(320)))));
             for (i in 0...result.debug.breakOpportunityDecisions.length)
                 TracedAssertions.assertTrue(StringTools.startsWith(result.debug.breakOpportunityDecisions[i].reason, "Uax14BaseBoundary:"),
                 token + " must keep its existing numeric/token policy: " + LineBreakRepairEngineTestSupport.renderList(result.debug.breakOpportunityDecisions));
         }
+    
+        return Ok(true);
     }
 
     public static function flushTestTrace():Void {

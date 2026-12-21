@@ -1,6 +1,4 @@
 package org.tiqian.layout;
-
-import org.tiqian.core.CoreTestSupport;
 import std.Result;
 import org.tiqian.clreq.*;
 import org.tiqian.core.*;
@@ -12,6 +10,8 @@ import org.tiqian.shaping.TextShaper;
 import org.tiqian.linebreak.EnglishHyphenation;
 import org.tiqian.layout.ParagraphLayoutEngine.ExplainableStubParagraphLayoutEngine;
 
+import org.tiqian.core.LayoutConstraints;
+import org.tiqian.core.TiqianError;
 class LineAdjustmentStageJfTestSupport {
     public static function resolver(p:ClreqProfile):ClreqProfileResolver
         return new FixedClreqResolver(p);
@@ -24,10 +24,10 @@ class LineAdjustmentStageJfTestSupport {
     }
 
     public static function layout(text:String, width:Float, ?objects:Array<InlineObjectSpan>, ?hyphenate:Bool = false, ?shaper:TextShaper,
-            ?profile:ClreqProfile):LayoutResult {
+            ?profile:ClreqProfile):Result<LayoutResult, TiqianError> {
         final e = LineAdjustmentStageJfTestSupport.engine(shaper, hyphenate, profile);
-        return CoreTestSupport.expectOk(e.layout(new LayoutInput(new TiqianTextContent(text), null, new ParagraphStyle(null, null, null, Ic.Zero), CoreTestSupport.layoutConstraints(width), null,
-            null, null, null, objects)), "layout");
+        return Ok(ResultTools.propagate(e.layout(new LayoutInput(new TiqianTextContent(text), null, new ParagraphStyle(null, null, null, Ic.Zero), ResultTools.propagate(LayoutConstraints.create(width)), null,
+            null, null, null, objects))));
     }
 }
 
@@ -51,7 +51,7 @@ class DashBoundsShaper implements TextShaper {
     }
 
     public function shape(input:ShapingInput):Result<ShapingResult, org.tiqian.shaping.TextShaper.ShapingError> {
-        final r = ResultTools.try_(delegate.shape(input));
+        final r = ResultTools.propagate(delegate.shape(input));
         var runs:Array<GlyphRun> = [];
         for (ri in 0...r.glyphRuns.length) {
             final run = r.glyphRuns[ri];

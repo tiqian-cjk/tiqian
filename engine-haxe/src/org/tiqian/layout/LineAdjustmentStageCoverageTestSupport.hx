@@ -2,7 +2,6 @@ package org.tiqian.layout;
 
 import org.tiqian.core.TiqianError;
 import org.tiqian.test.trace.TracedAssertions;
-import org.tiqian.core.CoreTestSupport;
 import std.Result;
 import org.tiqian.core.*;
 import org.tiqian.shaping.TextShaper;
@@ -13,6 +12,7 @@ import org.tiqian.linebreak.EnglishHyphenation;
 import org.tiqian.layout.ParagraphLayoutEngine.ExplainableStubParagraphLayoutEngine;
 import std.ReadOnlyArray;
 
+import org.tiqian.core.LayoutConstraints;
 class LineAdjustmentStageCoverageTestSupport {
     public static function engine(?shaper:TextShaper, hyphenate:Bool):ExplainableStubParagraphLayoutEngine {
         if (shaper != null)
@@ -23,14 +23,14 @@ class LineAdjustmentStageCoverageTestSupport {
     }
 
     public static function layout(text:String, width:Float, ?spans:Array<TextSpan>, ?inlineObjects:Array<InlineObjectSpan>,
-            ?lineBreakSpans:Array<LineBreakSpan>, ?hyphenate:Bool, ?shaper:TextShaper):LayoutResult {
+            ?lineBreakSpans:Array<LineBreakSpan>, ?hyphenate:Bool, ?shaper:TextShaper):Result<LayoutResult, TiqianError> {
         final resolvedSpans = spans == null ? [] : spans;
         final resolvedObjects = inlineObjects == null ? [] : inlineObjects;
         final resolvedBreaks = lineBreakSpans == null ? [] : lineBreakSpans;
         final e = LineAdjustmentStageCoverageTestSupport.engine(shaper, hyphenate == true);
-        return CoreTestSupport.expectOk(e.layout(new LayoutInput(new TiqianTextContent(text, resolvedSpans, null, resolvedBreaks), null,
-            new ParagraphStyle(null, null, null, new Ic(0.0), null, null, new LineLengthGrid(false)), CoreTestSupport.layoutConstraints(width), null, null, null, null,
-            resolvedObjects)), "layout");
+        return Ok(ResultTools.propagate(e.layout(new LayoutInput(new TiqianTextContent(text, resolvedSpans, null, resolvedBreaks), null,
+            new ParagraphStyle(null, null, null, new Ic(0.0), null, null, new LineLengthGrid(false)), ResultTools.propagate(LayoutConstraints.create(width)), null, null, null, null,
+            resolvedObjects))));
     }
 
     public static function renderLines(a:ReadOnlyArray<LineBox>):String {
@@ -174,7 +174,7 @@ class ZeroSpaceShaper implements TextShaper {
     }
 
     public function shape(input:ShapingInput):Result<ShapingResult, org.tiqian.shaping.TextShaper.ShapingError> {
-        final shaped = ResultTools.try_(delegate.shape(input));
+        final shaped = ResultTools.propagate(delegate.shape(input));
         final clusters:Array<Cluster> = [];
         for (i in 0...shaped.clusters.length) {
             final c = shaped.clusters[i];

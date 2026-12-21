@@ -127,13 +127,13 @@ class QuotePairAnalyzer {
         final after = codePointAtOrNull(text, index + 1);
         if (after == null)
             return Ok(false);
-        final beforeWord = ResultTools.try_(isNonCjkWordCharacter(before));
+        final beforeWord = ResultTools.propagate(isNonCjkWordCharacter(before));
         if (!beforeWord)
             return Ok(false);
-        final afterWord = ResultTools.try_(isNonCjkWordCharacter(after));
+        final afterWord = ResultTools.propagate(isNonCjkWordCharacter(after));
         if (!afterWord)
             return Ok(false);
-        final beforeNonNum = ResultTools.try_(isNonCjkNonNumericWordCharacter(before));
+        final beforeNonNum = ResultTools.propagate(isNonCjkNonNumericWordCharacter(before));
         if (beforeNonNum)
             return Ok(true);
         return isNonCjkNonNumericWordCharacter(after);
@@ -153,12 +153,12 @@ class QuotePairAnalyzer {
         final after = codePointAtOrNull(text, pair.closeIndex + 1);
         if (before == null || after == null)
             return Ok(false);
-        if (!ResultTools.try_(isNonCjkNonNumericWordCharacter(before)) || !ResultTools.try_(isNonCjkNonNumericWordCharacter(after)))
+        if (!ResultTools.propagate(isNonCjkNonNumericWordCharacter(before)) || !ResultTools.propagate(isNonCjkNonNumericWordCharacter(after)))
             return Ok(false);
         var index = pair.openIndex + 1;
         while (index < pair.closeIndex) {
             final cp = codePointAtOrNull(text, index);
-            if (cp == null || !ResultTools.try_(isNonCjkWordCharacter(cp)))
+            if (cp == null || !ResultTools.propagate(isNonCjkWordCharacter(cp)))
                 return Ok(false);
             index += cp > 0xFFFF ? 2 : 1;
         }
@@ -166,7 +166,7 @@ class QuotePairAnalyzer {
     }
 
     static function isNonCjkWordCharacter(cp:Int):Result<Bool, TiqianError> {
-        if (!ResultTools.try_(UnicodeWordCharacter.contains(cp)))
+        if (!ResultTools.propagate(UnicodeWordCharacter.contains(cp)))
             return Ok(false);
         switch (UnicodeScriptEvidenceClassifier.classify(cp)) {
             case Ok(ev):
@@ -177,7 +177,7 @@ class QuotePairAnalyzer {
     }
 
     static function isNonCjkNonNumericWordCharacter(cp:Int):Result<Bool, TiqianError> {
-        if (!ResultTools.try_(isNonCjkWordCharacter(cp)) || isFullwidthEastAsianWidth(cp))
+        if (!ResultTools.propagate(isNonCjkWordCharacter(cp)) || isFullwidthEastAsianWidth(cp))
             return Ok(false);
         switch (UnicodeNumber.contains(cp)) {
             case Ok(v):

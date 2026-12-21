@@ -1,6 +1,4 @@
 package org.tiqian.layout;
-
-import org.tiqian.core.CoreTestSupport;
 import std.Result;
 import org.tiqian.core.*;
 import org.tiqian.linebreak.Hyphenator.NoHyphenator;
@@ -11,6 +9,9 @@ import org.tiqian.shaping.TextShaper.ShapingResult;
 import org.tiqian.font.FontRole;
 import org.tiqian.test.trace.TestTraceRecorder;
 import org.tiqian.test.trace.TestTraceRender;
+import org.tiqian.core.LayoutConstraints;
+import org.tiqian.core.TextRange;
+import org.tiqian.core.TiqianError;
 class ExplainableStubParagraphLayoutEngineTestSupport {
     public static function renderNullableBounds(v:Null<Rect>):String
         return v == null ? "null" : renderBounds(v);
@@ -27,8 +28,8 @@ class ExplainableStubParagraphLayoutEngineTestSupport {
     public static function textLength(s:String):Int
         return s.length;
 
-    public static function graphemeBoundaries(s:String):Array<Int>
-        return SourceInteractionBoundaries.sourceGraphemeBoundaries(s, CoreTestSupport.textRange(0, s.length));
+    public static function graphemeBoundaries(s:String):Result<Array<Int>, TiqianError>
+        return Ok(SourceInteractionBoundaries.sourceGraphemeBoundaries(s, ResultTools.propagate(TextRange.create(0, s.length))));
 
     public static function renderRanges(a:Array<TextRange>):String {
         var s = "[";
@@ -50,9 +51,9 @@ class ExplainableStubParagraphLayoutEngineTestSupport {
         return s + "]";
     }
 
-    public static function input(text:String, width:Float, ?style:ParagraphStyle, ?shaper:TextShaper, ?textStyle:TextStyle):LayoutInput {
-        return new LayoutInput(new TiqianTextContent(text), textStyle, style == null ? new ParagraphStyle(null, null, null, Ic.Zero) : style,
-            CoreTestSupport.layoutConstraints(width));
+    public static function input(text:String, width:Float, ?style:ParagraphStyle, ?shaper:TextShaper, ?textStyle:TextStyle):Result<LayoutInput, TiqianError> {
+        return Ok(new LayoutInput(new TiqianTextContent(text), textStyle, style == null ? new ParagraphStyle(null, null, null, Ic.Zero) : style,
+            ResultTools.propagate(LayoutConstraints.create(width))));
     }
 
     public static function engine(?shaper:TextShaper, ?breaker:LineBreaker):ParagraphLayoutEngine.ExplainableStubParagraphLayoutEngine {

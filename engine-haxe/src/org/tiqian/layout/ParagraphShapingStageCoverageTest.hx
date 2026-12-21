@@ -1,6 +1,4 @@
 package org.tiqian.layout;
-
-import org.tiqian.core.CoreTestSupport;
 using org.tiqian.layout.ProgressiveBreakTierPriority;
 
 import org.tiqian.core.*;
@@ -39,28 +37,34 @@ import org.tiqian.test.trace.TestTraceRecorder;
 import org.tiqian.test.trace.TestTraceRender;
 import org.tiqian.test.trace.TracedAssertions;
 
+import org.tiqian.core.Glyph;
+import org.tiqian.core.TextRange;
+import org.tiqian.core.TiqianError;
+import std.Result;
 class ParagraphShapingStageCoverageTest {
-    @:test public static function clusterPredicatesAndCurlyQuoteFeatures():Void {
+    @:test public static function clusterPredicatesAndCurlyQuoteFeatures():Result<Bool, TiqianError> {
         var r = ParagraphShapingStageCoverageTestSupport.begin("clusterPredicatesAndCurlyQuoteFeatures");
-        var a = new Cluster(CoreTestSupport.textRange(0, 1), "\n", "mandatory-break", 0.0, "");
+        var a = new Cluster(ResultTools.propagate(TextRange.create(0, 1)), "\n", "mandatory-break", 0.0, "");
         TracedAssertions.assertTrue(ParagraphShapingStage.isMandatoryBreakCluster(a));
         TracedAssertions.assertFalse(ParagraphShapingStage.isZeroWidthSoftBreakCluster(a));
         TracedAssertions.assertFalse(ParagraphShapingStage.isInlineObjectCluster(a));
-        var b = new Cluster(CoreTestSupport.textRange(0, 1), "\u200B", "zero-width-space", 0.0, "");
+        var b = new Cluster(ResultTools.propagate(TextRange.create(0, 1)), "\u200B", "zero-width-space", 0.0, "");
         TracedAssertions.assertTrue(ParagraphShapingStage.isZeroWidthSoftBreakCluster(b));
         TracedAssertions.assertFalse(ParagraphShapingStage.isMandatoryBreakCluster(b));
-        var c = new Cluster(CoreTestSupport.textRange(0, 1), "x", "inline-object", 20.0, "");
+        var c = new Cluster(ResultTools.propagate(TextRange.create(0, 1)), "x", "inline-object", 20.0, "");
         TracedAssertions.assertTrue(ParagraphShapingStage.isInlineObjectCluster(c));
         TracedAssertions.assertFalse(ParagraphShapingStage.isMandatoryBreakCluster(c));
-        var d = new Cluster(CoreTestSupport.textRange(0, 1), "\u4E2D", "font", 16.0, "\u4E2D");
+        var d = new Cluster(ResultTools.propagate(TextRange.create(0, 1)), "\u4E2D", "font", 16.0, "\u4E2D");
         TracedAssertions.assertFalse(ParagraphShapingStage.isMandatoryBreakCluster(d));
         TracedAssertions.assertFalse(ParagraphShapingStage.isZeroWidthSoftBreakCluster(d));
         TracedAssertions.assertFalse(ParagraphShapingStage.isInlineObjectCluster(d));
-        ParagraphShapingStageCoverageTestSupport.layout(ParagraphShapingStageCoverageTestSupport.engine(),
-            "\u201C\u53CC\u5F15\u53F7\u201D\u4E0E\u2018\u5355\u5F15\u53F7\u2019", 300.0);
+        ResultTools.propagate(ParagraphShapingStageCoverageTestSupport.layout(ParagraphShapingStageCoverageTestSupport.engine(),
+            "\u201C\u53CC\u5F15\u53F7\u201D\u4E0E\u2018\u5355\u5F15\u53F7\u2019", 300.0));
+    
+        return Ok(true);
     }
 
-    @:test public static function dashSubstitutionRollbackAndCoverageBranches():Void {
+    @:test public static function dashSubstitutionRollbackAndCoverageBranches():Result<Bool, TiqianError> {
         var r = ParagraphShapingStageCoverageTestSupport.begin("dashSubstitutionRollbackAndCoverageBranches");
         for (e in [
             ParagraphShapingStageCoverageTestSupport.engine(new ParagraphDeficientDashShaper()),
@@ -71,113 +75,135 @@ class ParagraphShapingStageCoverageTest {
             ParagraphShapingStageCoverageTestSupport.engine(new ParagraphMultiGlyphShaper()),
             ParagraphShapingStageCoverageTestSupport.engine(new ParagraphMultiGlyphShaper())
         ])
-            ParagraphShapingStageCoverageTestSupport.layout(e, e.textShaper is ParagraphRollbackShaper ? "\u2026\u2026" : "\u2014\u2014", 300.0);
+            ResultTools.propagate(ParagraphShapingStageCoverageTestSupport.layout(e, e.textShaper is ParagraphRollbackShaper ? "\u2026\u2026" : "\u2014\u2014", 300.0));
+    
+        return Ok(true);
     }
 
-    @:test public static function directShapeParagraphEdgeCases():Void {
+    @:test public static function directShapeParagraphEdgeCases():Result<Bool, TiqianError> {
         var r = ParagraphShapingStageCoverageTestSupport.begin("directShapeParagraphEdgeCases");
         var text = "abcdef abcdeg antidisestablishmentarianism singlecluster Machine2Machine /a/b/c 12(3):. 12a(3):45 12(3a):45 12(3):-45 12(3):45- 12(3):45-6a 12(3):4a-65 12(3):abc aaaaaa111111 a1b2c3d4e5f6 http://example.com/foo https://example.com/foo?a=1&b=2#x%20~y abc.d abc.12 abc.de abc.de12 --.com foo.-bar /start end/ a/b a//b";
         var e = ParagraphShapingStageCoverageTestSupport.engine(new ParagraphEmptyClusterShaper(),
             new ParagraphDirectShapeHyphenator());
-        var i = ParagraphShapingStageCoverageTestSupport.input(text, 1, [new LineBreakSpan(CoreTestSupport.textRange(0, 10), LineBreakPolicy.ProgressiveTechnical)]);
-        var p1 = ParagraphShapingStageCoverageTestSupport.paragraph(e, i, text, 1, FontRole.WesternText, true);
+        var i = ResultTools.propagate(ParagraphShapingStageCoverageTestSupport.input(text, 1, [new LineBreakSpan(ResultTools.propagate(TextRange.create(0, 10)), LineBreakPolicy.ProgressiveTechnical)]));
+        var p1 = ResultTools.propagate(ParagraphShapingStageCoverageTestSupport.paragraph(e, i, text, 1, FontRole.WesternText, true));
         TracedAssertions.recordRenderedNotNull(TestTraceRender.cap(p1 == null ? "null" : Std.string(p1)));
-        var p2 = ParagraphShapingStageCoverageTestSupport.paragraph(e, i, text, 40, FontRole.CjkText);
+        var p2 = ResultTools.propagate(ParagraphShapingStageCoverageTestSupport.paragraph(e, i, text, 40, FontRole.CjkText));
         TracedAssertions.recordRenderedNotNull(TestTraceRender.cap(p2 == null ? "null" : Std.string(p2)));
-        var si = ParagraphShapingStageCoverageTestSupport.input(" ", 100);
-        var p3 = ParagraphShapingStageCoverageTestSupport.paragraph(e, si, " ", 100, FontRole.WesternText);
+        var si = ResultTools.propagate(ParagraphShapingStageCoverageTestSupport.input(" ", 100));
+        var p3 = ResultTools.propagate(ParagraphShapingStageCoverageTestSupport.paragraph(e, si, " ", 100, FontRole.WesternText));
         TracedAssertions.recordRenderedNotNull(TestTraceRender.cap(p3 == null ? "null" : Std.string(p3)));
+    
+        return Ok(true);
     }
 
-    @:test public static function hyphenAdvanceFallbackWhenShaperReturnsEmptyClusters():Void {
+    @:test public static function hyphenAdvanceFallbackWhenShaperReturnsEmptyClusters():Result<Bool, TiqianError> {
         var r = ParagraphShapingStageCoverageTestSupport.begin("hyphenAdvanceFallbackWhenShaperReturnsEmptyClusters");
-        ParagraphShapingStageCoverageTestSupport.layout(ParagraphShapingStageCoverageTestSupport.engine(new ParagraphEmptyHyphenShaper()),
-            "supercalifragilisticexpialidocious", 50.0);
+        ResultTools.propagate(ParagraphShapingStageCoverageTestSupport.layout(ParagraphShapingStageCoverageTestSupport.engine(new ParagraphEmptyHyphenShaper()),
+            "supercalifragilisticexpialidocious", 50.0));
+    
+        return Ok(true);
     }
 
-    @:test public static function latinSegmentationAndCutsBranches():Void {
+    @:test public static function latinSegmentationAndCutsBranches():Result<Bool, TiqianError> {
         var r = ParagraphShapingStageCoverageTestSupport.begin("latinSegmentationAndCutsBranches");
         var e = ParagraphShapingStageCoverageTestSupport.engine(null, new ParagraphSegmentationHyphenator());
-        ParagraphShapingStageCoverageTestSupport.layout(e,
+        ResultTools.propagate(ParagraphShapingStageCoverageTestSupport.layout(e,
             "Text with ,Hello Machine2Machine XMLHttp HTTPServer TeX/LaTeX /start end/ /a a/ a/b https://example.com/path www.test.org sub.domain.co .com a. a..b a.b --.com test.-com test.c test.123 test.co123 12(3):45 12(3):45. 12(3):45-50 12(3):45\u201350 12(3):45\u201450 (1):2 a(1):2 1():2 1(2)a:3 1(2): 1(2):a-b 1(2):-5 1(2):5- 1(2):a 12():34 12(34): a(b):c-d 12(3):. 12a(3):45 12(3a):45 12(3):-45 12(3):45- 12(3):45-6a 12(3):4a-65 12(3):abc hyphenatedword VERYLONGALLCAPSWORDTHATISNOTANABBREVIATIONANDSHOULDBEOPAQ",
-            80);
-        ParagraphShapingStageCoverageTestSupport.layout(e, "antidisestablishmentarianism abc def xyz", 30);
-        ParagraphShapingStageCoverageTestSupport.layout(e, "semi-conductor co-19 a-b 3-4 COVID-19 cross-module-link", 80);
-        ParagraphShapingStageCoverageTestSupport.layout(e, "aaaaaaaaaaaaaaaa 0123456789abcdef a1b2c3d4e5f6g7h8 aaaaaa111111 aaaaaaaaaaaa1 a1", 100);
-        ParagraphShapingStageCoverageTestSupport.layout(e, "aBc ABc abC myIdentifier XML fooBAR aBC XMLHTTP", 100);
+            80));
+        ResultTools.propagate(ParagraphShapingStageCoverageTestSupport.layout(e, "antidisestablishmentarianism abc def xyz", 30));
+        ResultTools.propagate(ParagraphShapingStageCoverageTestSupport.layout(e, "semi-conductor co-19 a-b 3-4 COVID-19 cross-module-link", 80));
+        ResultTools.propagate(ParagraphShapingStageCoverageTestSupport.layout(e, "aaaaaaaaaaaaaaaa 0123456789abcdef a1b2c3d4e5f6g7h8 aaaaaa111111 aaaaaaaaaaaa1 a1", 100));
+        ResultTools.propagate(ParagraphShapingStageCoverageTestSupport.layout(e, "aBc ABc abC myIdentifier XML fooBAR aBC XMLHTTP", 100));
+    
+        return Ok(true);
     }
 
-    @:test public static function latinSeparatorCutsAndSolidusBranches():Void {
+    @:test public static function latinSeparatorCutsAndSolidusBranches():Result<Bool, TiqianError> {
         var r = ParagraphShapingStageCoverageTestSupport.begin("latinSeparatorCutsAndSolidusBranches");
         var e = ParagraphShapingStageCoverageTestSupport.engine();
         var t = "http://example.com/path a/b /start end/ a//b foo_bar";
-        ParagraphShapingStageCoverageTestSupport.layout(e, t, 500);
-        ParagraphShapingStageCoverageTestSupport.layout(e, t, 1);
+        ResultTools.propagate(ParagraphShapingStageCoverageTestSupport.layout(e, t, 500));
+        ResultTools.propagate(ParagraphShapingStageCoverageTestSupport.layout(e, t, 1));
+    
+        return Ok(true);
     }
 
-    @:test public static function latinSeparatorCutsExhaustiveBranches():Void {
+    @:test public static function latinSeparatorCutsExhaustiveBranches():Result<Bool, TiqianError> {
         var r = ParagraphShapingStageCoverageTestSupport.begin("latinSeparatorCutsExhaustiveBranches");
         var t = "12(3):45-67 12(3):45\u201367 12(3):45\u201467 12(3):45 12(3):. 12():45 12(3): :(3):45 12(3):- 12(3):45- 12(3):4a-65 12(3):45-6a 12(3):abc " +
             "http://example.com/a/b/c https://test.org:8080/foo?bar=1&baz=2#frag%20~val+1*2|3;4,5.6-7_8 http:/test /a a/ a//b a/b " +
             "ABC CamelCase aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa hyphenated-word clean/solidus hyphenated";
         var e = ParagraphShapingStageCoverageTestSupport.engine(null, new ParagraphBiblioHyphenator());
-        ParagraphShapingStageCoverageTestSupport.layout(e, t, 500);
-        ParagraphShapingStageCoverageTestSupport.layout(e, t, 10);
+        ResultTools.propagate(ParagraphShapingStageCoverageTestSupport.layout(e, t, 500));
+        ResultTools.propagate(ParagraphShapingStageCoverageTestSupport.layout(e, t, 10));
+    
+        return Ok(true);
     }
 
-    @:test public static function latinSeparatorTokensCoverUrlLeadingSlashAndDashLocators():Void {
+    @:test public static function latinSeparatorTokensCoverUrlLeadingSlashAndDashLocators():Result<Bool, TiqianError> {
         var r = ParagraphShapingStageCoverageTestSupport.begin("latinSeparatorTokensCoverUrlLeadingSlashAndDashLocators");
         var e = ParagraphShapingStageCoverageTestSupport.engine();
         for (t in ["//example.com/a", "12(3):45\u201367", "12(3):45\u201467"]) {
-            var i = ParagraphShapingStageCoverageTestSupport.input(t, 500);
+            var i = ResultTools.propagate(ParagraphShapingStageCoverageTestSupport.input(t, 500));
             for (m in [500.0, 8.0]) {
-                var p = ParagraphShapingStageCoverageTestSupport.paragraph(e, i, t, m, FontRole.WesternText);
+                var p = ResultTools.propagate(ParagraphShapingStageCoverageTestSupport.paragraph(e, i, t, m, FontRole.WesternText));
                 TracedAssertions.recordRenderedNotNull(TestTraceRender.cap(p == null ? "null" : Std.string(p)));
             }
         }
+    
+        return Ok(true);
     }
 
-    @:test public static function latinWordCutsLoHiAndEmptyBranches():Void {
+    @:test public static function latinWordCutsLoHiAndEmptyBranches():Result<Bool, TiqianError> {
         var r = ParagraphShapingStageCoverageTestSupport.begin("latinWordCutsLoHiAndEmptyBranches");
-        ParagraphShapingStageCoverageTestSupport.layout(ParagraphShapingStageCoverageTestSupport.engine(new ParagraphWordShaper(),
-            new ParagraphWordCutsHyphenator()), "abcdef ghijkl mnopqr empty", 1);
+        ResultTools.propagate(ParagraphShapingStageCoverageTestSupport.layout(ParagraphShapingStageCoverageTestSupport.engine(new ParagraphWordShaper(),
+            new ParagraphWordCutsHyphenator()), "abcdef ghijkl mnopqr empty", 1));
+    
+        return Ok(true);
     }
 
-    @:test public static function mapToClusterRangeWithZeroAndPositiveAdvance():Void {
+    @:test public static function mapToClusterRangeWithZeroAndPositiveAdvance():Result<Bool, TiqianError> {
         var r = ParagraphShapingStageCoverageTestSupport.begin("mapToClusterRangeWithZeroAndPositiveAdvance");
-        var c = new Cluster(CoreTestSupport.textRange(0, 4), "test", "k", 20.0, "test");
+        var c = new Cluster(ResultTools.propagate(TextRange.create(0, 4)), "test", "k", 20.0, "test");
         for (g in [
-            [CoreTestSupport.glyph(1, CoreTestSupport.textRange(0, 2), 0, 0), CoreTestSupport.glyph(2, CoreTestSupport.textRange(2, 4), 0, 0)],
+            [ResultTools.propagate(Glyph.create(1, ResultTools.propagate(TextRange.create(0, 2)), 0, 0)), ResultTools.propagate(Glyph.create(2, ResultTools.propagate(TextRange.create(2, 4)), 0, 0))],
             [
-                CoreTestSupport.glyph(1, CoreTestSupport.textRange(0, 2), 8, 0),
-                CoreTestSupport.glyph(2, CoreTestSupport.textRange(2, 4), 12, 8)
+                ResultTools.propagate(Glyph.create(1, ResultTools.propagate(TextRange.create(0, 2)), 8, 0)),
+                ResultTools.propagate(Glyph.create(2, ResultTools.propagate(TextRange.create(2, 4)), 12, 8))
             ]
         ]) {
             var m = ParagraphShapingStage.mapToClusterRange(g, c);
             TracedAssertions.assertEqualsInt(2, m.length);
             TracedAssertions.assertEqualsFloat(g[0].advance <= 0 ? 10 : g[0].advance, m[0].advance);
             TracedAssertions.assertEqualsFloat(g[1].advance <= 0 ? 10 : g[1].advance, m[1].advance);
-            if (g[0].advance <= 0)
-                TracedAssertions.assertEqualsRendered(Std.string(CoreTestSupport.textRange(0, 4)), Std.string(m[0].clusterRange));
+            if (g[0].advance <= 0) {
+                var expectedRange:TextRange = ResultTools.propagate(TextRange.create(0, 4));
+                TracedAssertions.assertEqualsRendered(Std.string(expectedRange), Std.string(m[0].clusterRange));
+            }
         }
+    
+        return Ok(true);
     }
 
-    @:test public static function multiClusterShaperForWordCutsAndOpaqueHardCuts():Void {
+    @:test public static function multiClusterShaperForWordCutsAndOpaqueHardCuts():Result<Bool, TiqianError> {
         var r = ParagraphShapingStageCoverageTestSupport.begin("multiClusterShaperForWordCutsAndOpaqueHardCuts");
-        ParagraphShapingStageCoverageTestSupport.layout(ParagraphShapingStageCoverageTestSupport.engine(new ParagraphMultiClusterShaper(),
+        ResultTools.propagate(ParagraphShapingStageCoverageTestSupport.layout(ParagraphShapingStageCoverageTestSupport.engine(new ParagraphMultiClusterShaper(),
             new ParagraphCoverageHyphenator(2)),
-            "antidisestablishmentarianism some_opaque_token_with_separators/and/more", 20);
+            "antidisestablishmentarianism some_opaque_token_with_separators/and/more", 20));
+    
+        return Ok(true);
     }
 
-    @:test public static function progressiveTechnicalSpanBreaksAndTiers():Void {
+    @:test public static function progressiveTechnicalSpanBreaksAndTiers():Result<Bool, TiqianError> {
         var r = ParagraphShapingStageCoverageTestSupport.begin("progressiveTechnicalSpanBreaksAndTiers");
         var t = "Machine2Machine /v2.0_alpha=beta&gamma supercalifragilisticexpialidocious short";
         var e = ParagraphShapingStageCoverageTestSupport.engine(null, new ParagraphTierHyphenator());
-        var i = ParagraphShapingStageCoverageTestSupport.input(t, 80, [
-            new LineBreakSpan(CoreTestSupport.textRange(0, t.length), LineBreakPolicy.ProgressiveTechnical),
-            new LineBreakSpan(CoreTestSupport.textRange(5, 10), LineBreakPolicy.ProgressiveTechnical)
-        ]);
-        var key = CoreTestSupport.textRange(0, t.length);
+        var i = ResultTools.propagate(ParagraphShapingStageCoverageTestSupport.input(t, 80, [
+            new LineBreakSpan(ResultTools.propagate(TextRange.create(0, t.length)), LineBreakPolicy.ProgressiveTechnical),
+            new LineBreakSpan(ResultTools.propagate(TextRange.create(5, 10)), LineBreakPolicy.ProgressiveTechnical)
+        ]));
+        var key = ResultTools.propagate(TextRange.create(0, t.length));
         for (tier in [
             ProgressiveBreakTier.Structural,
             ProgressiveBreakTier.Syllable,
@@ -200,42 +226,48 @@ class ParagraphShapingStageCoverageTest {
         mm.put(key, multi.build());
         var prepMulti = WidthIndependentAnnotationCacheFns.buildParagraphLayoutPrep(e, i, annEmpty, mm.build());
         TracedAssertions.recordRenderedNotNull(TestTraceRender.cap(prepMulti == null ? "null" : "ParagraphLayoutPrep@identity"));
+    
+        return Ok(true);
     }
 
-    @:test public static function progressiveTechnicalTierPriorityAndFalseBranches():Void {
+    @:test public static function progressiveTechnicalTierPriorityAndFalseBranches():Result<Bool, TiqianError> {
         var r = ParagraphShapingStageCoverageTestSupport.begin("progressiveTechnicalTierPriorityAndFalseBranches");
         var t = "abcdef/ghijkl";
-        var progSpan = CoreTestSupport.textRange(0, 13);
+        var progSpan = ResultTools.propagate(TextRange.create(0, 13));
         {
-            var input = ParagraphShapingStageCoverageTestSupport.input(t, 10, [
-                new LineBreakSpan(CoreTestSupport.textRange(0, 2), LineBreakPolicy.ProgressiveTechnical),
+            var input = ResultTools.propagate(ParagraphShapingStageCoverageTestSupport.input(t, 10, [
+                new LineBreakSpan(ResultTools.propagate(TextRange.create(0, 2)), LineBreakPolicy.ProgressiveTechnical),
                 new LineBreakSpan(progSpan, LineBreakPolicy.ProgressiveTechnical),
-                new LineBreakSpan(CoreTestSupport.textRange(10, 13), LineBreakPolicy.ProgressiveTechnical)
-            ]);
+                new LineBreakSpan(ResultTools.propagate(TextRange.create(10, 13)), LineBreakPolicy.ProgressiveTechnical)
+            ]));
             var p = ParagraphShapingStageCoverageTestSupport.paragraphRangesWithRejectedTiers(ParagraphShapingStageCoverageTestSupport.engine(null,
                 new ParagraphTierPriorityHyphenator()), input, t, 10, [
-                    new ResolvedClusterRange(CoreTestSupport.textRange(0, 7), FontRole.WesternText, false, false),
-                    new ResolvedClusterRange(CoreTestSupport.textRange(2, 7), FontRole.WesternText, false, false),
-                    new ResolvedClusterRange(CoreTestSupport.textRange(0, 0), FontRole.WesternText, false, false)
-                ], [CoreTestSupport.textRange(0, 7), CoreTestSupport.textRange(2, 7), CoreTestSupport.textRange(0, 0)], [progSpan],
+                    new ResolvedClusterRange(ResultTools.propagate(TextRange.create(0, 7)), FontRole.WesternText, false, false),
+                    new ResolvedClusterRange(ResultTools.propagate(TextRange.create(2, 7)), FontRole.WesternText, false, false),
+                    new ResolvedClusterRange(ResultTools.propagate(TextRange.create(0, 0)), FontRole.WesternText, false, false)
+                ], [ResultTools.propagate(TextRange.create(0, 7)), ResultTools.propagate(TextRange.create(2, 7)), ResultTools.propagate(TextRange.create(0, 0))], [progSpan],
                 [[ProgressiveBreakTier.Structural.priority(), ProgressiveBreakTier.Syllable.priority()]]);
             TracedAssertions.recordRenderedNotNull(TestTraceRender.cap(p == null ? "null" : Std.string(p)));
         }
+    
+        return Ok(true);
     }
 
-    @:test public static function progressiveTierLoopRevisitsOffsetsWithLowerPriorityTiers():Void {
+    @:test public static function progressiveTierLoopRevisitsOffsetsWithLowerPriorityTiers():Result<Bool, TiqianError> {
         var r = ParagraphShapingStageCoverageTestSupport.begin("progressiveTierLoopRevisitsOffsetsWithLowerPriorityTiers");
         {
             var p = ParagraphShapingStageCoverageTestSupport.paragraphRanges(ParagraphShapingStageCoverageTestSupport.engine(null,
                 new ParagraphTierLoopHyphenator()),
-                ParagraphShapingStageCoverageTestSupport.input("abcdef/", 4, [
-                    new LineBreakSpan(CoreTestSupport.textRange(0, 7), LineBreakPolicy.ProgressiveTechnical)
-                ]), "abcdef/", 4, [
-                    new ResolvedClusterRange(CoreTestSupport.textRange(0, 7), FontRole.WesternText, false, false),
-                    new ResolvedClusterRange(CoreTestSupport.textRange(2, 7), FontRole.WesternText, false, false)
-                ], [CoreTestSupport.textRange(0, 7), CoreTestSupport.textRange(2, 7)]);
+                ResultTools.propagate(ParagraphShapingStageCoverageTestSupport.input("abcdef/", 4, [
+                    new LineBreakSpan(ResultTools.propagate(TextRange.create(0, 7)), LineBreakPolicy.ProgressiveTechnical)
+                ])), "abcdef/", 4, [
+                    new ResolvedClusterRange(ResultTools.propagate(TextRange.create(0, 7)), FontRole.WesternText, false, false),
+                    new ResolvedClusterRange(ResultTools.propagate(TextRange.create(2, 7)), FontRole.WesternText, false, false)
+                ], [ResultTools.propagate(TextRange.create(0, 7)), ResultTools.propagate(TextRange.create(2, 7))]);
             TracedAssertions.recordRenderedNotNull(TestTraceRender.cap(p == null ? "null" : Std.string(p)));
         }
+    
+        return Ok(true);
     }
 
     public static function flushTestTrace():Void {

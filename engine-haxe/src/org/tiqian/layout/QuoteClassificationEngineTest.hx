@@ -1,6 +1,4 @@
 package org.tiqian.layout;
-
-import org.tiqian.core.CoreTestSupport;
 import org.tiqian.core.*;
 import org.tiqian.font.FontRole;
 import org.tiqian.test.trace.*;
@@ -11,10 +9,14 @@ import org.tiqian.core.RoleOverrideInfo;
 import org.tiqian.core.PunctuationDecisionInfo;
 import std.UString;
 
+import org.tiqian.core.LayoutConstraints;
+import org.tiqian.core.TextRange;
+import org.tiqian.core.TiqianError;
+import std.Result;
 class QuoteClassificationEngineTest {
-    @:test public static function keepsLatinTechnicalPunctuationInLatinRun():Void {
+    @:test public static function keepsLatinTechnicalPunctuationInLatinRun():Result<Bool, TiqianError> {
         var t = QuoteClassificationEngineTestSupport.begin("keepsLatinTechnicalPunctuationInLatinRun");
-        var r = QuoteClassificationEngineTestSupport.layout("well-known/path", 320);
+        var r = ResultTools.propagate(QuoteClassificationEngineTestSupport.layout("well-known/path", 320));
         var x = "";
         var all = true;
         var any = false;
@@ -27,11 +29,13 @@ class QuoteClassificationEngineTest {
         TracedAssertions.assertEqualsString("well-known/path", x);
         TracedAssertions.assertTrue(all);
         TracedAssertions.assertTrue(any);
+    
+        return Ok(true);
     }
 
-    @:test public static function classifiesAsciiBracketsAsLatinRegardlessOfSurroundingContext():Void {
+    @:test public static function classifiesAsciiBracketsAsLatinRegardlessOfSurroundingContext():Result<Bool, TiqianError> {
         var t = QuoteClassificationEngineTestSupport.begin("classifiesAsciiBracketsAsLatinRegardlessOfSurroundingContext");
-        var r = QuoteClassificationEngineTestSupport.layout("中文(English)中文", 320);
+        var r = ResultTools.propagate(QuoteClassificationEngineTestSupport.layout("中文(English)中文", 320));
         var c:Null<Cluster> = null;
         for (i in 0...r.clusters.length) {
             var v = r.clusters[i];
@@ -46,11 +50,13 @@ class QuoteClassificationEngineTest {
                 d = v;
         }
         TracedAssertions.assertEqualsString("WesternText", d.role);
+    
+        return Ok(true);
     }
 
-    @:test public static function classifiesAsciiBracketsAsLatinInsidePureCjkContent():Void {
+    @:test public static function classifiesAsciiBracketsAsLatinInsidePureCjkContent():Result<Bool, TiqianError> {
         var t = QuoteClassificationEngineTestSupport.begin("classifiesAsciiBracketsAsLatinInsidePureCjkContent");
-        var r = QuoteClassificationEngineTestSupport.layout("中文(中文)", 320);
+        var r = ResultTools.propagate(QuoteClassificationEngineTestSupport.layout("中文(中文)", 320));
         var a:Null<Cluster> = null;
         var b:Null<Cluster> = null;
         for (i in 0...r.clusters.length) {
@@ -62,13 +68,15 @@ class QuoteClassificationEngineTest {
         }
         TracedAssertions.assertEqualsString("latin-primary", a.fontKey);
         TracedAssertions.assertEqualsString("latin-primary", b.fontKey);
+    
+        return Ok(true);
     }
 
-    @:test public static function asciiClosingBracketWithCjkInteriorIsForbiddenAtLineStart():Void {
+    @:test public static function asciiClosingBracketWithCjkInteriorIsForbiddenAtLineStart():Result<Bool, TiqianError> {
         var t = QuoteClassificationEngineTestSupport.begin("asciiClosingBracketWithCjkInteriorIsForbiddenAtLineStart");
         var text = "如今已占据超七成份额(国产品牌)，互联网大厂排队抢购？";
-        var r = CoreTestSupport.expectOk(new ExplainableStubParagraphLayoutEngine(null, null, null, null, null, null, null, null,
-            new LookaheadLineBreaker()).layout(QuoteClassificationEngineTestSupport.input(text, 232)), "layout");
+        var r = ResultTools.propagate(new ExplainableStubParagraphLayoutEngine(null, null, null, null, null, null, null, null,
+            new LookaheadLineBreaker()).layout(ResultTools.propagate(QuoteClassificationEngineTestSupport.input(text, 232))));
         var debugLines = "";
         for (i in 0...r.lines.length) {
             var l = r.lines[i];
@@ -90,13 +98,15 @@ class QuoteClassificationEngineTest {
                 c = v;
         }
         TracedAssertions.assertEqualsString("latin-primary", c.fontKey);
+    
+        return Ok(true);
     }
 
-    @:test public static function asciiOpeningBracketWithCjkInteriorIsForbiddenAtLineEnd():Void {
+    @:test public static function asciiOpeningBracketWithCjkInteriorIsForbiddenAtLineEnd():Result<Bool, TiqianError> {
         var t = QuoteClassificationEngineTestSupport.begin("asciiOpeningBracketWithCjkInteriorIsForbiddenAtLineEnd");
         var text = "如今已占据超七成份额(国产品牌)，互联网大厂排队抢购？";
-        var r = CoreTestSupport.expectOk(new ExplainableStubParagraphLayoutEngine(null, null, null, null, null, null, null, null,
-            new LookaheadLineBreaker()).layout(QuoteClassificationEngineTestSupport.input(text, 168)), "layout");
+        var r = ResultTools.propagate(new ExplainableStubParagraphLayoutEngine(null, null, null, null, null, null, null, null,
+            new LookaheadLineBreaker()).layout(ResultTools.propagate(QuoteClassificationEngineTestSupport.input(text, 168))));
         var debugLines = "";
         for (i in 0...r.lines.length) {
             var l = r.lines[i];
@@ -118,11 +128,13 @@ class QuoteClassificationEngineTest {
                 c = v;
         }
         TracedAssertions.assertEqualsString("latin-primary", c.fontKey);
+    
+        return Ok(true);
     }
 
-    @:test public static function keepsTextStartLatinQuotePairInLatinRun():Void {
+    @:test public static function keepsTextStartLatinQuotePairInLatinRun():Result<Bool, TiqianError> {
         var t = QuoteClassificationEngineTestSupport.begin("keepsTextStartLatinQuotePairInLatinRun");
-        var r = QuoteClassificationEngineTestSupport.layout("“Hello” world", 320);
+        var r = ResultTools.propagate(QuoteClassificationEngineTestSupport.layout("“Hello” world", 320));
         TracedAssertions.assertEquals(3, r.clusters.length);
         TracedAssertions.assertEqualsString("“Hello”", r.clusters[0].text);
         TracedAssertions.assertEqualsString("latin-primary", r.clusters[0].fontKey);
@@ -132,12 +144,14 @@ class QuoteClassificationEngineTest {
             ok = ok || (d.sourceText == "“Hello” world" && d.role == "WesternText");
         }
         TracedAssertions.assertTrue(ok);
+    
+        return Ok(true);
     }
 
-    @:test public static function mixedQuoteContextsReachTheFontAndPunctuationPipeline():Void {
+    @:test public static function mixedQuoteContextsReachTheFontAndPunctuationPipeline():Result<Bool, TiqianError> {
         var t = QuoteClassificationEngineTestSupport.begin("mixedQuoteContextsReachTheFontAndPunctuationPipeline");
         var text = "中“文”中；that’s；（如 ‘O’, ‘Q’）；他说：“She said ‘hello’.”";
-        var r = QuoteClassificationEngineTestSupport.layout(text, 1000);
+        var r = ResultTools.propagate(QuoteClassificationEngineTestSupport.layout(text, 1000));
         var c = QuoteClassificationEngineTestSupport.indices(text);
         var ck = QuoteClassificationEngineTestSupport.set([1, 3, 29, 47]);
         var b = std.SortedSet.builder();
@@ -170,15 +184,17 @@ class QuoteClassificationEngineTest {
         TracedAssertions.assertEqualsRendered(QuoteClassificationEngineTestSupport.renderRoleMap(expected.build()),
             QuoteClassificationEngineTestSupport.renderRoleMap(roles));
         TracedAssertions.assertEqualsString(text, r.input.content.text);
+    
+        return Ok(true);
     }
 
-    @:test public static function quoteRolesSurviveStyleAndSourceBoundaries():Void {
+    @:test public static function quoteRolesSurviveStyleAndSourceBoundaries():Result<Bool, TiqianError> {
         var t = QuoteClassificationEngineTestSupport.begin("quoteRolesSurviveStyleAndSourceBoundaries");
         var text = "中‘that’s’中";
-        var input = new LayoutInput(new TiqianTextContent(text, [new TextSpan(CoreTestSupport.textRange(2, 7), new TextStyle(null, null, null, 700, null))],
+        var input = new LayoutInput(new TiqianTextContent(text, [new TextSpan(ResultTools.propagate(TextRange.create(2, 7)), new TextStyle(null, null, null, 700, null))],
             [1, 2, 6, 7, 8, 9]), null, null,
-            CoreTestSupport.layoutConstraints(320));
-        var r = CoreTestSupport.expectOk(new ExplainableStubParagraphLayoutEngine().layout(input), "layout");
+            ResultTools.propagate(LayoutConstraints.create(320)));
+        var r = ResultTools.propagate(new ExplainableStubParagraphLayoutEngine().layout(input));
         var b = std.SortedMap.builder();
         for (i in 0...r.debug.roleOverrides.length) {
             var d = r.debug.roleOverrides[i];
@@ -199,14 +215,16 @@ class QuoteClassificationEngineTest {
         for (i in 0...r.clusters.length)
             x += r.clusters[i].text;
         TracedAssertions.assertEqualsString(text, x);
+    
+        return Ok(true);
     }
 
-    @:test public static function adjacentQuotedListItemsKeepCjkQuoteGeometryAcrossMixedContent():Void {
+    @:test public static function adjacentQuotedListItemsKeepCjkQuoteGeometryAcrossMixedContent():Result<Bool, TiqianError> {
         var t = QuoteClassificationEngineTestSupport.begin("adjacentQuotedListItemsKeepCjkQuoteGeometryAcrossMixedContent");
         var texts = ["便延伸出了“乃子”“大波”“大灯”“大雷”“大扎”“对A”“波霸”这些词", "这些太直白了是吧，\n “欧派”“double”“double may”呢"];
         for (ti in 0...texts.length) {
             var text = texts[ti];
-            var r = QuoteClassificationEngineTestSupport.layout(text, 1000);
+            var r = ResultTools.propagate(QuoteClassificationEngineTestSupport.layout(text, 1000));
             var qi = QuoteClassificationEngineTestSupport.indices(text);
             var a:Array<Int> = [];
             for (i in 0...r.debug.fontDecisions.length) {
@@ -242,14 +260,16 @@ class QuoteClassificationEngineTest {
             TracedAssertions.assertTrue(good, text);
             TracedAssertions.assertEqualsString(text, r.input.content.text);
         }
+    
+        return Ok(true);
     }
 
-    @:test public static function mi10sAdjacentLatinTranscriptionsKeepTheFinalQuotePairInCjkContext():Void {
+    @:test public static function mi10sAdjacentLatinTranscriptionsKeepTheFinalQuotePairInCjkContext():Result<Bool, TiqianError> {
         var t = QuoteClassificationEngineTestSupport.begin("mi10sAdjacentLatinTranscriptionsKeepTheFinalQuotePairInCjkContext");
         var text = "所以这个和 “骑ji” “说shui”“斜xiá”不一样，港台是从众的，大陆读音大多数源自韵书。";
         var e = new ExplainableStubParagraphLayoutEngine(null, null, null, null, null, null, null, null, new LookaheadLineBreaker(), null, null,
             new NoHyphenator());
-        var r = CoreTestSupport.expectOk(e.layout(QuoteClassificationEngineTestSupport.input(text, 160)), "layout");
+        var r = ResultTools.propagate(e.layout(ResultTools.propagate(QuoteClassificationEngineTestSupport.input(text, 160))));
         var f = [
             QuoteClassificationEngineTestSupport.lastIndex(text, "“"),
             QuoteClassificationEngineTestSupport.lastIndex(text, "”")
@@ -283,11 +303,13 @@ class QuoteClassificationEngineTest {
             lm += s;
         }
         TracedAssertions.assertTrue(no, lm);
+    
+        return Ok(true);
     }
 
-    @:test public static function skipsNeutralDashBeforeLatinQuotePairInLayout():Void {
+    @:test public static function skipsNeutralDashBeforeLatinQuotePairInLayout():Result<Bool, TiqianError> {
         var t = QuoteClassificationEngineTestSupport.begin("skipsNeutralDashBeforeLatinQuotePairInLayout");
-        var r = QuoteClassificationEngineTestSupport.layout("English — “hello”", 320);
+        var r = ResultTools.propagate(QuoteClassificationEngineTestSupport.layout("English — “hello”", 320));
         var c:Null<Cluster> = null;
         for (i in 0...r.clusters.length) {
             var v = r.clusters[i];
@@ -295,11 +317,13 @@ class QuoteClassificationEngineTest {
                 c = v;
         }
         TracedAssertions.assertEqualsString("latin-primary", c.fontKey);
+    
+        return Ok(true);
     }
 
-    @:test public static function keepsSlashLedLatinTechnicalRunOutOfCjkPunctuationGeometry():Void {
+    @:test public static function keepsSlashLedLatinTechnicalRunOutOfCjkPunctuationGeometry():Result<Bool, TiqianError> {
         var t = QuoteClassificationEngineTestSupport.begin("keepsSlashLedLatinTechnicalRunOutOfCjkPunctuationGeometry");
-        var r = QuoteClassificationEngineTestSupport.layout("恐跨/TERFism。如果", 320);
+        var r = ResultTools.propagate(QuoteClassificationEngineTestSupport.layout("恐跨/TERFism。如果", 320));
         var d:org.tiqian.core.FontDecisionInfo = null;
         for (i in 0...r.debug.fontDecisions.length) {
             var x = r.debug.fontDecisions[i];
@@ -319,11 +343,13 @@ class QuoteClassificationEngineTest {
         }
         TracedAssertions.assertEqualsString("latin-primary", c.fontKey);
         TracedAssertions.assertTrue(c.advance > 16);
+    
+        return Ok(true);
     }
 
-    @:test public static function recordsRoleOverridesForResolvedQuotePairs():Void {
+    @:test public static function recordsRoleOverridesForResolvedQuotePairs():Result<Bool, TiqianError> {
         var t = QuoteClassificationEngineTestSupport.begin("recordsRoleOverridesForResolvedQuotePairs");
-        var r = QuoteClassificationEngineTestSupport.layout("“Hello” world", 320);
+        var r = ResultTools.propagate(QuoteClassificationEngineTestSupport.layout("“Hello” world", 320));
         var a:Null<RoleOverrideInfo> = null;
         var b:Null<RoleOverrideInfo> = null;
         for (i in 0...r.debug.roleOverrides.length) {
@@ -337,12 +363,14 @@ class QuoteClassificationEngineTest {
         TracedAssertions.assertEqualsNullableString("CjkPunctuation", a.originalRole);
         TracedAssertions.assertEqualsNullableString("PairedPunctuationOuterScriptContext", a.source);
         TracedAssertions.assertEqualsNullableString("WesternText", b.overriddenRole);
+    
+        return Ok(true);
     }
 
-    @:test public static function mixedChineseQuestionAtParagraphStartKeepsCjkQuoteGeometry():Void {
+    @:test public static function mixedChineseQuestionAtParagraphStartKeepsCjkQuoteGeometry():Result<Bool, TiqianError> {
         var t = QuoteClassificationEngineTestSupport.begin("mixedChineseQuestionAtParagraphStartKeepsCjkQuoteGeometry");
         var text = "“Json是谁？”";
-        var r = QuoteClassificationEngineTestSupport.layout(text, 320);
+        var r = ResultTools.propagate(QuoteClassificationEngineTestSupport.layout(text, 320));
         var q = QuoteClassificationEngineTestSupport.set([0, 8]);
         var o = std.SortedSet.builder();
         for (i in 0...r.debug.roleOverrides.length) {
@@ -375,11 +403,13 @@ class QuoteClassificationEngineTest {
         TracedAssertions.assertTrue(sourcesOk);
         TracedAssertions.assertEqualsIntSet(q, ps);
         TracedAssertions.assertEqualsString(text, x);
+    
+        return Ok(true);
     }
 
-    @:test public static function keepsNumberedCjkQuotePairOnCjkFace():Void {
+    @:test public static function keepsNumberedCjkQuotePairOnCjkFace():Result<Bool, TiqianError> {
         var t = QuoteClassificationEngineTestSupport.begin("keepsNumberedCjkQuotePairOnCjkFace");
-        var r = QuoteClassificationEngineTestSupport.layout("1.\u201C\u4F60\u77E5\u9053\u674E\u767D\u662F\u600E\u4E48\u6B7B\u7684\u5417\uFF1F\u201D", 320);
+        var r = ResultTools.propagate(QuoteClassificationEngineTestSupport.layout("1.\u201C\u4F60\u77E5\u9053\u674E\u767D\u662F\u600E\u4E48\u6B7B\u7684\u5417\uFF1F\u201D", 320));
         var d:org.tiqian.core.FontDecisionInfo = null;
         for (i in 0...r.debug.fontDecisions.length) {
             var x = r.debug.fontDecisions[i];
@@ -397,15 +427,19 @@ class QuoteClassificationEngineTest {
         TracedAssertions.assertEqualsString("PairedPunctuationContentScriptContext", o.source);
         TracedAssertions.assertEqualsString("quoted-content-script", o.reason);
         TracedAssertions.assertEqualsString("CjkPunctuation", o.overriddenRole);
+    
+        return Ok(true);
     }
 
-    @:test public static function requestsFullWidthCjkQuotesAndSynthesizesTheCellWhenTheFontStaysProportional():Void {
-        QuoteClassificationEngineTestSupport.fullWidthTest();
+    @:test public static function requestsFullWidthCjkQuotesAndSynthesizesTheCellWhenTheFontStaysProportional():Result<Bool, TiqianError> {
+        ResultTools.propagate(QuoteClassificationEngineTestSupport.fullWidthTest());
+    
+        return Ok(true);
     }
 
-    @:test public static function leavesLatinContextCurlyQuotesOutsideCjkPunctuationGeometry():Void {
+    @:test public static function leavesLatinContextCurlyQuotesOutsideCjkPunctuationGeometry():Result<Bool, TiqianError> {
         var t = QuoteClassificationEngineTestSupport.begin("leavesLatinContextCurlyQuotesOutsideCjkPunctuationGeometry");
-        var r = QuoteClassificationEngineTestSupport.layout("“Hello” world", 320);
+        var r = ResultTools.propagate(QuoteClassificationEngineTestSupport.layout("“Hello” world", 320));
         var ok = true;
         for (i in 0...r.debug.punctuationDecisions.length)
             ok = ok && !(r.debug.punctuationDecisions[i].char == "“" || r.debug.punctuationDecisions[i].char == "”");
@@ -414,11 +448,13 @@ class QuoteClassificationEngineTest {
         for (i in 0...r.clusters.length)
             ok = ok && r.clusters[i].glyphInlineShift == 0;
         TracedAssertions.assertTrue(ok);
+    
+        return Ok(true);
     }
 
-    @:test public static function keepsContractionApostropheLatinInsideCjkSingleQuotes():Void {
+    @:test public static function keepsContractionApostropheLatinInsideCjkSingleQuotes():Result<Bool, TiqianError> {
         var t = QuoteClassificationEngineTestSupport.begin("keepsContractionApostropheLatinInsideCjkSingleQuotes");
-        var r = QuoteClassificationEngineTestSupport.layout("中‘that’s’中", 320);
+        var r = ResultTools.propagate(QuoteClassificationEngineTestSupport.layout("中‘that’s’中", 320));
         var a:org.tiqian.core.FontDecisionInfo = null;
         var c:org.tiqian.core.FontDecisionInfo = null;
         var b:org.tiqian.core.FontDecisionInfo = null;
@@ -447,49 +483,69 @@ class QuoteClassificationEngineTest {
         for (i in 0...r.debug.punctuationDecisions.length)
             none = none && r.debug.punctuationDecisions[i].range.start != 6;
         TracedAssertions.assertTrue(none);
+    
+        return Ok(true);
     }
 
-    @:test public static function keepsLatinWordInternalCurlyQuotesInLatinRunInsideMixedParagraph():Void {
-        QuoteClassificationEngineTestSupport.internal("中文 Latin: le“t”ters 中文", "NonCjkWordInternalQuotePair", "WesternText");
+    @:test public static function keepsLatinWordInternalCurlyQuotesInLatinRunInsideMixedParagraph():Result<Bool, TiqianError> {
+        ResultTools.propagate(QuoteClassificationEngineTestSupport.internal("中文 Latin: le“t”ters 中文", "NonCjkWordInternalQuotePair", "WesternText"));
+    
+        return Ok(true);
     }
 
-    @:test public static function supportsSupplementaryLettersInsideLatinWordInternalQuotes():Void {
-        QuoteClassificationEngineTestSupport.internal("中文 a“𝐀”b 中文", "NonCjkWordInternalQuotePair", "WesternText");
+    @:test public static function supportsSupplementaryLettersInsideLatinWordInternalQuotes():Result<Bool, TiqianError> {
+        ResultTools.propagate(QuoteClassificationEngineTestSupport.internal("中文 a“𝐀”b 中文", "NonCjkWordInternalQuotePair", "WesternText"));
+    
+        return Ok(true);
     }
 
-    @:test public static function keepsLetterBoundedWordInternalQuotesLatin():Void {
-        QuoteClassificationEngineTestSupport.internal("中a“b”c文", "NonCjkWordInternalQuotePair", "WesternText");
+    @:test public static function keepsLetterBoundedWordInternalQuotesLatin():Result<Bool, TiqianError> {
+        ResultTools.propagate(QuoteClassificationEngineTestSupport.internal("中a“b”c文", "NonCjkWordInternalQuotePair", "WesternText"));
+    
+        return Ok(true);
     }
 
-    @:test public static function keepsDigitContentInsideLetterBoundedQuotesLatin():Void {
-        QuoteClassificationEngineTestSupport.internal("中a“1”c文", "NonCjkWordInternalQuotePair", "WesternText");
+    @:test public static function keepsDigitContentInsideLetterBoundedQuotesLatin():Result<Bool, TiqianError> {
+        ResultTools.propagate(QuoteClassificationEngineTestSupport.internal("中a“1”c文", "NonCjkWordInternalQuotePair", "WesternText"));
+    
+        return Ok(true);
     }
 
-    @:test public static function keepsDigitBoundedWordInternalQuotesCjk():Void {
-        QuoteClassificationEngineTestSupport.internal("中1“1”2文", "PairedPunctuationOuterScriptContext", "CjkPunctuation");
+    @:test public static function keepsDigitBoundedWordInternalQuotesCjk():Result<Bool, TiqianError> {
+        ResultTools.propagate(QuoteClassificationEngineTestSupport.internal("中1“1”2文", "PairedPunctuationOuterScriptContext", "CjkPunctuation"));
+    
+        return Ok(true);
     }
 
-    @:test public static function keepsFullwidthLetterBoundedWordInternalQuotesCjk():Void {
-        QuoteClassificationEngineTestSupport.internal("中Ａ“Ｂ”Ｃ文", "ParagraphLanguageQuoteContext", "CjkPunctuation");
+    @:test public static function keepsFullwidthLetterBoundedWordInternalQuotesCjk():Result<Bool, TiqianError> {
+        ResultTools.propagate(QuoteClassificationEngineTestSupport.internal("中Ａ“Ｂ”Ｃ文", "ParagraphLanguageQuoteContext", "CjkPunctuation"));
+    
+        return Ok(true);
     }
 
-    @:test public static function keepsEmptyWordInternalQuotesLatin():Void {
-        QuoteClassificationEngineTestSupport.internal("中文a“”b中文", "NonCjkWordInternalQuotePair", "WesternText");
+    @:test public static function keepsEmptyWordInternalQuotesLatin():Result<Bool, TiqianError> {
+        ResultTools.propagate(QuoteClassificationEngineTestSupport.internal("中文a“”b中文", "NonCjkWordInternalQuotePair", "WesternText"));
+    
+        return Ok(true);
     }
 
-    @:test public static function keepsAstralLetterBoundedWordInternalQuotesLatin():Void {
-        QuoteClassificationEngineTestSupport.internal("中𝐀“b”𝐁文", "NonCjkWordInternalQuotePair", "WesternText",
-            "keepsAstralLetterBoundedWordInternalQuotesLatin");
+    @:test public static function keepsAstralLetterBoundedWordInternalQuotesLatin():Result<Bool, TiqianError> {
+        ResultTools.propagate(QuoteClassificationEngineTestSupport.internal("中𝐀“b”𝐁文", "NonCjkWordInternalQuotePair", "WesternText",
+            "keepsAstralLetterBoundedWordInternalQuotesLatin"));
+    
+        return Ok(true);
     }
 
-    @:test public static function keepsSpaceInsidePairOutOfWordInternalFastPathLatin():Void {
-        QuoteClassificationEngineTestSupport.internal("中a“b c”d文", "ParagraphLanguageQuoteContext", "CjkPunctuation",
-            "keepsSpaceInsidePairOutOfWordInternalFastPathLatin");
+    @:test public static function keepsSpaceInsidePairOutOfWordInternalFastPathLatin():Result<Bool, TiqianError> {
+        ResultTools.propagate(QuoteClassificationEngineTestSupport.internal("中a“b c”d文", "ParagraphLanguageQuoteContext", "CjkPunctuation",
+            "keepsSpaceInsidePairOutOfWordInternalFastPathLatin"));
+    
+        return Ok(true);
     }
 
-    @:test public static function keepsDigitBoundedSingleQuotePairCjkViaEnclosingQuotation():Void {
+    @:test public static function keepsDigitBoundedSingleQuotePairCjkViaEnclosingQuotation():Result<Bool, TiqianError> {
         var t = QuoteClassificationEngineTestSupport.arm();
-        var r = QuoteClassificationEngineTestSupport.layout("尾号是“1‘2’3”。", 320);
+        var r = ResultTools.propagate(QuoteClassificationEngineTestSupport.layout("尾号是“1‘2’3”。", 320));
         var n = 0;
         var allOk = true;
         for (di in 0...r.debug.roleOverrides.length) {
@@ -508,11 +564,13 @@ class QuoteClassificationEngineTest {
                 dAll = dAll && d.overriddenRole == "CjkPunctuation";
         }
         TracedAssertions.assertTrue(dAll);
+    
+        return Ok(true);
     }
 
-    @:test public static function resolvesDigitBoundUnmatchedQuotesAsPrimes():Void {
+    @:test public static function resolvesDigitBoundUnmatchedQuotesAsPrimes():Result<Bool, TiqianError> {
         var t = QuoteClassificationEngineTestSupport.arm();
-        var r = QuoteClassificationEngineTestSupport.layout("他用时1’30”，屏幕是6.1”的。", 320);
+        var r = ResultTools.propagate(QuoteClassificationEngineTestSupport.layout("他用时1’30”，屏幕是6.1”的。", 320));
         var n = 0;
         var allOk = true;
         for (di in 0...r.debug.roleOverrides.length) {
@@ -524,11 +582,13 @@ class QuoteClassificationEngineTest {
         }
         TracedAssertions.assertEquals(3, n);
         TracedAssertions.assertTrue(allOk);
+    
+        return Ok(true);
     }
 
-    @:test public static function keepsDecadeStyleApostropheWithLetterFlankLatin():Void {
+    @:test public static function keepsDecadeStyleApostropheWithLetterFlankLatin():Result<Bool, TiqianError> {
         var t = QuoteClassificationEngineTestSupport.arm();
-        var r = QuoteClassificationEngineTestSupport.layout("那是90’s的音乐。", 320);
+        var r = ResultTools.propagate(QuoteClassificationEngineTestSupport.layout("那是90’s的音乐。", 320));
         var a:RoleOverrideInfo = null;
         for (di in 0...r.debug.roleOverrides.length) {
             var d = r.debug.roleOverrides[di];
@@ -537,6 +597,8 @@ class QuoteClassificationEngineTest {
         }
         TracedAssertions.assertEqualsString("WesternText", a.overriddenRole);
         TracedAssertions.assertEqualsString("NonCjkInWordApostrophe", a.source);
+    
+        return Ok(true);
     }
 
     public static function flushTestTrace():Void {

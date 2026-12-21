@@ -1,15 +1,13 @@
 package org.tiqian.core;
 
 import std.Result;
-import org.tiqian.core.CoreTestSupport;
-
 import org.tiqian.test.TestHelpers;
 import org.tiqian.test.trace.TestTraceRecorder;
 import org.tiqian.test.trace.TracedAssertions;
 
 class EastAsianSpacingCoverageTest {
     @:test
-    public static function testUnicodeWordCharacter():Void {
+    public static function testUnicodeWordCharacter():Result<Bool, TiqianError> {
         new TestTraceRecorder("EastAsianSpacingCoverageTest").section("testUnicodeWordCharacter");
         TracedAssertions.assertEqualsString("18.0.0", UnicodeWordCharacter.DATA_REVISION);
         TracedAssertions.assertTrue(UnicodeWordCharacter.DATA_SOURCE.length > 0);
@@ -20,14 +18,16 @@ class EastAsianSpacingCoverageTest {
         EastAsianSpacingCoverageTestHelpers.expectArgumentFailure(() -> UnicodeWordCharacter.contains(0xD800));
         EastAsianSpacingCoverageTestHelpers.expectArgumentFailure(() -> UnicodeWordCharacter.contains(0xDFFF));
 
-        TracedAssertions.assertTrue(CoreTestSupport.expectOk(UnicodeWordCharacter.contains(0x41), "contains"));
-        TracedAssertions.assertTrue(CoreTestSupport.expectOk(UnicodeWordCharacter.contains(0x4E2D), "contains"));
-        TracedAssertions.assertFalse(CoreTestSupport.expectOk(UnicodeWordCharacter.contains(0x20), "contains"));
-        TracedAssertions.assertFalse(CoreTestSupport.expectOk(UnicodeWordCharacter.contains(0x21), "contains"));
+        TracedAssertions.assertTrue(ResultTools.propagate(UnicodeWordCharacter.contains(0x41)));
+        TracedAssertions.assertTrue(ResultTools.propagate(UnicodeWordCharacter.contains(0x4E2D)));
+        TracedAssertions.assertFalse(ResultTools.propagate(UnicodeWordCharacter.contains(0x20)));
+        TracedAssertions.assertFalse(ResultTools.propagate(UnicodeWordCharacter.contains(0x21)));
+    
+        return Ok(true);
     }
 
     @:test
-    public static function testUnicodeScriptEvidence():Void {
+    public static function testUnicodeScriptEvidence():Result<Bool, TiqianError> {
         new TestTraceRecorder("EastAsianSpacingCoverageTest").section("testUnicodeScriptEvidence");
         final values:Array<UnicodeScriptEvidence> = [
             UnicodeScriptEvidence.Neutral,
@@ -50,18 +50,28 @@ class EastAsianSpacingCoverageTest {
         EastAsianSpacingCoverageTestHelpers.expectArgumentFailure(() -> UnicodeScriptEvidenceClassifier.classify(0xD800));
         EastAsianSpacingCoverageTestHelpers.expectArgumentFailure(() -> UnicodeScriptEvidenceClassifier.classify(0xDFFF));
 
-        TracedAssertions.assertEqualsRendered(Std.string(UnicodeScriptEvidence.EastAsian), Std.string(CoreTestSupport.expectOk(UnicodeScriptEvidenceClassifier.classify(0x4E00), "UnicodeScriptEvidenceClassifier.classify")));
-        TracedAssertions.assertEqualsRendered(Std.string(UnicodeScriptEvidence.Other), Std.string(CoreTestSupport.expectOk(UnicodeScriptEvidenceClassifier.classify(0x0041), "UnicodeScriptEvidenceClassifier.classify")));
-        TracedAssertions.assertEqualsRendered(Std.string(UnicodeScriptEvidence.Neutral), Std.string(CoreTestSupport.expectOk(UnicodeScriptEvidenceClassifier.classify(0x0020), "UnicodeScriptEvidenceClassifier.classify")));
-        TracedAssertions.assertEqualsRendered(Std.string(UnicodeScriptEvidence.EastAsian), Std.string(CoreTestSupport.expectOk(UnicodeScriptEvidenceClassifier.classify(0x17000), "UnicodeScriptEvidenceClassifier.classify")));
-        TracedAssertions.assertEqualsRendered(Std.string(UnicodeScriptEvidence.EastAsian), Std.string(CoreTestSupport.expectOk(UnicodeScriptEvidenceClassifier.classify(0x1B170), "UnicodeScriptEvidenceClassifier.classify")));
-        TracedAssertions.assertEqualsRendered(Std.string(UnicodeScriptEvidence.EastAsian), Std.string(CoreTestSupport.expectOk(UnicodeScriptEvidenceClassifier.classify(0x18B00), "UnicodeScriptEvidenceClassifier.classify")));
-        TracedAssertions.assertEqualsRendered(Std.string(UnicodeScriptEvidence.EastAsian), Std.string(CoreTestSupport.expectOk(UnicodeScriptEvidenceClassifier.classify(0x18E00), "UnicodeScriptEvidenceClassifier.classify")));
-        TracedAssertions.assertEqualsRendered(Std.string(UnicodeScriptEvidence.EastAsian), Std.string(CoreTestSupport.expectOk(UnicodeScriptEvidenceClassifier.classify(0x3D000), "UnicodeScriptEvidenceClassifier.classify")));
+        final actualPropagated1 = ResultTools.propagate(UnicodeScriptEvidenceClassifier.classify(0x4E00));
+        TracedAssertions.assertEqualsRendered(Std.string(UnicodeScriptEvidence.EastAsian), Std.string(actualPropagated1));
+        final actualPropagated2 = ResultTools.propagate(UnicodeScriptEvidenceClassifier.classify(0x0041));
+        TracedAssertions.assertEqualsRendered(Std.string(UnicodeScriptEvidence.Other), Std.string(actualPropagated2));
+        final actualPropagated3 = ResultTools.propagate(UnicodeScriptEvidenceClassifier.classify(0x0020));
+        TracedAssertions.assertEqualsRendered(Std.string(UnicodeScriptEvidence.Neutral), Std.string(actualPropagated3));
+        final actualPropagated4 = ResultTools.propagate(UnicodeScriptEvidenceClassifier.classify(0x17000));
+        TracedAssertions.assertEqualsRendered(Std.string(UnicodeScriptEvidence.EastAsian), Std.string(actualPropagated4));
+        final actualPropagated5 = ResultTools.propagate(UnicodeScriptEvidenceClassifier.classify(0x1B170));
+        TracedAssertions.assertEqualsRendered(Std.string(UnicodeScriptEvidence.EastAsian), Std.string(actualPropagated5));
+        final actualPropagated6 = ResultTools.propagate(UnicodeScriptEvidenceClassifier.classify(0x18B00));
+        TracedAssertions.assertEqualsRendered(Std.string(UnicodeScriptEvidence.EastAsian), Std.string(actualPropagated6));
+        final actualPropagated7 = ResultTools.propagate(UnicodeScriptEvidenceClassifier.classify(0x18E00));
+        TracedAssertions.assertEqualsRendered(Std.string(UnicodeScriptEvidence.EastAsian), Std.string(actualPropagated7));
+        final actualPropagated8 = ResultTools.propagate(UnicodeScriptEvidenceClassifier.classify(0x3D000));
+        TracedAssertions.assertEqualsRendered(Std.string(UnicodeScriptEvidence.EastAsian), Std.string(actualPropagated8));
+    
+        return Ok(true);
     }
 
     @:test
-    public static function testEastAsianSpacingDataAndValues():Void {
+    public static function testEastAsianSpacingDataAndValues():Result<Bool, TiqianError> {
         new TestTraceRecorder("EastAsianSpacingCoverageTest").section("testEastAsianSpacingDataAndValues");
         final values:Array<EastAsianSpacingValue> = [
             EastAsianSpacingValue.Wide,
@@ -76,11 +86,18 @@ class EastAsianSpacingCoverageTest {
             index += 1;
         }
 
-        TracedAssertions.assertEqualsRendered(Std.string(EastAsianSpacingValue.Wide), Std.string(CoreTestSupport.expectOk(EastAsianSpacingData.lookup(0x02C7), "EastAsianSpacingData.lookup")));
-        TracedAssertions.assertEqualsRendered(Std.string(EastAsianSpacingValue.Narrow), Std.string(CoreTestSupport.expectOk(EastAsianSpacingData.lookup(0x0030), "EastAsianSpacingData.lookup")));
-        TracedAssertions.assertEqualsRendered(Std.string(EastAsianSpacingValue.Conditional), Std.string(CoreTestSupport.expectOk(EastAsianSpacingData.lookup(0x0021), "EastAsianSpacingData.lookup")));
-        TracedAssertions.assertEqualsRendered(Std.string(EastAsianSpacingValue.Other), Std.string(CoreTestSupport.expectOk(EastAsianSpacingData.lookup(0x0000), "EastAsianSpacingData.lookup")));
-        TracedAssertions.assertEqualsRendered(Std.string(EastAsianSpacingValue.Other), Std.string(CoreTestSupport.expectOk(EastAsianSpacingData.lookup(0x10FFFF), "EastAsianSpacingData.lookup")));
+        final actualPropagated9 = ResultTools.propagate(EastAsianSpacingData.lookup(0x02C7));
+        TracedAssertions.assertEqualsRendered(Std.string(EastAsianSpacingValue.Wide), Std.string(actualPropagated9));
+        final actualPropagated10 = ResultTools.propagate(EastAsianSpacingData.lookup(0x0030));
+        TracedAssertions.assertEqualsRendered(Std.string(EastAsianSpacingValue.Narrow), Std.string(actualPropagated10));
+        final actualPropagated11 = ResultTools.propagate(EastAsianSpacingData.lookup(0x0021));
+        TracedAssertions.assertEqualsRendered(Std.string(EastAsianSpacingValue.Conditional), Std.string(actualPropagated11));
+        final actualPropagated12 = ResultTools.propagate(EastAsianSpacingData.lookup(0x0000));
+        TracedAssertions.assertEqualsRendered(Std.string(EastAsianSpacingValue.Other), Std.string(actualPropagated12));
+        final actualPropagated13 = ResultTools.propagate(EastAsianSpacingData.lookup(0x10FFFF));
+        TracedAssertions.assertEqualsRendered(Std.string(EastAsianSpacingValue.Other), Std.string(actualPropagated13));
+    
+        return Ok(true);
     }
 
     @:test
@@ -96,7 +113,7 @@ class EastAsianSpacingCoverageTest {
     }
 
     @:test
-    public static function testUnicodeEastAsianSpacing():Void {
+    public static function testUnicodeEastAsianSpacing():Result<Bool, TiqianError> {
         new TestTraceRecorder("EastAsianSpacingCoverageTest").section("testUnicodeEastAsianSpacing");
         TracedAssertions.assertEqualsString("draft-2024-12-16", UnicodeEastAsianSpacing.DATA_REVISION);
         TracedAssertions.assertTrue(UnicodeEastAsianSpacing.DATA_SOURCE.length > 0);
@@ -152,38 +169,50 @@ class EastAsianSpacingCoverageTest {
         EastAsianSpacingCoverageTestHelpers.expectArgumentFailure(() -> UnicodeEastAsianSpacing.propertyOf(0xD800));
         EastAsianSpacingCoverageTestHelpers.expectArgumentFailure(() -> UnicodeEastAsianSpacing.propertyOf(0xDFFF));
 
-        TracedAssertions.assertEqualsRendered(Std.string(EastAsianSpacingValue.Other),
-            Std.string(CoreTestSupport.expectOk(UnicodeEastAsianSpacing.resolvedForGraphemeCluster("", "zh"), "UnicodeEastAsianSpacing.resolvedForGraphemeCluster")));
-        TracedAssertions.assertEqualsRendered(Std.string(EastAsianSpacingValue.Other),
-            Std.string(CoreTestSupport.expectOk(UnicodeEastAsianSpacing.resolvedForGraphemeCluster("A\u20DD", "zh"), "UnicodeEastAsianSpacing.resolvedForGraphemeCluster")));
-        TracedAssertions.assertEqualsRendered(Std.string(EastAsianSpacingValue.Narrow),
-            Std.string(CoreTestSupport.expectOk(UnicodeEastAsianSpacing.resolvedForGraphemeCluster("!", "zh-CN"), "UnicodeEastAsianSpacing.resolvedForGraphemeCluster")));
-        TracedAssertions.assertEqualsRendered(Std.string(EastAsianSpacingValue.Other),
-            Std.string(CoreTestSupport.expectOk(UnicodeEastAsianSpacing.resolvedForGraphemeCluster("!", "en-US"), "UnicodeEastAsianSpacing.resolvedForGraphemeCluster")));
-        TracedAssertions.assertEqualsRendered(Std.string(EastAsianSpacingValue.Wide),
-            Std.string(CoreTestSupport.expectOk(UnicodeEastAsianSpacing.resolvedForGraphemeCluster("\u4E2D", "zh"), "UnicodeEastAsianSpacing.resolvedForGraphemeCluster")));
-        TracedAssertions.assertEqualsRendered(Std.string(EastAsianSpacingValue.Narrow),
-            Std.string(CoreTestSupport.expectOk(UnicodeEastAsianSpacing.resolvedForGraphemeCluster("A", "zh"), "UnicodeEastAsianSpacing.resolvedForGraphemeCluster")));
-        TracedAssertions.assertEqualsRendered(Std.string(EastAsianSpacingValue.Other),
-            Std.string(CoreTestSupport.expectOk(UnicodeEastAsianSpacing.resolvedForGraphemeCluster("\u0000", "zh"), "UnicodeEastAsianSpacing.resolvedForGraphemeCluster")));
+final actualPropagated14 = ResultTools.propagate(UnicodeEastAsianSpacing.resolvedForGraphemeCluster("", "zh"));
 
-        final emptyEdges:EastAsianSpacingEdges = CoreTestSupport.expectOk(UnicodeEastAsianSpacing.resolvedEdges("", "zh"), "emptyEdges");
+        TracedAssertions.assertEqualsRendered(Std.string(EastAsianSpacingValue.Other),
+            Std.string(actualPropagated14));
+        final actualPropagated15 = ResultTools.propagate(UnicodeEastAsianSpacing.resolvedForGraphemeCluster("A\u20DD", "zh"));
+        TracedAssertions.assertEqualsRendered(Std.string(EastAsianSpacingValue.Other),
+            Std.string(actualPropagated15));
+        final actualPropagated16 = ResultTools.propagate(UnicodeEastAsianSpacing.resolvedForGraphemeCluster("!", "zh-CN"));
+        TracedAssertions.assertEqualsRendered(Std.string(EastAsianSpacingValue.Narrow),
+            Std.string(actualPropagated16));
+        final actualPropagated17 = ResultTools.propagate(UnicodeEastAsianSpacing.resolvedForGraphemeCluster("!", "en-US"));
+        TracedAssertions.assertEqualsRendered(Std.string(EastAsianSpacingValue.Other),
+            Std.string(actualPropagated17));
+        final actualPropagated18 = ResultTools.propagate(UnicodeEastAsianSpacing.resolvedForGraphemeCluster("\u4E2D", "zh"));
+        TracedAssertions.assertEqualsRendered(Std.string(EastAsianSpacingValue.Wide),
+            Std.string(actualPropagated18));
+        final actualPropagated19 = ResultTools.propagate(UnicodeEastAsianSpacing.resolvedForGraphemeCluster("A", "zh"));
+        TracedAssertions.assertEqualsRendered(Std.string(EastAsianSpacingValue.Narrow),
+            Std.string(actualPropagated19));
+        final actualPropagated20 = ResultTools.propagate(UnicodeEastAsianSpacing.resolvedForGraphemeCluster("\u0000", "zh"));
+        TracedAssertions.assertEqualsRendered(Std.string(EastAsianSpacingValue.Other),
+            Std.string(actualPropagated20));
+
+        final emptyEdges:EastAsianSpacingEdges = ResultTools.propagate(UnicodeEastAsianSpacing.resolvedEdges("", "zh"));
         TracedAssertions.assertEqualsRendered(Std.string(EastAsianSpacingValue.Other), Std.string(emptyEdges.leading));
         TracedAssertions.assertEqualsRendered(Std.string(EastAsianSpacingValue.Other), Std.string(emptyEdges.trailing));
         TracedAssertions.assertFalse(emptyEdges.containsWide);
 
-        final mixedEdges:EastAsianSpacingEdges = CoreTestSupport.expectOk(UnicodeEastAsianSpacing.resolvedEdges("\u4E2Da\u6587", "zh"), "mixedEdges");
+        final mixedEdges:EastAsianSpacingEdges = ResultTools.propagate(UnicodeEastAsianSpacing.resolvedEdges("\u4E2Da\u6587", "zh"));
         TracedAssertions.assertEqualsRendered(Std.string(EastAsianSpacingValue.Wide), Std.string(mixedEdges.leading));
         TracedAssertions.assertEqualsRendered(Std.string(EastAsianSpacingValue.Wide), Std.string(mixedEdges.trailing));
         TracedAssertions.assertTrue(mixedEdges.containsWide);
 
-        final westernEdges:EastAsianSpacingEdges = CoreTestSupport.expectOk(UnicodeEastAsianSpacing.resolvedEdges("hello", "en"), "westernEdges");
+        final westernEdges:EastAsianSpacingEdges = ResultTools.propagate(UnicodeEastAsianSpacing.resolvedEdges("hello", "en"));
         TracedAssertions.assertEqualsRendered(Std.string(EastAsianSpacingValue.Narrow), Std.string(westernEdges.leading));
         TracedAssertions.assertEqualsRendered(Std.string(EastAsianSpacingValue.Narrow), Std.string(westernEdges.trailing));
         TracedAssertions.assertFalse(westernEdges.containsWide);
 
+final actualPropagated21 = ResultTools.propagate(UnicodeEastAsianSpacing.resolvedForGraphemeCluster(TestHelpers.surrogateText([0xD83D, 0xDE00]), "zh"));
+
         TracedAssertions.assertEqualsRendered(Std.string(EastAsianSpacingValue.Other),
-            Std.string(CoreTestSupport.expectOk(UnicodeEastAsianSpacing.resolvedForGraphemeCluster(TestHelpers.surrogateText([0xD83D, 0xDE00]), "zh"), "UnicodeEastAsianSpacing.resolvedForGraphemeCluster")));
+            Std.string(actualPropagated21));
+    
+        return Ok(true);
     }
 
     @:test(except = ["swift", "rust"])

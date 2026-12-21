@@ -1,6 +1,4 @@
 package org.tiqian.layout;
-
-import org.tiqian.core.CoreTestSupport;
 import std.Result;
 import org.tiqian.core.*;
 import org.tiqian.shaping.TextShaper;
@@ -9,15 +7,17 @@ import org.tiqian.shaping.TextShaper.ShapingResult;
 import org.tiqian.shaping.TextShaper.ExplainableStubTextShaper;
 import org.tiqian.layout.ParagraphLayoutEngine.ExplainableStubParagraphLayoutEngine;
 
+import org.tiqian.core.LayoutConstraints;
+import org.tiqian.core.TiqianError;
 class R3GeometryTailCoverageTestSupport {
     public static function layout(text:String, ?maxWidth:Float, ?maxLines:Int, ?spans:Array<TextSpan>, ?rubySpans:Array<RubySpan>,
-            ?shaper:TextShaper):LayoutResult {
+            ?shaper:TextShaper):Result<LayoutResult, TiqianError> {
         final width = maxWidth == null ? 320.0 : maxWidth;
         final lines = maxLines == null ? 2147483647 : maxLines;
         final ss = spans == null ? [] : spans;
         final rr = rubySpans == null ? [] : rubySpans;
         final engine = new ExplainableStubParagraphLayoutEngine(null, null, null, null, null, null, null, null, null, null, shaper);
-        return CoreTestSupport.expectOk(engine.layout(new LayoutInput(new TiqianTextContent(text, ss), null, null, CoreTestSupport.layoutConstraints(width, null, lines), null, null, rr)), "layout");
+        return Ok(ResultTools.propagate(engine.layout(new LayoutInput(new TiqianTextContent(text, ss), null, null, ResultTools.propagate(LayoutConstraints.create(width, null, lines)), null, null, rr))));
     }
 
     public static function centeredInkShaper():TextShaper
@@ -28,7 +28,7 @@ class CenteredInkShaper implements TextShaper {
     public function new() {}
 
     public function shape(input:ShapingInput):Result<ShapingResult, org.tiqian.shaping.TextShaper.ShapingError> {
-        final res = ResultTools.try_(new ExplainableStubTextShaper().shape(input));
+        final res = ResultTools.propagate(new ExplainableStubTextShaper().shape(input));
         final runs:Array<GlyphRun> = [];
         for (i in 0...res.glyphRuns.length) {
             final run = res.glyphRuns[i];

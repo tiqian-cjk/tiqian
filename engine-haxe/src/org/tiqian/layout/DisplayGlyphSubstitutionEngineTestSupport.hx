@@ -2,7 +2,6 @@ package org.tiqian.layout;
 
 import org.tiqian.core.TiqianError;
 import org.tiqian.test.trace.TracedAssertions;
-import org.tiqian.core.CoreTestSupport;
 import std.Result;
 import org.tiqian.clreq.*;
 import org.tiqian.core.*;
@@ -15,6 +14,7 @@ import org.tiqian.shaping.TextShaper.ExplainableStubTextShaper;
 import org.tiqian.test.trace.TestTraceRender;
 import std.ReadOnlyArray;
 
+import org.tiqian.core.LayoutConstraints;
 typedef JustifiedDashHit = {dash:Cluster, decision:JustificationDecisionInfo};
 
 class DisplayGlyphSubstitutionEngineTestSupport {
@@ -34,35 +34,35 @@ class DisplayGlyphSubstitutionEngineTestSupport {
         return new ExplainableStubParagraphLayoutEngine(null, null, null, null, null, null, null, null, new LookaheadLineBreaker(), null, shaper);
     }
 
-    public static function layout320(engine:ExplainableStubParagraphLayoutEngine, text:String):LayoutResult {
-        return CoreTestSupport.expectOk(engine.layout(new LayoutInput(new TiqianTextContent(text), null, new ParagraphStyle(null, null, null, Ic.Zero), CoreTestSupport.layoutConstraints(320))), "layout");
+    public static function layout320(engine:ExplainableStubParagraphLayoutEngine, text:String):Result<LayoutResult, TiqianError> {
+        return Ok(ResultTools.propagate(engine.layout(new LayoutInput(new TiqianTextContent(text), null, new ParagraphStyle(null, null, null, Ic.Zero), ResultTools.propagate(LayoutConstraints.create(320))))));
     }
 
-    public static function layout320WithSpans(engine:ExplainableStubParagraphLayoutEngine, text:String, spans:Array<TextSpan>):LayoutResult {
-        return CoreTestSupport.expectOk(engine.layout(new LayoutInput(new TiqianTextContent(text, spans), null, new ParagraphStyle(null, null, null, Ic.Zero),
-            CoreTestSupport.layoutConstraints(320))), "layout");
+    public static function layout320WithSpans(engine:ExplainableStubParagraphLayoutEngine, text:String, spans:Array<TextSpan>):Result<LayoutResult, TiqianError> {
+        return Ok(ResultTools.propagate(engine.layout(new LayoutInput(new TiqianTextContent(text, spans), null, new ParagraphStyle(null, null, null, Ic.Zero),
+            ResultTools.propagate(LayoutConstraints.create(320))))));
     }
 
-    public static function layoutWithoutGrid(engine:ExplainableStubParagraphLayoutEngine, text:String, maxWidth:Float):LayoutResult {
-        return CoreTestSupport.expectOk(engine.layout(new LayoutInput(new TiqianTextContent(text), null,
-            new ParagraphStyle(null, null, null, Ic.Zero, null, null, new LineLengthGrid(false)), CoreTestSupport.layoutConstraints(maxWidth))), "layout");
+    public static function layoutWithoutGrid(engine:ExplainableStubParagraphLayoutEngine, text:String, maxWidth:Float):Result<LayoutResult, TiqianError> {
+        return Ok(ResultTools.propagate(engine.layout(new LayoutInput(new TiqianTextContent(text), null,
+            new ParagraphStyle(null, null, null, Ic.Zero, null, null, new LineLengthGrid(false)), ResultTools.propagate(LayoutConstraints.create(maxWidth))))));
     }
 
-    public static function findJustifiedDashHit(engine:ExplainableStubParagraphLayoutEngine, text:String):JustifiedDashHit {
+    public static function findJustifiedDashHit(engine:ExplainableStubParagraphLayoutEngine, text:String):Result<JustifiedDashHit, TiqianError> {
         var cells = 13;
         while (cells <= 30) {
-            final result = layoutWithoutGrid(engine, text, cells * 16 + 7);
+            final result = ResultTools.propagate(layoutWithoutGrid(engine, text, cells * 16 + 7));
             final dash = singleClusterWithText(result, "\u2014\u2014");
             final found = firstJustificationDecisionCovering(result, dash.range);
             if (found != null && found.allocations.length > 0) {
                 final decision:JustificationDecisionInfo = found;
-                return {dash: dash, decision: decision};
+                return Ok({dash: dash, decision: decision});
             }
             cells++;
         }
         var out:Null<JustifiedDashHit> = null;
         TracedAssertions.assertTrue(false, "findJustifiedDashHit failed: " + Std.string(TiqianError.InvalidState("no width produced a justified line containing the dash")));
-        return out;
+        return Ok(out);
     }
 
     public static function firstClusterWithText(r:LayoutResult, s:String):Cluster {
@@ -271,7 +271,7 @@ class MissingGlyphReportingShaper implements TextShaper {
     }
 
     public function shape(input:ShapingInput):Result<ShapingResult, org.tiqian.shaping.TextShaper.ShapingError> {
-        final res = ResultTools.try_(delegate.shape(input));
+        final res = ResultTools.propagate(delegate.shape(input));
         if (input.displayText.indexOf("\u2E3A") < 0) {
             return Ok(res);
         }
@@ -293,7 +293,7 @@ class UnverifiedCoverageReportingShaper implements TextShaper {
     }
 
     public function shape(input:ShapingInput):Result<ShapingResult, org.tiqian.shaping.TextShaper.ShapingError> {
-        final res = ResultTools.try_(delegate.shape(input));
+        final res = ResultTools.propagate(delegate.shape(input));
         if (input.displayText.indexOf("\u22EF") < 0) {
             return Ok(res);
         }
@@ -322,12 +322,12 @@ class DashInkOverrideShaper implements TextShaper {
     }
 
     public function shape(input:ShapingInput):Result<ShapingResult, org.tiqian.shaping.TextShaper.ShapingError> {
-        final res = ResultTools.try_(delegate.shape(input));
+        final res = ResultTools.propagate(delegate.shape(input));
         if (input.displayText.indexOf("\u2E3A") < 0) {
             return Ok(res);
         }
         if (!fullOverride) {
-            return Ok(new ShapingResult(res.clusters, ResultTools.try_(overrideRuns(res)), res.decisions));
+            return Ok(new ShapingResult(res.clusters, ResultTools.propagate(overrideRuns(res)), res.decisions));
         }
         final clusters:Array<Cluster> = [];
         for (i in 0...res.clusters.length) {
@@ -340,7 +340,7 @@ class DashInkOverrideShaper implements TextShaper {
             decisions.push(new ShapingDecisionInfo(d.range, d.sourceText, d.displayText, d.fontKey, d.glyphCount, overrideAdvance, d.source, d.reason,
                 d.glyphsWithoutInkBounds, d.missingGlyphs, d.resolvedFace, d.script, d.language, d.strategy, d.featureEvidence, d.capabilityIssue));
         }
-        return Ok(new ShapingResult(clusters, ResultTools.try_(overrideRuns(res)), decisions));
+        return Ok(new ShapingResult(clusters, ResultTools.propagate(overrideRuns(res)), decisions));
     }
 
     function overrideRuns(res:ShapingResult):Result<std.ReadOnlyArray<GlyphRun>, org.tiqian.shaping.TextShaper.ShapingError> {

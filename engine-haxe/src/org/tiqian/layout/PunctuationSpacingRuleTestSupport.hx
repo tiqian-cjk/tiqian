@@ -1,6 +1,4 @@
 package org.tiqian.layout;
-
-import org.tiqian.core.CoreTestSupport;
 import org.tiqian.clreq.ClreqPunctuationPolicies;
 import org.tiqian.clreq.PunctuationClass;
 import org.tiqian.clreq.PunctuationGluePlacement;
@@ -16,13 +14,13 @@ class PunctuationSpacingRuleTestSupport {
     public static final builder:PunctuationAtomBuilder = new PunctuationAtomBuilder(PunctuationGluePlacement.MainlandSimplified);
     public static final compressor:PunctuationSpacingCompressor = new PunctuationSpacingCompressor();
 
-    public static function atom(char:String, index:Int):PunctuationAtom {
-        final a = builder.build(char, CoreTestSupport.textRange(index, index + 1), em);
+    public static function atom(char:String, index:Int):Result<PunctuationAtom, TiqianError> {
+        final a = builder.build(char, ResultTools.propagate(TextRange.create(index, index + 1)), em);
         if (a == null)
-            return CoreTestSupport.expectOk(Err(InvalidArgument("atom build returned null for " + char)), "PunctuationSpacingRuleTestSupport.atom");
+            return Ok(ResultTools.propagate(Err(InvalidArgument("atom build returned null for " + char))));
         final polClass = ClreqPunctuationPolicies.classify(char);
         if (polClass == PunctuationClass.Other)
-            return CoreTestSupport.expectOk(Err(InvalidArgument("unexpected punctuation class for " + char)), "PunctuationSpacingRuleTestSupport.atom");
-        return CoreTestSupport.expectOk(Ok(a), "PunctuationSpacingRuleTestSupport.atom");
+            return Ok(ResultTools.propagate(Err(InvalidArgument("unexpected punctuation class for " + char))));
+        return Ok(ResultTools.propagate(Ok(a)));
     }
 }

@@ -1,7 +1,4 @@
 package org.tiqian.layout;
-
-import org.tiqian.core.CoreTestSupport;
-
 import std.Result;
 import org.tiqian.core.Cluster;
 import org.tiqian.core.Glyph;
@@ -20,7 +17,7 @@ class InkBoundsTextShaper implements TextShaper {
     }
 
     public function shape(input:ShapingInput):Result<ShapingResult, org.tiqian.shaping.TextShaper.ShapingError> {
-        final res = ResultTools.try_(delegate.shape(input));
+        final res = ResultTools.propagate(delegate.shape(input));
         final runs:Array<GlyphRun> = [];
         for (i in 0...res.glyphRuns.length) {
             final run = res.glyphRuns[i];
@@ -51,7 +48,7 @@ class MultiGlyphMinMaxShaper implements TextShaper {
     }
 
     public function shape(input:ShapingInput):Result<ShapingResult, org.tiqian.shaping.TextShaper.ShapingError> {
-        final res = ResultTools.try_(delegate.shape(input));
+        final res = ResultTools.propagate(delegate.shape(input));
         final runs:Array<GlyphRun> = [];
         for (i in 0...res.glyphRuns.length) {
             final run = res.glyphRuns[i];

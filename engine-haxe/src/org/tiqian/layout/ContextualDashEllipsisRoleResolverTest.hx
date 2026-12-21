@@ -1,13 +1,13 @@
 package org.tiqian.layout;
-
-import org.tiqian.core.CoreTestSupport;
-
 import org.tiqian.core.*;
 import org.tiqian.font.*;
 import org.tiqian.layout.ParagraphLayoutEngine.ExplainableStubParagraphLayoutEngine;
 import org.tiqian.test.TestHelpers;
 import std.Test;
 
+import org.tiqian.core.LayoutConstraints;
+import org.tiqian.core.TiqianError;
+import std.Result;
 class ContextualDashEllipsisRoleResolverTestSupport {
     public static function role(r:FontRole):String
         return Type.enumConstructor(r);
@@ -61,9 +61,9 @@ class ContextualDashEllipsisRoleResolverTestSupport {
         return "[" + a.join(", ") + "]";
     }
 
-    public static function layout(text:String, ?locale:String, ?spans:Array<TextSpan>):LayoutResult {
-        return CoreTestSupport.expectOk(new ExplainableStubParagraphLayoutEngine().layout(new LayoutInput(new TiqianTextContent(text, spans == null ? [] : spans),
-            new TextStyle(null, null, locale == null ? "zh-Hans" : locale), new ParagraphStyle(null, null, null, Ic.Zero), CoreTestSupport.layoutConstraints(1000.0))), "layout");
+    public static function layout(text:String, ?locale:String, ?spans:Array<TextSpan>):Result<LayoutResult, TiqianError> {
+        return Ok(ResultTools.propagate(new ExplainableStubParagraphLayoutEngine().layout(new LayoutInput(new TiqianTextContent(text, spans == null ? [] : spans),
+            new TextStyle(null, null, locale == null ? "zh-Hans" : locale), new ParagraphStyle(null, null, null, Ic.Zero), ResultTools.propagate(LayoutConstraints.create(1000.0))))));
     }
 
     public static function fontAt(r:LayoutResult, index:Int):Null<FontDecisionInfo> {

@@ -1,5 +1,4 @@
 package org.tiqian.layout;
-import org.tiqian.core.CoreTestSupport;
 import std.Result;
 import org.tiqian.shaping.TextShaper.ShapingIssue;
 
@@ -22,6 +21,9 @@ import std.SortedSet;
 import org.tiqian.font.FontPolicy.FontCandidate;
 import org.tiqian.font.FontPolicy.FontDecision;
 
+import org.tiqian.core.LayoutConstraints;
+import org.tiqian.core.TextRange;
+import org.tiqian.core.TiqianError;
 class ParagraphEmptyHyphenShaper implements TextShaper {
     public var delegate:ExplainableStubTextShaper = new ExplainableStubTextShaper();
 
@@ -41,7 +43,7 @@ class ParagraphMultiClusterShaper implements TextShaper {
     public function new() {}
 
     public function shape(i:ShapingInput):Result<ShapingResult, org.tiqian.shaping.TextShaper.ShapingError> {
-        var r = ResultTools.try_(delegate.shape(i));
+        var r = ResultTools.propagate(delegate.shape(i));
         if (i.range.length <= 1)
             return Ok(r);
         toggle = !toggle;
@@ -71,7 +73,7 @@ class ParagraphWordShaper implements TextShaper {
     public function new() {}
 
     public function shape(i:ShapingInput):Result<ShapingResult, org.tiqian.shaping.TextShaper.ShapingError> {
-        var r = ResultTools.try_(delegate.shape(i));
+        var r = ResultTools.propagate(delegate.shape(i));
         if (i.range.length == 2 && i.text.substring(i.range.start, i.range.end) == "em") {
             var r1:org.tiqian.core.TextRange = null;
             switch (org.tiqian.core.TextRange.create(i.range.start, i.range.start + 1)) {
@@ -98,7 +100,7 @@ class ParagraphEmptyClusterShaper implements TextShaper {
     public function new() {}
 
     public function shape(i:ShapingInput):Result<ShapingResult, org.tiqian.shaping.TextShaper.ShapingError> {
-        var r = ResultTools.try_(delegate.shape(i));
+        var r = ResultTools.propagate(delegate.shape(i));
         if (i.text == "singlecluster" || i.displayText == "singlecluster")
             return Ok(new ShapingResult([], r.glyphRuns, r.decisions));
         return Ok(r);
@@ -268,8 +270,8 @@ class ParagraphTierLoopHyphenator implements Hyphenator {
 }
 
 class ParagraphShapingStageCoverageTestSupport {
-    public static function input(text:String, width:Float, ?spans:Array<LineBreakSpan>):LayoutInput {
-        return new LayoutInput(new TiqianTextContent(text, null, null, spans), null, null, CoreTestSupport.layoutConstraints(width));
+    public static function input(text:String, width:Float, ?spans:Array<LineBreakSpan>):Result<LayoutInput, TiqianError> {
+        return Ok(new LayoutInput(new TiqianTextContent(text, null, null, spans), null, null, ResultTools.propagate(LayoutConstraints.create(width))));
     }
 
     public static function begin(n:String):TestTraceRecorder {
@@ -278,9 +280,11 @@ class ParagraphShapingStageCoverageTestSupport {
         return r;
     }
 
-    public static function layout(e:ExplainableStubParagraphLayoutEngine, text:String, width:Float):Void {
-        var res = CoreTestSupport.expectOk(e.layout(new LayoutInput(new TiqianTextContent(text), null, null, CoreTestSupport.layoutConstraints(width))), "layout");
+    public static function layout(e:ExplainableStubParagraphLayoutEngine, text:String, width:Float):Result<Bool, TiqianError> {
+        var res = ResultTools.propagate(e.layout(new LayoutInput(new TiqianTextContent(text), null, null, ResultTools.propagate(LayoutConstraints.create(width)))));
         TracedAssertions.recordRenderedNotNull(TestTraceRender.cap(res == null ? "null" : Std.string(res)));
+    
+        return Ok(true);
     }
 
     public static function engine(?shaper:TextShaper, ?hyphenator:Hyphenator):ExplainableStubParagraphLayoutEngine {
@@ -294,15 +298,15 @@ class ParagraphShapingStageCoverageTestSupport {
         return new FontDecision(range, candidate(role), role, "r");
 
     public static function paragraph(engine:ExplainableStubParagraphLayoutEngine, input:LayoutInput, text:String, width:Float, role:FontRole,
-            ?italic:Bool = false):ParagraphShapingStageResult {
-        var range = CoreTestSupport.textRange(0, text.length);
+            ?italic:Bool = false):Result<ParagraphShapingStageResult, TiqianError> {
+        var range = ResultTools.propagate(TextRange.create(0, text.length));
         var b = SortedMap.builder();
         b.put(range, decision(range, role));
         var rb = SortedMap.builder();
         var cb = [new ResolvedClusterRange(range, role, false, false)];
-        return ParagraphShapingStage.shapeParagraph(engine, input, text, 16.0, width, cb, b.build(), SortedMap.builder().build(),
+        return Ok(ParagraphShapingStage.shapeParagraph(engine, input, text, 16.0, width, cb, b.build(), SortedMap.builder().build(),
             new org.tiqian.clreq.ClreqPunctuationGlyphSubstitutor(), function(_:Int) return new TextStyle(null, 16.0), function(_:Int) return italic,
-            rb.build());
+            rb.build()));
     }
 
     public static function paragraphRanges(engine:ExplainableStubParagraphLayoutEngine, input:LayoutInput, text:String, width:Float,

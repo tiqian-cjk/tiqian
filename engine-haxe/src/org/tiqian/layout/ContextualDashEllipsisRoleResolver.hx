@@ -46,9 +46,9 @@ class ContextualDashEllipsisRoleResolver {
         }
         if (!hasMark)
             return Ok([]);
-        final strongScriptContext = ResultTools.try_(StrongScriptContextIndex.create(text));
-        final runs = ResultTools.try_(collectRuns(text));
-        final pairResolutions = ResultTools.try_(resolveParentheticalPairs(text, runs, strongScriptContext, actualContext));
+        final strongScriptContext = ResultTools.propagate(StrongScriptContextIndex.create(text));
+        final runs = ResultTools.propagate(collectRuns(text));
+        final pairResolutions = ResultTools.propagate(resolveParentheticalPairs(text, runs, strongScriptContext, actualContext));
         final result:Array<DashEllipsisRoleDecision> = [];
         var ri = 0;
         while (ri < runs.length) {
@@ -72,7 +72,7 @@ class ContextualDashEllipsisRoleResolver {
             final start = index;
             while (index < text.length && isContextualDashOrEllipsis(text.charCodeAt(index)))
                 index++;
-            runs.push(ResultTools.try_(TextRange.create(start, index)));
+            runs.push(ResultTools.propagate(TextRange.create(start, index)));
         }
         return Ok(runs);
     }
@@ -97,7 +97,7 @@ class ContextualDashEllipsisRoleResolver {
         while (index + 1 < runs.length) {
             final first = runs[index];
             final second = runs[index + 1];
-            if (!ResultTools.try_(isParentheticalDashPair(text, first, second))) {
+            if (!ResultTools.propagate(isParentheticalDashPair(text, first, second))) {
                 index++;
                 continue;
             }
@@ -141,7 +141,7 @@ class ContextualDashEllipsisRoleResolver {
         var index = first.end;
         while (index < second.start) {
             final cp = codePointAtCompat(text, index);
-            final isWord = ResultTools.try_(UnicodeWordCharacter.contains(cp));
+            final isWord = ResultTools.propagate(UnicodeWordCharacter.contains(cp));
             if (cp != 0x20 && !isWord)
                 return Ok(false);
             index += charCount(cp);
@@ -263,7 +263,7 @@ private class StrongScriptContextIndex {
         while (scalarStart < text.length) {
             final cp = ContextualDashEllipsisRoleResolver.codePointAtCompat(text, scalarStart);
             final scalarEnd = scalarStart + ContextualDashEllipsisRoleResolver.charCount(cp);
-            currentRole = ResultTools.try_(nextStrongScriptRole(cp, currentRole));
+            currentRole = ResultTools.propagate(nextStrongScriptRole(cp, currentRole));
             var boundary = scalarStart + 1;
             while (boundary <= scalarEnd) {
                 leftRoleBeforeBoundary[boundary] = currentRole;
@@ -276,7 +276,7 @@ private class StrongScriptContextIndex {
         while (scalarEnd > 0) {
             scalarStart = scalarStartBefore(text, scalarEnd);
             final cp = ContextualDashEllipsisRoleResolver.codePointAtCompat(text, scalarStart);
-            currentRole = ResultTools.try_(nextStrongScriptRole(cp, currentRole));
+            currentRole = ResultTools.propagate(nextStrongScriptRole(cp, currentRole));
             var boundary = scalarStart;
             while (boundary < scalarEnd) {
                 rightRoleFromBoundary[boundary] = currentRole;

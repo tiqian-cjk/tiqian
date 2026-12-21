@@ -57,7 +57,7 @@ class ContextualQuoteRoleResolver {
         while (oi < ordered.length) {
             final pair = ordered[oi];
             oi++;
-            final resolution:Resolution = ResultTools.try_(resolvePair(pair, resolvedPairs));
+            final resolution:Resolution = ResultTools.propagate(resolvePair(pair, resolvedPairs));
             resolvedPairs.put(pair.openIndex, resolution.role);
             decisions.push(new QuoteRoleDecision(pair.openIndex, resolution.role, resolution.source, resolution.reason));
             decisions.push(new QuoteRoleDecision(pair.closeIndex, resolution.role, resolution.source, resolution.reason));
@@ -75,7 +75,7 @@ class ContextualQuoteRoleResolver {
         for (index in 0...text.length) {
             if (pairedIndices.has(index) || !isAmbiguousCurlyQuote(text.charCodeAt(index)))
                 continue;
-            final resolution:Resolution = ResultTools.try_(resolveUnmatched(index));
+            final resolution:Resolution = ResultTools.propagate(resolveUnmatched(index));
             decisions.push(new QuoteRoleDecision(index, resolution.role, resolution.source, resolution.reason));
         }
         final sorted = decisions.sortedBy(function(d:QuoteRoleDecision):Int return d.index);
@@ -87,10 +87,10 @@ class ContextualQuoteRoleResolver {
         final enclosingStart:Int = parent == null ? 0 : parent.openIndex + 1;
         final enclosingEnd:Int = parent == null ? text.length : parent.closeIndex;
         final outerEvidence:ScriptEvidence = new ScriptEvidence(this);
-        ResultTools.try_(outerEvidence.addRange(enclosingStart, pair.openIndex));
-        ResultTools.try_(outerEvidence.addRange(pair.closeIndex + 1, enclosingEnd));
+        ResultTools.propagate(outerEvidence.addRange(enclosingStart, pair.openIndex));
+        ResultTools.propagate(outerEvidence.addRange(pair.closeIndex + 1, enclosingEnd));
         final contentEvidence:ScriptEvidence = new ScriptEvidence(this);
-        ResultTools.try_(contentEvidence.addRange(pair.openIndex + 1, pair.closeIndex));
+        ResultTools.propagate(contentEvidence.addRange(pair.openIndex + 1, pair.closeIndex));
 
         if (charAt(pair.openIndex - 1) != null
             && isAsciiSpaceOrTab(charAt(pair.openIndex - 1))
@@ -98,7 +98,7 @@ class ContextualQuoteRoleResolver {
             && !contentEvidence.hasCjk) {
             return Ok(new Resolution(FontRole.WesternText, "DelimitedWesternQuotationRun", "whitespace-delimited-wholly-western-quotation"));
         }
-        if (ResultTools.try_(isNonCjkWordInternalQuotePair(pair))) {
+        if (ResultTools.propagate(isNonCjkWordInternalQuotePair(pair))) {
             return Ok(new Resolution(FontRole.WesternText, "NonCjkWordInternalQuotePair", "non-cjk-word-internal-quotation"));
         }
         final outerRole:Null<FontRole> = outerEvidence.unambiguousRole();
@@ -119,12 +119,12 @@ class ContextualQuoteRoleResolver {
     }
 
     private function resolveUnmatched(index:Int):Result<Resolution, TiqianError> {
-        if (text.charCodeAt(index) == 0x2019 && ResultTools.try_(isNonCjkInWordApostrophe(index)))
+        if (text.charCodeAt(index) == 0x2019 && ResultTools.propagate(isNonCjkInWordApostrophe(index)))
             return Ok(new Resolution(FontRole.WesternText, "NonCjkInWordApostrophe", "non-cjk-in-word-apostrophe"));
-        if (ResultTools.try_(isDigitBoundClosingQuote(index)))
+        if (ResultTools.propagate(isDigitBoundClosingQuote(index)))
             return Ok(new Resolution(FontRole.WesternText, "NumericPrimeUnmatchedQuote", "digit-bound-unmatched-quote-as-prime"));
-        final leftRole:Null<FontRole> = ResultTools.try_(nearestStrongScriptRole(index - 1, -1));
-        final rightRole:Null<FontRole> = ResultTools.try_(nearestStrongScriptRole(index + 1, 1));
+        final leftRole:Null<FontRole> = ResultTools.propagate(nearestStrongScriptRole(index - 1, -1));
+        final rightRole:Null<FontRole> = ResultTools.propagate(nearestStrongScriptRole(index + 1, 1));
         if (isAsciiSpaceOrTab(charAt(index - 1)) && rightRole == FontRole.WesternText)
             return Ok(new Resolution(FontRole.WesternText, "DelimitedUnmatchedWesternQuote", "whitespace-delimited-unmatched-western-quote"));
         if (leftRole != null && (rightRole == null || rightRole == leftRole))
@@ -156,7 +156,7 @@ class ContextualQuoteRoleResolver {
                 && index > 0
                 && isHighSurrogate(text.charCodeAt(index - 1)) ? index - 1 : index;
             final length:Int = codePointLengthAt(scalarStart, text.length);
-            final role:Null<FontRole> = ResultTools.try_(strongScriptRole(scalarStart, length));
+            final role:Null<FontRole> = ResultTools.propagate(strongScriptRole(scalarStart, length));
             if (role != null)
                 return Ok(role);
             index = direction < 0 ? scalarStart - 1 : scalarStart + length;
@@ -205,9 +205,9 @@ class ContextualQuoteRoleResolver {
         final after:Null<Int> = codePointAtOrNull(index + 1);
         if (before == null || after == null)
             return Ok(false);
-        if (!ResultTools.try_(isNonCjkWordCharacter(before)) || !ResultTools.try_(isNonCjkWordCharacter(after)))
+        if (!ResultTools.propagate(isNonCjkWordCharacter(before)) || !ResultTools.propagate(isNonCjkWordCharacter(after)))
             return Ok(false);
-        if (ResultTools.try_(isNonCjkNonNumericWordCharacter(before)))
+        if (ResultTools.propagate(isNonCjkNonNumericWordCharacter(before)))
             return Ok(true);
         return isNonCjkNonNumericWordCharacter(after);
     }
@@ -224,12 +224,12 @@ class ContextualQuoteRoleResolver {
         final after:Null<Int> = codePointAtOrNull(pair.closeIndex + 1);
         if (before == null || after == null)
             return Ok(false);
-        if (!ResultTools.try_(isNonCjkNonNumericWordCharacter(before)) || !ResultTools.try_(isNonCjkNonNumericWordCharacter(after)))
+        if (!ResultTools.propagate(isNonCjkNonNumericWordCharacter(before)) || !ResultTools.propagate(isNonCjkNonNumericWordCharacter(after)))
             return Ok(false);
         var index:Int = pair.openIndex + 1;
         while (index < pair.closeIndex) {
             final codePoint:Null<Int> = codePointAtOrNull(index);
-            if (codePoint == null || !ResultTools.try_(isNonCjkWordCharacter(codePoint)))
+            if (codePoint == null || !ResultTools.propagate(isNonCjkWordCharacter(codePoint)))
                 return Ok(false);
             index += codePoint > 0xFFFF ? 2 : 1;
         }
@@ -237,7 +237,7 @@ class ContextualQuoteRoleResolver {
     }
 
     private function isNonCjkWordCharacter(codePoint:Int):Result<Bool, TiqianError> {
-        if (!ResultTools.try_(UnicodeWordCharacter.contains(codePoint)))
+        if (!ResultTools.propagate(UnicodeWordCharacter.contains(codePoint)))
             return Ok(false);
         switch (UnicodeScriptEvidenceClassifier.classify(codePoint)) {
             case Ok(ev):
@@ -248,7 +248,7 @@ class ContextualQuoteRoleResolver {
     }
 
     private function isNonCjkNonNumericWordCharacter(codePoint:Int):Result<Bool, TiqianError> {
-        if (!ResultTools.try_(isNonCjkWordCharacter(codePoint)) || isFullwidth(codePoint))
+        if (!ResultTools.propagate(isNonCjkWordCharacter(codePoint)) || isFullwidth(codePoint))
             return Ok(false);
         switch (UnicodeNumber.contains(codePoint)) {
             case Ok(v):
@@ -330,7 +330,7 @@ private class ScriptEvidence {
                 continue;
             }
             final length:Int = resolver.codePointLengthAt(index, end);
-            final role:Null<FontRole> = ResultTools.try_(resolver.strongScriptRole(index, length));
+            final role:Null<FontRole> = ResultTools.propagate(resolver.strongScriptRole(index, length));
             if (role == FontRole.CjkPunctuation)
                 hasCjk = true;
             else if (role == FontRole.WesternText)

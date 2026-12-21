@@ -1,7 +1,4 @@
 package org.tiqian.layout;
-
-import org.tiqian.core.CoreTestSupport;
-
 import org.tiqian.core.*;
 import org.tiqian.test.trace.*;
 import org.tiqian.clreq.*;
@@ -11,15 +8,18 @@ import org.tiqian.layout.LineBreaker.LookaheadLineBreaker;
 import org.tiqian.layout.ParagraphLayoutEngine.ExplainableStubParagraphLayoutEngine;
 import org.tiqian.linebreak.Hyphenator.NoHyphenator;
 
+import org.tiqian.core.TextRange;
+import org.tiqian.core.TiqianError;
+import std.Result;
 class AsciiPointMarkKinsokuTest {
-    @:test public static function cjkAttachedAsciiPointMarksCannotStartWrappedLinesAndStayLatin():Void {
+    @:test public static function cjkAttachedAsciiPointMarksCannotStartWrappedLinesAndStayLatin():Result<Bool, TiqianError> {
         final t = new TestTraceRecorder("AsciiPointMarkKinsokuTest");
         t.section("cjkAttachedAsciiPointMarksCannotStartWrappedLinesAndStayLatin");
         for (mi in 0...6) {
             final mark = [",", ".", ":", ";", "!", "?"][mi];
             for (b in AsciiPointMarkKinsokuTestSupport.breakers()) {
                 final text = "中文中文" + mark + "中文";
-                final r = AsciiPointMarkKinsokuTestSupport.layout(text, 64, b.breaker);
+                final r = ResultTools.propagate(AsciiPointMarkKinsokuTestSupport.layout(text, 64, b.breaker));
                 final ls = AsciiPointMarkKinsokuTestSupport.lineTexts(r, text);
                 var starts = false;
                 for (i in 0...ls.length)
@@ -40,14 +40,16 @@ class AsciiPointMarkKinsokuTest {
                 TracedAssertions.assertEqualsString("AttachedAsciiPointMarkKinsoku", c == null ? "<no contextual kinsoku decision>" : c.reason);
             }
         }
+    
+        return Ok(true);
     }
 
-    @:test public static function leadingPointMarkRunIsSplitFromFollowingWesternText():Void {
+    @:test public static function leadingPointMarkRunIsSplitFromFollowingWesternText():Result<Bool, TiqianError> {
         final t = new TestTraceRecorder("AsciiPointMarkKinsokuTest");
         t.section("leadingPointMarkRunIsSplitFromFollowingWesternText");
         final text = "中文,anyway继续";
         for (b in AsciiPointMarkKinsokuTestSupport.breakers()) {
-            final r = AsciiPointMarkKinsokuTestSupport.layout(text, 64, b.breaker);
+            final r = ResultTools.propagate(AsciiPointMarkKinsokuTestSupport.layout(text, 64, b.breaker));
             final ls = AsciiPointMarkKinsokuTestSupport.lineTexts(r, text);
             var st = false;
             for (i in 0...ls.length)
@@ -60,24 +62,28 @@ class AsciiPointMarkKinsokuTest {
                 b.label + " Latin decision: " + AsciiPointMarkKinsokuTestSupport.renderFonts(r.debug.fontDecisions));
             TracedAssertions.assertFalse(AsciiPointMarkKinsokuTestSupport.hasCluster(r, ",anyway"), b.label + " bound the word to the comma");
         }
+    
+        return Ok(true);
     }
 
-    @:test public static function LatinTokensAndAmbiguousAsciiCharactersKeepExistingSegmentation():Void {
+    @:test public static function LatinTokensAndAmbiguousAsciiCharactersKeepExistingSegmentation():Result<Bool, TiqianError> {
         final t = new TestTraceRecorder("AsciiPointMarkKinsokuTest");
         t.section("LatinTokensAndAmbiguousAsciiCharactersKeepExistingSegmentation");
-        final r = AsciiPointMarkKinsokuTestSupport.layout("foo,bar 1,234 50% \"quoted\"", 1000, new GreedyLineBreaker());
+        final r = ResultTools.propagate(AsciiPointMarkKinsokuTestSupport.layout("foo,bar 1,234 50% \"quoted\"", 1000, new GreedyLineBreaker()));
         for (x in ["foo,bar", "1,234", "50%", "\"quoted\""])
             TracedAssertions.assertTrue(AsciiPointMarkKinsokuTestSupport.hasCluster(r, x));
         var q = AsciiPointMarkKinsokuTestSupport.forbiddenFor(r, "\"quoted\"");
         TracedAssertions.assertEqualsStringArray(["LineStart", "LineEnd"], q);
+    
+        return Ok(true);
     }
 
-    @:test public static function pointMarkSplitFromAnOverlongLatinTokenStillCannotStartALine():Void {
+    @:test public static function pointMarkSplitFromAnOverlongLatinTokenStillCannotStartALine():Result<Bool, TiqianError> {
         final t = new TestTraceRecorder("AsciiPointMarkKinsokuTest");
         t.section("pointMarkSplitFromAnOverlongLatinTokenStillCannotStartALine");
         for (w in [32.0, 36.0, 40.0, 48.0])
             for (b in AsciiPointMarkKinsokuTestSupport.breakers()) {
-                final r = AsciiPointMarkKinsokuTestSupport.layout("anyway,你", w, b.breaker);
+                final r = ResultTools.propagate(AsciiPointMarkKinsokuTestSupport.layout("anyway,你", w, b.breaker));
                 var x = false;
                 for (s in AsciiPointMarkKinsokuTestSupport.lineTexts(r, "anyway,你"))
                     if (StringTools.startsWith(s, ","))
@@ -89,13 +95,15 @@ class AsciiPointMarkKinsokuTest {
                     + " lines: "
                     + AsciiPointMarkKinsokuTestSupport.renderStrings(AsciiPointMarkKinsokuTestSupport.lineTexts(r, "anyway,你")));
             }
+    
+        return Ok(true);
     }
 
-    @:test public static function pointMarkExposedByASecondStageLatinCutIsSplitFromItsSuffix():Void {
+    @:test public static function pointMarkExposedByASecondStageLatinCutIsSplitFromItsSuffix():Result<Bool, TiqianError> {
         final t = new TestTraceRecorder("AsciiPointMarkKinsokuTest");
         t.section("pointMarkExposedByASecondStageLatinCutIsSplitFromItsSuffix");
         for (b in AsciiPointMarkKinsokuTestSupport.breakers()) {
-            final r = AsciiPointMarkKinsokuTestSupport.layout(".,A中", 32, b.breaker);
+            final r = ResultTools.propagate(AsciiPointMarkKinsokuTestSupport.layout(".,A中", 32, b.breaker));
             var x = false;
             for (s in AsciiPointMarkKinsokuTestSupport.lineTexts(r, ".,A中"))
                 if (StringTools.startsWith(s, ","))
@@ -108,14 +116,16 @@ class AsciiPointMarkKinsokuTest {
                 b.label + " clusters: " + AsciiPointMarkKinsokuTestSupport.renderClusters(r.clusters));
             TracedAssertions.assertFalse(AsciiPointMarkKinsokuTestSupport.hasCluster(r, ",A"), b.label + " kept the post-cut suffix attached");
         }
+    
+        return Ok(true);
     }
 
-    @:test public static function impossibleMeasureHangsThePointMarkInsteadOfLeavingItAtLineStart():Void {
+    @:test public static function impossibleMeasureHangsThePointMarkInsteadOfLeavingItAtLineStart():Result<Bool, TiqianError> {
         final t = new TestTraceRecorder("AsciiPointMarkKinsokuTest");
         t.section("impossibleMeasureHangsThePointMarkInsteadOfLeavingItAtLineStart");
         for (w in [1.0, 8.0, 15.0, 23.0, 31.0])
             for (b in AsciiPointMarkKinsokuTestSupport.breakers()) {
-                final r = AsciiPointMarkKinsokuTestSupport.layout("中,文", w, b.breaker);
+                final r = ResultTools.propagate(AsciiPointMarkKinsokuTestSupport.layout("中,文", w, b.breaker));
                 var x = false;
                 for (s in AsciiPointMarkKinsokuTestSupport.lineTexts(r, "中,文"))
                     if (StringTools.startsWith(s, ","))
@@ -138,39 +148,45 @@ class AsciiPointMarkKinsokuTest {
                     + " repairs: "
                     + AsciiPointMarkKinsokuTestSupport.renderLineDecisions(r.debug.lineDecisions));
             }
+    
+        return Ok(true);
     }
 
-    @:test public static function firstLineIndentUsesTheSameImpossibleMeasureFallback():Void {
+    @:test public static function firstLineIndentUsesTheSameImpossibleMeasureFallback():Result<Bool, TiqianError> {
         final t = new TestTraceRecorder("AsciiPointMarkKinsokuTest");
         t.section("firstLineIndentUsesTheSameImpossibleMeasureFallback");
         for (b in AsciiPointMarkKinsokuTestSupport.breakers()) {
-            final r = AsciiPointMarkKinsokuTestSupport.layoutWithoutExplicitIndent("中,文", 32, b.breaker);
+            final r = ResultTools.propagate(AsciiPointMarkKinsokuTestSupport.layoutWithoutExplicitIndent("中,文", 32, b.breaker));
             TracedAssertions.assertTrue(!StringTools.startsWith(AsciiPointMarkKinsokuTestSupport.lineTexts(r, "中,文")[0], ","),
                 b.label + " lines: " + AsciiPointMarkKinsokuTestSupport.renderStrings(AsciiPointMarkKinsokuTestSupport.lineTexts(r, "中,文")));
             TracedAssertions.assertEqualsString("AttachedAsciiPointMarkImpossibleMeasureHang",
                 AsciiPointMarkKinsokuTestSupport.contextual(r, null).impossibleMeasureFallback, b.label + " adaptive first-line indent");
         }
+    
+        return Ok(true);
     }
 
-    @:test public static function lineBreakGeometryIncludesBopomofoSpreadWhenChoosingTheFallback():Void {
+    @:test public static function lineBreakGeometryIncludesBopomofoSpreadWhenChoosingTheFallback():Result<Bool, TiqianError> {
         final t = new TestTraceRecorder("AsciiPointMarkKinsokuTest");
         t.section("lineBreakGeometryIncludesBopomofoSpreadWhenChoosingTheFallback");
         for (b in AsciiPointMarkKinsokuTestSupport.breakers()) {
-            final r = AsciiPointMarkKinsokuTestSupport.layout("中,文", 32, b.breaker, null, null, null,
-                [new RubySpan(CoreTestSupport.textRange(0, 1), "ㄅ", RubyKind.Bopomofo, "zh-TW")]);
+            final r = ResultTools.propagate(AsciiPointMarkKinsokuTestSupport.layout("中,文", 32, b.breaker, null, null, null,
+                [new RubySpan(ResultTools.propagate(TextRange.create(0, 1)), "ㄅ", RubyKind.Bopomofo, "zh-TW")]));
             TracedAssertions.assertTrue(!StringTools.startsWith(AsciiPointMarkKinsokuTestSupport.lineTexts(r, "中,文")[0], ","),
                 b.label + " lines: " + AsciiPointMarkKinsokuTestSupport.renderStrings(AsciiPointMarkKinsokuTestSupport.lineTexts(r, "中,文")));
             TracedAssertions.assertEqualsString("AttachedAsciiPointMarkImpossibleMeasureHang",
                 AsciiPointMarkKinsokuTestSupport.contextual(r, null).impossibleMeasureFallback, b.label + " must use post-spread line-break geometry");
         }
+    
+        return Ok(true);
     }
 
-    @:test public static function styledPointMarkRunCanExtendOneImpossibleMeasureHang():Void {
+    @:test public static function styledPointMarkRunCanExtendOneImpossibleMeasureHang():Result<Bool, TiqianError> {
         final t = new TestTraceRecorder("AsciiPointMarkKinsokuTest");
         t.section("styledPointMarkRunCanExtendOneImpossibleMeasureHang");
         for (b in AsciiPointMarkKinsokuTestSupport.breakers()) {
-            final r = AsciiPointMarkKinsokuTestSupport.layout("中!,文", 15, b.breaker, null, null, null, null,
-                [new TextSpan(CoreTestSupport.textRange(2, 3), new TextStyle(null, null, null, 700))]);
+            final r = ResultTools.propagate(AsciiPointMarkKinsokuTestSupport.layout("中!,文", 15, b.breaker, null, null, null, null,
+                [new TextSpan(ResultTools.propagate(TextRange.create(2, 3)), new TextStyle(null, null, null, 700))]));
             var x = false;
             for (s in AsciiPointMarkKinsokuTestSupport.lineTexts(r, "中!,文"))
                 if (StringTools.startsWith(s, "!") || StringTools.startsWith(s, ","))
@@ -195,13 +211,15 @@ class AsciiPointMarkKinsokuTest {
                     expectedAdvance += r.clusters[i].advance;
             TracedAssertions.assertEqualsFloat(expectedAdvance, hangingAdvance, b.label + " run advance");
         }
+    
+        return Ok(true);
     }
 
-    @:test public static function contextualRunCanExtendAProfileHangOnlyWithinTheSameProtectedGroup():Void {
+    @:test public static function contextualRunCanExtendAProfileHangOnlyWithinTheSameProtectedGroup():Result<Bool, TiqianError> {
         final t = new TestTraceRecorder("AsciiPointMarkKinsokuTest");
         t.section("contextualRunCanExtendAProfileHangOnlyWithinTheSameProtectedGroup");
         for (b in AsciiPointMarkKinsokuTestSupport.breakers()) {
-            final r = AsciiPointMarkKinsokuTestSupport.layout("中，,文", 15, b.breaker, null, HangingPunctuationStyle.PauseStops);
+            final r = ResultTools.propagate(AsciiPointMarkKinsokuTestSupport.layout("中，,文", 15, b.breaker, null, HangingPunctuationStyle.PauseStops));
             var x = false;
             for (s in AsciiPointMarkKinsokuTestSupport.lineTexts(r, "中，,文"))
                 if (StringTools.startsWith(s, ",") || StringTools.startsWith(s, "，"))
@@ -211,13 +229,15 @@ class AsciiPointMarkKinsokuTest {
             TracedAssertions.assertEqualsString("AttachedAsciiPointMarkImpossibleMeasureHang",
                 AsciiPointMarkKinsokuTestSupport.contextual(r, null).impossibleMeasureFallback, b.label + " contextual extension");
         }
+    
+        return Ok(true);
     }
 
-    @:test public static function adjacentImpossibleGroupsDoNotShareHangProvenance():Void {
+    @:test public static function adjacentImpossibleGroupsDoNotShareHangProvenance():Result<Bool, TiqianError> {
         final t = new TestTraceRecorder("AsciiPointMarkKinsokuTest");
         t.section("adjacentImpossibleGroupsDoNotShareHangProvenance");
         for (b in AsciiPointMarkKinsokuTestSupport.breakers()) {
-            final r = AsciiPointMarkKinsokuTestSupport.layout("中!，?", 15, b.breaker, null, HangingPunctuationStyle.PauseStops);
+            final r = ResultTools.propagate(AsciiPointMarkKinsokuTestSupport.layout("中!，?", 15, b.breaker, null, HangingPunctuationStyle.PauseStops));
             var n = 0;
             for (i in 0...r.lines.length)
                 if (r.lines[i].hangingPunctuationAdvance > 0)
@@ -231,26 +251,30 @@ class AsciiPointMarkKinsokuTest {
             TracedAssertions.assertTrue(!x,
                 b.label + " lines: " + AsciiPointMarkKinsokuTestSupport.renderStrings(AsciiPointMarkKinsokuTestSupport.lineTexts(r, "中!，?")));
         }
+    
+        return Ok(true);
     }
 
-    @:test public static function compressedClosingAndPointMarkPairDoesNotReportAnUnusedHangFallback():Void {
+    @:test public static function compressedClosingAndPointMarkPairDoesNotReportAnUnusedHangFallback():Result<Bool, TiqianError> {
         final t = new TestTraceRecorder("AsciiPointMarkKinsokuTest");
         t.section("compressedClosingAndPointMarkPairDoesNotReportAnUnusedHangFallback");
         for (b in AsciiPointMarkKinsokuTestSupport.breakers()) {
-            final r = AsciiPointMarkKinsokuTestSupport.layout("）,文", 24, b.breaker, null, null, null, null, null, new LineLengthGrid(false));
+            final r = ResultTools.propagate(AsciiPointMarkKinsokuTestSupport.layout("）,文", 24, b.breaker, null, null, null, null, null, new LineLengthGrid(false)));
             TracedAssertions.assertEqualsString("）,", AsciiPointMarkKinsokuTestSupport.lineTexts(r, "）,文")[0],
                 b.label + " lines: " + AsciiPointMarkKinsokuTestSupport.renderStrings(AsciiPointMarkKinsokuTestSupport.lineTexts(r, "）,文")));
             TracedAssertions.assertTrue(!AsciiPointMarkKinsokuTestSupport.hasRepair(r, "Hang"),
                 b.label + " repairs: " + AsciiPointMarkKinsokuTestSupport.renderLineDecisions(r.debug.lineDecisions));
             TracedAssertions.assertEqualsNullableString(null, AsciiPointMarkKinsokuTestSupport.contextual(r, null).impossibleMeasureFallback);
         }
+    
+        return Ok(true);
     }
 
-    @:test public static function kinsokuNoneDisablesClreqButKeepsTheUax14AsciiPointMarkBoundary():Void {
+    @:test public static function kinsokuNoneDisablesClreqButKeepsTheUax14AsciiPointMarkBoundary():Result<Bool, TiqianError> {
         final t = new TestTraceRecorder("AsciiPointMarkKinsokuTest");
         t.section("kinsokuNoneDisablesClreqButKeepsTheUax14AsciiPointMarkBoundary");
         for (b in AsciiPointMarkKinsokuTestSupport.breakers()) {
-            final r = AsciiPointMarkKinsokuTestSupport.layout("中文中文,中文", 64, b.breaker, KinsokuLevel.None);
+            final r = ResultTools.propagate(AsciiPointMarkKinsokuTestSupport.layout("中文中文,中文", 64, b.breaker, KinsokuLevel.None));
             var x = false;
             for (s in AsciiPointMarkKinsokuTestSupport.lineTexts(r, "中文中文,中文"))
                 if (StringTools.startsWith(s, ","))
@@ -260,14 +284,16 @@ class AsciiPointMarkKinsokuTest {
             final d = AsciiPointMarkKinsokuTestSupport.contextualByText(r, ",");
             TracedAssertions.assertEqualsString("Uax14WesternPunctuationBoundary:LB15d", d == null ? "<no contextual kinsoku decision>" : d.reason, b.label);
         }
+    
+        return Ok(true);
     }
 
-    @:test public static function authoredWhitespaceAndMandatoryBreakDoNotCreateContextualKinsoku():Void {
+    @:test public static function authoredWhitespaceAndMandatoryBreakDoNotCreateContextualKinsoku():Result<Bool, TiqianError> {
         final t = new TestTraceRecorder("AsciiPointMarkKinsokuTest");
         t.section("authoredWhitespaceAndMandatoryBreakDoNotCreateContextualKinsoku");
         for (text in ["中\n,文", ",中文"])
             for (b in AsciiPointMarkKinsokuTestSupport.breakers()) {
-                final r = AsciiPointMarkKinsokuTestSupport.layout(text, 1000, b.breaker);
+                final r = ResultTools.propagate(AsciiPointMarkKinsokuTestSupport.layout(text, 1000, b.breaker));
                 TracedAssertions.assertTrue(r.debug.contextualKinsokuDecisions.length == 0,
                     b.label
                     + " text="
@@ -276,17 +302,19 @@ class AsciiPointMarkKinsokuTest {
                     + AsciiPointMarkKinsokuTestSupport.renderContextual(r.debug.contextualKinsokuDecisions));
             }
         for (b in AsciiPointMarkKinsokuTestSupport.breakers()) {
-            final r = AsciiPointMarkKinsokuTestSupport.layout("中 ,文", 1000, b.breaker);
+            final r = ResultTools.propagate(AsciiPointMarkKinsokuTestSupport.layout("中 ,文", 1000, b.breaker));
             final d = AsciiPointMarkKinsokuTestSupport.contextualByText(r, ",");
             TracedAssertions.assertEqualsString("Uax14WesternPunctuationBoundary:LB15d", d == null ? "<no contextual kinsoku decision>" : d.reason, b.label);
         }
+    
+        return Ok(true);
     }
 
-    @:test public static function mandatoryBreakControlAfterAHungPointMarkStaysInTheTrailingSuffix():Void {
+    @:test public static function mandatoryBreakControlAfterAHungPointMarkStaysInTheTrailingSuffix():Result<Bool, TiqianError> {
         final t = new TestTraceRecorder("AsciiPointMarkKinsokuTest");
         t.section("mandatoryBreakControlAfterAHungPointMarkStaysInTheTrailingSuffix");
         for (b in AsciiPointMarkKinsokuTestSupport.breakers()) {
-            final r = AsciiPointMarkKinsokuTestSupport.layout("中,\n文", 15, b.breaker);
+            final r = ResultTools.propagate(AsciiPointMarkKinsokuTestSupport.layout("中,\n文", 15, b.breaker));
             var x = false;
             for (s in AsciiPointMarkKinsokuTestSupport.lineTexts(r, "中,\n文"))
                 if (StringTools.startsWith(s, ","))
@@ -296,14 +324,16 @@ class AsciiPointMarkKinsokuTest {
             TracedAssertions.assertEqualsString("AttachedAsciiPointMarkImpossibleMeasureHang",
                 AsciiPointMarkKinsokuTestSupport.contextual(r, null).impossibleMeasureFallback);
         }
+    
+        return Ok(true);
     }
 
-    @:test public static function reportedRealWorldParagraphNeverWrapsDirectlyBeforeAnAsciiComma():Void {
+    @:test public static function reportedRealWorldParagraphNeverWrapsDirectlyBeforeAnAsciiComma():Result<Bool, TiqianError> {
         final t = new TestTraceRecorder("AsciiPointMarkKinsokuTest");
         t.section("reportedRealWorldParagraphNeverWrapsDirectlyBeforeAnAsciiComma");
         for (w in [36.0, 40.0, 160.0, 240.0, 320.0])
             for (b in AsciiPointMarkKinsokuTestSupport.breakers()) {
-                final r = AsciiPointMarkKinsokuTestSupport.layout(AsciiPointMarkKinsokuTestSupport.REPORTED_PARAGRAPH, w, b.breaker);
+                final r = ResultTools.propagate(AsciiPointMarkKinsokuTestSupport.layout(AsciiPointMarkKinsokuTestSupport.REPORTED_PARAGRAPH, w, b.breaker));
                 var x = false;
                 for (s in AsciiPointMarkKinsokuTestSupport.lineTexts(r, AsciiPointMarkKinsokuTestSupport.REPORTED_PARAGRAPH))
                     if (StringTools.startsWith(s, ","))
@@ -316,6 +346,8 @@ class AsciiPointMarkKinsokuTest {
                     + AsciiPointMarkKinsokuTestSupport.joinLines(AsciiPointMarkKinsokuTestSupport.lineTexts(r,
                         AsciiPointMarkKinsokuTestSupport.REPORTED_PARAGRAPH)));
             }
+    
+        return Ok(true);
     }
 
     public static function flushTestTrace():Void {

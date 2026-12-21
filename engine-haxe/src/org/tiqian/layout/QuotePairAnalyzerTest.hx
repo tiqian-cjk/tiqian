@@ -1,6 +1,4 @@
 package org.tiqian.layout;
-
-import org.tiqian.core.CoreTestSupport;
 import org.tiqian.core.TextRange;
 import org.tiqian.font.CjkFontRoleClassifier;
 import org.tiqian.font.FontRole;
@@ -10,6 +8,8 @@ import org.tiqian.layout.QuotePairAnalyzer.QuoteType;
 import org.tiqian.test.trace.TestTraceRecorder;
 import org.tiqian.test.trace.TracedAssertions;
 
+import org.tiqian.core.TiqianError;
+import std.Result;
 class QuotePairAnalyzerTest {
     @:test public static function matchesDoubleQuotePair():Void {
         QuotePairAnalyzerTestSupport.rec("matchesDoubleQuotePair");
@@ -54,7 +54,7 @@ class QuotePairAnalyzerTest {
         TracedAssertions.assertEqualsQuotePairArray([new QuotePair(0, 7, QuoteType.Single)], QuotePairAnalyzerTestSupport.analyzeOk(t));
     }
 
-    @:test public static function contractionInsideCjkSingleQuotesKeepsApostropheLatin():Void {
+    @:test public static function contractionInsideCjkSingleQuotesKeepsApostropheLatin():Result<Bool, TiqianError> {
         QuotePairAnalyzerTestSupport.rec("contractionInsideCjkSingleQuotesKeepsApostropheLatin");
         var t = "\u4E2D\u2018that\u2019s\u2019\u4E2D";
         var r = QuotePairAnalyzerTestSupport.classifyPairsOk(t, QuotePairAnalyzerTestSupport.analyzeOk(t));
@@ -62,7 +62,9 @@ class QuotePairAnalyzerTest {
         TracedAssertions.assertEqualsFontRole(FontRole.CjkPunctuation, r.get(1));
         TracedAssertions.assertEqualsFontRole(FontRole.CjkPunctuation, r.get(std.UString.count(t) - 2));
         TracedAssertions.assertEqualsFontRole(FontRole.WesternText, r.get(6));
-        TracedAssertions.assertEqualsFontRole(FontRole.WesternText, c.classify(t, CoreTestSupport.textRange(6, 7)));
+        TracedAssertions.assertEqualsFontRole(FontRole.WesternText, c.classify(t, ResultTools.propagate(TextRange.create(6, 7))));
+    
+        return Ok(true);
     }
 
     @:test public static function inWordApostropheMatrixDoesNotConsumeOuterQuotePairs():Void {

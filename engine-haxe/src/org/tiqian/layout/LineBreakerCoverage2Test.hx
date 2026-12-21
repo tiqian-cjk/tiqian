@@ -3,9 +3,6 @@ package org.tiqian.layout;
 import org.tiqian.core.TiqianError;
 
 import std.Result;
-
-import org.tiqian.layout.LayoutTestSupport;
-import org.tiqian.core.CoreTestSupport;
 import org.tiqian.core.Cluster;
 import org.tiqian.core.IntRange;
 import org.tiqian.core.LineEndReason;
@@ -30,12 +27,12 @@ class LineBreakerCoverage2Test {
         TracedAssertions.assertEqualsString("custom", breaker.strategyName);
     }
 
-    @:test public static function testLookaheadLineBreakerPreconditions():Void {
+    @:test public static function testLookaheadLineBreakerPreconditions():Result<Bool, TiqianError> {
         final testTrace = new TestTraceRecorder("LineBreakerCoverage2Test");
         testTrace.section("testLookaheadLineBreakerPreconditions");
-        final clusters = LineBreakerCoverage2TestSupport.hanClusters(2);
+        final clusters = ResultTools.propagate(LineBreakerCoverage2TestSupport.hanClusters(2));
         TracedAssertions.assertFailsWith(null, function() {
-            return new LookaheadLineBreaker().breakLines(LineBreakerCoverage2TestSupport.hanClusters(1), clusters, 100.0);
+            return new LookaheadLineBreaker().breakLines(ResultTools.propagate(LineBreakerCoverage2TestSupport.hanClusters(1)), clusters, 100.0);
         });
         TracedAssertions.assertFailsWith(null, function() {
             return new LookaheadLineBreaker(-1).breakLines(clusters, clusters, 100.0);
@@ -43,63 +40,71 @@ class LineBreakerCoverage2Test {
         TracedAssertions.assertFailsWith(null, function() {
             return new LookaheadLineBreaker(null, -1).breakLines(clusters, clusters, 100.0);
         });
+    
+        return Ok(true);
     }
 
-    @:test public static function testLookaheadCandidateFilteringWithNonRenderingControlClusters():Void {
+    @:test public static function testLookaheadCandidateFilteringWithNonRenderingControlClusters():Result<Bool, TiqianError> {
         final testTrace = new TestTraceRecorder("LineBreakerCoverage2Test");
         testTrace.section("testLookaheadCandidateFilteringWithNonRenderingControlClusters");
         final clusters = [
-            LineBreakerCoverage2TestSupport.cluster(0, "\u200B", 0.0),
-            LineBreakerCoverage2TestSupport.cluster(1, "A", 20.0),
-            LineBreakerCoverage2TestSupport.cluster(2, "B", 20.0)
+            ResultTools.propagate(LineBreakerCoverage2TestSupport.cluster(0, "\u200B", 0.0)),
+            ResultTools.propagate(LineBreakerCoverage2TestSupport.cluster(1, "A", 20.0)),
+            ResultTools.propagate(LineBreakerCoverage2TestSupport.cluster(2, "B", 20.0))
         ];
-        final solution = CoreTestSupport.expectOk(new LookaheadLineBreaker(2).breakLines(clusters, clusters, 25.0, null, null, 0.0, null, null, null, null, null, null, null, null,
-            0.0, false, 1.0, null, LineBreakerCoverage2TestSupport.ints([0])), "LineBreakerCoverage2Test.hx:52");
+        final solution = ResultTools.propagate(new LookaheadLineBreaker(2).breakLines(clusters, clusters, 25.0, null, null, 0.0, null, null, null, null, null, null, null, null,
+            0.0, false, 1.0, null, LineBreakerCoverage2TestSupport.ints([0])));
         TracedAssertions.assertTrue(solution.lines.length > 0);
         TracedAssertions.assertEqualsIntRange(new IntRange(0, 1), solution.lines[0].clusterRange);
+    
+        return Ok(true);
     }
 
-    @:test public static function testLookaheadHardBreakAtEndAndMiddle():Void {
+    @:test public static function testLookaheadHardBreakAtEndAndMiddle():Result<Bool, TiqianError> {
         final testTrace = new TestTraceRecorder("LineBreakerCoverage2Test");
         testTrace.section("testLookaheadHardBreakAtEndAndMiddle");
-        final endSolution = CoreTestSupport.expectOk(new LookaheadLineBreaker(1).breakLines(LineBreakerCoverage2TestSupport.hanClusters(2),
-            LineBreakerCoverage2TestSupport.hanClusters(2), 20.0, null, null, 0.0, null, null, null, null, null, null, null, null, 0.0, false, 1.0,
-            LineBreakerCoverage2TestSupport.ints([1])), "LineBreakerCoverage2Test.hx:61");
+        final endSolution = ResultTools.propagate(new LookaheadLineBreaker(1).breakLines(ResultTools.propagate(LineBreakerCoverage2TestSupport.hanClusters(2)),
+            ResultTools.propagate(LineBreakerCoverage2TestSupport.hanClusters(2)), 20.0, null, null, 0.0, null, null, null, null, null, null, null, null, 0.0, false, 1.0,
+            LineBreakerCoverage2TestSupport.ints([1])));
         TracedAssertions.assertEqualsInt(2, endSolution.lines.length);
         TracedAssertions.assertEqualsIntRange(new IntRange(0, 1), endSolution.lines[0].clusterRange);
         TracedAssertions.assertEqualsEnum(LineEndReason.MandatoryBreak, endSolution.lines[0].endReason);
         TracedAssertions.assertEqualsIntRange(new IntRange(1, 0), endSolution.lines[1].clusterRange);
         TracedAssertions.assertEqualsEnum(LineEndReason.ParagraphEnd, endSolution.lines[1].endReason);
 
-        final middleSolution = CoreTestSupport.expectOk(new LookaheadLineBreaker(1).breakLines(LineBreakerCoverage2TestSupport.hanClusters(3),
-            LineBreakerCoverage2TestSupport.hanClusters(3), 20.0, null, null, 0.0, null, null, null, null, null, null, null, null, 0.0, false, 1.0,
-            LineBreakerCoverage2TestSupport.ints([0])), "LineBreakerCoverage2Test.hx:70");
+        final middleSolution = ResultTools.propagate(new LookaheadLineBreaker(1).breakLines(ResultTools.propagate(LineBreakerCoverage2TestSupport.hanClusters(3)),
+            ResultTools.propagate(LineBreakerCoverage2TestSupport.hanClusters(3)), 20.0, null, null, 0.0, null, null, null, null, null, null, null, null, 0.0, false, 1.0,
+            LineBreakerCoverage2TestSupport.ints([0])));
         TracedAssertions.assertEqualsInt(3, middleSolution.lines.length);
         TracedAssertions.assertEqualsIntRange(new IntRange(0, 0), middleSolution.lines[0].clusterRange);
         TracedAssertions.assertEqualsEnum(LineEndReason.MandatoryBreak, middleSolution.lines[0].endReason);
 
         final oversized = [
-            LineBreakerCoverage2TestSupport.cluster(0, "A", 50.0),
-            LineBreakerCoverage2TestSupport.cluster(1, "B", 10.0)
+            ResultTools.propagate(LineBreakerCoverage2TestSupport.cluster(0, "A", 50.0)),
+            ResultTools.propagate(LineBreakerCoverage2TestSupport.cluster(1, "B", 10.0))
         ];
-        final oversizedSolution = CoreTestSupport.expectOk(new LookaheadLineBreaker(1).breakLines(oversized, oversized, 20.0, null, null, 0.0, null, null, null, null, null, null,
-            null, null, 0.0, false, 1.0, LineBreakerCoverage2TestSupport.ints([0])), "LineBreakerCoverage2Test.hx:81");
+        final oversizedSolution = ResultTools.propagate(new LookaheadLineBreaker(1).breakLines(oversized, oversized, 20.0, null, null, 0.0, null, null, null, null, null, null,
+            null, null, 0.0, false, 1.0, LineBreakerCoverage2TestSupport.ints([0])));
         TracedAssertions.assertEqualsInt(2, oversizedSolution.lines.length);
+    
+        return Ok(true);
     }
 
-    @:test public static function testLineCandidateEndsWithProgressiveBreak():Void {
+    @:test public static function testLineCandidateEndsWithProgressiveBreak():Result<Bool, TiqianError> {
         final testTrace = new TestTraceRecorder("LineBreakerCoverage2Test");
         testTrace.section("testLineCandidateEndsWithProgressiveBreak");
-        final c = LayoutTestSupport.lineCandidate(new IntRange(0, 1), CoreTestSupport.textRange(0, 2), 32.0, 32.0, LineEndReason.AutoWrap);
-        final opp = new ProgressiveBreakOpportunity(ProgressiveBreakTier.Syllable, CoreTestSupport.textRange(0, 4));
+        final c = ResultTools.propagate(LineCandidate.create(new IntRange(0, 1), ResultTools.propagate(TextRange.create(0, 2)), 32.0, 32.0, LineEndReason.AutoWrap));
+        final opp = new ProgressiveBreakOpportunity(ProgressiveBreakTier.Syllable, ResultTools.propagate(TextRange.create(0, 4)));
         TracedAssertions.assertTrue(LineBreakerLines.endsWithProgressiveBreak(c, LineBreakerCoverage2TestSupport.oppMap([2], [opp])));
-        final paragraphEnd = LayoutTestSupport.lineCandidate(c.clusterRange, c.sourceRange, c.naturalWidth, c.adjustedWidth, LineEndReason.ParagraphEnd, c.repair,
-            c.repairCandidates, c.hangingClusterIndices);
+        final paragraphEnd = ResultTools.propagate(LineCandidate.create(c.clusterRange, c.sourceRange, c.naturalWidth, c.adjustedWidth, LineEndReason.ParagraphEnd, c.repair,
+            c.repairCandidates, c.hangingClusterIndices));
         TracedAssertions.assertFalse(LineBreakerLines.endsWithProgressiveBreak(paragraphEnd, LineBreakerCoverage2TestSupport.oppMap([2], [opp])));
-        final emptyRange = LayoutTestSupport.lineCandidate(new IntRange(1, 0), c.sourceRange, c.naturalWidth, c.adjustedWidth, c.endReason, c.repair, c.repairCandidates,
-            c.hangingClusterIndices);
+        final emptyRange = ResultTools.propagate(LineCandidate.create(new IntRange(1, 0), c.sourceRange, c.naturalWidth, c.adjustedWidth, c.endReason, c.repair, c.repairCandidates,
+            c.hangingClusterIndices));
         TracedAssertions.assertFalse(LineBreakerLines.endsWithProgressiveBreak(emptyRange, LineBreakerCoverage2TestSupport.oppMap([2], [opp])));
         TracedAssertions.assertFalse(LineBreakerLines.endsWithProgressiveBreak(c, SortedMap.builder().build()));
+    
+        return Ok(true);
     }
 
     @:test public static function testLineGapCount():Void {
@@ -110,27 +115,32 @@ class LineBreakerCoverage2Test {
         TracedAssertions.assertEqualsInt(0, LineBreakerLines.lineGapCount(new IntRange(0, 2), LineBreakerCoverage2TestSupport.ints([2])));
     }
 
-    @:test public static function testRebuildLineEmptyRangeThrows():Void {
+    @:test public static function testRebuildLineEmptyRangeThrows():Result<Bool, TiqianError> {
         final testTrace = new TestTraceRecorder("LineBreakerCoverage2Test");
         testTrace.section("testRebuildLineEmptyRangeThrows");
-        final clusters = LineBreakerCoverage2TestSupport.hanClusters(2);
+        final clusters = ResultTools.propagate(LineBreakerCoverage2TestSupport.hanClusters(2));
         TracedAssertions.assertFailsWith(null, function() return LineBreakerLines.rebuildLine(new IntRange(1, 0), clusters,
             LineBreakerLines.advancesOf(clusters), LineBreakerLines.advancesOf(clusters)));
+        return Ok(true);
     }
 
-    @:test public static function testFindGreedyEndDefaultArgs():Void {
+    @:test public static function testFindGreedyEndDefaultArgs():Result<Bool, TiqianError> {
         final testTrace = new TestTraceRecorder("LineBreakerCoverage2Test");
         testTrace.section("testFindGreedyEndDefaultArgs");
-        TracedAssertions.assertEqualsInt(2, LineBreakerLines.findGreedyEnd(LineBreakerCoverage2TestSupport.hanClusters(5, 10.0), 0, 25.0));
+        TracedAssertions.assertEqualsInt(2, LineBreakerLines.findGreedyEnd(ResultTools.propagate(LineBreakerCoverage2TestSupport.hanClusters(5, 10.0)), 0, 25.0));
+    
+        return Ok(true);
     }
 
-    @:test public static function testLookaheadOrphanAndSyntheticHyphenRuns():Void {
+    @:test public static function testLookaheadOrphanAndSyntheticHyphenRuns():Result<Bool, TiqianError> {
         final testTrace = new TestTraceRecorder("LineBreakerCoverage2Test");
         testTrace.section("testLookaheadOrphanAndSyntheticHyphenRuns");
-        final clusters = LineBreakerCoverage2TestSupport.hanClusters(4, 20.0);
-        final solution = CoreTestSupport.expectOk(new LookaheadLineBreaker(null,
-            2).breakLines(clusters, clusters, 25.0, null, null, 0.0, null, null, null, null, LineBreakerCoverage2TestSupport.ints([1, 2, 3])), "LineBreakerCoverage2Test.hx:127");
+        final clusters = ResultTools.propagate(LineBreakerCoverage2TestSupport.hanClusters(4, 20.0));
+        final solution = ResultTools.propagate(new LookaheadLineBreaker(null,
+            2).breakLines(clusters, clusters, 25.0, null, null, 0.0, null, null, null, null, LineBreakerCoverage2TestSupport.ints([1, 2, 3])));
         TracedAssertions.assertEqualsInt(4, solution.lines.length);
+    
+        return Ok(true);
     }
 
     public static function flushTestTrace():Void {
@@ -155,14 +165,14 @@ class LineBreakerCoverage2TestCustomBreaker implements LineBreaker {
 }
 
 class LineBreakerCoverage2TestSupport {
-    public static function cluster(index:Int, text:String = "中", advance:Float = 16.0):Cluster
-        return new Cluster(CoreTestSupport.textRange(index, index + 1), text, "test", advance);
+    public static function cluster(index:Int, text:String = "中", advance:Float = 16.0):Result<Cluster, TiqianError>
+        return Ok(new Cluster(ResultTools.propagate(TextRange.create(index, index + 1)), text, "test", advance));
 
-    public static function hanClusters(count:Int, advance:Float = 16.0):Array<Cluster> {
+    public static function hanClusters(count:Int, advance:Float = 16.0):Result<Array<Cluster>, TiqianError> {
         final result:Array<Cluster> = [];
         for (i in 0...count)
-            result.push(cluster(i, "中", advance));
-        return result;
+            result.push(ResultTools.propagate(cluster(i, "中", advance)));
+        return Ok(result);
     }
 
     public static function ints(values:Array<Int>):SortedSet<Int> {

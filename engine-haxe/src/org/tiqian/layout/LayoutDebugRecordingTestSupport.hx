@@ -1,16 +1,17 @@
 package org.tiqian.layout;
-
-import org.tiqian.core.CoreTestSupport;
 import org.tiqian.core.*;
 import org.tiqian.layout.ParagraphLayoutEngine.ExplainableStubParagraphLayoutEngine;
 import std.ReadOnlyArray;
 
+import org.tiqian.core.LayoutConstraints;
+import org.tiqian.core.TiqianError;
+import std.Result;
 class LayoutDebugRecordingTestSupport {
     /** A three-line paragraph with CJK punctuation, quotes and a Latin word. */
-    public static function layout(recordsDebugInfo:Bool):LayoutResult {
+    public static function layout(recordsDebugInfo:Bool):Result<LayoutResult, TiqianError> {
         final engine = new ExplainableStubParagraphLayoutEngine(null, null, null, null, null, null, null, null, null, null, null, null, null,
             null, recordsDebugInfo);
-        return CoreTestSupport.expectOk(engine.layout(new LayoutInput(new TiqianTextContent("中文，“提椠”排版English。再来一句话。"), null, null, CoreTestSupport.layoutConstraints(120.0))), "layout");
+        return Ok(ResultTools.propagate(engine.layout(new LayoutInput(new TiqianTextContent("中文，“提椠”排版English。再来一句话。"), null, null, ResultTools.propagate(LayoutConstraints.create(120.0))))));
     }
 
     /** `result` with the debug record and every line's `LineBox.debug` replaced by their defaults. */

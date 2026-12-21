@@ -1,6 +1,4 @@
 package org.tiqian.layout;
-
-import org.tiqian.core.CoreTestSupport;
 import org.tiqian.layout.QuotePairAnalyzer.QuotePairAwareFontRoleClassifier;
 import org.tiqian.core.TextRange;
 import org.tiqian.font.CjkFontRoleClassifier;
@@ -11,6 +9,8 @@ import org.tiqian.test.TestHelpers;
 import org.tiqian.test.trace.TestTraceRecorder;
 import org.tiqian.test.trace.TracedAssertions;
 
+import org.tiqian.core.TiqianError;
+import std.Result;
 class QuotePairAnalyzerCoverageTest {
     @:test public static function deprecatedClassifyPairsWithFontRoleClassifierDelegates():Void {
         QuotePairAnalyzerCoverageTestSupport.rec("deprecatedClassifyPairsWithFontRoleClassifierDelegates");
@@ -60,21 +60,25 @@ class QuotePairAnalyzerCoverageTest {
         QuotePairAnalyzerCoverageTestSupport.nonEmpty(TestHelpers.surrogateText([0xD83D, 0xDE00, 0x2019]));
     }
 
-    @:test public static function quotePairAwareFontRoleClassifierUsesOverride():Void {
+    @:test public static function quotePairAwareFontRoleClassifierUsesOverride():Result<Bool, TiqianError> {
         QuotePairAnalyzerCoverageTestSupport.rec("quotePairAwareFontRoleClassifierUsesOverride");
         var b = std.SortedMap.builder();
         b.put(2, FontRole.WesternText);
         var c = new QuotePairAwareFontRoleClassifier(new CjkFontRoleClassifier(), b.build());
-        TracedAssertions.assertEqualsFontRole(FontRole.WesternText, c.classify("ab", CoreTestSupport.textRange(0, 2), new FontRoleContext()));
+        TracedAssertions.assertEqualsFontRole(FontRole.WesternText, c.classify("ab", ResultTools.propagate(TextRange.create(0, 2)), new FontRoleContext()));
+    
+        return Ok(true);
     }
 
-    @:test public static function quotePairAwareFontRoleClassifierDelegatesWhenNoOverride():Void {
+    @:test public static function quotePairAwareFontRoleClassifierDelegatesWhenNoOverride():Result<Bool, TiqianError> {
         QuotePairAnalyzerCoverageTestSupport.rec("quotePairAwareFontRoleClassifierDelegatesWhenNoOverride");
         var b = std.SortedMap.builder();
         var c = new CjkFontRoleClassifier();
         var w = new QuotePairAwareFontRoleClassifier(c, b.build());
-        TracedAssertions.assertEqualsFontRole(c.classify("ab", CoreTestSupport.textRange(0, 2), new FontRoleContext()),
-            w.classify("ab", CoreTestSupport.textRange(0, 2), new FontRoleContext()));
+        TracedAssertions.assertEqualsFontRole(c.classify("ab", ResultTools.propagate(TextRange.create(0, 2)), new FontRoleContext()),
+            w.classify("ab", ResultTools.propagate(TextRange.create(0, 2)), new FontRoleContext()));
+    
+        return Ok(true);
     }
 
     @:test public static function doubleQuoteCloseWithEmptyStackIgnores():Void {

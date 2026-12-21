@@ -1,6 +1,4 @@
 package org.tiqian.layout;
-
-import org.tiqian.core.CoreTestSupport;
 import org.tiqian.core.Cluster;
 import org.tiqian.core.TextRange;
 import org.tiqian.layout.ProgressiveBreakDecisions.ProgressiveBreakOpportunity;
@@ -12,21 +10,23 @@ import org.tiqian.layout.LineOptimization.RepairOption;
 import org.tiqian.layout.LineOptimization.RepairOptions;
 import std.SortedMap;
 
+import org.tiqian.core.TiqianError;
+import std.Result;
 class ParagraphDpTierPromotionPoolTestSupport {
-    public static function cluster(index:Int, text:String, advance:Float):Cluster
-        return new Cluster(CoreTestSupport.textRange(index, index + 1), text, "test", advance, text);
+    public static function cluster(index:Int, text:String, advance:Float):Result<Cluster, TiqianError>
+        return Ok(new Cluster(ResultTools.propagate(TextRange.create(index, index + 1)), text, "test", advance, text));
 
-    public static function hanClusters(n:Int):Array<Cluster>
-        return [for (i in 0...n) cluster(i, "中", 16)];
+    public static function hanClusters(n:Int):Result<Array<Cluster>, TiqianError>
+        return Ok([for (i in 0...n) ResultTools.propagate(cluster(i, "中", 16))]);
 
-    public static function latinClusters():Array<Cluster>
-        return [
-            cluster(0, "a", 30),
-            cluster(1, "/", 30),
-            cluster(2, "b", 25),
-            cluster(3, "c", 30),
-            cluster(4, "d", 30)
-        ];
+    public static function latinClusters():Result<Array<Cluster>, TiqianError>
+        return Ok([
+            ResultTools.propagate(cluster(0, "a", 30)),
+            ResultTools.propagate(cluster(1, "/", 30)),
+            ResultTools.propagate(cluster(2, "b", 25)),
+            ResultTools.propagate(cluster(3, "c", 30)),
+            ResultTools.propagate(cluster(4, "d", 30))
+        ]);
 
     public static function opp(keys:Array<Int>, values:Array<ProgressiveBreakOpportunity>):SortedMap<Int, ProgressiveBreakOpportunity> {
         final b = SortedMap.builder();

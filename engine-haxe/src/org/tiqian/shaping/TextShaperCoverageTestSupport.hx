@@ -7,9 +7,6 @@ import org.tiqian.shaping.TextShaper.ShapingError;
 import org.tiqian.test.trace.TracedAssertions;
 
 import std.Result;
-
-import org.tiqian.core.CoreTestSupport;
-
 import org.tiqian.core.TextRange;
 import org.tiqian.core.TextStyle;
 import org.tiqian.font.FontPolicy.FontCandidate;
@@ -17,13 +14,14 @@ import org.tiqian.font.FontPolicy.FontDecision;
 import org.tiqian.font.FontRole;
 import org.tiqian.shaping.TextShaper.ShapingInput;
 
+import org.tiqian.core.TiqianError;
 class TextShaperCoverageTestSupport {
-    public static function input(text:String, ?role:Null<FontRole>, ?displayText:Null<String>, ?features:Array<String>):ShapingInput {
+    public static function input(text:String, ?role:Null<FontRole>, ?displayText:Null<String>, ?features:Array<String>):Result<ShapingInput, TiqianError> {
         var actualRole = role == null ? FontRole.WesternText : role;
-        var range = CoreTestSupport.textRange(0, text.length);
-        return UnicodeShapingScript.input(text, range, new TextStyle(null, 16.0),
+        var range = ResultTools.propagate(TextRange.create(0, text.length));
+        return Ok(UnicodeShapingScript.input(text, range, new TextStyle(null, 16.0),
             new FontDecision(range, new FontCandidate("test-font", "test-font", actualRole), actualRole, "coverage-test"),
-            displayText == null ? text : displayText, features == null ? [] : features);
+            displayText == null ? text : displayText, features == null ? [] : features));
     }
 
     public static function surrogateText(codes:Array<Int>):String {

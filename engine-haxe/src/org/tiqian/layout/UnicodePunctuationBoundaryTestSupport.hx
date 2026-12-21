@@ -1,6 +1,4 @@
 package org.tiqian.layout;
-
-import org.tiqian.core.CoreTestSupport;
 import org.tiqian.clreq.*;
 import org.tiqian.core.*;
 import org.tiqian.font.FontRole;
@@ -10,6 +8,10 @@ import org.tiqian.layout.LineBreaker.LookaheadLineBreaker;
 import org.tiqian.layout.ParagraphLayoutEngine.ExplainableStubParagraphLayoutEngine;
 import org.tiqian.layout.AsciiPointMarkKinsokuTestSupport.BreakerChoice;
 
+import org.tiqian.core.LayoutConstraints;
+import org.tiqian.core.TextRange;
+import org.tiqian.core.TiqianError;
+import std.Result;
 class UnicodePunctuationBoundaryTestSupport {
     public static function breakers():Array<BreakerChoice> {
         return [
@@ -31,15 +33,15 @@ class UnicodePunctuationBoundaryTestSupport {
     public static function markOpening(i:Int):String
         return ["(", "[", "{"][i];
 
-    public static function layout(text:String, width:Float, b:LineBreaker, ?level:Null<KinsokuLevel>):LayoutResult {
+    public static function layout(text:String, width:Float, b:LineBreaker, ?level:Null<KinsokuLevel>):Result<LayoutResult, TiqianError> {
         final l = level == null ? KinsokuLevel.Basic : level;
         final resolver = new UnicodePunctuationBoundaryTestResolver(l);
         final boundaries:Array<Int> = [];
         for (i in 0...text.length + 1)
             boundaries.push(i);
-        return CoreTestSupport.expectOk(new ExplainableStubParagraphLayoutEngine(null, null, resolver, null, null, null, null, b, null, null, new NoHyphenator(),
+        return Ok(ResultTools.propagate(new ExplainableStubParagraphLayoutEngine(null, null, resolver, null, null, null, null, b, null, null, new NoHyphenator(),
             null).layout(new LayoutInput(new TiqianTextContent(text, null, boundaries), null,
-                new ParagraphStyle(null, null, null, Ic.Zero, null, null, new LineLengthGrid(false)), CoreTestSupport.layoutConstraints(width))), "layout");
+                new ParagraphStyle(null, null, null, Ic.Zero, null, null, new LineLengthGrid(false)), ResultTools.propagate(LayoutConstraints.create(width))))));
     }
 
     public static function lines(r:LayoutResult, text:String):Array<String> {
@@ -74,11 +76,11 @@ class UnicodePunctuationBoundaryTestSupport {
         return "";
     }
 
-    public static function clusters(text:String, ?latin:Bool):Array<Cluster> {
+    public static function clusters(text:String, ?latin:Bool):Result<Array<Cluster>, TiqianError> {
         final a:Array<Cluster> = [];
         for (i in 0...text.length)
-            a.push(new Cluster(CoreTestSupport.textRange(i, i + 1), text.substring(i, i + 1), latin == true ? "latin" : "cjk", 16));
-        return a;
+            a.push(new Cluster(ResultTools.propagate(TextRange.create(i, i + 1)), text.substring(i, i + 1), latin == true ? "latin" : "cjk", 16));
+        return Ok(a);
     }
 
     public static function roles(text:String, ?latin:Bool):Array<FontRole> {

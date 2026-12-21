@@ -1,6 +1,4 @@
 package org.tiqian.layout;
-
-import org.tiqian.core.CoreTestSupport;
 import org.tiqian.core.Cluster;
 import org.tiqian.core.IntRange;
 import org.tiqian.core.TextRange;
@@ -15,79 +13,91 @@ import org.tiqian.test.trace.TestTraceRecorder;
 import org.tiqian.test.trace.TracedAssertions;
 import std.SortedSet;
 
+import org.tiqian.core.TiqianError;
+import std.Result;
 /**
  * Haxe port of Kotlin GreedyLineBreakerTest.kt. Every test opens its golden
  * trace section through GreedyLineBreakerTestSupport.start and asserts the
  * same values in the same order as the Kotlin original.
  */
 class GreedyLineBreakerTest {
-    @:test public static function emptyInputProducesNoLines():Void {
+    @:test public static function emptyInputProducesNoLines():Result<Bool, TiqianError> {
         GreedyLineBreakerTestSupport.start("emptyInputProducesNoLines");
-        final solution = CoreTestSupport.expectOk(new GreedyLineBreaker().breakLines([], [], 100), "GreedyLineBreakerTest.hx:26");
+        final solution = ResultTools.propagate(new GreedyLineBreaker().breakLines([], [], 100));
         TracedAssertions.assertEquals(0, solution.lines.length);
+    
+        return Ok(true);
     }
 
-    @:test public static function singleClusterFitsOnOneLine():Void {
+    @:test public static function singleClusterFitsOnOneLine():Result<Bool, TiqianError> {
         GreedyLineBreakerTestSupport.start("singleClusterFitsOnOneLine");
-        final clusters = [GreedyLineBreakerTestSupport.cluster(0, 1, "\u4E2D", 16)];
-        final solution = CoreTestSupport.expectOk(new GreedyLineBreaker().breakLines(clusters, clusters, 64), "GreedyLineBreakerTest.hx:33");
+        final clusters = [ResultTools.propagate(GreedyLineBreakerTestSupport.cluster(0, 1, "\u4E2D", 16))];
+        final solution = ResultTools.propagate(new GreedyLineBreaker().breakLines(clusters, clusters, 64));
         TracedAssertions.assertEquals(1, solution.lines.length);
         final line = solution.lines[0];
         TracedAssertions.assertEqualsIntRange(new IntRange(0, 0), line.clusterRange);
         TracedAssertions.assertEqualsRendered("TextRange(start=0, end=1)", GreedyLineBreakerTestSupport.textRange(line.sourceRange));
         TracedAssertions.assertEqualsFloat(16, line.naturalWidth);
         TracedAssertions.assertEqualsFloat(16, line.adjustedWidth);
+    
+        return Ok(true);
     }
 
-    @:test public static function fillsLineUntilOverflowThenStartsNewLine():Void {
+    @:test public static function fillsLineUntilOverflowThenStartsNewLine():Result<Bool, TiqianError> {
         GreedyLineBreakerTestSupport.start("fillsLineUntilOverflowThenStartsNewLine");
-        final clusters = GreedyLineBreakerTestSupport.clustersX(5);
-        final solution = CoreTestSupport.expectOk(new GreedyLineBreaker().breakLines(clusters, clusters, 48), "GreedyLineBreakerTest.hx:45");
+        final clusters = ResultTools.propagate(GreedyLineBreakerTestSupport.clustersX(5));
+        final solution = ResultTools.propagate(new GreedyLineBreaker().breakLines(clusters, clusters, 48));
         TracedAssertions.assertEquals(2, solution.lines.length);
         TracedAssertions.assertEqualsIntRange(new IntRange(0, 2), solution.lines[0].clusterRange);
         TracedAssertions.assertEqualsFloat(48, solution.lines[0].adjustedWidth);
         TracedAssertions.assertEqualsIntRange(new IntRange(3, 4), solution.lines[1].clusterRange);
         TracedAssertions.assertEqualsFloat(32, solution.lines[1].adjustedWidth);
+    
+        return Ok(true);
     }
 
-    @:test public static function naturalAndAdjustedWidthsTrackIndependently():Void {
+    @:test public static function naturalAndAdjustedWidthsTrackIndependently():Result<Bool, TiqianError> {
         GreedyLineBreakerTestSupport.start("naturalAndAdjustedWidthsTrackIndependently");
         final natural = [
-            GreedyLineBreakerTestSupport.cluster(0, 1, "\uFF0C", 16),
-            GreedyLineBreakerTestSupport.cluster(1, 2, "\u3002", 16)
+            ResultTools.propagate(GreedyLineBreakerTestSupport.cluster(0, 1, "\uFF0C", 16)),
+            ResultTools.propagate(GreedyLineBreakerTestSupport.cluster(1, 2, "\u3002", 16))
         ];
         final adjusted = [
-            GreedyLineBreakerTestSupport.cluster(0, 1, "\uFF0C", 16),
-            GreedyLineBreakerTestSupport.cluster(1, 2, "\u3002", 12)
+            ResultTools.propagate(GreedyLineBreakerTestSupport.cluster(0, 1, "\uFF0C", 16)),
+            ResultTools.propagate(GreedyLineBreakerTestSupport.cluster(1, 2, "\u3002", 12))
         ];
-        final solution = CoreTestSupport.expectOk(new GreedyLineBreaker().breakLines(natural, adjusted, 64), "GreedyLineBreakerTest.hx:63");
+        final solution = ResultTools.propagate(new GreedyLineBreaker().breakLines(natural, adjusted, 64));
         final line = solution.lines[0];
         TracedAssertions.assertEqualsFloat(32, line.naturalWidth);
         TracedAssertions.assertEqualsFloat(28, line.adjustedWidth);
+    
+        return Ok(true);
     }
 
-    @:test public static function clusterWiderThanMaxWidthGetsOwnLineRatherThanInfiniteLoop():Void {
+    @:test public static function clusterWiderThanMaxWidthGetsOwnLineRatherThanInfiniteLoop():Result<Bool, TiqianError> {
         GreedyLineBreakerTestSupport.start("clusterWiderThanMaxWidthGetsOwnLineRatherThanInfiniteLoop");
         final clusters = [
-            GreedyLineBreakerTestSupport.cluster(0, 1, "\u4E2D", 16),
-            GreedyLineBreakerTestSupport.cluster(1, 8, "English", 112)
+            ResultTools.propagate(GreedyLineBreakerTestSupport.cluster(0, 1, "\u4E2D", 16)),
+            ResultTools.propagate(GreedyLineBreakerTestSupport.cluster(1, 8, "English", 112))
         ];
-        final solution = CoreTestSupport.expectOk(new GreedyLineBreaker().breakLines(clusters, clusters, 80), "GreedyLineBreakerTest.hx:75");
+        final solution = ResultTools.propagate(new GreedyLineBreaker().breakLines(clusters, clusters, 80));
         TracedAssertions.assertEquals(2, solution.lines.length);
         TracedAssertions.assertEqualsIntRange(new IntRange(0, 0), solution.lines[0].clusterRange);
         TracedAssertions.assertEqualsIntRange(new IntRange(1, 1), solution.lines[1].clusterRange);
         TracedAssertions.assertEqualsFloat(112, solution.lines[1].adjustedWidth);
+    
+        return Ok(true);
     }
 
-    @:test public static function kinsokuCarryPreviousMovesPrevClusterToNextLine():Void {
+    @:test public static function kinsokuCarryPreviousMovesPrevClusterToNextLine():Result<Bool, TiqianError> {
         GreedyLineBreakerTestSupport.start("kinsokuCarryPreviousMovesPrevClusterToNextLine");
         final clusters = [
-            GreedyLineBreakerTestSupport.cluster(0, 1, "a", 16),
-            GreedyLineBreakerTestSupport.cluster(1, 2, "b", 16),
-            GreedyLineBreakerTestSupport.cluster(2, 3, "c", 16),
-            GreedyLineBreakerTestSupport.cluster(3, 4, "\u3002", 16)
+            ResultTools.propagate(GreedyLineBreakerTestSupport.cluster(0, 1, "a", 16)),
+            ResultTools.propagate(GreedyLineBreakerTestSupport.cluster(1, 2, "b", 16)),
+            ResultTools.propagate(GreedyLineBreakerTestSupport.cluster(2, 3, "c", 16)),
+            ResultTools.propagate(GreedyLineBreakerTestSupport.cluster(3, 4, "\u3002", 16))
         ];
-        final solution = CoreTestSupport.expectOk(new GreedyLineBreaker().breakLines(clusters, clusters, 48), "GreedyLineBreakerTest.hx:90");
+        final solution = ResultTools.propagate(new GreedyLineBreaker().breakLines(clusters, clusters, 48));
         TracedAssertions.assertEquals(2, solution.lines.length);
         TracedAssertions.assertEqualsIntRange(new IntRange(0, 1), solution.lines[0].clusterRange);
         TracedAssertions.assertEqualsIntRange(new IntRange(2, 3), solution.lines[1].clusterRange);
@@ -96,17 +106,19 @@ class GreedyLineBreakerTest {
         final repair = solution.lines[1].repair;
         TracedAssertions.assertEqualsRendered("true", GreedyLineBreakerTestSupport.repairIs(repair, "CarryPrevious"));
         TracedAssertions.assertEqualsFloat(10, solution.totalBadness);
+    
+        return Ok(true);
     }
 
-    @:test public static function kinsokuPushesForbiddenPunctuationIntoPreviousLineWhenGlueCapacityCoversOverflow():Void {
+    @:test public static function kinsokuPushesForbiddenPunctuationIntoPreviousLineWhenGlueCapacityCoversOverflow():Result<Bool, TiqianError> {
         GreedyLineBreakerTestSupport.start("kinsokuPushesForbiddenPunctuationIntoPreviousLineWhenGlueCapacityCoversOverflow");
         final clusters = [
-            GreedyLineBreakerTestSupport.cluster(0, 1, "a", 16),
-            GreedyLineBreakerTestSupport.cluster(1, 2, "b", 16),
-            GreedyLineBreakerTestSupport.cluster(2, 3, "c", 16),
-            GreedyLineBreakerTestSupport.cluster(3, 4, "\u3002", 16)
+            ResultTools.propagate(GreedyLineBreakerTestSupport.cluster(0, 1, "a", 16)),
+            ResultTools.propagate(GreedyLineBreakerTestSupport.cluster(1, 2, "b", 16)),
+            ResultTools.propagate(GreedyLineBreakerTestSupport.cluster(2, 3, "c", 16)),
+            ResultTools.propagate(GreedyLineBreakerTestSupport.cluster(3, 4, "\u3002", 16))
         ];
-        final solution = CoreTestSupport.expectOk(new GreedyLineBreaker().breakLines(clusters, clusters, 60, [new ShrinkOpportunity(3, 6, 4, ShrinkChannel.TrailingGlue)]), "GreedyLineBreakerTest.hx:109");
+        final solution = ResultTools.propagate(new GreedyLineBreaker().breakLines(clusters, clusters, 60, [new ShrinkOpportunity(3, 6, 4, ShrinkChannel.TrailingGlue)]));
         TracedAssertions.assertEquals(1, solution.lines.length);
         final line = solution.lines[0];
         TracedAssertions.assertEqualsIntRange(new IntRange(0, 3), line.clusterRange);
@@ -125,17 +137,19 @@ class GreedyLineBreakerTest {
         TracedAssertions.assertEqualsString("PushIn", line.repairCandidates[0].kind);
         TracedAssertions.assertEqualsRendered("true", line.repairCandidates[0].accepted ? "true" : "false");
         TracedAssertions.assertEqualsFloat(2, solution.totalBadness);
+    
+        return Ok(true);
     }
 
-    @:test public static function kinsokuCarriesPreviousWhenPushInCapacityCannotCoverOverflow():Void {
+    @:test public static function kinsokuCarriesPreviousWhenPushInCapacityCannotCoverOverflow():Result<Bool, TiqianError> {
         GreedyLineBreakerTestSupport.start("kinsokuCarriesPreviousWhenPushInCapacityCannotCoverOverflow");
         final clusters = [
-            GreedyLineBreakerTestSupport.cluster(0, 1, "a", 16),
-            GreedyLineBreakerTestSupport.cluster(1, 2, "b", 16),
-            GreedyLineBreakerTestSupport.cluster(2, 3, "c", 16),
-            GreedyLineBreakerTestSupport.cluster(3, 4, "\u3002", 16)
+            ResultTools.propagate(GreedyLineBreakerTestSupport.cluster(0, 1, "a", 16)),
+            ResultTools.propagate(GreedyLineBreakerTestSupport.cluster(1, 2, "b", 16)),
+            ResultTools.propagate(GreedyLineBreakerTestSupport.cluster(2, 3, "c", 16)),
+            ResultTools.propagate(GreedyLineBreakerTestSupport.cluster(3, 4, "\u3002", 16))
         ];
-        final solution = CoreTestSupport.expectOk(new GreedyLineBreaker().breakLines(clusters, clusters, 59, [new ShrinkOpportunity(3, 6, 4, ShrinkChannel.TrailingGlue)]), "GreedyLineBreakerTest.hx:138");
+        final solution = ResultTools.propagate(new GreedyLineBreaker().breakLines(clusters, clusters, 59, [new ShrinkOpportunity(3, 6, 4, ShrinkChannel.TrailingGlue)]));
         TracedAssertions.assertEquals(2, solution.lines.length);
         TracedAssertions.assertEqualsIntRange(new IntRange(0, 1), solution.lines[0].clusterRange);
         TracedAssertions.assertEqualsIntRange(new IntRange(2, 3), solution.lines[1].clusterRange);
@@ -146,21 +160,23 @@ class GreedyLineBreakerTest {
         TracedAssertions.assertEqualsString("insufficient-capacity", solution.lines[1].repairCandidates[0].rejectionReason);
         TracedAssertions.assertEqualsString("CarryPrevious", solution.lines[1].repairCandidates[1].kind);
         TracedAssertions.assertEqualsRendered("true", solution.lines[1].repairCandidates[1].accepted ? "true" : "false");
+    
+        return Ok(true);
     }
 
-    @:test public static function kinsokuRejectsCarryPreviousWhenCarriedLineWouldOverflow():Void {
+    @:test public static function kinsokuRejectsCarryPreviousWhenCarriedLineWouldOverflow():Result<Bool, TiqianError> {
         GreedyLineBreakerTestSupport.start("kinsokuRejectsCarryPreviousWhenCarriedLineWouldOverflow");
         final clusters = [
-            GreedyLineBreakerTestSupport.cluster(0, 1, "a", 16),
-            GreedyLineBreakerTestSupport.cluster(1, 2, "b", 16),
-            GreedyLineBreakerTestSupport.cluster(2, 3, "c", 16),
-            GreedyLineBreakerTestSupport.cluster(3, 4, "d", 16),
-            GreedyLineBreakerTestSupport.cluster(4, 5, "\u3002", 16),
-            GreedyLineBreakerTestSupport.cluster(5, 6, "e", 16),
-            GreedyLineBreakerTestSupport.cluster(6, 7, "f", 16),
-            GreedyLineBreakerTestSupport.cluster(7, 8, "g", 16)
+            ResultTools.propagate(GreedyLineBreakerTestSupport.cluster(0, 1, "a", 16)),
+            ResultTools.propagate(GreedyLineBreakerTestSupport.cluster(1, 2, "b", 16)),
+            ResultTools.propagate(GreedyLineBreakerTestSupport.cluster(2, 3, "c", 16)),
+            ResultTools.propagate(GreedyLineBreakerTestSupport.cluster(3, 4, "d", 16)),
+            ResultTools.propagate(GreedyLineBreakerTestSupport.cluster(4, 5, "\u3002", 16)),
+            ResultTools.propagate(GreedyLineBreakerTestSupport.cluster(5, 6, "e", 16)),
+            ResultTools.propagate(GreedyLineBreakerTestSupport.cluster(6, 7, "f", 16)),
+            ResultTools.propagate(GreedyLineBreakerTestSupport.cluster(7, 8, "g", 16))
         ];
-        final solution = CoreTestSupport.expectOk(new GreedyLineBreaker().breakLines(clusters, clusters, 64), "GreedyLineBreakerTest.hx:163");
+        final solution = ResultTools.propagate(new GreedyLineBreaker().breakLines(clusters, clusters, 64));
         TracedAssertions.assertEquals(2, solution.lines.length);
         TracedAssertions.assertEqualsIntRange(new IntRange(0, 3), solution.lines[0].clusterRange);
         TracedAssertions.assertEqualsIntRange(new IntRange(4, 7), solution.lines[1].clusterRange);
@@ -177,58 +193,66 @@ class GreedyLineBreakerTest {
         TracedAssertions.assertEqualsString("LeaveRagged", solution.lines[1].repairCandidates[2].kind);
         TracedAssertions.assertEqualsRendered("true", solution.lines[1].repairCandidates[2].accepted ? "true" : "false");
         TracedAssertions.assertEqualsFloat(20, solution.totalBadness);
+    
+        return Ok(true);
     }
 
-    @:test public static function kinsokuLeaveRaggedWhenPrevLineIsSingleCluster():Void {
+    @:test public static function kinsokuLeaveRaggedWhenPrevLineIsSingleCluster():Result<Bool, TiqianError> {
         GreedyLineBreakerTestSupport.start("kinsokuLeaveRaggedWhenPrevLineIsSingleCluster");
         final clusters = [
-            GreedyLineBreakerTestSupport.cluster(0, 7, "English", 112),
-            GreedyLineBreakerTestSupport.cluster(7, 8, "\u3002", 16)
+            ResultTools.propagate(GreedyLineBreakerTestSupport.cluster(0, 7, "English", 112)),
+            ResultTools.propagate(GreedyLineBreakerTestSupport.cluster(7, 8, "\u3002", 16))
         ];
-        final solution = CoreTestSupport.expectOk(new GreedyLineBreaker().breakLines(clusters, clusters, 64), "GreedyLineBreakerTest.hx:188");
+        final solution = ResultTools.propagate(new GreedyLineBreaker().breakLines(clusters, clusters, 64));
         TracedAssertions.assertEquals(2, solution.lines.length);
         final repair = solution.lines[1].repair;
         TracedAssertions.assertEqualsRendered("true", GreedyLineBreakerTestSupport.repairIs(repair, "LeaveRagged"));
         TracedAssertions.assertEqualsFloat(20, solution.totalBadness);
+    
+        return Ok(true);
     }
 
-    @:test public static function customKinsokuRuleOverridesDefault():Void {
+    @:test public static function customKinsokuRuleOverridesDefault():Result<Bool, TiqianError> {
         GreedyLineBreakerTestSupport.start("customKinsokuRuleOverridesDefault");
         final breaker = new GreedyLineBreaker(new NeverForbiddingKinsokuRule());
         final clusters = [
-            GreedyLineBreakerTestSupport.cluster(0, 1, "a", 16),
-            GreedyLineBreakerTestSupport.cluster(1, 2, "b", 16),
-            GreedyLineBreakerTestSupport.cluster(2, 3, "c", 16),
-            GreedyLineBreakerTestSupport.cluster(3, 4, "\u3002", 16)
+            ResultTools.propagate(GreedyLineBreakerTestSupport.cluster(0, 1, "a", 16)),
+            ResultTools.propagate(GreedyLineBreakerTestSupport.cluster(1, 2, "b", 16)),
+            ResultTools.propagate(GreedyLineBreakerTestSupport.cluster(2, 3, "c", 16)),
+            ResultTools.propagate(GreedyLineBreakerTestSupport.cluster(3, 4, "\u3002", 16))
         ];
-        final solution = CoreTestSupport.expectOk(breaker.breakLines(clusters, clusters, 48), "GreedyLineBreakerTest.hx:204");
+        final solution = ResultTools.propagate(breaker.breakLines(clusters, clusters, 48));
         TracedAssertions.assertEquals(2, solution.lines.length);
         TracedAssertions.assertEqualsRendered("-", GreedyLineBreakerTestSupport.repairKind(solution.lines[1].repair));
         TracedAssertions.assertEqualsFloat(0, solution.totalBadness);
+    
+        return Ok(true);
     }
 
-    @:test public static function misalignedClusterListsThrow():Void {
+    @:test public static function misalignedClusterListsThrow():Result<Bool, TiqianError> {
         GreedyLineBreakerTestSupport.start("misalignedClusterListsThrow");
         final a = [
-            GreedyLineBreakerTestSupport.cluster(0, 1, "\u4E2D", 16),
-            GreedyLineBreakerTestSupport.cluster(1, 2, "\u6587", 16)
+            ResultTools.propagate(GreedyLineBreakerTestSupport.cluster(0, 1, "\u4E2D", 16)),
+            ResultTools.propagate(GreedyLineBreakerTestSupport.cluster(1, 2, "\u6587", 16))
         ];
-        final b = [GreedyLineBreakerTestSupport.cluster(0, 1, "\u4E2D", 16)];
+        final b = [ResultTools.propagate(GreedyLineBreakerTestSupport.cluster(0, 1, "\u4E2D", 16))];
         TracedAssertions.assertFailsWith(null, () -> {
             new GreedyLineBreaker().breakLines(a, b, 100);
         });
+    
+        return Ok(true);
     }
 
-    @:test public static function hangsPauseStopPastMeasureWhenEnabledAndPushInCannotFit():Void {
+    @:test public static function hangsPauseStopPastMeasureWhenEnabledAndPushInCannotFit():Result<Bool, TiqianError> {
         GreedyLineBreakerTestSupport.start("hangsPauseStopPastMeasureWhenEnabledAndPushInCannotFit");
         final clusters = [
-            GreedyLineBreakerTestSupport.cluster(0, 1, "a", 16),
-            GreedyLineBreakerTestSupport.cluster(1, 2, "b", 16),
-            GreedyLineBreakerTestSupport.cluster(2, 3, "c", 16),
-            GreedyLineBreakerTestSupport.cluster(3, 4, "d", 16),
-            GreedyLineBreakerTestSupport.cluster(4, 5, "\u3002", 16)
+            ResultTools.propagate(GreedyLineBreakerTestSupport.cluster(0, 1, "a", 16)),
+            ResultTools.propagate(GreedyLineBreakerTestSupport.cluster(1, 2, "b", 16)),
+            ResultTools.propagate(GreedyLineBreakerTestSupport.cluster(2, 3, "c", 16)),
+            ResultTools.propagate(GreedyLineBreakerTestSupport.cluster(3, 4, "d", 16)),
+            ResultTools.propagate(GreedyLineBreakerTestSupport.cluster(4, 5, "\u3002", 16))
         ];
-        final solution = CoreTestSupport.expectOk(new GreedyLineBreaker().breakLines(clusters, clusters, 64, null, null, 0.0, GreedyLineBreakerTestSupport.setInts([4])), "GreedyLineBreakerTest.hx:231");
+        final solution = ResultTools.propagate(new GreedyLineBreaker().breakLines(clusters, clusters, 64, null, null, 0.0, GreedyLineBreakerTestSupport.setInts([4])));
         TracedAssertions.assertEquals(1, solution.lines.length);
         final line = solution.lines[0];
         TracedAssertions.assertEqualsIntRange(new IntRange(0, 4), line.clusterRange);
@@ -247,98 +271,112 @@ class GreedyLineBreakerTest {
             ci++;
         }
         TracedAssertions.assertEqualsRendered("true", candidate != null && candidate.accepted ? "true" : "false");
+    
+        return Ok(true);
     }
 
-    @:test public static function doesNotHangWhenDisabled():Void {
+    @:test public static function doesNotHangWhenDisabled():Result<Bool, TiqianError> {
         GreedyLineBreakerTestSupport.start("doesNotHangWhenDisabled");
         final clusters = [
-            GreedyLineBreakerTestSupport.cluster(0, 1, "a", 16),
-            GreedyLineBreakerTestSupport.cluster(1, 2, "b", 16),
-            GreedyLineBreakerTestSupport.cluster(2, 3, "c", 16),
-            GreedyLineBreakerTestSupport.cluster(3, 4, "d", 16),
-            GreedyLineBreakerTestSupport.cluster(4, 5, "\u3002", 16)
+            ResultTools.propagate(GreedyLineBreakerTestSupport.cluster(0, 1, "a", 16)),
+            ResultTools.propagate(GreedyLineBreakerTestSupport.cluster(1, 2, "b", 16)),
+            ResultTools.propagate(GreedyLineBreakerTestSupport.cluster(2, 3, "c", 16)),
+            ResultTools.propagate(GreedyLineBreakerTestSupport.cluster(3, 4, "d", 16)),
+            ResultTools.propagate(GreedyLineBreakerTestSupport.cluster(4, 5, "\u3002", 16))
         ];
-        final solution = CoreTestSupport.expectOk(new GreedyLineBreaker().breakLines(clusters, clusters, 64), "GreedyLineBreakerTest.hx:261");
+        final solution = ResultTools.propagate(new GreedyLineBreaker().breakLines(clusters, clusters, 64));
         TracedAssertions.assertEquals(2, solution.lines.length);
         TracedAssertions.assertEqualsNullableInt(null, solution.lines[0].hangingClusterIndex);
         TracedAssertions.assertEqualsRendered("true", GreedyLineBreakerTestSupport.repairIs(solution.lines[1].repair, "CarryPrevious"));
+    
+        return Ok(true);
     }
 
-    @:test public static function pushInStillPreferredOverHangWhenGlueCovers():Void {
+    @:test public static function pushInStillPreferredOverHangWhenGlueCovers():Result<Bool, TiqianError> {
         GreedyLineBreakerTestSupport.start("pushInStillPreferredOverHangWhenGlueCovers");
         final clusters = [
-            GreedyLineBreakerTestSupport.cluster(0, 1, "a", 16),
-            GreedyLineBreakerTestSupport.cluster(1, 2, "b", 16),
-            GreedyLineBreakerTestSupport.cluster(2, 3, "c", 16),
-            GreedyLineBreakerTestSupport.cluster(3, 4, "\u3002", 16)
+            ResultTools.propagate(GreedyLineBreakerTestSupport.cluster(0, 1, "a", 16)),
+            ResultTools.propagate(GreedyLineBreakerTestSupport.cluster(1, 2, "b", 16)),
+            ResultTools.propagate(GreedyLineBreakerTestSupport.cluster(2, 3, "c", 16)),
+            ResultTools.propagate(GreedyLineBreakerTestSupport.cluster(3, 4, "\u3002", 16))
         ];
-        final solution = CoreTestSupport.expectOk(new GreedyLineBreaker().breakLines(clusters, clusters, 60, [new ShrinkOpportunity(3, 6, 8, ShrinkChannel.TrailingGlue)], null, 0.0,
-            GreedyLineBreakerTestSupport.setInts([3])), "GreedyLineBreakerTest.hx:275");
+        final solution = ResultTools.propagate(new GreedyLineBreaker().breakLines(clusters, clusters, 60, [new ShrinkOpportunity(3, 6, 8, ShrinkChannel.TrailingGlue)], null, 0.0,
+            GreedyLineBreakerTestSupport.setInts([3])));
         TracedAssertions.assertEquals(1, solution.lines.length);
         TracedAssertions.assertEqualsNullableInt(null, solution.lines[0].hangingClusterIndex);
         TracedAssertions.assertEqualsRendered("true", GreedyLineBreakerTestSupport.repairIs(solution.lines[0].repair, "PushIn"));
+    
+        return Ok(true);
     }
 
-    @:test public static function retreatsBreakSoLineDoesNotEndOnOpeningMark():Void {
+    @:test public static function retreatsBreakSoLineDoesNotEndOnOpeningMark():Result<Bool, TiqianError> {
         GreedyLineBreakerTestSupport.start("retreatsBreakSoLineDoesNotEndOnOpeningMark");
         final clusters = [
-            GreedyLineBreakerTestSupport.cluster(0, 1, "\u4E2D", 16),
-            GreedyLineBreakerTestSupport.cluster(1, 2, "\u4E2D", 16),
-            GreedyLineBreakerTestSupport.cluster(2, 3, "\uFF08", 16),
-            GreedyLineBreakerTestSupport.cluster(3, 4, "\u4E2D", 16),
-            GreedyLineBreakerTestSupport.cluster(4, 5, "\u4E2D", 16)
+            ResultTools.propagate(GreedyLineBreakerTestSupport.cluster(0, 1, "\u4E2D", 16)),
+            ResultTools.propagate(GreedyLineBreakerTestSupport.cluster(1, 2, "\u4E2D", 16)),
+            ResultTools.propagate(GreedyLineBreakerTestSupport.cluster(2, 3, "\uFF08", 16)),
+            ResultTools.propagate(GreedyLineBreakerTestSupport.cluster(3, 4, "\u4E2D", 16)),
+            ResultTools.propagate(GreedyLineBreakerTestSupport.cluster(4, 5, "\u4E2D", 16))
         ];
-        final solution = CoreTestSupport.expectOk(new GreedyLineBreaker().breakLines(clusters, clusters, 48, null, null, 0.0, null, null, null,
-            GreedyLineBreakerTestSupport.setInts([2])), "GreedyLineBreakerTest.hx:291");
+        final solution = ResultTools.propagate(new GreedyLineBreaker().breakLines(clusters, clusters, 48, null, null, 0.0, null, null, null,
+            GreedyLineBreakerTestSupport.setInts([2])));
         TracedAssertions.assertEquals(2, solution.lines.length);
         TracedAssertions.assertEqualsIntRange(new IntRange(0, 1), solution.lines[0].clusterRange);
         TracedAssertions.assertEqualsIntRange(new IntRange(2, 4), solution.lines[1].clusterRange);
         final repair = solution.lines[0].repair;
         TracedAssertions.assertEqualsRendered("true", GreedyLineBreakerTestSupport.repairIs(repair, "CarryNext"));
         TracedAssertions.assertEquals(2, GreedyLineBreakerTestSupport.carryNextMovedClusterIndex(repair));
+    
+        return Ok(true);
     }
 
-    @:test public static function keepsOpenerAtLineEndWhenItIsTheLineSoleCluster():Void {
+    @:test public static function keepsOpenerAtLineEndWhenItIsTheLineSoleCluster():Result<Bool, TiqianError> {
         GreedyLineBreakerTestSupport.start("keepsOpenerAtLineEndWhenItIsTheLineSoleCluster");
         final clusters = [
-            GreedyLineBreakerTestSupport.cluster(0, 1, "\uFF08", 16),
-            GreedyLineBreakerTestSupport.cluster(1, 2, "\u4E2D", 16),
-            GreedyLineBreakerTestSupport.cluster(2, 3, "\u4E2D", 16)
+            ResultTools.propagate(GreedyLineBreakerTestSupport.cluster(0, 1, "\uFF08", 16)),
+            ResultTools.propagate(GreedyLineBreakerTestSupport.cluster(1, 2, "\u4E2D", 16)),
+            ResultTools.propagate(GreedyLineBreakerTestSupport.cluster(2, 3, "\u4E2D", 16))
         ];
-        final solution = CoreTestSupport.expectOk(new GreedyLineBreaker().breakLines(clusters, clusters, 16, null, null, 0.0, null, null, null,
-            GreedyLineBreakerTestSupport.setInts([0])), "GreedyLineBreakerTest.hx:308");
+        final solution = ResultTools.propagate(new GreedyLineBreaker().breakLines(clusters, clusters, 16, null, null, 0.0, null, null, null,
+            GreedyLineBreakerTestSupport.setInts([0])));
         TracedAssertions.assertEqualsIntRange(new IntRange(0, 0), solution.lines[0].clusterRange);
         TracedAssertions.assertEqualsRendered("-", GreedyLineBreakerTestSupport.repairKind(solution.lines[0].repair));
+    
+        return Ok(true);
     }
 
-    @:test public static function mandatoryBreakClosesLineAndPreservesTrailingEmptyLine():Void {
+    @:test public static function mandatoryBreakClosesLineAndPreservesTrailingEmptyLine():Result<Bool, TiqianError> {
         GreedyLineBreakerTestSupport.start("mandatoryBreakClosesLineAndPreservesTrailingEmptyLine");
         final clusters = [
-            GreedyLineBreakerTestSupport.cluster(0, 1, "\u4E2D", 16),
-            GreedyLineBreakerTestSupport.cluster(1, 2, "\n", 0, "")
+            ResultTools.propagate(GreedyLineBreakerTestSupport.cluster(0, 1, "\u4E2D", 16)),
+            ResultTools.propagate(GreedyLineBreakerTestSupport.cluster(1, 2, "\n", 0, ""))
         ];
-        final solution = CoreTestSupport.expectOk(new GreedyLineBreaker().breakLines(clusters, clusters, 160, null, null, 0.0, null, null, null, null, null, null, null, null, 0.0,
-            false, 1.0, GreedyLineBreakerTestSupport.setInts([1])), "GreedyLineBreakerTest.hx:320");
+        final solution = ResultTools.propagate(new GreedyLineBreaker().breakLines(clusters, clusters, 160, null, null, 0.0, null, null, null, null, null, null, null, null, 0.0,
+            false, 1.0, GreedyLineBreakerTestSupport.setInts([1])));
         TracedAssertions.assertEquals(2, solution.lines.length);
         TracedAssertions.assertEqualsIntRange(new IntRange(0, 1), solution.lines[0].clusterRange);
         TracedAssertions.assertEqualsRendered("MandatoryBreak", Std.string(solution.lines[0].endReason));
         TracedAssertions.assertEqualsRendered("TextRange(start=2, end=2)", GreedyLineBreakerTestSupport.textRange(solution.lines[1].sourceRange));
         TracedAssertions.assertEqualsRendered("ParagraphEnd", Std.string(solution.lines[1].endReason));
+    
+        return Ok(true);
     }
 
-    @:test public static function mandatoryBreakBlocksKinsokuRepairAcrossBoundary():Void {
+    @:test public static function mandatoryBreakBlocksKinsokuRepairAcrossBoundary():Result<Bool, TiqianError> {
         GreedyLineBreakerTestSupport.start("mandatoryBreakBlocksKinsokuRepairAcrossBoundary");
         final clusters = [
-            GreedyLineBreakerTestSupport.cluster(0, 1, "\u4E2D", 16),
-            GreedyLineBreakerTestSupport.cluster(1, 2, "\n", 0, ""),
-            GreedyLineBreakerTestSupport.cluster(2, 3, "\u3002", 16)
+            ResultTools.propagate(GreedyLineBreakerTestSupport.cluster(0, 1, "\u4E2D", 16)),
+            ResultTools.propagate(GreedyLineBreakerTestSupport.cluster(1, 2, "\n", 0, "")),
+            ResultTools.propagate(GreedyLineBreakerTestSupport.cluster(2, 3, "\u3002", 16))
         ];
-        final solution = CoreTestSupport.expectOk(new GreedyLineBreaker().breakLines(clusters, clusters, 160, null, null, 0.0, null, null, null, null, null, null, null, null, 0.0,
-            false, 1.0, GreedyLineBreakerTestSupport.setInts([1])), "GreedyLineBreakerTest.hx:336");
+        final solution = ResultTools.propagate(new GreedyLineBreaker().breakLines(clusters, clusters, 160, null, null, 0.0, null, null, null, null, null, null, null, null, 0.0,
+            false, 1.0, GreedyLineBreakerTestSupport.setInts([1])));
         TracedAssertions.assertEquals(2, solution.lines.length);
         TracedAssertions.assertEqualsIntRange(new IntRange(0, 1), solution.lines[0].clusterRange);
         TracedAssertions.assertEqualsIntRange(new IntRange(2, 2), solution.lines[1].clusterRange);
         TracedAssertions.assertEqualsRendered("-", GreedyLineBreakerTestSupport.repairKind(solution.lines[1].repair));
+    
+        return Ok(true);
     }
 
     public static function flushTestTrace():Void {
@@ -347,17 +385,17 @@ class GreedyLineBreakerTest {
 }
 
 class GreedyLineBreakerTestSupport {
-    public static function cluster(start:Int, end:Int, text:String, advance:Float, ?displayText:Null<String>):Cluster
-        return new Cluster(CoreTestSupport.textRange(start, end), text, "test", advance, displayText);
+    public static function cluster(start:Int, end:Int, text:String, advance:Float, ?displayText:Null<String>):Result<Cluster, TiqianError>
+        return Ok(new Cluster(ResultTools.propagate(TextRange.create(start, end)), text, "test", advance, displayText));
 
-    public static function clustersX(count:Int):Array<Cluster> {
+    public static function clustersX(count:Int):Result<Array<Cluster>, TiqianError> {
         final out:Array<Cluster> = [];
         var i = 0;
         while (i < count) {
-            out.push(cluster(i, i + 1, "x", 16));
+            out.push(ResultTools.propagate(cluster(i, i + 1, "x", 16)));
             i++;
         }
-        return out;
+        return Ok(out);
     }
 
     public static function setInts(values:Array<Int>):SortedSet<Int> {

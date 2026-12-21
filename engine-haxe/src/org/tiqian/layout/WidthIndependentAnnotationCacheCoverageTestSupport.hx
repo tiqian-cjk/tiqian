@@ -1,6 +1,4 @@
 package org.tiqian.layout;
-
-import org.tiqian.core.CoreTestSupport;
 import std.Result;
 using org.tiqian.layout.ProgressiveBreakTierPriority;
 
@@ -22,6 +20,10 @@ using std.RecordCopy;
 import std.SortedMap;
 import std.SortedSet;
 
+import org.tiqian.core.InlineObjectBoundaryAdjustment;
+import org.tiqian.core.LayoutConstraints;
+import org.tiqian.core.TextRange;
+import org.tiqian.core.TiqianError;
 class WidthIndependentAnnotationCacheCoverageTestSupport {
     public static function emptyTiers():SortedMap<TextRange, SortedSet<Int>>
         return SortedMap.builder().build();
@@ -133,22 +135,22 @@ class WidthIndependentAnnotationCacheCoverageTestSupport {
     /** InlineObjectBoundaryAdjustment keeps optional leading positional args
      *  (participates, preferredStretch) before shrinkCapacity; here we forward
      *  the shrink-only shape used by the coverage fixture. */
-    public static function boundaryShrink(shrinkCapacity:Float):InlineObjectBoundaryAdjustment
-        return CoreTestSupport.inlineObjectBoundaryAdjustment(null, null, shrinkCapacity, 0.0, null);
+    public static function boundaryShrink(shrinkCapacity:Float):Result<InlineObjectBoundaryAdjustment, TiqianError>
+        return Ok(ResultTools.propagate(InlineObjectBoundaryAdjustment.create(null, null, shrinkCapacity, 0.0, null)));
 
     /** Minimal paragraph annotation whose text field matches [label]; the real
      *  LRU cache stores WidthIndependentParagraphAnnotation values, and the
      *  coverage trace observes them by their text. */
-    public static function annotationForText(label:String):WidthIndependentParagraphAnnotation {
-        final input = new LayoutInput(new TiqianTextContent(label), null, new ParagraphStyle(null, null, null, Ic.Zero), CoreTestSupport.layoutConstraints(300));
-        return WidthIndependentAnnotationCacheFns.prepareWidthIndependentAnnotation(engine(), input, emptyTiers());
+    public static function annotationForText(label:String):Result<WidthIndependentParagraphAnnotation, TiqianError> {
+        final input = new LayoutInput(new TiqianTextContent(label), null, new ParagraphStyle(null, null, null, Ic.Zero), ResultTools.propagate(LayoutConstraints.create(300)));
+        return Ok(WidthIndependentAnnotationCacheFns.prepareWidthIndependentAnnotation(engine(), input, emptyTiers()));
     }
 
-    public static function textSpanList(text:String, fontSize:Float):Array<TextSpan> {
+    public static function textSpanList(text:String, fontSize:Float):Result<Array<TextSpan>, TiqianError> {
         final spans:Array<TextSpan> = [];
         for (i in 0...text.length)
-            spans.push(new TextSpan(CoreTestSupport.textRange(i, i + 1), new TextStyle(null, fontSize)));
-        return spans;
+            spans.push(new TextSpan(ResultTools.propagate(TextRange.create(i, i + 1)), new TextStyle(null, fontSize)));
+        return Ok(spans);
     }
 
     /** Code-unit index of [needle] in [text]; avoids the subset's non-ASCII
@@ -217,7 +219,7 @@ class NarrowInkShaper implements TextShaper {
         delegate = new ExplainableStubTextShaper();
 
     public function shape(input:ShapingInput):Result<ShapingResult, org.tiqian.shaping.TextShaper.ShapingError> {
-        final r = ResultTools.try_(delegate.shape(input));
+        final r = ResultTools.propagate(delegate.shape(input));
         final runs:Array<GlyphRun> = [];
         for (ri in 0...r.glyphRuns.length) {
             final run = r.glyphRuns[ri];

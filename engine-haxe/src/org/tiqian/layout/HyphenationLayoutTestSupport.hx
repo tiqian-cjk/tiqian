@@ -1,20 +1,21 @@
 package org.tiqian.layout;
-
-import org.tiqian.core.CoreTestSupport;
 import org.tiqian.core.*;
 import org.tiqian.clreq.*;
 import org.tiqian.layout.ParagraphLayoutEngine.ExplainableStubParagraphLayoutEngine;
 import org.tiqian.linebreak.Hyphenator;
 import org.tiqian.linebreak.Hyphenator.NoHyphenator;
 
+import org.tiqian.core.LayoutConstraints;
+import org.tiqian.core.TiqianError;
+import std.Result;
 class HyphenationLayoutTestSupport {
     public static final TEXT:String = "中文internationalization中文";
 
-    public static function layoutWith(h:Hyphenator, content:String, width:Float):LayoutResult {
+    public static function layoutWith(h:Hyphenator, content:String, width:Float):Result<LayoutResult, TiqianError> {
         final text = content;
         final w = width;
-        return CoreTestSupport.expectOk(new ExplainableStubParagraphLayoutEngine(null, null, null, null, null, null, null, null, null, null, null,
-            h).layout(new LayoutInput(new TiqianTextContent(text), null, new ParagraphStyle(null, null, null, Ic.Zero), CoreTestSupport.layoutConstraints(w))), "layout");
+        return Ok(ResultTools.propagate(new ExplainableStubParagraphLayoutEngine(null, null, null, null, null, null, null, null, null, null, null,
+            h).layout(new LayoutInput(new TiqianTextContent(text), null, new ParagraphStyle(null, null, null, Ic.Zero), ResultTools.propagate(LayoutConstraints.create(w))))));
     }
 
     public static function pushOutResolver():ClreqProfileResolver

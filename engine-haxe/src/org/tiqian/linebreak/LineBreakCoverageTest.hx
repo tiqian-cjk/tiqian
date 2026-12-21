@@ -1,7 +1,4 @@
 package org.tiqian.linebreak;
-
-import org.tiqian.core.CoreTestSupport;
-
 import org.tiqian.core.TextRange;
 import org.tiqian.test.trace.TestTraceRecorder;
 import org.tiqian.linebreak.Uax14LineBreakAnalyzer;
@@ -10,6 +7,8 @@ import org.tiqian.linebreak.BreakOpportunity.ForbiddenBreak;
 import org.tiqian.linebreak.Hyphenator.NoHyphenator;
 import org.tiqian.test.trace.TracedAssertions;
 
+import org.tiqian.core.TiqianError;
+import std.Result;
 class LineBreakCoverageTest {
     @:test public static function testBundledHyphenationResource():Void {
         new TestTraceRecorder("LineBreakCoverageTest").section("testBundledHyphenationResource");
@@ -18,7 +17,7 @@ class LineBreakCoverageTest {
         TracedAssertions.assertTrue(table.exceptionCount() > 0);
     }
 
-    @:test public static function testLineBreakModelsAndEnums():Void {
+    @:test public static function testLineBreakModelsAndEnums():Result<Bool, TiqianError> {
         new TestTraceRecorder("LineBreakCoverageTest").section("testLineBreakModelsAndEnums");
         final o = new BreakOpportunity(5, BreakKind.Allowed, "TestReason", 10);
         TracedAssertions.assertEqualsInt(5, o.index);
@@ -37,13 +36,15 @@ class LineBreakCoverageTest {
             TracedAssertions.recordRenderedNotNull(Std.string(kinds[i]));
             i++;
         }
-        final f = new ForbiddenBreak(CoreTestSupport.textRange(2, 6), "ForbiddenReason");
-        TracedAssertions.assertEqualsRendered(f.range.toString(), CoreTestSupport.textRange(2, 6).toString());
+        final f = new ForbiddenBreak(ResultTools.propagate(TextRange.create(2, 6)), "ForbiddenReason");
+        TracedAssertions.assertEqualsRendered(f.range.toString(), ResultTools.propagate(TextRange.create(2, 6)).toString());
         TracedAssertions.assertEqualsString("ForbiddenReason", f.reason);
-        final fc = new ForbiddenBreak(CoreTestSupport.textRange(2, 6), "ForbiddenReason");
+        final fc = new ForbiddenBreak(ResultTools.propagate(TextRange.create(2, 6)), "ForbiddenReason");
         TracedAssertions.assertEqualsRendered(f.toString(), fc.toString());
         TracedAssertions.assertTrue(f.toString() == fc.toString());
         TracedAssertions.assertTrue(f.toString().indexOf("ForbiddenBreak") >= 0);
+    
+        return Ok(true);
     }
 
     @:test public static function testMandatoryBreakAndZeroWidthSpaceCodePoints():Void {
@@ -109,7 +110,7 @@ class LineBreakCoverageTest {
         TracedAssertions.assertEqualsString("LB3", ce[1].reason);
     }
 
-    @:test public static function testHyphenationComponents():Void {
+    @:test public static function testHyphenationComponents():Result<Bool, TiqianError> {
         new TestTraceRecorder("LineBreakCoverageTest").section("testHyphenationComponents");
         final h = new LiangHyphenator(LiangHyphenatorTest.LiangHyphenatorTestHelpers.table(["hyp", "phen"], [[0, 0, 1, 0], [0, 0, 2, 0, 0]]),
             LiangHyphenatorTest.LiangHyphenatorTestHelpers.table(["specialword"], [[1, 4, 10]]), 2, 3);
@@ -130,9 +131,10 @@ class LineBreakCoverageTest {
         TracedAssertions.assertTrue(v.patterns.get(".abcd.") != null);
         TracedAssertions.assertTrue(v.exceptions.get("associate") != null);
         TracedAssertions.assertEqualsIntArray([2, 4], v.exceptions.get("associate"));
+        return Ok(true);
     }
 
-    @:test public static function testUnicodePunctuationLineBreak():Void {
+    @:test public static function testUnicodePunctuationLineBreak():Result<Bool, TiqianError> {
         new TestTraceRecorder("LineBreakCoverageTest").section("testUnicodePunctuationLineBreak");
         TracedAssertions.assertEqualsString("18.0.0", UnicodePunctuationLineBreak.DATA_REVISION);
         TracedAssertions.assertTrue(UnicodePunctuationLineBreak.DATA_SOURCE.length > 0);
@@ -167,9 +169,12 @@ class LineBreakCoverageTest {
         ];
         i = 0;
         while (i < cps.length) {
-            TracedAssertions.assertEqualsRendered(Std.string(kinds[i]), Std.string(CoreTestSupport.expectOk(UnicodePunctuationLineBreak.classOf(cps[i]), "UnicodePunctuationLineBreak.classOf")));
+            final actualPropagated1 = ResultTools.propagate(UnicodePunctuationLineBreak.classOf(cps[i]));
+            TracedAssertions.assertEqualsRendered(Std.string(kinds[i]), Std.string(actualPropagated1));
             i++;
         }
+    
+        return Ok(true);
     }
 
     public static function flushTestTrace():Void {

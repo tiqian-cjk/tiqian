@@ -3,11 +3,14 @@ package org.tiqian.core;
 import org.tiqian.test.trace.TestTraceRecorder;
 import org.tiqian.test.trace.TracedAssertions;
 
+import std.Result;
 class TextRangeTest {
     @:test
-    public static function exposesLength():Void {
+    public static function exposesLength():Result<Bool, TiqianError> {
         new TestTraceRecorder("TextRangeTest").section("exposesLength");
-        TracedAssertions.assertEquals(3, CoreTestSupport.textRange(2, 5).length);
+        TracedAssertions.assertEquals(3, ResultTools.propagate(TextRange.create(2, 5)).length);
+    
+        return Ok(true);
     }
 
     @:test
