@@ -183,8 +183,8 @@ class WidthIndependentAnnotationCacheCoverageTest {
         final simpleInput = new LayoutInput(new TiqianTextContent("\u4E2D\u6587\u6B63\u6587\u6392\u7248"), null, null, ResultTools.propagate(LayoutConstraints.create(500)));
         final simpleAnnotation = WidthIndependentAnnotationCacheFns.prepareWidthIndependentAnnotation(engine, simpleInput,
             WidthIndependentAnnotationCacheCoverageTestSupport.emptyTiers());
-        final simplePrep = WidthIndependentAnnotationCacheFns.buildParagraphLayoutPrep(engine, simpleInput, simpleAnnotation,
-            WidthIndependentAnnotationCacheCoverageTestSupport.emptyTiers());
+        final simplePrep = ResultTools.propagate(WidthIndependentAnnotationCacheFns.buildParagraphLayoutPrep(engine, simpleInput, simpleAnnotation,
+            WidthIndependentAnnotationCacheCoverageTestSupport.emptyTiers()));
         TracedAssertions.recordRenderedNotNull(simplePrep == null ? "null" : "ParagraphLayoutPrep@identity");
 
         final input = new LayoutInput(new TiqianTextContent("Hello World with English Words", null, null,
@@ -195,15 +195,15 @@ class WidthIndependentAnnotationCacheCoverageTest {
             ],);
         final annotation = WidthIndependentAnnotationCacheFns.prepareWidthIndependentAnnotation(engine, input,
             WidthIndependentAnnotationCacheCoverageTestSupport.emptyTiers());
-        final prep = WidthIndependentAnnotationCacheFns.buildParagraphLayoutPrep(engine, input, annotation,
-            WidthIndependentAnnotationCacheCoverageTestSupport.tierMap(ResultTools.propagate(TextRange.create(0, 11)), [ProgressiveBreakTier.Structural]));
+        final prep = ResultTools.propagate(WidthIndependentAnnotationCacheFns.buildParagraphLayoutPrep(engine, input, annotation,
+            WidthIndependentAnnotationCacheCoverageTestSupport.tierMap(ResultTools.propagate(TextRange.create(0, 11)), [ProgressiveBreakTier.Structural])));
         TracedAssertions.recordRenderedNotNull(prep == null ? "null" : "ParagraphLayoutPrep@identity");
 
         final overMeasureInput = new LayoutInput(new TiqianTextContent("VeryLongEnglishWordThatExceedsMeasure"), null, null, ResultTools.propagate(LayoutConstraints.create(30)));
         final overMeasureAnnotation = WidthIndependentAnnotationCacheFns.prepareWidthIndependentAnnotation(engine, overMeasureInput,
             WidthIndependentAnnotationCacheCoverageTestSupport.emptyTiers());
-        final overMeasurePrep = WidthIndependentAnnotationCacheFns.buildParagraphLayoutPrep(engine, overMeasureInput, overMeasureAnnotation,
-            WidthIndependentAnnotationCacheCoverageTestSupport.emptyTiers());
+        final overMeasurePrep = ResultTools.propagate(WidthIndependentAnnotationCacheFns.buildParagraphLayoutPrep(engine, overMeasureInput, overMeasureAnnotation,
+            WidthIndependentAnnotationCacheCoverageTestSupport.emptyTiers()));
         TracedAssertions.recordRenderedNotNull(overMeasurePrep == null ? "null" : "ParagraphLayoutPrep@identity");
     
         return Ok(true);
@@ -246,8 +246,8 @@ class WidthIndependentAnnotationCacheCoverageTest {
                             [obj1, obj2]);
                         final annotation = WidthIndependentAnnotationCacheFns.prepareWidthIndependentAnnotation(engine, input,
                             WidthIndependentAnnotationCacheCoverageTestSupport.emptyTiers());
-                        final prep = WidthIndependentAnnotationCacheFns.buildParagraphLayoutPrep(engine, input, annotation,
-                            WidthIndependentAnnotationCacheCoverageTestSupport.emptyTiers());
+                        final prep = ResultTools.propagate(WidthIndependentAnnotationCacheFns.buildParagraphLayoutPrep(engine, input, annotation,
+                            WidthIndependentAnnotationCacheCoverageTestSupport.emptyTiers()));
                         TracedAssertions.recordRenderedNotNull(prep == null ? "null" : "ParagraphLayoutPrep@identity");
                     }
                 }
@@ -362,26 +362,26 @@ class WidthIndependentAnnotationCacheCoverageTest {
         TracedAssertions.assertEqualsFloat(input.textStyle.fontSize, annotation.fontSizeAt(100));
 
         final rejected = WidthIndependentAnnotationCacheCoverageTestSupport.tierMap(ResultTools.propagate(TextRange.create(0, 7)), [ProgressiveBreakTier.Structural]);
-        final prep = WidthIndependentAnnotationCacheFns.buildParagraphLayoutPrep(engine, input, annotation, rejected);
+        final prep = ResultTools.propagate(WidthIndependentAnnotationCacheFns.buildParagraphLayoutPrep(engine, input, annotation, rejected));
         TracedAssertions.recordRenderedNotNull(prep == null ? "null" : "ParagraphLayoutPrep@identity");
 
         final noBreakInput = new LayoutInput(new TiqianTextContent("English"), null, null, ResultTools.propagate(LayoutConstraints.create(500)));
         final noBreakAnnotation = WidthIndependentAnnotationCacheFns.prepareWidthIndependentAnnotation(engine, noBreakInput,
             WidthIndependentAnnotationCacheCoverageTestSupport.emptyTiers());
-        final prepNoDynamic = WidthIndependentAnnotationCacheFns.buildParagraphLayoutPrep(engine, noBreakInput, noBreakAnnotation,
-            WidthIndependentAnnotationCacheCoverageTestSupport.emptyTiers());
+        final prepNoDynamic = ResultTools.propagate(WidthIndependentAnnotationCacheFns.buildParagraphLayoutPrep(engine, noBreakInput, noBreakAnnotation,
+            WidthIndependentAnnotationCacheCoverageTestSupport.emptyTiers()));
         TracedAssertions.recordRenderedNotNull(prepNoDynamic == null ? "null" : "ParagraphLayoutPrep@identity");
 
         final smallMeasureInput = new LayoutInput(new TiqianTextContent("English"), null, null, ResultTools.propagate(LayoutConstraints.create(1)));
         final smallAnnotation = WidthIndependentAnnotationCacheFns.prepareWidthIndependentAnnotation(engine, smallMeasureInput,
             WidthIndependentAnnotationCacheCoverageTestSupport.emptyTiers());
-        final prepSmall = WidthIndependentAnnotationCacheFns.buildParagraphLayoutPrep(engine, smallMeasureInput, smallAnnotation,
-            WidthIndependentAnnotationCacheCoverageTestSupport.emptyTiers());
+        final prepSmall = ResultTools.propagate(WidthIndependentAnnotationCacheFns.buildParagraphLayoutPrep(engine, smallMeasureInput, smallAnnotation,
+            WidthIndependentAnnotationCacheCoverageTestSupport.emptyTiers()));
         TracedAssertions.recordRenderedNotNull(prepSmall == null ? "null" : "ParagraphLayoutPrep@identity");
 
         final modifiedAnnotation = WidthIndependentAnnotationCacheCoverageTestSupport.withFirstFontDecisionOnly(annotation);
-        final prepUnknownRoles = WidthIndependentAnnotationCacheFns.buildParagraphLayoutPrep(engine, input, modifiedAnnotation,
-            WidthIndependentAnnotationCacheCoverageTestSupport.emptyTiers());
+        final prepUnknownRoles = ResultTools.propagate(WidthIndependentAnnotationCacheFns.buildParagraphLayoutPrep(engine, input, modifiedAnnotation,
+            WidthIndependentAnnotationCacheCoverageTestSupport.emptyTiers()));
         TracedAssertions.recordRenderedNotNull(prepUnknownRoles == null ? "null" : "ParagraphLayoutPrep@identity");
     
         return Ok(true);
@@ -442,7 +442,7 @@ class WidthIndependentAnnotationCacheCoverageTest {
         final uncachedAnnotation = WidthIndependentAnnotationCacheCoverageTestSupport.withEmptyShapingCache(annotation);
 
         final rejected = WidthIndependentAnnotationCacheCoverageTestSupport.tierMap(ResultTools.propagate(TextRange.create(0, 17)), [ProgressiveBreakTier.Structural]);
-        final prep = WidthIndependentAnnotationCacheFns.buildParagraphLayoutPrep(engine, input, uncachedAnnotation, rejected);
+        final prep = ResultTools.propagate(WidthIndependentAnnotationCacheFns.buildParagraphLayoutPrep(engine, input, uncachedAnnotation, rejected));
         TracedAssertions.recordRenderedNotNull(prep == null ? "null" : "ParagraphLayoutPrep@identity");
     
         return Ok(true);
