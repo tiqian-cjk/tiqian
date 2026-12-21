@@ -25,6 +25,11 @@ class ParagraphLayoutEngineValidationCoverageSupport {
 
     public static function reject(bad:LayoutInput, fragment:String):Void {
         final e = TracedAssertions.assertFailsWith(null, () -> new ExplainableStubParagraphLayoutEngine().layout(bad));
-        TracedAssertions.assertTrue(e != null && TiqianErrors.message(e).indexOf(fragment) >= 0, e == null ? "null" : TiqianErrors.message(e));
+        if (e == null) {
+            TracedAssertions.assertTrue(false, "null");
+            return;
+        }
+        final msg = TiqianErrors.message(e);
+        TracedAssertions.assertTrue(msg.indexOf(fragment) >= 0, msg);
     }
 }
