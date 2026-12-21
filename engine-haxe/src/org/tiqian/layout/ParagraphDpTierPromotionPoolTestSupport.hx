@@ -16,8 +16,12 @@ class ParagraphDpTierPromotionPoolTestSupport {
     public static function cluster(index:Int, text:String, advance:Float):Result<Cluster, TiqianError>
         return Ok(new Cluster(ResultTools.propagate(TextRange.create(index, index + 1)), text, "test", advance, text));
 
-    public static function hanClusters(n:Int):Result<Array<Cluster>, TiqianError>
-        return Ok([for (i in 0...n) ResultTools.propagate(cluster(i, "中", 16))]);
+    public static function hanClusters(n:Int):Result<Array<Cluster>, TiqianError> {
+        final out:Array<Cluster> = [];
+        for (i in 0...n)
+            out.push(ResultTools.propagate(cluster(i, "中", 16)));
+        return Ok(out);
+    }
 
     public static function latinClusters():Result<Array<Cluster>, TiqianError>
         return Ok([
