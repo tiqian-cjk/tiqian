@@ -397,7 +397,7 @@ class LookaheadLineBreaker implements LineBreaker {
                             }
                             final limit = ProgressiveBreakDecisions.lineLimit(maxWidth, firstLineIndent, line.clusterRange.start);
                             prevD = LineBreakerLines.lineAdjustmentDensity(line, limit, isLast, gapBoundaries);
-                            idx++;
+                            idx += 1;
                         }
                         return score;
                 }

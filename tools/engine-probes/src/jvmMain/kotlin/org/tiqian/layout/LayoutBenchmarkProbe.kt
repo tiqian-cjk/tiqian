@@ -49,7 +49,7 @@ class LayoutBenchmarkProbe {
             )
             val input = LayoutInput(
                 content = TiqianTextContent(paragraph),
-                constraints = LayoutConstraints(maxWidth = 320f),
+                constraints = LayoutConstraints.create(maxWidth = 320f),
                 paragraphStyle = ParagraphStyle(firstLineIndent = Ic(0f)),
             )
             repeat(warmup) { engine.layout(input) }

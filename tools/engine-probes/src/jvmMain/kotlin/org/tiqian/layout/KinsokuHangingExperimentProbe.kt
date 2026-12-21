@@ -78,7 +78,7 @@ class KinsokuHangingExperimentProbe {
             val result = eng.layout(
                 LayoutInput(
                     content = TiqianTextContent(p),
-                    constraints = LayoutConstraints(maxWidth = maxWidth),
+                    constraints = LayoutConstraints.create(maxWidth = maxWidth),
                     paragraphStyle = ParagraphStyle(firstLineIndent = Ic(0f)),
                 ),
             )

@@ -45,7 +45,7 @@ class LookaheadWindowProbe {
                 ).layout(
                     LayoutInput(
                         content = TiqianTextContent(paragraph),
-                        constraints = LayoutConstraints(maxWidth = maxWidth),
+                        constraints = LayoutConstraints.create(maxWidth = maxWidth),
                         paragraphStyle = ParagraphStyle(firstLineIndent = Ic(0f)),
                     ),
                 )

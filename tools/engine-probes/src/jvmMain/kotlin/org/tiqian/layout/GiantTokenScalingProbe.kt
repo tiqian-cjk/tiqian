@@ -29,7 +29,7 @@ class GiantTokenScalingProbe {
         }.substring(0, length)
         return LayoutInput(
             content = TiqianTextContent(token),
-            constraints = LayoutConstraints(maxWidth = 1248f),
+            constraints = LayoutConstraints.create(maxWidth = 1248f),
             paragraphStyle = ParagraphStyle(),
         )
     }

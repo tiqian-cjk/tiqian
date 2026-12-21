@@ -85,7 +85,7 @@ private fun layoutReadmeSample(): LayoutResult {
                 firstLineIndent = Ic(2f),
                 rubyLineHeightMode = RubyLineHeightMode.UniformParagraph,
             ),
-            constraints = LayoutConstraints(maxWidth = MEASURE),
+            constraints = LayoutConstraints.create(maxWidth = MEASURE),
             decorations = listOf(DecorationSpan(emphasisRange, DecorationKind.Emphasis)),
             rubySpans = listOf(RubySpan(rubyRange, "hé")),
         ),
