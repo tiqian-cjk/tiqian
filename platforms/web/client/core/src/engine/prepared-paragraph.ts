@@ -3,7 +3,7 @@
 // @tiqian/shared; core owns the host request shape, the two host callbacks and
 // the error-name normalization the layout callers rely on.
 
-import { LruWidthIndependentAnnotationCache } from "@tiqian/shared/org/tiqian/layout/WidthIndependentAnnotationCache";
+import { LruWidthIndependentAnnotationCache } from "@tiqian/engine/org/tiqian/layout/WidthIndependentAnnotationCache";
 import { _BoringErr } from "@tiqian/shared/runtime";
 import { TiqianIllegalArgumentException } from "@tiqian/engine/org/tiqian/core/TiqianIllegalArgumentException";
 import { IllegalStateException } from "@tiqian/engine/org/tiqian/core/IllegalStateException";
