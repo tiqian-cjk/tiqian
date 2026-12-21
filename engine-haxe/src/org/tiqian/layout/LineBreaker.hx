@@ -366,22 +366,16 @@ class LookaheadLineBreaker implements LineBreaker {
             sinoWesternStretchCap:Float, segmentEndExclusive:Int, prevCommittedDensity:Float, prevSyntheticHyphenRun:Int, gapBoundaries:SortedSet<Int>,
             dRef:Float, unbreakableRanges:UnbreakableRanges, nonRenderingControlClusters:SortedSet<Int>,
             progressiveBreakOpportunities:SortedMap<Int, ProgressiveBreakOpportunity>):Float {
-        var firstLine:Null<LineCandidate> = null;
-        switch (LineBreakerLines.rebuildLine(new IntRange(s, e - 1), adjusted, naturalAdvances, adjustedAdvances)) {
-            case Ok(l): firstLine = l;
-            case Err(_): firstLine = null;
-        }
-        if (firstLine == null)
-            return Math.POSITIVE_INFINITY;
-        var future:Null<Array<LineCandidate>> = null;
-        switch (rawGreedyLinesFrom(e, adjusted, naturalAdvances, adjustedAdvances, maxWidth, hyphenBreakClusters, cjkInterCharBoundaries, maxCjkStretchPerGap,
+        final firstLine:LineCandidate = switch (LineBreakerLines.rebuildLine(new IntRange(s, e - 1), adjusted, naturalAdvances, adjustedAdvances)) {
+            case Ok(l): l;
+            case Err(_): return Math.POSITIVE_INFINITY;
+        };
+        final future:Array<LineCandidate> = switch (rawGreedyLinesFrom(e, adjusted, naturalAdvances, adjustedAdvances, maxWidth, hyphenBreakClusters, cjkInterCharBoundaries, maxCjkStretchPerGap,
             sinoWesternBoundaries, sinoWesternStretchCap, segmentEndExclusive, unbreakableRanges, nonRenderingControlClusters, futureLineHorizon + 1,
             progressiveBreakOpportunities)) {
-            case Ok(lines): future = lines;
-            case Err(_): future = null;
-        }
-        if (future == null)
-            return Math.POSITIVE_INFINITY;
+            case Ok(lines): lines;
+            case Err(_): return Math.POSITIVE_INFINITY;
+        };
         final spliced = LineRepair.applyKinsokuRepairs([firstLine].concat(future), adjusted, naturalAdvances, adjustedAdvances, maxWidth, kinsoku, shrinkOpportunities, pushInPenalty,
             carryPreviousPenalty, leaveRaggedPenalty, unbreakableRanges, firstLineIndent, hangableClusters, extendableHangRanges, 5, forbiddenLineStartClusters)
             .lines;

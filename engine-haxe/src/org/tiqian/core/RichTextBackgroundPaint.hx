@@ -35,17 +35,19 @@ class RichTextBackgroundPaint {
             || resolvedContinuation < 0.0) {
             return Err(InvalidArgument("Failed requirement."));
         }
-        return Ok(new RichTextBackgroundPaint(resolvedHorizontal, resolvedVertical, resolvedCorner, resolvedContinuation, metricPolicy, drawStyle));
+        final resolvedMetricPolicy:RichTextBackgroundMetricPolicy = metricPolicy == null ? RichTextBackgroundMetricPolicy.MarkedFaces : metricPolicy;
+        final resolvedDrawStyle:RichTextBackgroundDrawStyle = drawStyle == null ? Fill.instance : drawStyle;
+        return Ok(new RichTextBackgroundPaint(resolvedHorizontal, resolvedVertical, resolvedCorner, resolvedContinuation, resolvedMetricPolicy, resolvedDrawStyle));
     }
 
-    private function new(?horizontalPadding:Null<Float>, ?verticalPadding:Null<Float>, ?cornerRadius:Null<Float>, ?continuationCornerRadius:Null<Float>,
-            ?metricPolicy:Null<RichTextBackgroundMetricPolicy>, ?drawStyle:Null<RichTextBackgroundDrawStyle>) {
-        this.horizontalPadding = horizontalPadding == null ? 0.0 : horizontalPadding;
-        this.verticalPadding = verticalPadding == null ? 0.0 : verticalPadding;
-        this.cornerRadius = cornerRadius == null ? 0.0 : cornerRadius;
-        this.continuationCornerRadius = continuationCornerRadius == null ? this.cornerRadius : continuationCornerRadius;
-        this.metricPolicy = metricPolicy == null ? RichTextBackgroundMetricPolicy.MarkedFaces : metricPolicy;
-        this.drawStyle = drawStyle == null ? Fill.instance : drawStyle;
+    private function new(horizontalPadding:Float, verticalPadding:Float, cornerRadius:Float, continuationCornerRadius:Float,
+            metricPolicy:RichTextBackgroundMetricPolicy, drawStyle:RichTextBackgroundDrawStyle) {
+        this.horizontalPadding = horizontalPadding;
+        this.verticalPadding = verticalPadding;
+        this.cornerRadius = cornerRadius;
+        this.continuationCornerRadius = continuationCornerRadius;
+        this.metricPolicy = metricPolicy;
+        this.drawStyle = drawStyle;
     }
 
     public static function withHorizontalPadding(value:Float):RichTextBackgroundPaint {
@@ -57,7 +59,7 @@ class RichTextBackgroundPaint {
     }
 
     public static function withCornerRadius(corner:Float, continuation:Null<Float>):RichTextBackgroundPaint {
-        return new RichTextBackgroundPaint(0.0, 0.0, corner, continuation, RichTextBackgroundMetricPolicy.MarkedFaces, Fill.instance);
+        return new RichTextBackgroundPaint(0.0, 0.0, corner, continuation == null ? corner : continuation, RichTextBackgroundMetricPolicy.MarkedFaces, Fill.instance);
     }
 
     @:allow(org.tiqian.core.RichTextPaint)

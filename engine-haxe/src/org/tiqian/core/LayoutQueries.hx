@@ -269,7 +269,10 @@ class LayoutQueries {
         }
         final positioned:Array<PositionedCluster> = positionedClusters(result);
         final match:Null<PositionedCluster> = positioned.firstOrNull(cluster -> clamped >= cluster.range.start && clamped < cluster.range.end);
-        return match == null ? getCursorRect(result, clamped) : Ok(match.rect);
+        if (match == null) {
+            return getCursorRect(result, clamped);
+        }
+        return Ok(match.rect);
     }
 
     public static function getBoundingBoxes(result:LayoutResult, range:TextRange):Array<Rect> {
