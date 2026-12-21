@@ -17,10 +17,10 @@ class PunctuationSpacingRuleTestSupport {
     public static function atom(char:String, index:Int):Result<PunctuationAtom, TiqianError> {
         final a = builder.build(char, ResultTools.propagate(TextRange.create(index, index + 1)), em);
         if (a == null)
-            return Ok(ResultTools.propagate(Err(InvalidArgument("atom build returned null for " + char))));
+            return Err(InvalidArgument("atom build returned null for " + char));
         final polClass = ClreqPunctuationPolicies.classify(char);
         if (polClass == PunctuationClass.Other)
-            return Ok(ResultTools.propagate(Err(InvalidArgument("unexpected punctuation class for " + char))));
-        return Ok(ResultTools.propagate(Ok(a)));
+            return Err(InvalidArgument("unexpected punctuation class for " + char));
+        return Ok(a);
     }
 }

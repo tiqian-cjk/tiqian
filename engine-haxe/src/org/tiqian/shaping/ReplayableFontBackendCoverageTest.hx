@@ -23,8 +23,8 @@ class ReplayableFontBackendCoverageTest {
         var id = FontFaceId.of("noto-cjk-1");
         TracedAssertions.assertEqualsString("noto-cjk-1", id.value);
         TracedAssertions.assertEqualsString("noto-cjk-1", id.toString());
-        TracedAssertions.assertEqualsString(" ", FontFaceId.of(" ").value);
-        TracedAssertions.assertEqualsString("", FontFaceId.of("").value);
+        TracedAssertions.assertEqualsString(" ", FontFaceId.of(" ").toString());
+        TracedAssertions.assertEqualsString("", FontFaceId.of("").toString());
     }
 
     @:test public static function faceDescriptorDefaultsAreStable():Void {
