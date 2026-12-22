@@ -12,34 +12,38 @@ import org.tiqian.test.trace.TracedAssertions;
 import org.tiqian.core.TiqianError;
 import std.Result;
 class QuotePairAnalyzerCoverageTest {
-    @:test public static function deprecatedClassifyPairsWithFontRoleClassifierDelegates():Void {
+    @:test public static function deprecatedClassifyPairsWithFontRoleClassifierDelegates():Result<Bool, TiqianError> {
         QuotePairAnalyzerCoverageTestSupport.rec("deprecatedClassifyPairsWithFontRoleClassifierDelegates");
         var t = "\u4ED6\u8BF4\u201C\u4F60\u597D\u201D";
-        final res = QuotePairAnalyzerCoverageTestSupport.a().classifyPairsWithClassifier(t, QuotePairAnalyzerTestSupport.analyzeOk(t), new CjkFontRoleClassifier());
+        final res = QuotePairAnalyzerCoverageTestSupport.a().classifyPairsWithClassifier(t, ResultTools.propagate(QuotePairAnalyzerCoverageTestSupport.a().analyze(t)), new CjkFontRoleClassifier());
         switch (res) {
             case Ok(m): TracedAssertions.assertEqualsFontRole(FontRole.CjkPunctuation, m.get(2));
             case Err(e): TracedAssertions.fail(Std.string(e));
         }
+            return Ok(true);
     }
 
-    @:test public static function deprecatedClassifyQuoteRolesWithFontRoleClassifierDelegates():Void {
+    @:test public static function deprecatedClassifyQuoteRolesWithFontRoleClassifierDelegates():Result<Bool, TiqianError> {
         QuotePairAnalyzerCoverageTestSupport.rec("deprecatedClassifyQuoteRolesWithFontRoleClassifierDelegates");
         var t = "\u4ED6\u8BF4\u201C\u4F60\u597D\u201D";
-        final res = QuotePairAnalyzerCoverageTestSupport.a().classifyQuoteRolesWithClassifier(t, QuotePairAnalyzerTestSupport.analyzeOk(t), new CjkFontRoleClassifier());
+        final res = QuotePairAnalyzerCoverageTestSupport.a().classifyQuoteRolesWithClassifier(t, ResultTools.propagate(QuotePairAnalyzerCoverageTestSupport.a().analyze(t)), new CjkFontRoleClassifier());
         switch (res) {
             case Ok(ds): TracedAssertions.assertTrue(ds.length > 0);
             case Err(e): TracedAssertions.fail(Std.string(e));
         }
+            return Ok(true);
     }
 
-    @:test public static function codePointBeforeSurrogatePairReturnsSupplementary():Void {
+    @:test public static function codePointBeforeSurrogatePairReturnsSupplementary():Result<Bool, TiqianError> {
         QuotePairAnalyzerCoverageTestSupport.rec("codePointBeforeSurrogatePairReturnsSupplementary");
-        TracedAssertions.assertEquals(0, QuotePairAnalyzerTestSupport.analyzeOk(TestHelpers.surrogateText([0xD83D, 0xDE00, 0x2019])).length);
+        TracedAssertions.assertEquals(0, ResultTools.propagate(QuotePairAnalyzerCoverageTestSupport.a().analyze(TestHelpers.surrogateText([0xD83D, 0xDE00, 0x2019]))).length);
+            return Ok(true);
     }
 
-    @:test public static function codePointAtOrNullSurrogatePairReturnsSupplementary():Void {
+    @:test public static function codePointAtOrNullSurrogatePairReturnsSupplementary():Result<Bool, TiqianError> {
         QuotePairAnalyzerCoverageTestSupport.rec("codePointAtOrNullSurrogatePairReturnsSupplementary");
-        QuotePairAnalyzerCoverageTestSupport.nonEmpty(TestHelpers.surrogateText([0x2019, 0xD83D, 0xDE00]));
+        ResultTools.propagate(QuotePairAnalyzerCoverageTestSupport.nonEmpty(TestHelpers.surrogateText([0x2019, 0xD83D, 0xDE00])));
+            return Ok(true);
     }
 
     @:test public static function codePointAtOrNullNonSurrogateReturnsSelf():Void {
@@ -50,14 +54,16 @@ class QuotePairAnalyzerCoverageTest {
         }
     }
 
-    @:test public static function codePointBeforeReturnsNullAtStart():Void {
+    @:test public static function codePointBeforeReturnsNullAtStart():Result<Bool, TiqianError> {
         QuotePairAnalyzerCoverageTestSupport.rec("codePointBeforeReturnsNullAtStart");
-        QuotePairAnalyzerCoverageTestSupport.nonEmpty("\u2019");
+        ResultTools.propagate(QuotePairAnalyzerCoverageTestSupport.nonEmpty("\u2019"));
+            return Ok(true);
     }
 
-    @:test public static function codePointBeforeReturnsSupplementaryForSurrogatePair():Void {
+    @:test public static function codePointBeforeReturnsSupplementaryForSurrogatePair():Result<Bool, TiqianError> {
         QuotePairAnalyzerCoverageTestSupport.rec("codePointBeforeReturnsSupplementaryForSurrogatePair");
-        QuotePairAnalyzerCoverageTestSupport.nonEmpty(TestHelpers.surrogateText([0xD83D, 0xDE00, 0x2019]));
+        ResultTools.propagate(QuotePairAnalyzerCoverageTestSupport.nonEmpty(TestHelpers.surrogateText([0xD83D, 0xDE00, 0x2019])));
+            return Ok(true);
     }
 
     @:test public static function quotePairAwareFontRoleClassifierUsesOverride():Result<Bool, TiqianError> {
@@ -81,29 +87,34 @@ class QuotePairAnalyzerCoverageTest {
         return Ok(true);
     }
 
-    @:test public static function doubleQuoteCloseWithEmptyStackIgnores():Void {
+    @:test public static function doubleQuoteCloseWithEmptyStackIgnores():Result<Bool, TiqianError> {
         QuotePairAnalyzerCoverageTestSupport.rec("doubleQuoteCloseWithEmptyStackIgnores");
-        TracedAssertions.assertEquals(0, QuotePairAnalyzerTestSupport.analyzeOk("\u201D").length);
+        TracedAssertions.assertEquals(0, ResultTools.propagate(QuotePairAnalyzerCoverageTestSupport.a().analyze("\u201D")).length);
+            return Ok(true);
     }
 
-    @:test public static function singleQuoteCloseWithEmptyStackIgnores():Void {
+    @:test public static function singleQuoteCloseWithEmptyStackIgnores():Result<Bool, TiqianError> {
         QuotePairAnalyzerCoverageTestSupport.rec("singleQuoteCloseWithEmptyStackIgnores");
-        TracedAssertions.assertEquals(0, QuotePairAnalyzerTestSupport.analyzeOk("\u2019").length);
+        TracedAssertions.assertEquals(0, ResultTools.propagate(QuotePairAnalyzerCoverageTestSupport.a().analyze("\u2019")).length);
+            return Ok(true);
     }
 
-    @:test public static function inWordApostropheAfterSupplementaryDoesNotClose():Void {
+    @:test public static function inWordApostropheAfterSupplementaryDoesNotClose():Result<Bool, TiqianError> {
         QuotePairAnalyzerCoverageTestSupport.rec("inWordApostropheAfterSupplementaryDoesNotClose");
-        QuotePairAnalyzerCoverageTestSupport.nonEmpty(TestHelpers.surrogateText([0xD83D, 0xDE00, 0x2019, 0x78]));
+        ResultTools.propagate(QuotePairAnalyzerCoverageTestSupport.nonEmpty(TestHelpers.surrogateText([0xD83D, 0xDE00, 0x2019, 0x78])));
+            return Ok(true);
     }
 
-    @:test public static function codePointAtOrNullWithSupplementaryAfterQuote():Void {
+    @:test public static function codePointAtOrNullWithSupplementaryAfterQuote():Result<Bool, TiqianError> {
         QuotePairAnalyzerCoverageTestSupport.rec("codePointAtOrNullWithSupplementaryAfterQuote");
-        QuotePairAnalyzerCoverageTestSupport.nonEmpty(TestHelpers.surrogateText([0x61, 0x2019, 0xD83D, 0xDE00]));
+        ResultTools.propagate(QuotePairAnalyzerCoverageTestSupport.nonEmpty(TestHelpers.surrogateText([0x61, 0x2019, 0xD83D, 0xDE00])));
+            return Ok(true);
     }
 
-    @:test public static function codePointBeforeWithHighSurrogateBeforeQuote():Void {
+    @:test public static function codePointBeforeWithHighSurrogateBeforeQuote():Result<Bool, TiqianError> {
         QuotePairAnalyzerCoverageTestSupport.rec("codePointBeforeWithHighSurrogateBeforeQuote");
-        QuotePairAnalyzerCoverageTestSupport.nonEmpty(TestHelpers.surrogateText([0xD83D, 0xDE00, 0x2019]));
+        ResultTools.propagate(QuotePairAnalyzerCoverageTestSupport.nonEmpty(TestHelpers.surrogateText([0xD83D, 0xDE00, 0x2019])));
+            return Ok(true);
     }
 
     @:test(except = ["swift", "rust"]) public static function codePointBeforeWithLowSurrogateAtStart():Void {
@@ -116,9 +127,10 @@ class QuotePairAnalyzerCoverageTest {
         QuotePairAnalyzerCoverageTestSupport.failLow(TestHelpers.surrogateText([0x61, 0xDC00, 0x2019]));
     }
 
-    @:test public static function codePointAtOrNullWithIndexOutOfRange():Void {
+    @:test public static function codePointAtOrNullWithIndexOutOfRange():Result<Bool, TiqianError> {
         QuotePairAnalyzerCoverageTestSupport.rec("codePointAtOrNullWithIndexOutOfRange");
-        QuotePairAnalyzerCoverageTestSupport.nonEmpty("a\u2019");
+        ResultTools.propagate(QuotePairAnalyzerCoverageTestSupport.nonEmpty("a\u2019"));
+            return Ok(true);
     }
 
     @:test(except = ["swift", "rust"]) public static function codePointAtOrNullWithHighSurrogateAtEnd():Void {
@@ -131,14 +143,16 @@ class QuotePairAnalyzerCoverageTest {
         QuotePairAnalyzerCoverageTestSupport.failLow(TestHelpers.surrogateText([0x2019, 0xD800, 0x61]));
     }
 
-    @:test public static function analyzeWithDoubleQuoteOpen():Void {
+    @:test public static function analyzeWithDoubleQuoteOpen():Result<Bool, TiqianError> {
         QuotePairAnalyzerCoverageTestSupport.rec("analyzeWithDoubleQuoteOpen");
-        TracedAssertions.assertEquals(0, QuotePairAnalyzerTestSupport.analyzeOk("\u201Cabc").length);
+        TracedAssertions.assertEquals(0, ResultTools.propagate(QuotePairAnalyzerCoverageTestSupport.a().analyze("\u201Cabc")).length);
+            return Ok(true);
     }
 
-    @:test public static function codePointAtOrNullHighSurrogateNotInRangeReturnsHigh():Void {
+    @:test public static function codePointAtOrNullHighSurrogateNotInRangeReturnsHigh():Result<Bool, TiqianError> {
         QuotePairAnalyzerCoverageTestSupport.rec("codePointAtOrNullHighSurrogateNotInRangeReturnsHigh");
-        QuotePairAnalyzerCoverageTestSupport.nonEmpty("x\u2019a");
+        ResultTools.propagate(QuotePairAnalyzerCoverageTestSupport.nonEmpty("x\u2019a"));
+            return Ok(true);
     }
 
     @:test(except = ["swift", "rust"]) public static function codePointBeforeLowInRangeIndexGe2HighNotInRange():Void {
@@ -146,11 +160,12 @@ class QuotePairAnalyzerCoverageTest {
         QuotePairAnalyzerCoverageTestSupport.failLow(TestHelpers.surrogateText([0x61, 0xDC00, 0x2019]));
     }
 
-    @:test public static function singleQuotePairMatch():Void {
+    @:test public static function singleQuotePairMatch():Result<Bool, TiqianError> {
         QuotePairAnalyzerCoverageTestSupport.rec("singleQuotePairMatch");
-        var p = QuotePairAnalyzerTestSupport.analyzeOk("\u2018\u2019");
+        var p = ResultTools.propagate(QuotePairAnalyzerCoverageTestSupport.a().analyze("\u2018\u2019"));
         TracedAssertions.assertEquals(1, p.length);
         TracedAssertions.assertEqualsQuoteType(QuoteType.Single, p[0].quoteType);
+            return Ok(true);
     }
 
     @:test(except = ["swift", "rust"]) public static function codePointAtOrNullLoneHighSurrogateAfterQuote():Void {
@@ -163,14 +178,16 @@ class QuotePairAnalyzerCoverageTest {
         QuotePairAnalyzerCoverageTestSupport.failLow(TestHelpers.surrogateText([0x61, 0x2019, 0xD800]));
     }
 
-    @:test public static function analyzeWithAllQuoteTypes():Void {
+    @:test public static function analyzeWithAllQuoteTypes():Result<Bool, TiqianError> {
         QuotePairAnalyzerCoverageTestSupport.rec("analyzeWithAllQuoteTypes");
-        TracedAssertions.assertEquals(2, QuotePairAnalyzerTestSupport.analyzeOk("\u201C\u2018abc\u2019\u201D").length);
+        TracedAssertions.assertEquals(2, ResultTools.propagate(QuotePairAnalyzerCoverageTestSupport.a().analyze("\u201C\u2018abc\u2019\u201D")).length);
+            return Ok(true);
     }
 
-    @:test public static function codePointBeforeNonSurrogateBmpChar():Void {
+    @:test public static function codePointBeforeNonSurrogateBmpChar():Result<Bool, TiqianError> {
         QuotePairAnalyzerCoverageTestSupport.rec("codePointBeforeNonSurrogateBmpChar");
-        QuotePairAnalyzerCoverageTestSupport.nonEmpty("A\u2019");
+        ResultTools.propagate(QuotePairAnalyzerCoverageTestSupport.nonEmpty("A\u2019"));
+            return Ok(true);
     }
 
     public static function flushTestTrace():Void {

@@ -13,10 +13,10 @@ class EastAsianSpacingCoverageTest {
         TracedAssertions.assertTrue(UnicodeWordCharacter.DATA_SOURCE.length > 0);
         TracedAssertions.assertTrue(UnicodeWordCharacter.DATA_SHA256.length > 0);
 
-        EastAsianSpacingCoverageTestHelpers.expectArgumentFailure(() -> UnicodeWordCharacter.contains(-1));
-        EastAsianSpacingCoverageTestHelpers.expectArgumentFailure(() -> UnicodeWordCharacter.contains(0x110000));
-        EastAsianSpacingCoverageTestHelpers.expectArgumentFailure(() -> UnicodeWordCharacter.contains(0xD800));
-        EastAsianSpacingCoverageTestHelpers.expectArgumentFailure(() -> UnicodeWordCharacter.contains(0xDFFF));
+        TracedAssertions.assertFailsWith(null, () -> UnicodeWordCharacter.contains(-1));
+        TracedAssertions.assertFailsWith(null, () -> UnicodeWordCharacter.contains(0x110000));
+        TracedAssertions.assertFailsWith(null, () -> UnicodeWordCharacter.contains(0xD800));
+        TracedAssertions.assertFailsWith(null, () -> UnicodeWordCharacter.contains(0xDFFF));
 
         TracedAssertions.assertTrue(ResultTools.propagate(UnicodeWordCharacter.contains(0x41)));
         TracedAssertions.assertTrue(ResultTools.propagate(UnicodeWordCharacter.contains(0x4E2D)));
@@ -45,10 +45,10 @@ class EastAsianSpacingCoverageTest {
         TracedAssertions.assertTrue(UnicodeScriptEvidenceClassifier.DATA_SOURCE.length > 0);
         TracedAssertions.assertTrue(UnicodeScriptEvidenceClassifier.DATA_SHA256.length > 0);
 
-        EastAsianSpacingCoverageTestHelpers.expectArgumentFailure(() -> UnicodeScriptEvidenceClassifier.classify(-1));
-        EastAsianSpacingCoverageTestHelpers.expectArgumentFailure(() -> UnicodeScriptEvidenceClassifier.classify(0x110000));
-        EastAsianSpacingCoverageTestHelpers.expectArgumentFailure(() -> UnicodeScriptEvidenceClassifier.classify(0xD800));
-        EastAsianSpacingCoverageTestHelpers.expectArgumentFailure(() -> UnicodeScriptEvidenceClassifier.classify(0xDFFF));
+        TracedAssertions.assertFailsWith(null, () -> UnicodeScriptEvidenceClassifier.classify(-1));
+        TracedAssertions.assertFailsWith(null, () -> UnicodeScriptEvidenceClassifier.classify(0x110000));
+        TracedAssertions.assertFailsWith(null, () -> UnicodeScriptEvidenceClassifier.classify(0xD800));
+        TracedAssertions.assertFailsWith(null, () -> UnicodeScriptEvidenceClassifier.classify(0xDFFF));
 
         final actualPropagated1 = ResultTools.propagate(UnicodeScriptEvidenceClassifier.classify(0x4E00));
         TracedAssertions.assertEqualsRendered(Std.string(UnicodeScriptEvidence.EastAsian), Std.string(actualPropagated1));
@@ -164,10 +164,10 @@ class EastAsianSpacingCoverageTest {
             index += 1;
         }
 
-        EastAsianSpacingCoverageTestHelpers.expectArgumentFailure(() -> UnicodeEastAsianSpacing.propertyOf(-1));
-        EastAsianSpacingCoverageTestHelpers.expectArgumentFailure(() -> UnicodeEastAsianSpacing.propertyOf(0x110000));
-        EastAsianSpacingCoverageTestHelpers.expectArgumentFailure(() -> UnicodeEastAsianSpacing.propertyOf(0xD800));
-        EastAsianSpacingCoverageTestHelpers.expectArgumentFailure(() -> UnicodeEastAsianSpacing.propertyOf(0xDFFF));
+        TracedAssertions.assertFailsWith(null, () -> UnicodeEastAsianSpacing.propertyOf(-1));
+        TracedAssertions.assertFailsWith(null, () -> UnicodeEastAsianSpacing.propertyOf(0x110000));
+        TracedAssertions.assertFailsWith(null, () -> UnicodeEastAsianSpacing.propertyOf(0xD800));
+        TracedAssertions.assertFailsWith(null, () -> UnicodeEastAsianSpacing.propertyOf(0xDFFF));
 
 final actualPropagated14 = ResultTools.propagate(UnicodeEastAsianSpacing.resolvedForGraphemeCluster("", "zh"));
 
@@ -218,11 +218,11 @@ final actualPropagated21 = ResultTools.propagate(UnicodeEastAsianSpacing.resolve
     @:test(except = ["swift", "rust"])
     public static function testUnicodeEastAsianSpacingLoneHighSurrogates():Void {
         new TestTraceRecorder("EastAsianSpacingCoverageTest").section("testUnicodeEastAsianSpacingLoneHighSurrogates");
-        EastAsianSpacingCoverageTestHelpers.expectArgumentFailure(() -> UnicodeEastAsianSpacing.resolvedForGraphemeCluster(TestHelpers.surrogateText([0xD800]),
+        TracedAssertions.assertFailsWith(null, () -> UnicodeEastAsianSpacing.resolvedForGraphemeCluster(TestHelpers.surrogateText([0xD800]),
             "zh"));
-        EastAsianSpacingCoverageTestHelpers.expectArgumentFailure(() ->
+        TracedAssertions.assertFailsWith(null, () ->
             UnicodeEastAsianSpacing.resolvedForGraphemeCluster(TestHelpers.surrogateText([0xD800, 0x41]), "zh"));
-        EastAsianSpacingCoverageTestHelpers.expectArgumentFailure(() ->
+        TracedAssertions.assertFailsWith(null, () ->
             UnicodeEastAsianSpacing.resolvedForGraphemeCluster(TestHelpers.surrogateText([0xD800, 0xE000]), "zh"));
     }
 
@@ -231,8 +231,3 @@ final actualPropagated21 = ResultTools.propagate(UnicodeEastAsianSpacing.resolve
     }
 }
 
-class EastAsianSpacingCoverageTestHelpers {
-    public static function expectArgumentFailure<T>(block:() -> Result<T, TiqianError>):Void {
-        TracedAssertions.assertFailsWith(null, block);
-    }
-}

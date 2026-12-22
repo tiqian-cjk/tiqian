@@ -18,7 +18,7 @@ import org.tiqian.core.TiqianError;
 class ExplainableStubTextShaperTest {
     @:test public static function shapesSingleCjkClusterWithOneEmAdvance():Result<Bool, TiqianError> {
         new TestTraceRecorder("ExplainableStubTextShaperTest").section("shapesSingleCjkClusterWithOneEmAdvance");
-        var result = TextShaperCoverageTestSupport.requireOk(new ExplainableStubTextShaper().shape(ResultTools.propagate(ExplainableStubTextShaperTestSupport.input("\u4E2D", FontRole.CjkText))));
+        var result = ResultTools.propagateWith(new ExplainableStubTextShaper().shape(ResultTools.propagate(ExplainableStubTextShaperTestSupport.input("\u4E2D", FontRole.CjkText))), TextShaperCoverageTestSupport.mapShapingError);
         TracedAssertions.assertEqualsInt(1, result.clusters.length);
         TracedAssertions.assertEqualsString("中", result.clusters[0].text);
         TracedAssertions.assertEqualsString("中", result.clusters[0].displayText);
@@ -31,7 +31,7 @@ class ExplainableStubTextShaperTest {
 
     @:test public static function keepsLatinRunAsSingleShapedClusterWithNominalGlyphs():Result<Bool, TiqianError> {
         new TestTraceRecorder("ExplainableStubTextShaperTest").section("keepsLatinRunAsSingleShapedClusterWithNominalGlyphs");
-        var result = TextShaperCoverageTestSupport.requireOk(new ExplainableStubTextShaper().shape(ResultTools.propagate(ExplainableStubTextShaperTestSupport.input("Hello", FontRole.WesternText))));
+        var result = ResultTools.propagateWith(new ExplainableStubTextShaper().shape(ResultTools.propagate(ExplainableStubTextShaperTestSupport.input("Hello", FontRole.WesternText))), TextShaperCoverageTestSupport.mapShapingError);
         TracedAssertions.assertEqualsInt(1, result.clusters.length);
         TracedAssertions.assertEqualsString("Hello", result.clusters[0].text);
         TracedAssertions.assertEqualsFloat(80.0, result.clusters[0].advance);
@@ -43,7 +43,7 @@ class ExplainableStubTextShaperTest {
 
     @:test public static function shapesClreqDashSubstitutionAsTwoEmDisplayCluster():Result<Bool, TiqianError> {
         new TestTraceRecorder("ExplainableStubTextShaperTest").section("shapesClreqDashSubstitutionAsTwoEmDisplayCluster");
-        var result = TextShaperCoverageTestSupport.requireOk(new ExplainableStubTextShaper().shape(ResultTools.propagate(ExplainableStubTextShaperTestSupport.input("\u2014\u2014", FontRole.CjkPunctuation, "\u2E3A"))));
+        var result = ResultTools.propagateWith(new ExplainableStubTextShaper().shape(ResultTools.propagate(ExplainableStubTextShaperTestSupport.input("\u2014\u2014", FontRole.CjkPunctuation, "\u2E3A"))), TextShaperCoverageTestSupport.mapShapingError);
         TracedAssertions.assertEqualsString("\u2014\u2014", result.clusters[0].text);
         TracedAssertions.assertEqualsString("\u2E3A", result.clusters[0].displayText);
         TracedAssertions.assertEqualsFloat(32.0, result.clusters[0].advance);

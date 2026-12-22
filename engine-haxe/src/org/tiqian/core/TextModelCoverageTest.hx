@@ -95,19 +95,19 @@ class TextModelCoverageTest {
         TracedAssertions.assertEqualsFloat(5.0, stretch.capacity);
         TextModelCoverageTestHelpers.assertRendered(stretch.toString());
 
-        TextModelCoverageTestHelpers.expectArgumentFailure(() -> InlineObjectPreferredStretch.create(InlineObjectPreferredStretchKind.PunctuationTrailing, -1.0,
+        TracedAssertions.assertFailsWith(null, () -> InlineObjectPreferredStretch.create(InlineObjectPreferredStretchKind.PunctuationTrailing, -1.0,
             10.0));
-        TextModelCoverageTestHelpers.expectArgumentFailure(() -> InlineObjectPreferredStretch.create(InlineObjectPreferredStretchKind.PunctuationTrailing,
+        TracedAssertions.assertFailsWith(null, () -> InlineObjectPreferredStretch.create(InlineObjectPreferredStretchKind.PunctuationTrailing,
             0.0 / 0.0, 10.0));
-        TextModelCoverageTestHelpers.expectArgumentFailure(() -> InlineObjectPreferredStretch.create(InlineObjectPreferredStretchKind.PunctuationTrailing,
+        TracedAssertions.assertFailsWith(null, () -> InlineObjectPreferredStretch.create(InlineObjectPreferredStretchKind.PunctuationTrailing,
             Math.POSITIVE_INFINITY, 10.0));
-        TextModelCoverageTestHelpers.expectArgumentFailure(() -> InlineObjectPreferredStretch.create(InlineObjectPreferredStretchKind.PunctuationTrailing, 10.0,
+        TracedAssertions.assertFailsWith(null, () -> InlineObjectPreferredStretch.create(InlineObjectPreferredStretchKind.PunctuationTrailing, 10.0,
             10.0));
-        TextModelCoverageTestHelpers.expectArgumentFailure(() -> InlineObjectPreferredStretch.create(InlineObjectPreferredStretchKind.PunctuationTrailing, 10.0,
+        TracedAssertions.assertFailsWith(null, () -> InlineObjectPreferredStretch.create(InlineObjectPreferredStretchKind.PunctuationTrailing, 10.0,
             8.0));
-        TextModelCoverageTestHelpers.expectArgumentFailure(() -> InlineObjectPreferredStretch.create(InlineObjectPreferredStretchKind.PunctuationTrailing, 10.0,
+        TracedAssertions.assertFailsWith(null, () -> InlineObjectPreferredStretch.create(InlineObjectPreferredStretchKind.PunctuationTrailing, 10.0,
             0.0 / 0.0));
-        TextModelCoverageTestHelpers.expectArgumentFailure(() -> InlineObjectPreferredStretch.create(InlineObjectPreferredStretchKind.PunctuationTrailing, 10.0,
+        TracedAssertions.assertFailsWith(null, () -> InlineObjectPreferredStretch.create(InlineObjectPreferredStretchKind.PunctuationTrailing, 10.0,
             Math.POSITIVE_INFINITY));
 
         final fixed:InlineObjectBoundaryAdjustment = InlineObjectBoundaryAdjustment.fixed();
@@ -126,10 +126,10 @@ class TextModelCoverageTest {
         TracedAssertions.assertTrue(customAdj.preventsLineBreak);
         TextModelCoverageTestHelpers.assertRendered(customAdj.toString());
 
-        TextModelCoverageTestHelpers.expectArgumentFailure(() -> InlineObjectBoundaryAdjustment.create(false, null, -0.5));
-        TextModelCoverageTestHelpers.expectArgumentFailure(() -> InlineObjectBoundaryAdjustment.create(false, null, 0.0 / 0.0));
-        TextModelCoverageTestHelpers.expectArgumentFailure(() -> InlineObjectBoundaryAdjustment.create(false, null, 0.0, -0.5));
-        TextModelCoverageTestHelpers.expectArgumentFailure(() -> InlineObjectBoundaryAdjustment.create(false, null, 0.0, 0.0 / 0.0));
+        TracedAssertions.assertFailsWith(null, () -> InlineObjectBoundaryAdjustment.create(false, null, -0.5));
+        TracedAssertions.assertFailsWith(null, () -> InlineObjectBoundaryAdjustment.create(false, null, 0.0 / 0.0));
+        TracedAssertions.assertFailsWith(null, () -> InlineObjectBoundaryAdjustment.create(false, null, 0.0, -0.5));
+        TracedAssertions.assertFailsWith(null, () -> InlineObjectBoundaryAdjustment.create(false, null, 0.0, 0.0 / 0.0));
 
         final inlineObject:InlineObjectSpan = new InlineObjectSpan(ResultTools.propagate(TextRange.create(0, 1)), 16.0, 12.0, 4.0, fixed, customAdj);
         TracedAssertions.assertEqualsRendered(ResultTools.propagate(TextRange.create(0, 1)).toString(), inlineObject.range.toString());
@@ -188,11 +188,11 @@ class TextModelCoverageTest {
         TracedAssertions.assertEqualsFloat(1.5, paint.adjacentSameStyleClearance);
         TextModelCoverageTestHelpers.assertRendered(paint.toString());
 
-        TextModelCoverageTestHelpers.expectArgumentFailure(() -> RichTextPaint.create(null, Solid.instance,
+        TracedAssertions.assertFailsWith(null, () -> RichTextPaint.create(null, Solid.instance,
             ResultTools.propagate(RichTextBackgroundPaint.create(0.0, 0.0, 0.0, 0.0, RichTextBackgroundMetricPolicy.MarkedFaces, Fill.instance)), -0.1));
-        TextModelCoverageTestHelpers.expectArgumentFailure(() -> RichTextPaint.create(null, Solid.instance,
+        TracedAssertions.assertFailsWith(null, () -> RichTextPaint.create(null, Solid.instance,
             ResultTools.propagate(RichTextBackgroundPaint.create(0.0, 0.0, 0.0, 0.0, RichTextBackgroundMetricPolicy.MarkedFaces, Fill.instance)), 0.0 / 0.0));
-        TextModelCoverageTestHelpers.expectArgumentFailure(() -> RichTextPaint.create(null, Solid.instance,
+        TracedAssertions.assertFailsWith(null, () -> RichTextPaint.create(null, Solid.instance,
             ResultTools.propagate(RichTextBackgroundPaint.create(0.0, 0.0, 0.0, 0.0, RichTextBackgroundMetricPolicy.MarkedFaces, Fill.instance)), Math.POSITIVE_INFINITY));
 
         final bgPaint:RichTextBackgroundPaint = ResultTools.propagate(RichTextBackgroundPaint.create(2.0, 3.0, 4.0, 1.0, RichTextBackgroundMetricPolicy.UniformTextStyle,
@@ -204,30 +204,30 @@ class TextModelCoverageTest {
         TracedAssertions.assertEqualsRendered(Std.string(RichTextBackgroundMetricPolicy.UniformTextStyle), Std.string(bgPaint.metricPolicy));
         TextModelCoverageTestHelpers.assertRendered(bgPaint.toString());
 
-        TextModelCoverageTestHelpers.expectArgumentFailure(() -> RichTextBackgroundPaint.create(-1.0, 0.0, 0.0, 0.0, RichTextBackgroundMetricPolicy.MarkedFaces,
+        TracedAssertions.assertFailsWith(null, () -> RichTextBackgroundPaint.create(-1.0, 0.0, 0.0, 0.0, RichTextBackgroundMetricPolicy.MarkedFaces,
             Fill.instance));
-        TextModelCoverageTestHelpers.expectArgumentFailure(() -> RichTextBackgroundPaint.create(0.0 / 0.0, 0.0, 0.0, 0.0,
+        TracedAssertions.assertFailsWith(null, () -> RichTextBackgroundPaint.create(0.0 / 0.0, 0.0, 0.0, 0.0,
             RichTextBackgroundMetricPolicy.MarkedFaces, Fill.instance));
-        TextModelCoverageTestHelpers.expectArgumentFailure(() -> RichTextBackgroundPaint.create(0.0, -1.0, 0.0, 0.0, RichTextBackgroundMetricPolicy.MarkedFaces,
+        TracedAssertions.assertFailsWith(null, () -> RichTextBackgroundPaint.create(0.0, -1.0, 0.0, 0.0, RichTextBackgroundMetricPolicy.MarkedFaces,
             Fill.instance));
-        TextModelCoverageTestHelpers.expectArgumentFailure(() -> RichTextBackgroundPaint.create(0.0, 0.0 / 0.0, 0.0, 0.0,
+        TracedAssertions.assertFailsWith(null, () -> RichTextBackgroundPaint.create(0.0, 0.0 / 0.0, 0.0, 0.0,
             RichTextBackgroundMetricPolicy.MarkedFaces, Fill.instance));
-        TextModelCoverageTestHelpers.expectArgumentFailure(() -> RichTextBackgroundPaint.create(0.0, 0.0, -1.0, -1.0, RichTextBackgroundMetricPolicy.MarkedFaces,
+        TracedAssertions.assertFailsWith(null, () -> RichTextBackgroundPaint.create(0.0, 0.0, -1.0, -1.0, RichTextBackgroundMetricPolicy.MarkedFaces,
             Fill.instance));
-        TextModelCoverageTestHelpers.expectArgumentFailure(() -> RichTextBackgroundPaint.create(0.0, 0.0, 0.0 / 0.0, 0.0 / 0.0,
+        TracedAssertions.assertFailsWith(null, () -> RichTextBackgroundPaint.create(0.0, 0.0, 0.0 / 0.0, 0.0 / 0.0,
             RichTextBackgroundMetricPolicy.MarkedFaces, Fill.instance));
-        TextModelCoverageTestHelpers.expectArgumentFailure(() -> RichTextBackgroundPaint.create(0.0, 0.0, 0.0, -1.0, RichTextBackgroundMetricPolicy.MarkedFaces,
+        TracedAssertions.assertFailsWith(null, () -> RichTextBackgroundPaint.create(0.0, 0.0, 0.0, -1.0, RichTextBackgroundMetricPolicy.MarkedFaces,
             Fill.instance));
-        TextModelCoverageTestHelpers.expectArgumentFailure(() -> RichTextBackgroundPaint.create(0.0, 0.0, 0.0, 0.0 / 0.0,
+        TracedAssertions.assertFailsWith(null, () -> RichTextBackgroundPaint.create(0.0, 0.0, 0.0, 0.0 / 0.0,
             RichTextBackgroundMetricPolicy.MarkedFaces, Fill.instance));
 
         TracedAssertions.assertEqualsRendered(Fill.instance.toString(), Fill.instance.toString());
         final border:Border = ResultTools.propagate(Border.create(2.0));
         TracedAssertions.assertEqualsFloat(2.0, border.strokeWidth);
         TextModelCoverageTestHelpers.assertRendered(border.toString());
-        TextModelCoverageTestHelpers.expectArgumentFailure(() -> Border.create(0.0));
-        TextModelCoverageTestHelpers.expectArgumentFailure(() -> Border.create(-1.0));
-        TextModelCoverageTestHelpers.expectArgumentFailure(() -> Border.create(0.0 / 0.0));
+        TracedAssertions.assertFailsWith(null, () -> Border.create(0.0));
+        TracedAssertions.assertFailsWith(null, () -> Border.create(-1.0));
+        TracedAssertions.assertFailsWith(null, () -> Border.create(0.0 / 0.0));
 
         final markedFaces = RichTextBackgroundMetricPolicy.MarkedFaces;
         TracedAssertions.recordRenderedNotNull(markedFaces == null ? "-" : Std.string(markedFaces));
@@ -243,31 +243,31 @@ class TextModelCoverageTest {
         TracedAssertions.assertEqualsFloat(2.0, dashed.gapLength);
         TextModelCoverageTestHelpers.assertRendered(dashed.toString());
 
-        TextModelCoverageTestHelpers.expectArgumentFailure(() -> Dashed.create(0.0, 4.0, 2.0));
-        TextModelCoverageTestHelpers.expectArgumentFailure(() -> Dashed.create(-1.0, 4.0, 2.0));
-        TextModelCoverageTestHelpers.expectArgumentFailure(() -> Dashed.create(0.0 / 0.0, 4.0, 2.0));
-        TextModelCoverageTestHelpers.expectArgumentFailure(() -> Dashed.create(Math.POSITIVE_INFINITY, 4.0, 2.0));
-        TextModelCoverageTestHelpers.expectArgumentFailure(() -> Dashed.create(1.0, 0.0, 2.0));
-        TextModelCoverageTestHelpers.expectArgumentFailure(() -> Dashed.create(1.0, -1.0, 2.0));
-        TextModelCoverageTestHelpers.expectArgumentFailure(() -> Dashed.create(1.0, 0.0 / 0.0, 2.0));
-        TextModelCoverageTestHelpers.expectArgumentFailure(() -> Dashed.create(1.0, Math.POSITIVE_INFINITY, 2.0));
-        TextModelCoverageTestHelpers.expectArgumentFailure(() -> Dashed.create(1.0, 4.0, 0.0));
-        TextModelCoverageTestHelpers.expectArgumentFailure(() -> Dashed.create(1.0, 4.0, -1.0));
-        TextModelCoverageTestHelpers.expectArgumentFailure(() -> Dashed.create(1.0, 4.0, 0.0 / 0.0));
-        TextModelCoverageTestHelpers.expectArgumentFailure(() -> Dashed.create(1.0, 4.0, Math.POSITIVE_INFINITY));
+        TracedAssertions.assertFailsWith(null, () -> Dashed.create(0.0, 4.0, 2.0));
+        TracedAssertions.assertFailsWith(null, () -> Dashed.create(-1.0, 4.0, 2.0));
+        TracedAssertions.assertFailsWith(null, () -> Dashed.create(0.0 / 0.0, 4.0, 2.0));
+        TracedAssertions.assertFailsWith(null, () -> Dashed.create(Math.POSITIVE_INFINITY, 4.0, 2.0));
+        TracedAssertions.assertFailsWith(null, () -> Dashed.create(1.0, 0.0, 2.0));
+        TracedAssertions.assertFailsWith(null, () -> Dashed.create(1.0, -1.0, 2.0));
+        TracedAssertions.assertFailsWith(null, () -> Dashed.create(1.0, 0.0 / 0.0, 2.0));
+        TracedAssertions.assertFailsWith(null, () -> Dashed.create(1.0, Math.POSITIVE_INFINITY, 2.0));
+        TracedAssertions.assertFailsWith(null, () -> Dashed.create(1.0, 4.0, 0.0));
+        TracedAssertions.assertFailsWith(null, () -> Dashed.create(1.0, 4.0, -1.0));
+        TracedAssertions.assertFailsWith(null, () -> Dashed.create(1.0, 4.0, 0.0 / 0.0));
+        TracedAssertions.assertFailsWith(null, () -> Dashed.create(1.0, 4.0, Math.POSITIVE_INFINITY));
 
         final dotted:Dotted = ResultTools.propagate(Dotted.create(2.0, 3.0));
         TracedAssertions.assertEqualsFloat(2.0, dotted.dotDiameter);
         TracedAssertions.assertEqualsFloat(3.0, dotted.gapLength);
         TextModelCoverageTestHelpers.assertRendered(dotted.toString());
-        TextModelCoverageTestHelpers.expectArgumentFailure(() -> Dotted.create(0.0, 3.0));
-        TextModelCoverageTestHelpers.expectArgumentFailure(() -> Dotted.create(-1.0, 3.0));
-        TextModelCoverageTestHelpers.expectArgumentFailure(() -> Dotted.create(0.0 / 0.0, 3.0));
-        TextModelCoverageTestHelpers.expectArgumentFailure(() -> Dotted.create(Math.POSITIVE_INFINITY, 3.0));
-        TextModelCoverageTestHelpers.expectArgumentFailure(() -> Dotted.create(2.0, 0.0));
-        TextModelCoverageTestHelpers.expectArgumentFailure(() -> Dotted.create(2.0, -1.0));
-        TextModelCoverageTestHelpers.expectArgumentFailure(() -> Dotted.create(2.0, 0.0 / 0.0));
-        TextModelCoverageTestHelpers.expectArgumentFailure(() -> Dotted.create(2.0, Math.POSITIVE_INFINITY));
+        TracedAssertions.assertFailsWith(null, () -> Dotted.create(0.0, 3.0));
+        TracedAssertions.assertFailsWith(null, () -> Dotted.create(-1.0, 3.0));
+        TracedAssertions.assertFailsWith(null, () -> Dotted.create(0.0 / 0.0, 3.0));
+        TracedAssertions.assertFailsWith(null, () -> Dotted.create(Math.POSITIVE_INFINITY, 3.0));
+        TracedAssertions.assertFailsWith(null, () -> Dotted.create(2.0, 0.0));
+        TracedAssertions.assertFailsWith(null, () -> Dotted.create(2.0, -1.0));
+        TracedAssertions.assertFailsWith(null, () -> Dotted.create(2.0, 0.0 / 0.0));
+        TracedAssertions.assertFailsWith(null, () -> Dotted.create(2.0, Math.POSITIVE_INFINITY));
 
         final linkRole:RichTextRole = new Link("https://tiqian.org");
         TracedAssertions.assertEqualsString("https://tiqian.org", TextModelCoverageTestHelpers.linkTarget(linkRole));
@@ -373,10 +373,6 @@ class TextModelCoverageTest {
 }
 
 class TextModelCoverageTestHelpers {
-    public static function expectArgumentFailure<T>(block:() -> Result<T, TiqianError>):Void {
-        TracedAssertions.assertFailsWith(null, block);
-    }
-
     public static function renderNullableAlignment(value:Null<LastLineAlignment>):String
         return value == null ? "null" : renderLastLineAlignment(value);
 

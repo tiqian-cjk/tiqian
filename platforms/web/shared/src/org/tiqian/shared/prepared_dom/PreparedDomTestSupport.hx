@@ -1,7 +1,5 @@
 package org.tiqian.shared.prepared_dom;
 
-import std.Result;
-import std.Test;
 
 class PreparedDomTestSupport {
     public static function input(
@@ -98,14 +96,4 @@ class PreparedDomTestSupport {
             + digits.substr(value & 15, 1);
     }
 
-    public static function expectOkRun(result:Result<MarkupNode, PreparedDomError>, label:String):MarkupNode {
-        var out = Markup.renderedText("");
-        switch (result) {
-            case Ok(node):
-                out = node;
-            case Err(err):
-                Test.fail(label + " failed: " + Std.string(err));
-        }
-        return out;
-    }
 }

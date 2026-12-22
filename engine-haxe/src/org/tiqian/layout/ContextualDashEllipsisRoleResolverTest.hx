@@ -15,22 +15,12 @@ class ContextualDashEllipsisRoleResolverTestSupport {
     public static function fail(m:String):Void
         Test.fail(m);
 
-    public static function resolveOk(r:ContextualDashEllipsisRoleResolver, s:String,
-            c:Null<FontRoleContext> = null):Array<ContextualDashEllipsisRoleResolver.DashEllipsisRoleDecision> {
-        switch (r.resolve(s, c)) {
-            case Ok(ds): return ds;
-            case Err(e):
-                ContextualDashEllipsisRoleResolverTestSupport.fail("unexpected Err: " + Std.string(e));
-                return [];
-        }
-    }
-
     public static function one(r:ContextualDashEllipsisRoleResolver, s:String,
-            c:Null<FontRoleContext> = null):ContextualDashEllipsisRoleResolver.DashEllipsisRoleDecision {
-        var d = resolveOk(r, s, c);
+            c:Null<FontRoleContext> = null):Result<ContextualDashEllipsisRoleResolver.DashEllipsisRoleDecision, TiqianError> {
+        var d = ResultTools.propagate(r.resolve(s, c));
         if (d.length != 1)
             ContextualDashEllipsisRoleResolverTestSupport.fail("expected one decision for " + s);
-        return d[0];
+        return Ok(d[0]);
     }
 
     public static function allRole(d:Array<ContextualDashEllipsisRoleResolver.DashEllipsisRoleDecision>, r:FontRole):Bool {
@@ -78,7 +68,7 @@ class ContextualDashEllipsisRoleResolverTestSupport {
 }
 
 class ContextualDashEllipsisRoleResolverTest {
-    @:test public static function resolvesBySurroundingScriptRatherThanMarkCount():Void {
+    @:test public static function resolvesBySurroundingScriptRatherThanMarkCount():Result<Bool, TiqianError> {
         var r = new ContextualDashEllipsisRoleResolver();
         var cases = [
             ["English \u2014 next", "WesternText"],
@@ -95,115 +85,118 @@ class ContextualDashEllipsisRoleResolverTest {
             ["\u7B49\u7B49\u2026\u2026\u771F\u7684", "CjkPunctuation"]
         ];
         for (x in cases) {
-            var d = ContextualDashEllipsisRoleResolverTestSupport.one(r, x[0]);
+            var d = ResultTools.propagate(ContextualDashEllipsisRoleResolverTestSupport.one(r, x[0]));
             if (ContextualDashEllipsisRoleResolverTestSupport.role(d.role) != x[1] || d.source != "DashEllipsisSurroundingScriptContext")
                 ContextualDashEllipsisRoleResolverTestSupport.fail("wrong role/source for " + x[0]);
         }
+            return Ok(true);
     }
 
-    @:test public static function conflictingOrAbsentScriptFallsBackToParagraphLanguage():Void {
+    @:test public static function conflictingOrAbsentScriptFallsBackToParagraphLanguage():Result<Bool, TiqianError> {
         var r = new ContextualDashEllipsisRoleResolver();
         for (x in [["zh-Hans", "CjkPunctuation"], ["en-US", "WesternText"]]) {
             var c = new FontRoleContext(x[0]);
             for (s in ["\u4E2D\u6587\u2014English", "\u2026"]) {
-                var d = ContextualDashEllipsisRoleResolverTestSupport.one(r, s, c);
+                var d = ResultTools.propagate(ContextualDashEllipsisRoleResolverTestSupport.one(r, s, c));
                 if (ContextualDashEllipsisRoleResolverTestSupport.role(d.role) != x[1]
                     || d.source != "ParagraphLanguageDashEllipsisContext")
                     ContextualDashEllipsisRoleResolverTestSupport.fail("fallback " + x[0]);
             }
         }
+            return Ok(true);
     }
 
-    @:test public static function decisionReasonNamesTheEvidenceShape():Void {
+    @:test public static function decisionReasonNamesTheEvidenceShape():Result<Bool, TiqianError> {
         var r = new ContextualDashEllipsisRoleResolver();
-        if (!StringTools.startsWith(ContextualDashEllipsisRoleResolverTestSupport.one(r, "A\u2014B").reason, "matching-surrounding-script")
-            || !StringTools.startsWith(ContextualDashEllipsisRoleResolverTestSupport.one(r, "\u4E2D\u6587\u2026\u2026").reason, "only-left-strong-script")
-            || !StringTools.startsWith(ContextualDashEllipsisRoleResolverTestSupport.one(r, "\u2014 English").reason, "only-right-strong-script"))
+        if (!StringTools.startsWith(ResultTools.propagate(ContextualDashEllipsisRoleResolverTestSupport.one(r, "A\u2014B")).reason, "matching-surrounding-script")
+            || !StringTools.startsWith(ResultTools.propagate(ContextualDashEllipsisRoleResolverTestSupport.one(r, "\u4E2D\u6587\u2026\u2026")).reason, "only-left-strong-script")
+            || !StringTools.startsWith(ResultTools.propagate(ContextualDashEllipsisRoleResolverTestSupport.one(r, "\u2014 English")).reason, "only-right-strong-script"))
             ContextualDashEllipsisRoleResolverTestSupport.fail("wrong evidence reason");
+            return Ok(true);
     }
 
-    @:test public static function mandatoryBreakStopsContextSearch():Void {
-        var d = ContextualDashEllipsisRoleResolverTestSupport.one(new ContextualDashEllipsisRoleResolver(), "\u2014\nEnglish", new FontRoleContext("zh-Hans"));
+    @:test public static function mandatoryBreakStopsContextSearch():Result<Bool, TiqianError> {
+        var d = ResultTools.propagate(ContextualDashEllipsisRoleResolverTestSupport.one(new ContextualDashEllipsisRoleResolver(), "\u2014\nEnglish", new FontRoleContext("zh-Hans")));
         if (d.role != CjkPunctuation
             || d.source != "ParagraphLanguageDashEllipsisContext"
             || !StringTools.startsWith(d.reason, "no-strong-script-context"))
             ContextualDashEllipsisRoleResolverTestSupport.fail("mandatory break did not stop search");
+            return Ok(true);
     }
 
-    @:test public static function linearContextIndexPreservesSupplementaryScriptEvidence():Void {
+    @:test public static function linearContextIndexPreservesSupplementaryScriptEvidence():Result<Bool, TiqianError> {
         var a = TestHelpers.surrogateText([0xD840, 0xDC00]) + "\u2014123";
         var b = "123\u2014" + TestHelpers.surrogateText([0xD801, 0xDC00]);
-        if (ContextualDashEllipsisRoleResolverTestSupport.one(new ContextualDashEllipsisRoleResolver(), a).role != CjkPunctuation
-            || ContextualDashEllipsisRoleResolverTestSupport.one(new ContextualDashEllipsisRoleResolver(), b).role != WesternText)
+        if (ResultTools.propagate(ContextualDashEllipsisRoleResolverTestSupport.one(new ContextualDashEllipsisRoleResolver(), a)).role != CjkPunctuation
+            || ResultTools.propagate(ContextualDashEllipsisRoleResolverTestSupport.one(new ContextualDashEllipsisRoleResolver(), b)).role != WesternText)
             ContextualDashEllipsisRoleResolverTestSupport.fail("supplementary evidence");
+            return Ok(true);
     }
 
-    @:test public static function resolvesManyNeutralSeparatedRunsFromOneParagraphIndex():Void {
+    @:test public static function resolvesManyNeutralSeparatedRunsFromOneParagraphIndex():Result<Bool, TiqianError> {
         var s = "A";
         for (i in 0...2048)
             s += " \u2014 ";
         s += "B";
-        var d = ContextualDashEllipsisRoleResolverTestSupport.resolveOk(new ContextualDashEllipsisRoleResolver(), s, new FontRoleContext("zh-Hans"));
+        var d = ResultTools.propagate(new ContextualDashEllipsisRoleResolver().resolve(s, new FontRoleContext("zh-Hans")));
         if (d.length != 2048 || !ContextualDashEllipsisRoleResolverTestSupport.allRole(d, WesternText))
             ContextualDashEllipsisRoleResolverTestSupport.fail("many runs");
+            return Ok(true);
     }
 
-    @:test public static function pairsParentheticalDashesAcrossInsertedContent():Void {
-        var d = ContextualDashEllipsisRoleResolverTestSupport.resolveOk(new ContextualDashEllipsisRoleResolver(),
-            "\u4ED6\u5F7B\u591C\u60F3Jessica\u2014\u2014Jessica\u662F\u4ED6\u7684\u524D\u5973\u53CB\u2014\u2014\u7761\u4E0D\u7740\u89C9",
-            new FontRoleContext("zh-Hans"));
+    @:test public static function pairsParentheticalDashesAcrossInsertedContent():Result<Bool, TiqianError> {
+        var d = ResultTools.propagate(new ContextualDashEllipsisRoleResolver().resolve("\u4ED6\u5F7B\u591C\u60F3Jessica\u2014\u2014Jessica\u662F\u4ED6\u7684\u524D\u5973\u53CB\u2014\u2014\u7761\u4E0D\u7740\u89C9", new FontRoleContext("zh-Hans")));
         if (d.length != 2
             || !ContextualDashEllipsisRoleResolverTestSupport.allRole(d, CjkPunctuation)
             || !ContextualDashEllipsisRoleResolverTestSupport.allSource(d, "ParagraphLanguageDashEllipsisContext")
             || !ContextualDashEllipsisRoleResolverTestSupport.allReason(d, "parenthetical-pair-conflicting-outer-script"))
             ContextualDashEllipsisRoleResolverTestSupport.fail("parenthetical conflict: " + ContextualDashEllipsisRoleResolverTestSupport.render(d));
+            return Ok(true);
     }
 
-    @:test public static function matchingOuterScriptResolvesTheParentheticalPairDirectly():Void {
-        var d = ContextualDashEllipsisRoleResolverTestSupport.resolveOk(new ContextualDashEllipsisRoleResolver(), "word\u2014\u2014and stuff\u2014\u2014word");
+    @:test public static function matchingOuterScriptResolvesTheParentheticalPairDirectly():Result<Bool, TiqianError> {
+        var d = ResultTools.propagate(new ContextualDashEllipsisRoleResolver().resolve("word\u2014\u2014and stuff\u2014\u2014word"));
         if (d.length != 2
             || !ContextualDashEllipsisRoleResolverTestSupport.allRole(d, WesternText)
             || !ContextualDashEllipsisRoleResolverTestSupport.allSource(d, "ParentheticalDashPairContext"))
             ContextualDashEllipsisRoleResolverTestSupport.fail("matching pair");
+            return Ok(true);
     }
 
-    @:test public static function punctuationBetweenRunsKeepsThemIndependent():Void {
-        var d = ContextualDashEllipsisRoleResolverTestSupport.resolveOk(new ContextualDashEllipsisRoleResolver(),
-            "\u5730\u70B9\u2014\u2014\u5317\u4EAC\uFF0C\u65F6\u95F4\u2014\u2014\u660E\u5929",
-            new FontRoleContext("zh-Hans"));
+    @:test public static function punctuationBetweenRunsKeepsThemIndependent():Result<Bool, TiqianError> {
+        var d = ResultTools.propagate(new ContextualDashEllipsisRoleResolver().resolve("\u5730\u70B9\u2014\u2014\u5317\u4EAC\uFF0C\u65F6\u95F4\u2014\u2014\u660E\u5929", new FontRoleContext("zh-Hans")));
         if (d.length != 2
             || !ContextualDashEllipsisRoleResolverTestSupport.allRole(d, CjkPunctuation)
             || !ContextualDashEllipsisRoleResolverTestSupport.allSource(d, "DashEllipsisSurroundingScriptContext"))
             ContextualDashEllipsisRoleResolverTestSupport.fail("punctuation separation");
+            return Ok(true);
     }
 
-    @:test public static function symbolBetweenRunsKeepsThemIndependent():Void {
-        var d = ContextualDashEllipsisRoleResolverTestSupport.resolveOk(new ContextualDashEllipsisRoleResolver(),
-            "\u65F6\u4EF7\u2014\u2014$100\u2014\u2014\u5F88\u8D35", new FontRoleContext("zh-Hans"));
+    @:test public static function symbolBetweenRunsKeepsThemIndependent():Result<Bool, TiqianError> {
+        var d = ResultTools.propagate(new ContextualDashEllipsisRoleResolver().resolve("\u65F6\u4EF7\u2014\u2014$100\u2014\u2014\u5F88\u8D35", new FontRoleContext("zh-Hans")));
         if (d.length != 2 || !ContextualDashEllipsisRoleResolverTestSupport.allSource(d, "DashEllipsisSurroundingScriptContext"))
             ContextualDashEllipsisRoleResolverTestSupport.fail("symbol separation");
+            return Ok(true);
     }
 
-    @:test public static function unequalRunLengthsDoNotPair():Void {
-        var d = ContextualDashEllipsisRoleResolverTestSupport.resolveOk(new ContextualDashEllipsisRoleResolver(),
-            "\u60F3Jessica\u2014\u2014Jessica\u662F\u524D\u5973\u53CB\u2014\u7761\u4E0D\u7740",
-            new FontRoleContext("zh-Hans"));
+    @:test public static function unequalRunLengthsDoNotPair():Result<Bool, TiqianError> {
+        var d = ResultTools.propagate(new ContextualDashEllipsisRoleResolver().resolve("\u60F3Jessica\u2014\u2014Jessica\u662F\u524D\u5973\u53CB\u2014\u7761\u4E0D\u7740", new FontRoleContext("zh-Hans")));
         if (d.length != 2 || d[0].role != WesternText || d[1].role != CjkPunctuation)
             ContextualDashEllipsisRoleResolverTestSupport.fail("unequal runs");
+            return Ok(true);
     }
 
-    @:test public static function ellipsisRunsNeverPair():Void {
-        var d = ContextualDashEllipsisRoleResolverTestSupport.resolveOk(new ContextualDashEllipsisRoleResolver(),
-            "\u60F3Jessica\u2026\u2026Jessica\u662F\u4ED6\u7684\u524D\u5973\u53CB\u2026\u2026\u7761\u4E0D\u7740", new FontRoleContext("zh-Hans"));
+    @:test public static function ellipsisRunsNeverPair():Result<Bool, TiqianError> {
+        var d = ResultTools.propagate(new ContextualDashEllipsisRoleResolver().resolve("\u60F3Jessica\u2026\u2026Jessica\u662F\u4ED6\u7684\u524D\u5973\u53CB\u2026\u2026\u7761\u4E0D\u7740", new FontRoleContext("zh-Hans")));
         if (d.length != 2 || d[0].role != WesternText || d[1].role != CjkPunctuation)
             ContextualDashEllipsisRoleResolverTestSupport.fail("ellipsis pair");
+            return Ok(true);
     }
 
-    @:test public static function mandatoryBreakBetweenRunsKeepsThemIndependent():Void {
-        var d = ContextualDashEllipsisRoleResolverTestSupport.resolveOk(new ContextualDashEllipsisRoleResolver(),
-            "\u60F3Jessica\u2014\u2014Jessica\n\u662F\u524D\u5973\u53CB\u2014\u2014\u7761\u4E0D\u7740",
-            new FontRoleContext("zh-Hans"));
+    @:test public static function mandatoryBreakBetweenRunsKeepsThemIndependent():Result<Bool, TiqianError> {
+        var d = ResultTools.propagate(new ContextualDashEllipsisRoleResolver().resolve("\u60F3Jessica\u2014\u2014Jessica\n\u662F\u524D\u5973\u53CB\u2014\u2014\u7761\u4E0D\u7740", new FontRoleContext("zh-Hans")));
         if (d.length != 2 || d[0].role != WesternText || d[1].role != CjkPunctuation)
             ContextualDashEllipsisRoleResolverTestSupport.fail("break pair");
+            return Ok(true);
     }
 }

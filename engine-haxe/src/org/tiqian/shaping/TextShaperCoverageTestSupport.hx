@@ -1,17 +1,13 @@
 package org.tiqian.shaping;
 
-import org.tiqian.shaping.TextShaper.ShapingErrors;
-
-import org.tiqian.shaping.TextShaper.ShapingError;
-
-import org.tiqian.test.trace.TracedAssertions;
-
 import std.Result;
 import org.tiqian.core.TextRange;
 import org.tiqian.core.TextStyle;
 import org.tiqian.font.FontPolicy.FontCandidate;
 import org.tiqian.font.FontPolicy.FontDecision;
 import org.tiqian.font.FontRole;
+import org.tiqian.shaping.TextShaper.ShapingError;
+import org.tiqian.shaping.TextShaper.ShapingErrors;
 import org.tiqian.shaping.TextShaper.ShapingInput;
 
 import org.tiqian.core.TiqianError;
@@ -47,12 +43,8 @@ class TextShaperCoverageTestSupport {
         return result;
     }
 
-    public static function requireOk<T>(result:Result<T, ShapingError>):T {
-        var out:Null<T> = null;
-        switch (result) {
-            case Ok(v): out = v;
-            case Err(e): TracedAssertions.assertTrue(false, "shape failed: " + ShapingErrors.message(e));
-        }
-        return out;
+
+    public static function mapShapingError(error:ShapingError):TiqianError {
+        return TiqianError.InvalidState(ShapingErrors.message(error));
     }
 }
