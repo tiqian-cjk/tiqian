@@ -1,5 +1,7 @@
 package org.tiqian.protocol;
 
+import std.Test;
+
 /**
  * Golden byte-exact vectors for the font-contract cache key (Stage2 protocol,
  * ADR 0050 parity oracle). Each vector is pinned identically to the Rust
@@ -14,17 +16,15 @@ class FontContractTest {
     public static function textWithoutADashReturnsNone():Void {
         final recorder = new org.tiqian.test.trace.TestTraceRecorder("FontContractTest");
         recorder.section("textWithoutADashReturnsNone");
-        org.tiqian.test.trace.TracedAssertions.assertEqualsNullableString(null, FontContractTestSupport.run(WStr("p1"), WStr("正文段落"), WNull));
-        org.tiqian.test.trace.TracedAssertions.assertEqualsNullableString(null, FontContractTestSupport.run(WStr("p1"), WStr("a—b"), WNull));
+        Test.equals(null, FontContractTestSupport.run(WStr("p1"), WStr("正文段落"), WNull));
+        Test.equals(null, FontContractTestSupport.run(WStr("p1"), WStr("a—b"), WNull));
     }
 
     @:test
     public static function oneDashGroupProducesOneProbeSpan():Void {
         final recorder = new org.tiqian.test.trace.TestTraceRecorder("FontContractTest");
         recorder.section("oneDashGroupProducesOneProbeSpan");
-        org.tiqian.test.trace.TracedAssertions.assertEqualsNullableString(
-            "{\"key\":\"p1\",\"text\":\"——\",\"textSpans\":[{\"start\":0,\"end\":2,\"fontFamilies\":[\"Dela Gothic One\"],\"fontSizePx\":18,\"fontWeight\":400,\"italic\":false,\"baselineShiftPx\":0}]}",
-            FontContractTestSupport.run(WStr("p1"), WStr("前——后——尾"), WNull));
+        Test.equals("{\"key\":\"p1\",\"text\":\"——\",\"textSpans\":[{\"start\":0,\"end\":2,\"fontFamilies\":[\"Dela Gothic One\"],\"fontSizePx\":18,\"fontWeight\":400,\"italic\":false,\"baselineShiftPx\":0}]}", FontContractTestSupport.run(WStr("p1"), WStr("前——后——尾"), WNull));
     }
 
     @:test
@@ -35,9 +35,7 @@ class FontContractTest {
             WObj([{ name: "start", value: WNum(0.0) }, { name: "end", value: WNum(3.0) }, { name: "fontFamilies", value: WArr([WStr("F B")]) }]),
             WObj([{ name: "start", value: WNum(3.0) }, { name: "end", value: WNum(9.0) }, { name: "fontSizePx", value: WNum(22.0) }, { name: "italic", value: WBool(true) }]),
         ]);
-        org.tiqian.test.trace.TracedAssertions.assertEqualsNullableString(
-            "{\"key\":\"p1\",\"text\":\"——⸺——\",\"textSpans\":[{\"start\":0,\"end\":2,\"fontFamilies\":[\"F B\"],\"fontSizePx\":18,\"fontWeight\":400,\"italic\":false,\"baselineShiftPx\":0},{\"start\":2,\"end\":3,\"fontFamilies\":[\"Dela Gothic One\"],\"fontSizePx\":22,\"fontWeight\":400,\"italic\":true,\"baselineShiftPx\":0},{\"start\":3,\"end\":5,\"fontFamilies\":[\"Dela Gothic One\"],\"fontSizePx\":22,\"fontWeight\":400,\"italic\":true,\"baselineShiftPx\":0}]}",
-            FontContractTestSupport.run(WStr("p1"), WStr("前——中⸺尾——末"), spans));
+        Test.equals("{\"key\":\"p1\",\"text\":\"——⸺——\",\"textSpans\":[{\"start\":0,\"end\":2,\"fontFamilies\":[\"F B\"],\"fontSizePx\":18,\"fontWeight\":400,\"italic\":false,\"baselineShiftPx\":0},{\"start\":2,\"end\":3,\"fontFamilies\":[\"Dela Gothic One\"],\"fontSizePx\":22,\"fontWeight\":400,\"italic\":true,\"baselineShiftPx\":0},{\"start\":3,\"end\":5,\"fontFamilies\":[\"Dela Gothic One\"],\"fontSizePx\":22,\"fontWeight\":400,\"italic\":true,\"baselineShiftPx\":0}]}", FontContractTestSupport.run(WStr("p1"), WStr("前——中⸺尾——末"), spans));
     }
 
     @:test
@@ -48,9 +46,7 @@ class FontContractTest {
             WObj([{ name: "start", value: WNum(0.0) }, { name: "end", value: WNum(2.0) }, { name: "fontSizePx", value: WNum(9.0) }]),
             WObj([{ name: "start", value: WNum(0.0) }, { name: "end", value: WNum(2.0) }, { name: "fontFamilies", value: WArr([WStr("A"), WStr("B")]) }, { name: "fontSizePx", value: WStr("20") }, { name: "fontWeight", value: WStr("500") }, { name: "baselineShiftPx", value: WStr("1.5") }]),
         ]);
-        org.tiqian.test.trace.TracedAssertions.assertEqualsNullableString(
-            "{\"key\":\"7\",\"text\":\"——\",\"textSpans\":[{\"start\":0,\"end\":2,\"fontFamilies\":[\"A\",\"B\"],\"fontSizePx\":20,\"fontWeight\":500,\"italic\":false,\"baselineShiftPx\":1.5}]}",
-            FontContractTestSupport.run(WNum(7.0), WStr("——"), spans));
+        Test.equals("{\"key\":\"7\",\"text\":\"——\",\"textSpans\":[{\"start\":0,\"end\":2,\"fontFamilies\":[\"A\",\"B\"],\"fontSizePx\":20,\"fontWeight\":500,\"italic\":false,\"baselineShiftPx\":1.5}]}", FontContractTestSupport.run(WNum(7.0), WStr("——"), spans));
     }
 
     @:test
@@ -62,9 +58,7 @@ class FontContractTest {
             WObj([{ name: "start", value: WNum(0.5) }, { name: "end", value: WNum(2.0) }, { name: "fontFamilies", value: WArr([WStr("B")]) }]),
             WObj([{ name: "end", value: WNum(2.0) }, { name: "fontFamilies", value: WArr([WStr("C")]) }]),
         ]);
-        org.tiqian.test.trace.TracedAssertions.assertEqualsNullableString(
-            "{\"key\":\"p1\",\"text\":\"——\",\"textSpans\":[{\"start\":0,\"end\":2,\"fontFamilies\":[\"Dela Gothic One\"],\"fontSizePx\":18,\"fontWeight\":400,\"italic\":false,\"baselineShiftPx\":0}]}",
-            FontContractTestSupport.run(WStr("p1"), WStr("——"), spans));
+        Test.equals("{\"key\":\"p1\",\"text\":\"——\",\"textSpans\":[{\"start\":0,\"end\":2,\"fontFamilies\":[\"Dela Gothic One\"],\"fontSizePx\":18,\"fontWeight\":400,\"italic\":false,\"baselineShiftPx\":0}]}", FontContractTestSupport.run(WStr("p1"), WStr("——"), spans));
     }
 
 }

@@ -9,7 +9,7 @@ import org.tiqian.core.RichTextRole.InlineCode;
 import org.tiqian.core.RichTextLinePattern.Solid;
 import org.tiqian.core.RichTextBackgroundDrawStyle.Fill;
 import org.tiqian.test.trace.TestTraceRecorder;
-import org.tiqian.test.trace.TracedAssertions;
+import std.Test;
 import org.tiqian.test.TestHelpers;
 import std.StringBuf;
 
@@ -20,7 +20,7 @@ class CoreLayoutQueriesGapsTest {
         new TestTraceRecorder("CoreLayoutQueriesGapsTest").section("positionedClusterHeightReturnsDifference");
         final result:LayoutResult = ResultTools.propagate(CoreLayoutQueriesGapsTestHelpers.sampleResult());
         final positions:Array<PositionedCluster> = LayoutQueries.positionedClusters(result);
-        TracedAssertions.assertEqualsFloat(20.0, positions[0].height);
+        Test.equals(20.0, positions[0].height);
     
         return Ok(true);
     }
@@ -37,7 +37,7 @@ class CoreLayoutQueriesGapsTest {
             CoreLayoutQueriesGapsTestHelpers.line(ResultTools.propagate(TextRange.create(0, 2)), 0, 1, 15.0, 0.0, 20.0, 20.0, null),
             CoreLayoutQueriesGapsTestHelpers.line(ResultTools.propagate(TextRange.create(4, 5)), 2, 3, 35.0, 25.0, 45.0, 10.0, null)
         ], null));
-        TracedAssertions.assertEqualsInt(0, LayoutQueries.getLineForOffset(result, 3));
+        Test.equals(0, LayoutQueries.getLineForOffset(result, 3));
     
         return Ok(true);
     }
@@ -48,7 +48,7 @@ class CoreLayoutQueriesGapsTest {
         final result:LayoutResult = ResultTools.propagate(CoreLayoutQueriesGapsTestHelpers.sampleResult());
         final fromInt:Array<Rect> = ResultTools.propagate(LayoutQueries.getBoundingBoxesInt(result, 2, 4));
         final fromRange:Array<Rect> = LayoutQueries.getBoundingBoxes(result, ResultTools.propagate(TextRange.create(2, 4)));
-        TracedAssertions.assertEqualsRendered(CoreLayoutQueriesGapsTestHelpers.renderRects(fromRange), CoreLayoutQueriesGapsTestHelpers.renderRects(fromInt));
+        Test.equals(CoreLayoutQueriesGapsTestHelpers.renderRects(fromRange), CoreLayoutQueriesGapsTestHelpers.renderRects(fromInt));
     
         return Ok(true);
     }
@@ -67,7 +67,7 @@ class CoreLayoutQueriesGapsTest {
             RichTextPaint.withBackground(RichTextBackgroundPaint.withHorizontalPadding(5.0)));
         final occupied:Array<RichTextLineSegment> = LayoutQueries.positionedRichTextSegments(result, [span]);
         final segments:Array<RichTextLineSegment> = LayoutQueries.richTextBackgroundSegments(result, occupied);
-        TracedAssertions.assertEqualsInt(1, segments.length);
+        Test.equals(1, segments.length);
     
         return Ok(true);
     }
@@ -86,8 +86,8 @@ class CoreLayoutQueriesGapsTest {
             RichTextPaint.withBackground(RichTextBackgroundPaint.withHorizontalPadding(5.0)));
         final occupied:Array<RichTextLineSegment> = LayoutQueries.positionedRichTextSegments(result, [span]);
         final segments:Array<RichTextLineSegment> = LayoutQueries.richTextBackgroundSegments(result, occupied);
-        TracedAssertions.assertEqualsInt(1, segments.length);
-        TracedAssertions.assertTrue(segments[0].right > 15.0);
+        Test.equals(1, segments.length);
+        Test.ok(segments[0].right > 15.0);
     
         return Ok(true);
     }
@@ -107,7 +107,7 @@ class CoreLayoutQueriesGapsTest {
         final span:RichTextSpan = new RichTextSpan(ResultTools.propagate(TextRange.create(0, 2)), Background.instance, paint);
         final occupied:Array<RichTextLineSegment> = LayoutQueries.positionedRichTextSegments(result, [span]);
         final segments:Array<RichTextLineSegment> = LayoutQueries.richTextBackgroundSegments(result, occupied);
-        TracedAssertions.assertEqualsInt(1, segments.length);
+        Test.equals(1, segments.length);
     
         return Ok(true);
     }
@@ -128,7 +128,7 @@ class CoreLayoutQueriesGapsTest {
                 ResultTools.propagate(RichTextBackgroundPaint.create(0.0, 0.0, 0.0, 0.0, RichTextBackgroundMetricPolicy.MarkedFaces, Fill.instance)), 0.0)));
         final occupied:Array<RichTextLineSegment> = LayoutQueries.positionedRichTextSegments(result, [span]);
         final segments:Array<RichTextLineSegment> = LayoutQueries.richTextBackgroundSegments(result, occupied);
-        TracedAssertions.assertEqualsInt(1, segments.length);
+        Test.equals(1, segments.length);
     
         return Ok(true);
     }
@@ -137,7 +137,7 @@ class CoreLayoutQueriesGapsTest {
     public static function getSelectionOffsetForPositionReturnsNearestWhenBeforeFirstCluster():Result<Bool, TiqianError> {
         new TestTraceRecorder("CoreLayoutQueriesGapsTest").section("getSelectionOffsetForPositionReturnsNearestWhenBeforeFirstCluster");
         final result:LayoutResult = ResultTools.propagate(CoreLayoutQueriesGapsTestHelpers.sampleResult());
-        TracedAssertions.assertEqualsInt(0, LayoutQueries.getSelectionOffsetForPosition(result, 3.0, 5.0));
+        Test.equals(0, LayoutQueries.getSelectionOffsetForPosition(result, 3.0, 5.0));
     
         return Ok(true);
     }
@@ -146,7 +146,7 @@ class CoreLayoutQueriesGapsTest {
     public static function getSelectionOffsetForPositionReturnsNearestWhenAfterLastCluster():Result<Bool, TiqianError> {
         new TestTraceRecorder("CoreLayoutQueriesGapsTest").section("getSelectionOffsetForPositionReturnsNearestWhenAfterLastCluster");
         final result:LayoutResult = ResultTools.propagate(CoreLayoutQueriesGapsTestHelpers.sampleResult());
-        TracedAssertions.assertEqualsInt(4, LayoutQueries.getSelectionOffsetForPosition(result, 35.0, 25.0));
+        Test.equals(4, LayoutQueries.getSelectionOffsetForPosition(result, 35.0, 25.0));
     
         return Ok(true);
     }
@@ -157,7 +157,7 @@ class CoreLayoutQueriesGapsTest {
         final result:LayoutResult = ResultTools.propagate(CoreLayoutQueriesGapsTestHelpers.resultWith("", 100.0, null, new Size(0.0, 20.0), [], [], [
             CoreLayoutQueriesGapsTestHelpers.line(ResultTools.propagate(TextRange.create(0, 0)), 0, -1, 15.0, 0.0, 20.0, 0.0, null)
         ], null));
-        TracedAssertions.assertEqualsInt(0, LayoutQueries.getSelectionOffsetForPosition(result, 5.0, 10.0));
+        Test.equals(0, LayoutQueries.getSelectionOffsetForPosition(result, 5.0, 10.0));
     
         return Ok(true);
     }
@@ -172,7 +172,7 @@ class CoreLayoutQueriesGapsTest {
             CoreLayoutQueriesGapsTestHelpers.line(ResultTools.propagate(TextRange.create(0, 5)), 0, 0, 15.0, 0.0, 20.0, 50.0, null)
         ], null));
         final boundary:TextRange = LayoutQueries.getSelectionWordBoundary(result, 5);
-        TracedAssertions.assertEqualsRendered(ResultTools.propagate(TextRange.create(0, 5)).toString(), boundary.toString());
+        Test.equals(ResultTools.propagate(TextRange.create(0, 5)).toString(), boundary.toString());
     
         return Ok(true);
     }
@@ -188,7 +188,7 @@ class CoreLayoutQueriesGapsTest {
             CoreLayoutQueriesGapsTestHelpers.line(ResultTools.propagate(TextRange.create(0, 3)), 0, 2, 15.0, 0.0, 20.0, 30.0, null)
         ], null));
         final boundary:TextRange = LayoutQueries.getSelectionWordBoundary(result, 1);
-        TracedAssertions.assertEqualsRendered(ResultTools.propagate(TextRange.create(1, 2)).toString(), boundary.toString());
+        Test.equals(ResultTools.propagate(TextRange.create(1, 2)).toString(), boundary.toString());
     
         return Ok(true);
     }
@@ -209,8 +209,8 @@ class CoreLayoutQueriesGapsTest {
             ], null));
         final positioned:Array<PositionedCluster> = LayoutQueries.positionedClusters(result);
         final sourceStops = positioned[0].sourceStops;
-        TracedAssertions.assertEqualsInt(3, sourceStops == null ? 0 : sourceStops.length);
-        TracedAssertions.assertTrue(sourceStops != null);
+        Test.equals(3, sourceStops == null ? 0 : sourceStops.length);
+        Test.ok(sourceStops != null);
     
         return Ok(true);
     }
@@ -230,8 +230,8 @@ class CoreLayoutQueriesGapsTest {
                 CoreLayoutQueriesGapsTestHelpers.line(glyphRange, 0, 0, 15.0, 0.0, 20.0, 20.0, null)
             ], CoreLayoutQueriesGapsTestHelpers.emptyPresentation()));
         final positioned:Array<PositionedCluster> = LayoutQueries.positionedClusters(result);
-        TracedAssertions.assertEqualsInt(0, LayoutQueries.getOffsetForPosition(result, positioned[0].left, 10.0));
-        TracedAssertions.assertEqualsInt(1, LayoutQueries.getOffsetForPosition(result, 15.0, 10.0));
+        Test.equals(0, LayoutQueries.getOffsetForPosition(result, positioned[0].left, 10.0));
+        Test.equals(1, LayoutQueries.getOffsetForPosition(result, 15.0, 10.0));
     
         return Ok(true);
     }
@@ -250,7 +250,7 @@ class CoreLayoutQueriesGapsTest {
             boxIndex += 1;
         }
         renderedBoxes += "]";
-        TracedAssertions.assertEqualsRendered("[]", renderedBoxes);
+        Test.equals("[]", renderedBoxes);
     
         return Ok(true);
     }
@@ -266,7 +266,7 @@ class CoreLayoutQueriesGapsTest {
             CoreLayoutQueriesGapsTestHelpers.line(ResultTools.propagate(TextRange.create(0, 1)), 0, 0, 15.0, 0.0, 20.0, 10.0, null),
             CoreLayoutQueriesGapsTestHelpers.line(ResultTools.propagate(TextRange.create(1, 2)), 1, 1, 35.0, 25.0, 45.0, 10.0, null)
         ], null));
-        TracedAssertions.assertEqualsInt(1, LayoutQueries.getLineForOffset(result, 10));
+        Test.equals(1, LayoutQueries.getLineForOffset(result, 10));
     
         return Ok(true);
     }
@@ -275,7 +275,7 @@ class CoreLayoutQueriesGapsTest {
     public static function getCursorRectReturnsCaretInCluster():Result<Bool, TiqianError> {
         new TestTraceRecorder("CoreLayoutQueriesGapsTest").section("getCursorRectReturnsCaretInCluster");
         final rect:Rect = ResultTools.propagate(LayoutQueries.getCursorRect(ResultTools.propagate(CoreLayoutQueriesGapsTestHelpers.sampleResult()), 2));
-        TracedAssertions.assertEqualsRendered(new Rect(24.0, 0.0, 25.0, 20.0).toString(), rect.toString());
+        Test.equals(new Rect(24.0, 0.0, 25.0, 20.0).toString(), rect.toString());
     
         return Ok(true);
     }
@@ -283,7 +283,7 @@ class CoreLayoutQueriesGapsTest {
     @:test
     public static function getOffsetForPositionUsesMinByWhenOutsideClusters():Result<Bool, TiqianError> {
         new TestTraceRecorder("CoreLayoutQueriesGapsTest").section("getOffsetForPositionUsesMinByWhenOutsideClusters");
-        TracedAssertions.assertEqualsInt(1, LayoutQueries.getOffsetForPosition(ResultTools.propagate(CoreLayoutQueriesGapsTestHelpers.sampleResult()), 12.0, 5.0));
+        Test.equals(1, LayoutQueries.getOffsetForPosition(ResultTools.propagate(CoreLayoutQueriesGapsTestHelpers.sampleResult()), 12.0, 5.0));
     
         return Ok(true);
     }
@@ -293,7 +293,7 @@ class CoreLayoutQueriesGapsTest {
         new TestTraceRecorder("CoreLayoutQueriesGapsTest").section("getSelectionWordBoundaryReturnsEmptyForEmptyText");
         final result:LayoutResult = ResultTools.propagate(CoreLayoutQueriesGapsTestHelpers.resultWith("", 100.0, null, new Size(0.0, 20.0), [], [], [], null));
         final boundary:TextRange = LayoutQueries.getSelectionWordBoundary(result, 0);
-        TracedAssertions.assertEqualsRendered(ResultTools.propagate(TextRange.create(0, 0)).toString(), boundary.toString());
+        Test.equals(ResultTools.propagate(TextRange.create(0, 0)).toString(), boundary.toString());
     
         return Ok(true);
     }

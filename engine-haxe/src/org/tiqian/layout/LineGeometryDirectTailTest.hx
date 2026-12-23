@@ -14,7 +14,7 @@ import org.tiqian.layout.LineGeometryStage.ResolvedLineMetrics;
 import org.tiqian.layout.LineOptimization.LineCandidate;
 import org.tiqian.layout.LineOptimization.LineSolution;
 import org.tiqian.test.trace.TestTraceRecorder;
-import org.tiqian.test.trace.TracedAssertions;
+import std.Test;
 import std.SortedMap;
 
 import org.tiqian.core.LayoutConstraints;
@@ -35,8 +35,8 @@ import std.Result;
                 g: LineGeometryDirectTailSupport.rg(12, 8)
             }
             ]), null));
-        TracedAssertions.assertEqualsInt(1, r.lineBaseline.length);
-        TracedAssertions.assertTrue(r.lineBaseline[0] > 0);
+        Test.equals(1, r.lineBaseline.length);
+        Test.ok(r.lineBaseline[0] > 0);
     
         return Ok(true);
     }
@@ -55,8 +55,8 @@ import std.Result;
             },
             {s: b, g: LineGeometryDirectTailSupport.rg(12, 6)}
             ]), null));
-        TracedAssertions.assertEqualsInt(2, r.lineBaseline.length);
-        TracedAssertions.assertTrue(r.lineBaseline[1] > r.lineBaseline[0]);
+        Test.equals(2, r.lineBaseline.length);
+        Test.ok(r.lineBaseline[1] > r.lineBaseline[0]);
     
         return Ok(true);
     }
@@ -64,12 +64,11 @@ import std.Result;
     @:test public static function emptyLineSolutionYieldsZeroArraysAndZeroMaxExtra():Result<Bool, TiqianError> {
         LineGeometryDirectTailSupport.start("emptyLineSolutionYieldsZeroArraysAndZeroMaxExtra");
         var r = ResultTools.propagate(LineGeometryDirectTailSupport.geometry([LineGeometryDirectTailSupport.ruby(ResultTools.propagate(TextRange.create(0, 2)), "y")], [], null, null));
-        TracedAssertions.assertEqualsInt(0, r.lineBaseline.length);
-        TracedAssertions.assertEqualsInt(0, r.lineTop.length);
-        TracedAssertions.assertEqualsInt(0, r.lineBottom.length);
-        TracedAssertions.assertNotNullRendered(r.rubyLineHeightDecision != null,
-            LineGeometryDirectTailSupport.renderNullableDecision(r.rubyLineHeightDecision));
-        TracedAssertions.assertEqualsFloat(0, r.rubyLineHeightDecision.maxExtra);
+        Test.equals(0.0, r.lineBaseline.length);
+        Test.equals(0, r.lineTop.length);
+        Test.equals(0, r.lineBottom.length);
+        Test.ok(r.rubyLineHeightDecision != null);
+        Test.equals(0.0, r.rubyLineHeightDecision.maxExtra);
     
         return Ok(true);
     }
@@ -81,8 +80,8 @@ import std.Result;
         // larger, so the boundary conjunction stays false and the configured
         // minimum clearance never enters the baseline distance.
         var r = ResultTools.propagate(LineGeometryDirectTailSupport.objectCase(10, 8));
-        TracedAssertions.assertEqualsInt(2, r.lineBaseline.length);
-        TracedAssertions.assertTrue(r.lineBaseline[1] > r.lineBaseline[0]);
+        Test.equals(2, r.lineBaseline.length);
+        Test.ok(r.lineBaseline[1] > r.lineBaseline[0]);
     
         return Ok(true);
     }
@@ -93,8 +92,8 @@ import std.Result;
         // of 8, so the top demand becomes 12 and the full boundary conjunction
         // holds: the 0.1 em minimum clearance (1.6) enters the distance.
         var r = ResultTools.propagate(LineGeometryDirectTailSupport.objectCase(20, 8));
-        TracedAssertions.assertEqualsInt(2, r.lineBaseline.length);
-        TracedAssertions.assertTrue(r.lineBaseline[1] > r.lineBaseline[0]);
+        Test.equals(2, r.lineBaseline.length);
+        Test.ok(r.lineBaseline[1] > r.lineBaseline[0]);
     
         return Ok(true);
     }
@@ -105,8 +104,8 @@ import std.Result;
         // zero and the first conjunct of the boundary conjunction is false:
         // the ruby demand of 8 alone sets the distance and no clearance enters.
         var r = ResultTools.propagate(LineGeometryDirectTailSupport.objectCase(8, 8));
-        TracedAssertions.assertEqualsInt(2, r.lineBaseline.length);
-        TracedAssertions.assertTrue(r.lineBaseline[1] > r.lineBaseline[0]);
+        Test.equals(2, r.lineBaseline.length);
+        Test.ok(r.lineBaseline[1] > r.lineBaseline[0]);
     
         return Ok(true);
     }
@@ -117,8 +116,8 @@ import std.Result;
         var d = new ClusterMetricDecision(ResultTools.propagate(TextRange.create(0, 1)), "a", q, new RawFontMetrics(14, 4),
             new LayoutFontMetrics(14, 4, 0, FontMetricsPolicy.Raw, BaselinePolicy.Alphabetic));
         var r = LineGeometryStageFns.lineMetrics([d], null, 24, 0);
-        TracedAssertions.assertTrue(r.baseline >= 14);
-        TracedAssertions.assertTrue(r.height >= 18);
+        Test.ok(r.baseline >= 14);
+        Test.ok(r.height >= 18);
     
         return Ok(true);
     }
@@ -126,11 +125,11 @@ import std.Result;
     @:test public static function emptyMetricListTakesEmptyParagraphBaselineFallback():Void {
         LineGeometryDirectTailSupport.start("emptyMetricListTakesEmptyParagraphBaselineFallback");
         var a = LineGeometryStageFns.lineMetrics([], null, 24, 0);
-        TracedAssertions.assertEqualsFloat(24, a.height);
-        TracedAssertions.assertEqualsFloat(18, a.baseline);
+        Test.equals(24.0, a.height);
+        Test.equals(18.0, a.baseline);
         var b = LineGeometryStageFns.lineMetrics([], 30, 24, 0);
-        TracedAssertions.assertEqualsFloat(30, b.height);
-        TracedAssertions.assertEqualsFloat(22.5, b.baseline);
+        Test.equals(30.0, b.height);
+        Test.equals(22.5, b.baseline);
     }
 
     public static function flushTestTrace():Void {

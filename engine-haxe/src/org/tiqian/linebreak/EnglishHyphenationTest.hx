@@ -2,48 +2,46 @@ package org.tiqian.linebreak;
 
 import org.tiqian.linebreak.LazyHyphenator.HyphenatorSource;
 import org.tiqian.test.trace.TestTraceRecorder;
-import org.tiqian.test.trace.TracedAssertions;
+import std.Test;
 
 class EnglishHyphenationTest {
     @:test public static function hyphenatesCommonWordsAtSyllablePoints():Void {
         new TestTraceRecorder("EnglishHyphenationTest").section("hyphenatesCommonWordsAtSyllablePoints");
-        TracedAssertions.assertEqualsString("hy-phen-ation", EnglishHyphenationTestHelpers.hyphenated("hyphenation"));
-        TracedAssertions.assertEqualsString("com-puter", EnglishHyphenationTestHelpers.hyphenated("computer"));
-        TracedAssertions.assertTrue(EnglishHyphenationTestHelpers.hyphenated("international").indexOf("in-ter") == 0,
-            EnglishHyphenationTestHelpers.hyphenated("international"));
+        Test.equals("hy-phen-ation", EnglishHyphenationTestHelpers.hyphenated("hyphenation"));
+        Test.equals("com-puter", EnglishHyphenationTestHelpers.hyphenated("computer"));
+        Test.ok(EnglishHyphenationTestHelpers.hyphenated("international").indexOf("in-ter") == 0, EnglishHyphenationTestHelpers.hyphenated("international"));
     }
 
     @:test public static function respectsMarginsAndShortWords():Void {
         new TestTraceRecorder("EnglishHyphenationTest").section("respectsMarginsAndShortWords");
-        TracedAssertions.assertEqualsIntArray([], EnglishHyphenation.enUs().hyphenate("the"));
-        TracedAssertions.assertEqualsIntArray([], EnglishHyphenation.enUs().hyphenate("a"));
-        TracedAssertions.assertTrue(EnglishHyphenationTestHelpers.withinMargins(EnglishHyphenation.enUs().hyphenate("supercalifragilistic"), 2, 3, 20),
-            "offsets=[2, 5, 8, 13, 17]");
+        Test.equals(([] : std.ReadOnlyArray<Int>), EnglishHyphenation.enUs().hyphenate("the"));
+        Test.equals(([] : std.ReadOnlyArray<Int>), EnglishHyphenation.enUs().hyphenate("a"));
+        Test.ok(EnglishHyphenationTestHelpers.withinMargins(EnglishHyphenation.enUs().hyphenate("supercalifragilistic"), 2, 3, 20), "offsets=[2, 5, 8, 13, 17]");
     }
 
     @:test public static function honoursTheExceptionList():Void {
         new TestTraceRecorder("EnglishHyphenationTest").section("honoursTheExceptionList");
-        TracedAssertions.assertEqualsIntArray([], EnglishHyphenation.enUs().hyphenate("project"));
-        TracedAssertions.assertEqualsIntArray([], EnglishHyphenation.enUs().hyphenate("present"));
+        Test.equals(([] : std.ReadOnlyArray<Int>), EnglishHyphenation.enUs().hyphenate("project"));
+        Test.equals(([] : std.ReadOnlyArray<Int>), EnglishHyphenation.enUs().hyphenate("present"));
     }
 
     @:test public static function sharedTableMatchesAFreshlyBuiltTable():Void {
         new TestTraceRecorder("EnglishHyphenationTest").section("sharedTableMatchesAFreshlyBuiltTable");
         final fresh = EnglishHyphenationPatterns.table();
         final shared = SharedEnglishHyphenationTable.instance.table;
-        TracedAssertions.assertEqualsInt(fresh.patternCount(), shared.patternCount());
-        TracedAssertions.assertEqualsInt(fresh.exceptionCount(), shared.exceptionCount());
+        Test.equals(fresh.patternCount(), shared.patternCount());
+        Test.equals(fresh.exceptionCount(), shared.exceptionCount());
         final reference = new PackedLiangHyphenator(fresh, 2, 3);
         for (word in ["hyphenation", "international", "uncopyrightable", "present", "table"])
-            TracedAssertions.assertEqualsIntArray(reference.hyphenate(word), EnglishHyphenation.enUs().hyphenate(word), word);
+            Test.equals(reference.hyphenate(word), EnglishHyphenation.enUs().hyphenate(word), word);
     }
 
     @:test public static function packedTableMatchesTheParsedTex():Void {
         new TestTraceRecorder("EnglishHyphenationTest").section("packedTableMatchesTheParsedTex");
         final parsed = ParseTexHyphenationPatterns.parse(EnglishHyphenationTexSource.load());
         final table = EnglishHyphenationPatterns.table();
-        TracedAssertions.assertEqualsInt(parsed.patterns.size(), table.patternCount());
-        TracedAssertions.assertEqualsInt(parsed.exceptions.size(), table.exceptionCount());
+        Test.equals(parsed.patterns.size(), table.patternCount());
+        Test.equals(parsed.exceptions.size(), table.exceptionCount());
         var mismatches = 0;
         for (i in 0...parsed.patterns.size()) {
             final key = EnglishHyphenationTestHelpers.units(parsed.patterns.keyAt(i));
@@ -60,26 +58,26 @@ class EnglishHyphenationTest {
             if (offsets == null || !EnglishHyphenationTestHelpers.sameInts(parsed.exceptions.valueAt(i), offsets))
                 mismatches++;
         }
-        TracedAssertions.assertEqualsInt(0, mismatches);
+        Test.equals(0, mismatches);
         final reference = new LiangHyphenator(parsed.patterns, parsed.exceptions, 2, 3);
         final packed = EnglishHyphenation.enUs();
         final words = ["hyphenation", "computer", "international", "internationalization", "supercalifragilistic", "Associate",
             "PROJECT", "present", "table", "typography", "paragraph", "justification", "Unicode", "HarfBuzz", "punctuation",
             "philanthropic", "declination", "obligatory", "uncopyrightable", "a", "the", "xylophone", "rhythm", "encyclopaedia"];
         for (word in words)
-            TracedAssertions.assertEqualsIntArray(reference.hyphenate(word), packed.hyphenate(word), word);
+            Test.equals(reference.hyphenate(word), packed.hyphenate(word), word);
     }
 
     @:test public static function lazySlotBuildsOnTheFirstRequestOnly():Void {
         new TestTraceRecorder("EnglishHyphenationTest").section("lazySlotBuildsOnTheFirstRequestOnly");
         final source = new CountingHyphenatorSource();
         final slot = new LazyHyphenator(source);
-        TracedAssertions.assertEqualsInt(0, source.created);
+        Test.equals(0, source.created);
         final first = slot.hyphenate("hyphenation");
-        TracedAssertions.assertEqualsInt(1, source.created);
-        TracedAssertions.assertEqualsIntArray(EnglishHyphenation.enUs().hyphenate("hyphenation"), first);
+        Test.equals(1, source.created);
+        Test.equals(EnglishHyphenation.enUs().hyphenate("hyphenation"), first);
         slot.hyphenate("computer");
-        TracedAssertions.assertEqualsInt(1, source.created);
+        Test.equals(1, source.created);
     }
 
     public static function flushTestTrace():Void {

@@ -9,13 +9,14 @@ import org.tiqian.core.InlineObjectBoundaryAdjustment;
 import org.tiqian.core.TextRange;
 import org.tiqian.core.TiqianError;
 import std.Result;
+import std.Test;
 class LineAdjustmentStageJfTest {
     @:test public static function dashInkCenteringWithShapedBounds():Result<Bool, TiqianError> {
         final t = new TestTraceRecorder("LineAdjustmentStageJfTest");
         t.section("dashInkCenteringWithShapedBounds");
         final r = ResultTools.propagate(LineAdjustmentStageJfTestSupport.layout("中——中", 200, null, false, new DashBoundsShaper(false)));
         final x = r.glyphRuns[0].glyphs.length > 1 ? r.glyphRuns[0].glyphs[1].x : r.glyphRuns[0].glyphs[0].x;
-        TracedAssertions.assertEqualsFloat(1, x);
+        Test.equals(1.0, x);
     
         return Ok(true);
     }
@@ -25,7 +26,7 @@ class LineAdjustmentStageJfTest {
         t.section("dashInkCenteringWithWideBoundsReturnsSameGlyph");
         final r = ResultTools.propagate(LineAdjustmentStageJfTestSupport.layout("中——中", 200, null, false, new DashBoundsShaper(true)));
         final x = r.glyphRuns[0].glyphs.length > 1 ? r.glyphRuns[0].glyphs[1].x : r.glyphRuns[0].glyphs[0].x;
-        TracedAssertions.assertEqualsFloat(0, x);
+        Test.equals(0.0, x);
     
         return Ok(true);
     }
@@ -40,7 +41,7 @@ class LineAdjustmentStageJfTest {
                 a = r.clusters[i].advance;
                 break;
             }
-        TracedAssertions.assertTrue(a < 16, "Comma advance should have shrunk: " + a);
+        Test.ok(a < 16, "Comma advance should have shrunk: " + a);
     
         return Ok(true);
     }
@@ -50,7 +51,7 @@ class LineAdjustmentStageJfTest {
         t.section("inlineObjectSeparatorSpaceTrimEdge");
         final o = [new InlineObjectSpan(ResultTools.propagate(TextRange.create(1, 2)), 16, 12, 12)];
         final r = ResultTools.propagate(LineAdjustmentStageJfTestSupport.layout("中\uFFFC ，文文", 34, o));
-        TracedAssertions.assertTrue(r.lines.length > 1);
+        Test.ok(r.lines.length > 1);
     
         return Ok(true);
     }
@@ -62,7 +63,8 @@ class LineAdjustmentStageJfTest {
             new InlineObjectSpan(ResultTools.propagate(TextRange.create(1, 2)), 24, 12, 12, null, ResultTools.propagate(InlineObjectBoundaryAdjustment.create(null, null, null, 0, null)))
         ];
         final r = ResultTools.propagate(LineAdjustmentStageJfTestSupport.layout("甲\uFFFC乙丙丁戊", 48, o));
-        TracedAssertions.assertEqualsIntRange(new IntRange(0, 1), r.lines[0].clusterRange);
+        Test.equals((new IntRange(0, 1)).start, (r.lines[0].clusterRange).start);
+        Test.equals((new IntRange(0, 1)).end, (r.lines[0].clusterRange).end);
     
         return Ok(true);
     }

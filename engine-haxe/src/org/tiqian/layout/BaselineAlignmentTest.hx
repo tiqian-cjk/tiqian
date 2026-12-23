@@ -9,7 +9,8 @@ import org.tiqian.core.TextStyle;
 import org.tiqian.core.TiqianTextContent;
 import org.tiqian.layout.ParagraphLayoutEngine.ExplainableStubParagraphLayoutEngine;
 import org.tiqian.test.trace.TestTraceRecorder;
-import org.tiqian.test.trace.TracedAssertions;
+import org.tiqian.test.TestHelpers;
+import std.Test;
 
 import org.tiqian.core.TiqianError;
 import std.Result;
@@ -25,9 +26,9 @@ class BaselineAlignmentTest {
         final base = result.clusters[0];
         final small = result.clusters[1];
         final large = result.clusters[2];
-        TracedAssertions.assertEqualsFloat(0.0, base.baselineShift);
-        TracedAssertions.assertEqualsFloatTolerance(TracedAssertions.f32Literal(0.48), small.baselineShift, TracedAssertions.f32Literal(0.01));
-        TracedAssertions.assertEqualsFloatTolerance(TracedAssertions.f32Literal(-0.48), large.baselineShift, TracedAssertions.f32Literal(0.01));
+        Test.equals(0.0, base.baselineShift);
+        Test.equalsFloat(TestHelpers.f32Literal(0.48), small.baselineShift, TestHelpers.f32Literal(0.01));
+        Test.equalsFloat(TestHelpers.f32Literal(-0.48), large.baselineShift, TestHelpers.f32Literal(0.01));
     
         return Ok(true);
     }
@@ -38,8 +39,7 @@ class BaselineAlignmentTest {
         final result = ResultTools.propagate(new ExplainableStubParagraphLayoutEngine().layout(new LayoutInput(new TiqianTextContent("MacBook。"), null,
             new ParagraphStyle(null, null, null, Ic.Zero), ResultTools.propagate(LayoutConstraints.create(400.0)))));
         final punctuation = result.clusters[result.clusters.length - 1];
-        TracedAssertions.assertEqualsFloat(0.0, punctuation.baselineShift,
-            "CJK punctuation carries an IdeographicEmBox and must not be aligned to Latin raw descent");
+        Test.equals(0.0, punctuation.baselineShift, "CJK punctuation carries an IdeographicEmBox and must not be aligned to Latin raw descent");
     
         return Ok(true);
     }
@@ -52,7 +52,7 @@ class BaselineAlignmentTest {
         ]), null, new ParagraphStyle(null, null, null, Ic.Zero),
             ResultTools.propagate(LayoutConstraints.create(400.0)))));
         final latin = result.clusters[1];
-        TracedAssertions.assertEqualsFloatTolerance(-6.0, latin.baselineShift, TracedAssertions.f32Literal(0.001));
+        Test.equalsFloat(-6.0, latin.baselineShift, TestHelpers.f32Literal(0.001));
     
         return Ok(true);
     }
@@ -63,7 +63,7 @@ class BaselineAlignmentTest {
         final result = ResultTools.propagate(new ExplainableStubParagraphLayoutEngine().layout(new LayoutInput(new TiqianTextContent("中A文"), null,
             new ParagraphStyle(null, null, null, Ic.Zero), ResultTools.propagate(LayoutConstraints.create(400.0)))));
         final latin = result.clusters[1];
-        TracedAssertions.assertEqualsFloat(0.0, latin.baselineShift, "Latin mixed into CJK should use the shared Roman baseline");
+        Test.equals(0.0, latin.baselineShift, "Latin mixed into CJK should use the shared Roman baseline");
     
         return Ok(true);
     }

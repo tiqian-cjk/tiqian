@@ -1,7 +1,7 @@
 package org.tiqian.layout;
 
 import org.tiqian.core.TiqianError;
-import org.tiqian.test.trace.TracedAssertions;
+import std.Test;
 import std.Result;
 import org.tiqian.core.*;
 import org.tiqian.shaping.TextShaper;
@@ -107,7 +107,7 @@ class LineAdjustmentStageCoverageTestSupport {
         for (i in 0...r.clusters.length)
             if (r.clusters[i].text == text)
                 return r.clusters[i];
-        TracedAssertions.assertTrue(false, "clusterByText failed: " + Std.string(TiqianError.NoSuchElement("missing cluster " + text)));
+        Test.ok(false, "clusterByText failed: " + Std.string(TiqianError.NoSuchElement("missing cluster " + text)));
         return r.clusters[0];
     }
 
@@ -115,7 +115,7 @@ class LineAdjustmentStageCoverageTestSupport {
         for (i in 0...r.debug.lineEdgeTrimDecisions.length)
             if (r.debug.lineEdgeTrimDecisions[i].reason == reason)
                 return r.debug.lineEdgeTrimDecisions[i];
-        TracedAssertions.assertTrue(false, "trimByReason failed: " + Std.string(TiqianError.NoSuchElement("missing trim " + reason)));
+        Test.ok(false, "trimByReason failed: " + Std.string(TiqianError.NoSuchElement("missing trim " + reason)));
         return r.debug.lineEdgeTrimDecisions[0];
     }
 

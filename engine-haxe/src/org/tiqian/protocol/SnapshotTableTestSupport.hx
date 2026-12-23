@@ -1,6 +1,7 @@
 package org.tiqian.protocol;
 
 import haxe.io.Bytes;
+import std.Test;
 
 class SnapshotTableTestSupport {
     public static function hexBytes(bytes:Bytes):String {
@@ -18,7 +19,7 @@ class SnapshotTableTestSupport {
 
     public static function assertHexBytes(recorder:org.tiqian.test.trace.TestTraceRecorder, label:String, expected:String, bytes:Bytes):Void {
         recorder.record(label);
-        org.tiqian.test.trace.TracedAssertions.assertEqualsString(expected, hexBytes(bytes), label);
+        Test.equals(expected, hexBytes(bytes), label);
     }
 
     public static function goldenInput():TableInput {

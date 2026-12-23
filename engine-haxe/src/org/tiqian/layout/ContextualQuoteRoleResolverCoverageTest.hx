@@ -6,7 +6,7 @@ import std.Result;
 import org.tiqian.font.FontRoleContext;
 import org.tiqian.layout.QuotePairAnalyzer.QuoteRoleDecision;
 import org.tiqian.test.trace.TestTraceRecorder;
-import org.tiqian.test.trace.TracedAssertions;
+import std.Test;
 
 class ContextualQuoteRoleResolverCoverageSupport {
     public static function start(n:String):Void
@@ -17,7 +17,7 @@ class ContextualQuoteRoleResolverCoverageSupport {
             case Ok(ds):
                 return ds;
             case Err(e):
-                TracedAssertions.fail(Std.string(e));
+                Test.fail(Std.string(e));
                 return [];
         }
     }
@@ -92,10 +92,10 @@ class ContextualQuoteRoleResolverCoverageTest {
             "\u4ED6\u8BF4\uFF1A\u201C\u5979\u8BF4\u2018\u4F60\u597D\u2019\u3002\u201D"));
         final a = ContextualQuoteRoleResolverCoverageSupport.locate(d, 6);
         if (a != null)
-            TracedAssertions.assertEqualsFontRole(FontRole.CjkPunctuation, a.role);
+            Test.equals(FontRole.CjkPunctuation, a.role);
         final b = ContextualQuoteRoleResolverCoverageSupport.locate(d, 9);
         if (b != null)
-            TracedAssertions.assertEqualsFontRole(FontRole.CjkPunctuation, b.role);
+            Test.equals(FontRole.CjkPunctuation, b.role);
             return Ok(true);
     }
 
@@ -103,245 +103,245 @@ class ContextualQuoteRoleResolverCoverageTest {
         final d = ResultTools.propagate(ContextualQuoteRoleResolverCoverageSupport.execute("nestedPairLatinInnerInheritsCjkEnclosing", "\u4ED6\u8BF4\uFF1A\u201Chello\u201D"));
         final a = ContextualQuoteRoleResolverCoverageSupport.locate(d, 3);
         if (a != null)
-            TracedAssertions.assertEqualsFontRole(FontRole.CjkPunctuation, a.role);
+            Test.equals(FontRole.CjkPunctuation, a.role);
             return Ok(true);
     }
 
     @:test public static function unmatchedRightSingleQuoteUsesSurroundingScript():Result<Bool, TiqianError> {
         final d = ResultTools.propagate(ContextualQuoteRoleResolverCoverageSupport.execute("unmatchedRightSingleQuoteUsesSurroundingScript", "abc\u2019def", false));
-        TracedAssertions.assertTrue(ContextualQuoteRoleResolverCoverageSupport.anyRole(d, FontRole.WesternText));
+        Test.ok(ContextualQuoteRoleResolverCoverageSupport.anyRole(d, FontRole.WesternText));
             return Ok(true);
     }
 
     @:test public static function unmatchedRightDoubleQuote():Result<Bool, TiqianError> {
         final d = ResultTools.propagate(ContextualQuoteRoleResolverCoverageSupport.execute("unmatchedRightDoubleQuote", "abc\u201D", false));
-        TracedAssertions.assertTrue(ContextualQuoteRoleResolverCoverageSupport.nonEmpty(d));
+        Test.ok(ContextualQuoteRoleResolverCoverageSupport.nonEmpty(d));
             return Ok(true);
     }
 
     @:test public static function unmatchedLeftDoubleQuote():Result<Bool, TiqianError> {
         final d = ResultTools.propagate(ContextualQuoteRoleResolverCoverageSupport.execute("unmatchedLeftDoubleQuote", "\u201Cabc", false));
-        TracedAssertions.assertTrue(ContextualQuoteRoleResolverCoverageSupport.nonEmpty(d));
+        Test.ok(ContextualQuoteRoleResolverCoverageSupport.nonEmpty(d));
             return Ok(true);
     }
 
     @:test public static function unmatchedLeftSingleQuote():Result<Bool, TiqianError> {
         final d = ResultTools.propagate(ContextualQuoteRoleResolverCoverageSupport.execute("unmatchedLeftSingleQuote", "\u2018abc", false));
-        TracedAssertions.assertTrue(ContextualQuoteRoleResolverCoverageSupport.nonEmpty(d));
+        Test.ok(ContextualQuoteRoleResolverCoverageSupport.nonEmpty(d));
             return Ok(true);
     }
 
     @:test public static function conflictingUnmatchedQuotesUsesParagraphLanguage():Result<Bool, TiqianError> {
         final d = ResultTools.propagate(ContextualQuoteRoleResolverCoverageSupport.execute("conflictingUnmatchedQuotesUsesParagraphLanguage", "\u03B1\u2019\u4E2D", false));
-        TracedAssertions.assertTrue(ContextualQuoteRoleResolverCoverageSupport.nonEmpty(d));
+        Test.ok(ContextualQuoteRoleResolverCoverageSupport.nonEmpty(d));
             return Ok(true);
     }
 
     @:test public static function unmatchedQuoteWithSurrogatePairContent():Result<Bool, TiqianError> {
         final d = ResultTools.propagate(ContextualQuoteRoleResolverCoverageSupport.execute("unmatchedQuoteWithSurrogatePairContent",
             ContextualQuoteRoleResolverCoverageSupport.surrogateText([0xD83D, 0xDE00, 0x2019, 0x4E2D]), false));
-        TracedAssertions.assertTrue(ContextualQuoteRoleResolverCoverageSupport.nonEmpty(d));
+        Test.ok(ContextualQuoteRoleResolverCoverageSupport.nonEmpty(d));
             return Ok(true);
     }
 
     @:test public static function codePointAtCompatWithSupplementaryChar():Result<Bool, TiqianError> {
         final d = ResultTools.propagate(ContextualQuoteRoleResolverCoverageSupport.execute("codePointAtCompatWithSupplementaryChar",
             ContextualQuoteRoleResolverCoverageSupport.surrogateText([0xD83D, 0xDE00, 0x201C, 0xD83D, 0xDE00, 0x201D])));
-        TracedAssertions.assertTrue(ContextualQuoteRoleResolverCoverageSupport.nonEmpty(d));
+        Test.ok(ContextualQuoteRoleResolverCoverageSupport.nonEmpty(d));
             return Ok(true);
     }
 
     @:test public static function codePointLengthAtSupplementaryInContent():Result<Bool, TiqianError> {
         final d = ResultTools.propagate(ContextualQuoteRoleResolverCoverageSupport.execute("codePointLengthAtSupplementaryInContent",
             ContextualQuoteRoleResolverCoverageSupport.surrogateText([0x201C, 0xD83D, 0xDE00, 0x201D])));
-        TracedAssertions.assertTrue(ContextualQuoteRoleResolverCoverageSupport.nonEmpty(d));
+        Test.ok(ContextualQuoteRoleResolverCoverageSupport.nonEmpty(d));
             return Ok(true);
     }
 
     @:test public static function nonCjkInWordApostropheWithSurrogateBefore():Result<Bool, TiqianError> {
         final d = ResultTools.propagate(ContextualQuoteRoleResolverCoverageSupport.execute("nonCjkInWordApostropheWithSurrogateBefore",
             ContextualQuoteRoleResolverCoverageSupport.surrogateText([0xD83D, 0xDE00, 0x2019, 0x78]), false));
-        TracedAssertions.assertTrue(ContextualQuoteRoleResolverCoverageSupport.nonEmpty(d));
+        Test.ok(ContextualQuoteRoleResolverCoverageSupport.nonEmpty(d));
             return Ok(true);
     }
 
     @:test public static function whitespaceDelimitedWesternQuoteUnmatched():Result<Bool, TiqianError> {
         final d = ResultTools.propagate(ContextualQuoteRoleResolverCoverageSupport.execute("whitespaceDelimitedWesternQuoteUnmatched", "中文 ’90s", false));
-        TracedAssertions.assertTrue(ContextualQuoteRoleResolverCoverageSupport.anySource(d, "DelimitedUnmatchedWesternQuote"));
+        Test.ok(ContextualQuoteRoleResolverCoverageSupport.anySource(d, "DelimitedUnmatchedWesternQuote"));
             return Ok(true);
     }
 
     @:test public static function enclosingPairResolvedBeforeInner():Result<Bool, TiqianError> {
         final d = ResultTools.propagate(ContextualQuoteRoleResolverCoverageSupport.execute("enclosingPairResolvedBeforeInner", "\u201C\u2018\u4E2D\u2019\u201D"));
-        TracedAssertions.assertTrue(ContextualQuoteRoleResolverCoverageSupport.nonEmpty(d));
+        Test.ok(ContextualQuoteRoleResolverCoverageSupport.nonEmpty(d));
             return Ok(true);
     }
 
     @:test public static function pairByCloseSkipInNearestStrongScript():Result<Bool, TiqianError> {
         final d = ResultTools.propagate(ContextualQuoteRoleResolverCoverageSupport.execute("pairByCloseSkipInNearestStrongScript", "\u201C\u2018abc\u2019\u201D", false));
-        TracedAssertions.assertTrue(ContextualQuoteRoleResolverCoverageSupport.nonEmpty(d));
+        Test.ok(ContextualQuoteRoleResolverCoverageSupport.nonEmpty(d));
             return Ok(true);
     }
 
     @:test public static function pairByOpenSkipInNearestStrongScript():Result<Bool, TiqianError> {
         final d = ResultTools.propagate(ContextualQuoteRoleResolverCoverageSupport.execute("pairByOpenSkipInNearestStrongScript", "\u201C\u2018abc\u2019\u201D", false));
-        TracedAssertions.assertTrue(ContextualQuoteRoleResolverCoverageSupport.nonEmpty(d));
+        Test.ok(ContextualQuoteRoleResolverCoverageSupport.nonEmpty(d));
             return Ok(true);
     }
 
     @:test public static function ambiguousCurlyQuoteUnmatchedInText():Result<Bool, TiqianError> {
         final d = ResultTools.propagate(ContextualQuoteRoleResolverCoverageSupport.execute("ambiguousCurlyQuoteUnmatchedInText", "abc\u2019", false));
-        TracedAssertions.assertTrue(ContextualQuoteRoleResolverCoverageSupport.nonEmpty(d));
+        Test.ok(ContextualQuoteRoleResolverCoverageSupport.nonEmpty(d));
             return Ok(true);
     }
 
     @:test public static function resolveUnmatchedWithBothSurroundingRolesNull():Result<Bool, TiqianError> {
         final d = ResultTools.propagate(ContextualQuoteRoleResolverCoverageSupport.execute("resolveUnmatchedWithBothSurroundingRolesNull", "\u2019", false));
-        TracedAssertions.assertTrue(ContextualQuoteRoleResolverCoverageSupport.nonEmpty(d));
+        Test.ok(ContextualQuoteRoleResolverCoverageSupport.nonEmpty(d));
             return Ok(true);
     }
 
     @:test public static function nearestStrongScriptRoleBackwardSkipsPairedCloseQuote():Result<Bool, TiqianError> {
         final d = ResultTools.propagate(ContextualQuoteRoleResolverCoverageSupport.execute("nearestStrongScriptRoleBackwardSkipsPairedCloseQuote", "\u201C\u2018a\u2019\u201D\u2019"));
-        TracedAssertions.assertTrue(ContextualQuoteRoleResolverCoverageSupport.nonEmpty(d));
+        Test.ok(ContextualQuoteRoleResolverCoverageSupport.nonEmpty(d));
             return Ok(true);
     }
 
     @:test public static function nearestStrongScriptRoleForwardSkipsPairedOpenQuote():Result<Bool, TiqianError> {
         final d = ResultTools.propagate(ContextualQuoteRoleResolverCoverageSupport.execute("nearestStrongScriptRoleForwardSkipsPairedOpenQuote", "\u2019\u201Cabc\u201D"));
-        TracedAssertions.assertTrue(ContextualQuoteRoleResolverCoverageSupport.nonEmpty(d));
+        Test.ok(ContextualQuoteRoleResolverCoverageSupport.nonEmpty(d));
             return Ok(true);
     }
 
     @:test public static function enclosingPairResolvedBeforeInnerPair():Result<Bool, TiqianError> {
         final d = ResultTools.propagate(ContextualQuoteRoleResolverCoverageSupport.execute("enclosingPairResolvedBeforeInnerPair", "\u201C\u2018abc\u2019\u201D"));
         final a = ContextualQuoteRoleResolverCoverageSupport.locate(d, 1);
-        TracedAssertions.assertNotNullRendered(a != null, a == null ? "null" : a.toString());
+        Test.ok(a != null);
         if (a != null) {
-            TracedAssertions.assertEqualsFontRole(FontRole.CjkPunctuation, a.role);
-            TracedAssertions.assertEqualsString("PairedPunctuationEnclosingQuoteContext", a.source);
+            Test.equals(FontRole.CjkPunctuation, a.role);
+            Test.equals("PairedPunctuationEnclosingQuoteContext", a.source);
         }
             return Ok(true);
     }
 
     @:test public static function whitespaceDelimitedWesternQuotePaired():Result<Bool, TiqianError> {
         final d = ResultTools.propagate(ContextualQuoteRoleResolverCoverageSupport.execute("whitespaceDelimitedWesternQuotePaired", "\u201C \u2018hello\u2019 \u201D"));
-        TracedAssertions.assertTrue(ContextualQuoteRoleResolverCoverageSupport.nonEmpty(d));
+        Test.ok(ContextualQuoteRoleResolverCoverageSupport.nonEmpty(d));
             return Ok(true);
     }
 
     @:test public static function conflictingUnmatchedQuotesBothNonNull():Result<Bool, TiqianError> {
         final d = ResultTools.propagate(ContextualQuoteRoleResolverCoverageSupport.execute("conflictingUnmatchedQuotesBothNonNull", "\u03B1\u2019\u4E2D", false));
-        TracedAssertions.assertTrue(ContextualQuoteRoleResolverCoverageSupport.nonEmpty(d));
+        Test.ok(ContextualQuoteRoleResolverCoverageSupport.nonEmpty(d));
             return Ok(true);
     }
 
     @:test public static function noUnmatchedQuoteContext():Result<Bool, TiqianError> {
         final d = ResultTools.propagate(ContextualQuoteRoleResolverCoverageSupport.execute("noUnmatchedQuoteContext", "\u2019", false));
-        TracedAssertions.assertTrue(ContextualQuoteRoleResolverCoverageSupport.nonEmpty(d));
+        Test.ok(ContextualQuoteRoleResolverCoverageSupport.nonEmpty(d));
             return Ok(true);
     }
 
     @:test public static function nearestStrongScriptRoleBackwardThroughSurrogatePair():Result<Bool, TiqianError> {
         final d = ResultTools.propagate(ContextualQuoteRoleResolverCoverageSupport.execute("nearestStrongScriptRoleBackwardThroughSurrogatePair",
             ContextualQuoteRoleResolverCoverageSupport.surrogateText([0xD83D, 0xDE00, 0x201C, 0x61, 0x62, 0x63, 0x201D])));
-        TracedAssertions.assertTrue(ContextualQuoteRoleResolverCoverageSupport.nonEmpty(d));
+        Test.ok(ContextualQuoteRoleResolverCoverageSupport.nonEmpty(d));
             return Ok(true);
     }
 
     @:test public static function nearestStrongScriptRoleForwardThroughSurrogatePair():Result<Bool, TiqianError> {
         final d = ResultTools.propagate(ContextualQuoteRoleResolverCoverageSupport.execute("nearestStrongScriptRoleForwardThroughSurrogatePair",
             ContextualQuoteRoleResolverCoverageSupport.surrogateText([0x201C, 0x61, 0x62, 0x63, 0xD83D, 0xDE00, 0x201D])));
-        TracedAssertions.assertTrue(ContextualQuoteRoleResolverCoverageSupport.nonEmpty(d));
+        Test.ok(ContextualQuoteRoleResolverCoverageSupport.nonEmpty(d));
             return Ok(true);
     }
 
     @:test public static function nestedPairSkipsInnerInScriptEvidence():Result<Bool, TiqianError> {
         final d = ResultTools.propagate(ContextualQuoteRoleResolverCoverageSupport.execute("nestedPairSkipsInnerInScriptEvidence", "\u201C\u2018\u4E2D\u2019\u201D"));
-        TracedAssertions.assertTrue(ContextualQuoteRoleResolverCoverageSupport.nonEmpty(d));
+        Test.ok(ContextualQuoteRoleResolverCoverageSupport.nonEmpty(d));
             return Ok(true);
     }
 
     @:test public static function mixedScriptEnclosingLevelUsesParagraphLanguage():Result<Bool, TiqianError> {
         final d = ResultTools.propagate(ContextualQuoteRoleResolverCoverageSupport.execute("mixedScriptEnclosingLevelUsesParagraphLanguage", "abc\u201C\u4E2D\u201D"));
-        TracedAssertions.assertTrue(ContextualQuoteRoleResolverCoverageSupport.nonEmpty(d));
+        Test.ok(ContextualQuoteRoleResolverCoverageSupport.nonEmpty(d));
             return Ok(true);
     }
 
     @:test public static function unmatchedRightSingleQuoteWithLeftRole():Result<Bool, TiqianError> {
         final d = ResultTools.propagate(ContextualQuoteRoleResolverCoverageSupport.execute("unmatchedRightSingleQuoteWithLeftRole", "\u4E2D\u2019", false));
-        TracedAssertions.assertTrue(ContextualQuoteRoleResolverCoverageSupport.nonEmpty(d));
+        Test.ok(ContextualQuoteRoleResolverCoverageSupport.nonEmpty(d));
             return Ok(true);
     }
 
     @:test public static function unmatchedRightSingleQuoteWithRightRole():Result<Bool, TiqianError> {
         final d = ResultTools.propagate(ContextualQuoteRoleResolverCoverageSupport.execute("unmatchedRightSingleQuoteWithRightRole", "\u2019\u4E2D", false));
-        TracedAssertions.assertTrue(ContextualQuoteRoleResolverCoverageSupport.nonEmpty(d));
+        Test.ok(ContextualQuoteRoleResolverCoverageSupport.nonEmpty(d));
             return Ok(true);
     }
 
     @:test public static function unmatchedQuoteWithWhitespaceBeforeAndLatinRight():Result<Bool, TiqianError> {
         final d = ResultTools.propagate(ContextualQuoteRoleResolverCoverageSupport.execute("unmatchedQuoteWithWhitespaceBeforeAndLatinRight", " \u2019abc", false));
-        TracedAssertions.assertTrue(ContextualQuoteRoleResolverCoverageSupport.anySource(d, "DelimitedUnmatchedWesternQuote"));
+        Test.ok(ContextualQuoteRoleResolverCoverageSupport.anySource(d, "DelimitedUnmatchedWesternQuote"));
             return Ok(true);
     }
 
     @:test public static function nonCjkInWordApostrophePaired():Result<Bool, TiqianError> {
         final d = ResultTools.propagate(ContextualQuoteRoleResolverCoverageSupport.execute("nonCjkInWordApostrophePaired", "\u2018it\u2019s"));
         final a = new QuotePairAnalyzer();
-        TracedAssertions.assertTrue(ResultTools.propagate(a.analyze("\u2018it\u2019s")).length == 0);
+        Test.ok(ResultTools.propagate(a.analyze("\u2018it\u2019s")).length == 0);
             return Ok(true);
     }
 
     @:test public static function codePointLengthAtSurrogatePairInContent():Result<Bool, TiqianError> {
         final d = ResultTools.propagate(ContextualQuoteRoleResolverCoverageSupport.execute("codePointLengthAtSurrogatePairInContent",
             ContextualQuoteRoleResolverCoverageSupport.surrogateText([0x201C, 0xD83D, 0xDE00, 0x201D])));
-        TracedAssertions.assertTrue(ContextualQuoteRoleResolverCoverageSupport.nonEmpty(d));
+        Test.ok(ContextualQuoteRoleResolverCoverageSupport.nonEmpty(d));
             return Ok(true);
     }
 
     @:test public static function codePointAtCompatSupplementaryInOuterEvidence():Result<Bool, TiqianError> {
         final d = ResultTools.propagate(ContextualQuoteRoleResolverCoverageSupport.execute("codePointAtCompatSupplementaryInOuterEvidence",
             ContextualQuoteRoleResolverCoverageSupport.surrogateText([0xD83D, 0xDE00, 0x201C, 0x61, 0x62, 0x63, 0x201D, 0xD83D, 0xDE00])));
-        TracedAssertions.assertTrue(ContextualQuoteRoleResolverCoverageSupport.nonEmpty(d));
+        Test.ok(ContextualQuoteRoleResolverCoverageSupport.nonEmpty(d));
             return Ok(true);
     }
 
     @:test public static function conflictingUnmatchedQuotesLeftAndRightNonNull():Result<Bool, TiqianError> {
         final d = ResultTools.propagate(ContextualQuoteRoleResolverCoverageSupport.execute("conflictingUnmatchedQuotesLeftAndRightNonNull", "a\u2019b\u201Cc"));
-        TracedAssertions.assertTrue(ContextualQuoteRoleResolverCoverageSupport.nonEmpty(d));
+        Test.ok(ContextualQuoteRoleResolverCoverageSupport.nonEmpty(d));
             return Ok(true);
     }
 
     @:test public static function unmatchedQuoteNonWhitespaceBefore():Result<Bool, TiqianError> {
         final d = ResultTools.propagate(ContextualQuoteRoleResolverCoverageSupport.execute("unmatchedQuoteNonWhitespaceBefore", "a\u201C"));
-        TracedAssertions.assertTrue(ContextualQuoteRoleResolverCoverageSupport.nonEmpty(d));
+        Test.ok(ContextualQuoteRoleResolverCoverageSupport.nonEmpty(d));
             return Ok(true);
     }
 
     @:test public static function nearestStrongScriptRoleBackwardHitsSupplementary():Result<Bool, TiqianError> {
         final d = ResultTools.propagate(ContextualQuoteRoleResolverCoverageSupport.execute("nearestStrongScriptRoleBackwardHitsSupplementary",
             ContextualQuoteRoleResolverCoverageSupport.surrogateText([0xD83D, 0xDE00, 0x201C])));
-        TracedAssertions.assertTrue(ContextualQuoteRoleResolverCoverageSupport.nonEmpty(d));
+        Test.ok(ContextualQuoteRoleResolverCoverageSupport.nonEmpty(d));
             return Ok(true);
     }
 
     @:test public static function nearestStrongScriptRoleForwardHitsSupplementary():Result<Bool, TiqianError> {
         final d = ResultTools.propagate(ContextualQuoteRoleResolverCoverageSupport.execute("nearestStrongScriptRoleForwardHitsSupplementary",
             ContextualQuoteRoleResolverCoverageSupport.surrogateText([0x201C, 0xD83D, 0xDE00])));
-        TracedAssertions.assertTrue(ContextualQuoteRoleResolverCoverageSupport.nonEmpty(d));
+        Test.ok(ContextualQuoteRoleResolverCoverageSupport.nonEmpty(d));
             return Ok(true);
     }
 
     @:test public static function enclosingPairUnresolvedFallsThroughToContent():Result<Bool, TiqianError> {
         final d = ResultTools.propagate(ContextualQuoteRoleResolverCoverageSupport.execute("enclosingPairUnresolvedFallsThroughToContent", "\u201C\u2018abc\u2019\u201D"));
-        TracedAssertions.assertTrue(ContextualQuoteRoleResolverCoverageSupport.nonEmpty(d));
+        Test.ok(ContextualQuoteRoleResolverCoverageSupport.nonEmpty(d));
             return Ok(true);
     }
 
     @:test public static function unmatchedQuoteAtStartWithRightRole():Result<Bool, TiqianError> {
         final d = ResultTools.propagate(ContextualQuoteRoleResolverCoverageSupport.execute("unmatchedQuoteAtStartWithRightRole", "\u201Cabc"));
-        TracedAssertions.assertTrue(ContextualQuoteRoleResolverCoverageSupport.nonEmpty(d));
+        Test.ok(ContextualQuoteRoleResolverCoverageSupport.nonEmpty(d));
             return Ok(true);
     }
 

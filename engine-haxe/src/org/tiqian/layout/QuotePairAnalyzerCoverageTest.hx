@@ -7,7 +7,7 @@ import org.tiqian.font.FontRoleContext;
 import org.tiqian.layout.QuotePairAnalyzer.QuoteType;
 import org.tiqian.test.TestHelpers;
 import org.tiqian.test.trace.TestTraceRecorder;
-import org.tiqian.test.trace.TracedAssertions;
+import std.Test;
 
 import org.tiqian.core.TiqianError;
 import std.Result;
@@ -17,8 +17,8 @@ class QuotePairAnalyzerCoverageTest {
         var t = "\u4ED6\u8BF4\u201C\u4F60\u597D\u201D";
         final res = QuotePairAnalyzerCoverageTestSupport.a().classifyPairsWithClassifier(t, ResultTools.propagate(QuotePairAnalyzerCoverageTestSupport.a().analyze(t)), new CjkFontRoleClassifier());
         switch (res) {
-            case Ok(m): TracedAssertions.assertEqualsFontRole(FontRole.CjkPunctuation, m.get(2));
-            case Err(e): TracedAssertions.fail(Std.string(e));
+            case Ok(m): Test.equals(FontRole.CjkPunctuation, m.get(2));
+            case Err(e): Test.fail(Std.string(e));
         }
             return Ok(true);
     }
@@ -28,15 +28,15 @@ class QuotePairAnalyzerCoverageTest {
         var t = "\u4ED6\u8BF4\u201C\u4F60\u597D\u201D";
         final res = QuotePairAnalyzerCoverageTestSupport.a().classifyQuoteRolesWithClassifier(t, ResultTools.propagate(QuotePairAnalyzerCoverageTestSupport.a().analyze(t)), new CjkFontRoleClassifier());
         switch (res) {
-            case Ok(ds): TracedAssertions.assertTrue(ds.length > 0);
-            case Err(e): TracedAssertions.fail(Std.string(e));
+            case Ok(ds): Test.ok(ds.length > 0);
+            case Err(e): Test.fail(Std.string(e));
         }
             return Ok(true);
     }
 
     @:test public static function codePointBeforeSurrogatePairReturnsSupplementary():Result<Bool, TiqianError> {
         QuotePairAnalyzerCoverageTestSupport.rec("codePointBeforeSurrogatePairReturnsSupplementary");
-        TracedAssertions.assertEquals(0, ResultTools.propagate(QuotePairAnalyzerCoverageTestSupport.a().analyze(TestHelpers.surrogateText([0xD83D, 0xDE00, 0x2019]))).length);
+        Test.equals(0, ResultTools.propagate(QuotePairAnalyzerCoverageTestSupport.a().analyze(TestHelpers.surrogateText([0xD83D, 0xDE00, 0x2019]))).length);
             return Ok(true);
     }
 
@@ -49,8 +49,8 @@ class QuotePairAnalyzerCoverageTest {
     @:test public static function codePointAtOrNullNonSurrogateReturnsSelf():Void {
         QuotePairAnalyzerCoverageTestSupport.rec("codePointAtOrNullNonSurrogateReturnsSelf");
         switch (QuotePairAnalyzerCoverageTestSupport.a().classifyQuoteRoles("abc", [])) {
-            case Ok(ds): TracedAssertions.assertTrue(ds.length == 0);
-            case Err(e): TracedAssertions.fail(Std.string(e));
+            case Ok(ds): Test.ok(ds.length == 0);
+            case Err(e): Test.fail(Std.string(e));
         }
     }
 
@@ -71,7 +71,7 @@ class QuotePairAnalyzerCoverageTest {
         var b = std.SortedMap.builder();
         b.put(2, FontRole.WesternText);
         var c = new QuotePairAwareFontRoleClassifier(new CjkFontRoleClassifier(), b.build());
-        TracedAssertions.assertEqualsFontRole(FontRole.WesternText, c.classify("ab", ResultTools.propagate(TextRange.create(0, 2)), new FontRoleContext()));
+        Test.equals(FontRole.WesternText, c.classify("ab", ResultTools.propagate(TextRange.create(0, 2)), new FontRoleContext()));
     
         return Ok(true);
     }
@@ -81,21 +81,20 @@ class QuotePairAnalyzerCoverageTest {
         var b = std.SortedMap.builder();
         var c = new CjkFontRoleClassifier();
         var w = new QuotePairAwareFontRoleClassifier(c, b.build());
-        TracedAssertions.assertEqualsFontRole(c.classify("ab", ResultTools.propagate(TextRange.create(0, 2)), new FontRoleContext()),
-            w.classify("ab", ResultTools.propagate(TextRange.create(0, 2)), new FontRoleContext()));
+        Test.equals(c.classify("ab", ResultTools.propagate(TextRange.create(0, 2)), new FontRoleContext()), w.classify("ab", ResultTools.propagate(TextRange.create(0, 2)), new FontRoleContext()));
     
         return Ok(true);
     }
 
     @:test public static function doubleQuoteCloseWithEmptyStackIgnores():Result<Bool, TiqianError> {
         QuotePairAnalyzerCoverageTestSupport.rec("doubleQuoteCloseWithEmptyStackIgnores");
-        TracedAssertions.assertEquals(0, ResultTools.propagate(QuotePairAnalyzerCoverageTestSupport.a().analyze("\u201D")).length);
+        Test.equals(0, ResultTools.propagate(QuotePairAnalyzerCoverageTestSupport.a().analyze("\u201D")).length);
             return Ok(true);
     }
 
     @:test public static function singleQuoteCloseWithEmptyStackIgnores():Result<Bool, TiqianError> {
         QuotePairAnalyzerCoverageTestSupport.rec("singleQuoteCloseWithEmptyStackIgnores");
-        TracedAssertions.assertEquals(0, ResultTools.propagate(QuotePairAnalyzerCoverageTestSupport.a().analyze("\u2019")).length);
+        Test.equals(0, ResultTools.propagate(QuotePairAnalyzerCoverageTestSupport.a().analyze("\u2019")).length);
             return Ok(true);
     }
 
@@ -145,7 +144,7 @@ class QuotePairAnalyzerCoverageTest {
 
     @:test public static function analyzeWithDoubleQuoteOpen():Result<Bool, TiqianError> {
         QuotePairAnalyzerCoverageTestSupport.rec("analyzeWithDoubleQuoteOpen");
-        TracedAssertions.assertEquals(0, ResultTools.propagate(QuotePairAnalyzerCoverageTestSupport.a().analyze("\u201Cabc")).length);
+        Test.equals(0, ResultTools.propagate(QuotePairAnalyzerCoverageTestSupport.a().analyze("\u201Cabc")).length);
             return Ok(true);
     }
 
@@ -163,8 +162,8 @@ class QuotePairAnalyzerCoverageTest {
     @:test public static function singleQuotePairMatch():Result<Bool, TiqianError> {
         QuotePairAnalyzerCoverageTestSupport.rec("singleQuotePairMatch");
         var p = ResultTools.propagate(QuotePairAnalyzerCoverageTestSupport.a().analyze("\u2018\u2019"));
-        TracedAssertions.assertEquals(1, p.length);
-        TracedAssertions.assertEqualsQuoteType(QuoteType.Single, p[0].quoteType);
+        Test.equals(1, p.length);
+        Test.equals(QuoteType.Single, p[0].quoteType);
             return Ok(true);
     }
 
@@ -180,7 +179,7 @@ class QuotePairAnalyzerCoverageTest {
 
     @:test public static function analyzeWithAllQuoteTypes():Result<Bool, TiqianError> {
         QuotePairAnalyzerCoverageTestSupport.rec("analyzeWithAllQuoteTypes");
-        TracedAssertions.assertEquals(2, ResultTools.propagate(QuotePairAnalyzerCoverageTestSupport.a().analyze("\u201C\u2018abc\u2019\u201D")).length);
+        Test.equals(2, ResultTools.propagate(QuotePairAnalyzerCoverageTestSupport.a().analyze("\u201C\u2018abc\u2019\u201D")).length);
             return Ok(true);
     }
 

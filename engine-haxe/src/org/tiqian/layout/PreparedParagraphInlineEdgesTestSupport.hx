@@ -11,7 +11,6 @@ import org.tiqian.core.TiqianTextContent;
 import org.tiqian.layout.ParagraphLayoutEngine.ExplainableStubParagraphLayoutEngine;
 import org.tiqian.layout.PreparedParagraph.PreparedParagraphFns;
 import org.tiqian.test.trace.TestTraceRecorder;
-import org.tiqian.test.trace.TracedAssertions;
 
 class PreparedParagraphInlineEdgesTestSupport {
 

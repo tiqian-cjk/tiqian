@@ -1,6 +1,6 @@
 package org.tiqian.protocol;
 
-import org.tiqian.test.trace.TracedAssertions;
+import std.Test;
 
 /**
  * The single-sourced revision constants pinned against the literals the
@@ -15,24 +15,14 @@ import org.tiqian.test.trace.TracedAssertions;
 class RevisionTest {
     @:test
     public static function revisionConstantsPinTheHandWrittenValues():Void {
-        TracedAssertions.assertEquals(1, Revision.SNAPSHOT_SCHEMA, "SNAPSHOT_SCHEMA");
-        TracedAssertions.assertEquals(2, Revision.SNAPSHOT_TABLES_SCHEMA, "SNAPSHOT_TABLES_SCHEMA");
-        TracedAssertions.assertEqualsString("tiqian-layout-v2", Revision.LAYOUT_REVISION, "LAYOUT_REVISION");
-        TracedAssertions.assertEqualsString("prebroken-dom-v18", Revision.RENDER_REVISION, "RENDER_REVISION");
-        TracedAssertions.assertEqualsString(
-            "host-compatible-stylesheet-v1", Revision.FONT_SOURCE_POLICY, "FONT_SOURCE_POLICY"
-        );
-        TracedAssertions.assertEqualsString(
-            "tiqian-shared-harfbuzz-v5", Revision.FONT_BACKEND_REVISION, "FONT_BACKEND_REVISION"
-        );
-        TracedAssertions.assertEqualsString(
-            "tiqian-server-shaping-replay-v2", Revision.FONT_REPLAY_REVISION, "FONT_REPLAY_REVISION"
-        );
-        TracedAssertions.assertEqualsString(
-            "shared-strings-v1", Revision.FONT_REPLAY_TRANSPORT, "FONT_REPLAY_TRANSPORT"
-        );
-        TracedAssertions.assertEquals(
-            2, Revision.FONT_BACKEND_PROTOCOL_REVISION, "FONT_BACKEND_PROTOCOL_REVISION"
-        );
+        Test.equals(1, Revision.SNAPSHOT_SCHEMA, "SNAPSHOT_SCHEMA");
+        Test.equals(2, Revision.SNAPSHOT_TABLES_SCHEMA, "SNAPSHOT_TABLES_SCHEMA");
+        Test.equals("tiqian-layout-v2", Revision.LAYOUT_REVISION, "LAYOUT_REVISION");
+        Test.equals("prebroken-dom-v18", Revision.RENDER_REVISION, "RENDER_REVISION");
+        Test.equals("host-compatible-stylesheet-v1", Revision.FONT_SOURCE_POLICY, "FONT_SOURCE_POLICY");
+        Test.equals("tiqian-shared-harfbuzz-v5", Revision.FONT_BACKEND_REVISION, "FONT_BACKEND_REVISION");
+        Test.equals("tiqian-server-shaping-replay-v2", Revision.FONT_REPLAY_REVISION, "FONT_REPLAY_REVISION");
+        Test.equals("shared-strings-v1", Revision.FONT_REPLAY_TRANSPORT, "FONT_REPLAY_TRANSPORT");
+        Test.equals(2, Revision.FONT_BACKEND_PROTOCOL_REVISION, "FONT_BACKEND_PROTOCOL_REVISION");
     }
 }

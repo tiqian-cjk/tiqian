@@ -1,5 +1,7 @@
 package org.tiqian.protocol;
 
+import std.Test;
+
 /**
  * Golden byte-exact vectors for the context fingerprint (Stage2 protocol,
  * ADR 0052 parity oracle). Each vector is pinned identically to the Rust
@@ -16,9 +18,7 @@ class ContextFingerprintTest {
         recorder.section("emptyFaceSetGolden");
         final digest = ContextFingerprint.contextFingerprint(
             ContextFingerprintTestSupport.typography(), [], ContextFingerprintTestSupport.harfbuzzVersion());
-        org.tiqian.test.trace.TracedAssertions.assertEqualsString(
-            "eae0bed8e97bf2b15befca9f8031221c67466f0e02f57549e99b22bffa55d6d9",
-            ContextFingerprintTestSupport.hexBytes(digest));
+        Test.equals("eae0bed8e97bf2b15befca9f8031221c67466f0e02f57549e99b22bffa55d6d9", ContextFingerprintTestSupport.hexBytes(digest));
     }
 
     @:test
@@ -28,9 +28,7 @@ class ContextFingerprintTest {
         final digest = ContextFingerprint.contextFingerprint(
             ContextFingerprintTestSupport.typography(), [ContextFingerprintTestSupport.face()],
             ContextFingerprintTestSupport.harfbuzzVersion());
-        org.tiqian.test.trace.TracedAssertions.assertEqualsString(
-            "917457c795cf6752934d57c76da51d7e62ac577cefa046404c8ca42fecd3dde6",
-            ContextFingerprintTestSupport.hexBytes(digest));
+        Test.equals("917457c795cf6752934d57c76da51d7e62ac577cefa046404c8ca42fecd3dde6", ContextFingerprintTestSupport.hexBytes(digest));
     }
 
     @:test
@@ -39,9 +37,7 @@ class ContextFingerprintTest {
         recorder.section("fontSizeChangeAltersTheFingerprint");
         final digest = ContextFingerprint.contextFingerprint(
             ContextFingerprintTestSupport.typographyAt(19.0), [], ContextFingerprintTestSupport.harfbuzzVersion());
-        org.tiqian.test.trace.TracedAssertions.assertEqualsString(
-            "a6e0775d92f8b973922b8895dd0489b6d1f169257d80d2bf4bde2ab45292ac95",
-            ContextFingerprintTestSupport.hexBytes(digest));
+        Test.equals("a6e0775d92f8b973922b8895dd0489b6d1f169257d80d2bf4bde2ab45292ac95", ContextFingerprintTestSupport.hexBytes(digest));
     }
 
     @:test
@@ -52,7 +48,6 @@ class ContextFingerprintTest {
             ContextFingerprintTestSupport.typography(), [], ContextFingerprintTestSupport.harfbuzzVersion());
         final b = ContextFingerprint.contextFingerprint(
             ContextFingerprintTestSupport.typography(), [], ContextFingerprintTestSupport.harfbuzzVersion());
-        org.tiqian.test.trace.TracedAssertions.assertEqualsString(
-            ContextFingerprintTestSupport.hexBytes(a), ContextFingerprintTestSupport.hexBytes(b));
+        Test.equals(ContextFingerprintTestSupport.hexBytes(a), ContextFingerprintTestSupport.hexBytes(b));
     }
 }

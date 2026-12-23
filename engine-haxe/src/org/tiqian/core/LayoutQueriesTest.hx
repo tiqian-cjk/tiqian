@@ -9,7 +9,7 @@ import org.tiqian.core.RichTextLinePattern.Solid;
 import org.tiqian.core.RichTextBackgroundDrawStyle.Fill;
 import org.tiqian.test.TestHelpers;
 import org.tiqian.test.trace.TestTraceRecorder;
-import org.tiqian.test.trace.TracedAssertions;
+import std.Test;
 import std.StringBuf;
 
 import std.Result;
@@ -23,10 +23,10 @@ class LayoutQueriesTest {
         final presentation:LayoutPresentationDecisions = new LayoutPresentationDecisions([], [], [], [ruby], [bopomofo]);
         final result:LayoutResult = ResultTools.propagate(LayoutQueriesTestHelpers.result(text, 200.0, null, new Size(0.0, 0.0), [], [], [], presentation, null));
 
-        TracedAssertions.assertEqualsString("提椠（tíqiàn）与您（ㄋㄧㄣˊ）", LayoutQueries.getTextForCopy(result, ResultTools.propagate(TextRange.create(0, 4))));
-        TracedAssertions.assertEqualsString("提", LayoutQueries.getTextForCopy(result, ResultTools.propagate(TextRange.create(0, 1))));
-        TracedAssertions.assertEqualsString("提椠（tíqiàn）", LayoutQueries.getTextForCopy(result, ResultTools.propagate(TextRange.create(0, 2))));
-        TracedAssertions.assertEqualsString("您（ㄋㄧㄣˊ）", LayoutQueries.getTextForCopy(result, ResultTools.propagate(TextRange.create(3, 4))));
+        Test.equals("提椠（tíqiàn）与您（ㄋㄧㄣˊ）", LayoutQueries.getTextForCopy(result, ResultTools.propagate(TextRange.create(0, 4))));
+        Test.equals("提", LayoutQueries.getTextForCopy(result, ResultTools.propagate(TextRange.create(0, 1))));
+        Test.equals("提椠（tíqiàn）", LayoutQueries.getTextForCopy(result, ResultTools.propagate(TextRange.create(0, 2))));
+        Test.equals("您（ㄋㄧㄣˊ）", LayoutQueries.getTextForCopy(result, ResultTools.propagate(TextRange.create(3, 4))));
     
         return Ok(true);
     }
@@ -35,9 +35,9 @@ class LayoutQueriesTest {
     public static function positionedClustersFollowLineIndentAndAdvance():Result<Bool, TiqianError> {
         new TestTraceRecorder("LayoutQueriesTest").section("positionedClustersFollowLineIndentAndAdvance");
         final positions:Array<PositionedCluster> = LayoutQueries.positionedClusters(ResultTools.propagate(LayoutQueriesTestHelpers.sampleResult()));
-        TracedAssertions.assertEqualsRendered(new Rect(4.0, 0.0, 14.0, 20.0).toString(), positions[0].rect.toString());
-        TracedAssertions.assertEqualsRendered(new Rect(14.0, 0.0, 34.0, 20.0).toString(), positions[1].rect.toString());
-        TracedAssertions.assertEqualsRendered(new Rect(0.0, 20.0, 10.0, 40.0).toString(), positions[2].rect.toString());
+        Test.equals(new Rect(4.0, 0.0, 14.0, 20.0).toString(), positions[0].rect.toString());
+        Test.equals(new Rect(14.0, 0.0, 34.0, 20.0).toString(), positions[1].rect.toString());
+        Test.equals(new Rect(0.0, 20.0, 10.0, 40.0).toString(), positions[2].rect.toString());
     
         return Ok(true);
     }
@@ -54,10 +54,10 @@ class LayoutQueriesTest {
             LayoutQueriesTestHelpers.line(ResultTools.propagate(TextRange.create(0, 3)), 0, 1, 15.0, 0.0, 20.0, 32.5, 32.5, 32.5, null)
         ], new LayoutPresentationDecisions([], [], [decision], [], []), null));
         final positions:Array<PositionedCluster> = LayoutQueries.positionedClusters(result);
-        TracedAssertions.assertEqualsRendered(new Rect(10.0, 0.0, 32.5, 20.0).toString(), positions[1].rect.toString());
-        TracedAssertions.assertEqualsFloat(12.5, positions[1].drawX);
-        TracedAssertions.assertEqualsRendered(new Rect(10.0, 0.0, 32.5, 20.0).toString(), ResultTools.propagate(LayoutQueries.getBoundingBox(result, 1)).toString());
-        TracedAssertions.assertEqualsInt(1, LayoutQueries.getOffsetForPosition(result, 11.0, 5.0));
+        Test.equals(new Rect(10.0, 0.0, 32.5, 20.0).toString(), positions[1].rect.toString());
+        Test.equals(12.5, positions[1].drawX);
+        Test.equals(new Rect(10.0, 0.0, 32.5, 20.0).toString(), ResultTools.propagate(LayoutQueries.getBoundingBox(result, 1)).toString());
+        Test.equals(1, LayoutQueries.getOffsetForPosition(result, 11.0, 5.0));
     
         return Ok(true);
     }
@@ -71,10 +71,10 @@ class LayoutQueriesTest {
                 LayoutQueriesTestHelpers.line(ResultTools.propagate(TextRange.create(0, 1)), 0, 0, 15.0, 0.0, 20.0, 6.0, 6.0, 6.0, null)
             ], new LayoutPresentationDecisions([], [geometry], [], [], []), null));
         final positioned:Array<PositionedCluster> = LayoutQueries.positionedClusters(result);
-        TracedAssertions.assertEqualsRendered(new Rect(0.0, 0.0, 6.0, 20.0).toString(), positioned[0].rect.toString());
-        TracedAssertions.assertEqualsFloat(-4.0, positioned[0].drawX);
-        TracedAssertions.assertEqualsRendered(new Rect(0.0, 0.0, 1.0, 20.0).toString(), ResultTools.propagate(LayoutQueries.getCursorRect(result, 0)).toString());
-        TracedAssertions.assertEqualsInt(0, LayoutQueries.getOffsetForPosition(result, -3.0, 5.0));
+        Test.equals(new Rect(0.0, 0.0, 6.0, 20.0).toString(), positioned[0].rect.toString());
+        Test.equals(-4.0, positioned[0].drawX);
+        Test.equals(new Rect(0.0, 0.0, 1.0, 20.0).toString(), ResultTools.propagate(LayoutQueries.getCursorRect(result, 0)).toString());
+        Test.equals(0, LayoutQueries.getOffsetForPosition(result, -3.0, 5.0));
     
         return Ok(true);
     }
@@ -88,8 +88,8 @@ class LayoutQueriesTest {
             [LayoutQueriesTestHelpers.cluster(glyphRange, "f", "latin", 10.0)], [new GlyphRun(glyphRange, "latin", [glyph], 10.0, [])], [
                 LayoutQueriesTestHelpers.line(glyphRange, 0, 0, 14.0, 0.0, 20.0, 10.0, 10.0, 10.0, null)
             ], null, null));
-        TracedAssertions.assertEqualsRendered(new Rect(0.0, 0.0, 10.0, 20.0).toString(), LayoutQueries.positionedClusters(result)[0].rect.toString());
-        TracedAssertions.assertEqualsRendered(new Rect(-3.0, 5.0, 12.0, 16.0).toString(), LayoutQueries.glyphInkBounds(result).toString());
+        Test.equals(new Rect(0.0, 0.0, 10.0, 20.0).toString(), LayoutQueries.positionedClusters(result)[0].rect.toString());
+        Test.equals(new Rect(-3.0, 5.0, 12.0, 16.0).toString(), LayoutQueries.glyphInkBounds(result).toString());
     
         return Ok(true);
     }
@@ -98,10 +98,10 @@ class LayoutQueriesTest {
     public static function lineAndBoxQueriesUseTiqianLineGeometry():Result<Bool, TiqianError> {
         new TestTraceRecorder("LayoutQueriesTest").section("lineAndBoxQueriesUseTiqianLineGeometry");
         final result:LayoutResult = ResultTools.propagate(LayoutQueriesTestHelpers.sampleResult());
-        TracedAssertions.assertEqualsInt(0, LayoutQueries.getLineForOffset(result, 1));
-        TracedAssertions.assertEqualsInt(1, LayoutQueries.getLineForOffset(result, 3));
-        TracedAssertions.assertEqualsRendered(new Rect(14.0, 0.0, 34.0, 20.0).toString(), ResultTools.propagate(LayoutQueries.getBoundingBox(result, 1)).toString());
-        TracedAssertions.assertEqualsRendered(new Rect(10.0, 20.0, 11.0, 40.0).toString(), ResultTools.propagate(LayoutQueries.getCursorRect(result, 4)).toString());
+        Test.equals(0, LayoutQueries.getLineForOffset(result, 1));
+        Test.equals(1, LayoutQueries.getLineForOffset(result, 3));
+        Test.equals(new Rect(14.0, 0.0, 34.0, 20.0).toString(), ResultTools.propagate(LayoutQueries.getBoundingBox(result, 1)).toString());
+        Test.equals(new Rect(10.0, 20.0, 11.0, 40.0).toString(), ResultTools.propagate(LayoutQueries.getCursorRect(result, 4)).toString());
     
         return Ok(true);
     }
@@ -111,7 +111,7 @@ class LayoutQueriesTest {
         new TestTraceRecorder("LayoutQueriesTest").section("rangeBoxesSplitMultiUnitClustersBySourceRange");
         final boxes:Array<Rect> = LayoutQueries.getBoundingBoxes(ResultTools.propagate(LayoutQueriesTestHelpers.sampleResult()), ResultTools.propagate(TextRange.create(2, 4)));
         final expected:Array<Rect> = [new Rect(24.0, 0.0, 34.0, 20.0), new Rect(0.0, 20.0, 10.0, 40.0)];
-        TracedAssertions.assertEqualsRendered(LayoutQueriesTestHelpers.renderRects(expected), LayoutQueriesTestHelpers.renderRects(boxes));
+        Test.equals(LayoutQueriesTestHelpers.renderRects(expected), LayoutQueriesTestHelpers.renderRects(boxes));
     
         return Ok(true);
     }
@@ -123,12 +123,12 @@ class LayoutQueriesTest {
         final paint:RichTextPaint = RichTextPaint.withArgb(0x33FF0000);
         final span:RichTextSpan = new RichTextSpan(ResultTools.propagate(TextRange.create(1, 4)), Background.instance, paint);
         final segments:Array<RichTextLineSegment> = LayoutQueries.positionedRichTextSegments(result, [span]);
-        TracedAssertions.assertEqualsInt(2, segments.length);
-        TracedAssertions.assertEqualsRendered(ResultTools.propagate(TextRange.create(1, 3)).toString(), segments[0].range.toString());
-        TracedAssertions.assertEqualsRendered(new Rect(14.0, 0.0, 34.0, 20.0).toString(), segments[0].rect.toString());
-        TracedAssertions.assertEqualsRendered(ResultTools.propagate(TextRange.create(3, 4)).toString(), segments[1].range.toString());
-        TracedAssertions.assertEqualsRendered(new Rect(0.0, 20.0, 10.0, 40.0).toString(), segments[1].rect.toString());
-        TracedAssertions.assertEqualsRendered(span.toString(), segments[0].span.toString());
+        Test.equals(2.0, segments.length);
+        Test.equals(ResultTools.propagate(TextRange.create(1, 3)).toString(), segments[0].range.toString());
+        Test.equals(new Rect(14.0, 0.0, 34.0, 20.0).toString(), segments[0].rect.toString());
+        Test.equals(ResultTools.propagate(TextRange.create(3, 4)).toString(), segments[1].range.toString());
+        Test.equals(new Rect(0.0, 20.0, 10.0, 40.0).toString(), segments[1].rect.toString());
+        Test.equals(span.toString(), segments[0].span.toString());
     
         return Ok(true);
     }
@@ -142,9 +142,9 @@ class LayoutQueriesTest {
                 ResultTools.propagate(RichTextBackgroundPaint.create(0.0, 0.0, 0.0, 0.0, RichTextBackgroundMetricPolicy.MarkedFaces, Fill.instance)), 0.0)));
         final occupied:Array<RichTextLineSegment> = LayoutQueries.positionedRichTextSegments(result, [underline]);
         final decorations:Array<RichTextLineSegment> = LayoutQueries.trimmedRichTextDecorationSegments(result, occupied);
-        TracedAssertions.assertEqualsRendered(new Rect(0.0, 0.0, 40.0, 20.0).toString(), occupied[0].rect.toString());
-        TracedAssertions.assertEqualsRendered(new Rect(5.0, 0.0, 35.0, 20.0).toString(), decorations[0].rect.toString());
-        TracedAssertions.assertEqualsRendered(ResultTools.propagate(TextRange.create(0, 4)).toString(), decorations[0].range.toString());
+        Test.equals(new Rect(0.0, 0.0, 40.0, 20.0).toString(), occupied[0].rect.toString());
+        Test.equals(new Rect(5.0, 0.0, 35.0, 20.0).toString(), decorations[0].rect.toString());
+        Test.equals(ResultTools.propagate(TextRange.create(0, 4)).toString(), decorations[0].range.toString());
     
         return Ok(true);
     }
@@ -158,7 +158,7 @@ class LayoutQueriesTest {
                 ResultTools.propagate(RichTextBackgroundPaint.create(0.0, 0.0, 0.0, 0.0, RichTextBackgroundMetricPolicy.MarkedFaces, Fill.instance)), 0.0)));
         final occupied:Array<RichTextLineSegment> = LayoutQueries.positionedRichTextSegments(result, [underline]);
         final decorations:Array<RichTextLineSegment> = LayoutQueries.trimmedRichTextDecorationSegments(result, occupied);
-        TracedAssertions.assertEqualsRendered(new Rect(10.0, 0.0, 35.0, 20.0).toString(), decorations[0].rect.toString());
+        Test.equals(new Rect(10.0, 0.0, 35.0, 20.0).toString(), decorations[0].rect.toString());
     
         return Ok(true);
     }
@@ -187,7 +187,7 @@ class LayoutQueriesTest {
                 ResultTools.propagate(RichTextBackgroundPaint.create(0.0, 0.0, 0.0, 0.0, RichTextBackgroundMetricPolicy.MarkedFaces, Fill.instance)), 0.0)));
         final occupied:Array<RichTextLineSegment> = LayoutQueries.positionedRichTextSegments(result, [underline]);
         final decorations:Array<RichTextLineSegment> = LayoutQueries.trimmedRichTextDecorationSegments(result, occupied);
-        TracedAssertions.assertEqualsFloat(0.0, decorations[0].left);
+        Test.equals(0.0, decorations[0].left);
     
         return Ok(true);
     }
@@ -202,7 +202,7 @@ class LayoutQueriesTest {
         final occupied:Array<RichTextLineSegment> = LayoutQueries.positionedRichTextSegments(result, [underline]);
         final segment:Array<RichTextLineSegment> = LayoutQueries.trimmedRichTextDecorationSegments(result, occupied);
         final expected:Float = segment[0].baseline + result.input.textStyle.fontSize * 0.18;
-        TracedAssertions.assertEqualsFloatTolerance(expected, ResultTools.propagate(LayoutQueries.richTextDecorationLineY(result, segment[0], 1.0)), 0.001);
+        Test.equalsFloat(expected, ResultTools.propagate(LayoutQueries.richTextDecorationLineY(result, segment[0], 1.0)), 0.001);
     
         return Ok(true);
     }
@@ -218,7 +218,7 @@ class LayoutQueriesTest {
                 ResultTools.propagate(RichTextBackgroundPaint.create(0.0, 0.0, 0.0, 0.0, RichTextBackgroundMetricPolicy.MarkedFaces, Fill.instance)), 0.0)));
         final occupied:Array<RichTextLineSegment> = LayoutQueries.positionedRichTextSegments(result, [lineThrough]);
         final segment:Array<RichTextLineSegment> = LayoutQueries.trimmedRichTextDecorationSegments(result, occupied);
-        TracedAssertions.assertEqualsFloatTolerance(17.0, ResultTools.propagate(LayoutQueries.richTextDecorationLineY(result, segment[0], 1.0)), 0.001);
+        Test.equalsFloat(17.0, ResultTools.propagate(LayoutQueries.richTextDecorationLineY(result, segment[0], 1.0)), 0.001);
     
         return Ok(true);
     }
@@ -237,8 +237,8 @@ class LayoutQueriesTest {
         final finalOccupied:Array<RichTextLineSegment> = LayoutQueries.positionedRichTextSegments(result, [finalCharacter]);
         final fullSegment:Array<RichTextLineSegment> = LayoutQueries.richTextBackgroundSegments(result, fullOccupied);
         final finalSegment:Array<RichTextLineSegment> = LayoutQueries.richTextBackgroundSegments(result, finalOccupied);
-        TracedAssertions.assertEqualsRendered(new Rect(0.0, 11.2, 29.0, 21.2).toString(), fullSegment[0].rect.toString());
-        TracedAssertions.assertEqualsRendered(new Rect(19.0, 11.2, 29.0, 21.2).toString(), finalSegment[0].rect.toString());
+        Test.equals(new Rect(0.0, 11.2, 29.0, 21.2).toString(), fullSegment[0].rect.toString());
+        Test.equals(new Rect(19.0, 11.2, 29.0, 21.2).toString(), finalSegment[0].rect.toString());
     
         return Ok(true);
     }
@@ -259,12 +259,12 @@ class LayoutQueriesTest {
         final mixed:RichTextSpan = new RichTextSpan(ResultTools.propagate(TextRange.create(0, 3)), Background.instance, paint);
         final occupied:Array<RichTextLineSegment> = LayoutQueries.positionedRichTextSegments(result, [first, mixed]);
         final segments:Array<RichTextLineSegment> = LayoutQueries.richTextBackgroundSegments(result, occupied);
-        TracedAssertions.assertEqualsInt(2, segments.length);
-        TracedAssertions.assertEqualsFloat(11.0, segments[0].top);
-        TracedAssertions.assertEqualsFloat(23.0, segments[0].bottom);
-        TracedAssertions.assertEqualsFloat(segments[0].top, segments[1].top);
-        TracedAssertions.assertEqualsFloat(segments[0].bottom, segments[1].bottom);
-        TracedAssertions.assertEqualsFloat(2.0, segments[0].span.paint.background.cornerRadius);
+        Test.equals(2, segments.length);
+        Test.equals(11.0, segments[0].top);
+        Test.equals(23.0, segments[0].bottom);
+        Test.equals(segments[0].top, segments[1].top);
+        Test.equals(segments[0].bottom, segments[1].bottom);
+        Test.equals(2.0, segments[0].span.paint.background.cornerRadius);
     
         return Ok(true);
     }
@@ -278,14 +278,10 @@ class LayoutQueriesTest {
         final middle:RichTextLineSegment = ResultTools.propagate(LayoutQueriesTestHelpers.segmentFor(span, 4, 8));
         final last:RichTextLineSegment = ResultTools.propagate(LayoutQueriesTestHelpers.segmentFor(span, 8, 12));
         final whole:RichTextLineSegment = ResultTools.propagate(LayoutQueriesTestHelpers.segmentFor(span, 0, 12));
-        TracedAssertions.assertEqualsRendered(new RichTextCornerRadii(3.0, 1.0, 1.0, 3.0).toString(),
-            ResultTools.propagate(LayoutQueries.resolvedBackgroundCornerRadii(first, 0.0)).toString());
-        TracedAssertions.assertEqualsRendered(new RichTextCornerRadii(1.0, 1.0, 1.0, 1.0).toString(),
-            ResultTools.propagate(LayoutQueries.resolvedBackgroundCornerRadii(middle, 0.0)).toString());
-        TracedAssertions.assertEqualsRendered(new RichTextCornerRadii(1.0, 3.0, 3.0, 1.0).toString(),
-            ResultTools.propagate(LayoutQueries.resolvedBackgroundCornerRadii(last, 0.0)).toString());
-        TracedAssertions.assertEqualsRendered(new RichTextCornerRadii(3.0, 3.0, 3.0, 3.0).toString(),
-            ResultTools.propagate(LayoutQueries.resolvedBackgroundCornerRadii(whole, 0.0)).toString());
+        Test.equals(new RichTextCornerRadii(3.0, 1.0, 1.0, 3.0).toString(), ResultTools.propagate(LayoutQueries.resolvedBackgroundCornerRadii(first, 0.0)).toString());
+        Test.equals(new RichTextCornerRadii(1.0, 1.0, 1.0, 1.0).toString(), ResultTools.propagate(LayoutQueries.resolvedBackgroundCornerRadii(middle, 0.0)).toString());
+        Test.equals(new RichTextCornerRadii(1.0, 3.0, 3.0, 1.0).toString(), ResultTools.propagate(LayoutQueries.resolvedBackgroundCornerRadii(last, 0.0)).toString());
+        Test.equals(new RichTextCornerRadii(3.0, 3.0, 3.0, 3.0).toString(), ResultTools.propagate(LayoutQueries.resolvedBackgroundCornerRadii(whole, 0.0)).toString());
     
         return Ok(true);
     }
@@ -294,7 +290,7 @@ class LayoutQueriesTest {
     public static function backgroundContinuationRadiusDefaultsToTheAuthoredCornerRadius():Result<Bool, TiqianError> {
         new TestTraceRecorder("LayoutQueriesTest").section("backgroundContinuationRadiusDefaultsToTheAuthoredCornerRadius");
         final background:RichTextBackgroundPaint = ResultTools.propagate(RichTextBackgroundPaint.create(0.0, 0.0, 5.0, 5.0, RichTextBackgroundMetricPolicy.MarkedFaces, Fill.instance));
-        TracedAssertions.assertEqualsFloat(5.0, background.continuationCornerRadius);
+        Test.equals(5.0, background.continuationCornerRadius);
     
         return Ok(true);
     }
@@ -311,10 +307,10 @@ class LayoutQueriesTest {
         ];
         final occupied:Array<RichTextLineSegment> = LayoutQueries.positionedRichTextSegments(result, spans);
         final segments:Array<RichTextLineSegment> = LayoutQueries.richTextBackgroundSegments(result, occupied);
-        TracedAssertions.assertEqualsInt(2, segments.length);
-        TracedAssertions.assertEqualsFloatTolerance(2.0, segments[1].left - segments[0].right, 0.001);
-        TracedAssertions.assertEqualsFloatTolerance(13.0, segments[0].right, 0.001);
-        TracedAssertions.assertEqualsFloatTolerance(15.0, segments[1].left, 0.001);
+        Test.equals(2, segments.length);
+        Test.equalsFloat(2.0, segments[1].left - segments[0].right, 0.001);
+        Test.equalsFloat(13.0, segments[0].right, 0.001);
+        Test.equalsFloat(15.0, segments[1].left, 0.001);
     
         return Ok(true);
     }
@@ -331,10 +327,10 @@ class LayoutQueriesTest {
         ];
         final occupied:Array<RichTextLineSegment> = LayoutQueries.positionedRichTextSegments(result, spans);
         final segments:Array<RichTextLineSegment> = LayoutQueries.trimmedRichTextDecorationSegments(result, occupied);
-        TracedAssertions.assertEqualsInt(2, segments.length);
-        TracedAssertions.assertEqualsFloatTolerance(2.0, segments[1].left - segments[0].right, 0.001);
-        TracedAssertions.assertEqualsFloatTolerance(13.0, segments[0].right, 0.001);
-        TracedAssertions.assertEqualsFloatTolerance(15.0, segments[1].left, 0.001);
+        Test.equals(2, segments.length);
+        Test.equalsFloat(2.0, segments[1].left - segments[0].right, 0.001);
+        Test.equalsFloat(13.0, segments[0].right, 0.001);
+        Test.equalsFloat(15.0, segments[1].left, 0.001);
     
         return Ok(true);
     }
@@ -350,8 +346,8 @@ class LayoutQueriesTest {
         final occupied:Array<RichTextLineSegment> = LayoutQueries.positionedRichTextSegments(result, [background, underline]);
         final fill:Array<RichTextLineSegment> = LayoutQueries.richTextBackgroundSegments(result, occupied);
         final lineSegments:Array<RichTextLineSegment> = LayoutQueries.trimmedRichTextDecorationSegments(result, occupied);
-        TracedAssertions.assertEqualsFloatTolerance(14.0, fill[0].right, 0.001);
-        TracedAssertions.assertEqualsFloatTolerance(14.0, lineSegments[0].left, 0.001);
+        Test.equalsFloat(14.0, fill[0].right, 0.001);
+        Test.equalsFloat(14.0, lineSegments[0].left, 0.001);
     
         return Ok(true);
     }
@@ -360,11 +356,11 @@ class LayoutQueriesTest {
     public static function hitTestingChoosesOffsetFromTiqianClusterAdvances():Result<Bool, TiqianError> {
         new TestTraceRecorder("LayoutQueriesTest").section("hitTestingChoosesOffsetFromTiqianClusterAdvances");
         final result:LayoutResult = ResultTools.propagate(LayoutQueriesTestHelpers.sampleResult());
-        TracedAssertions.assertEqualsInt(0, LayoutQueries.getOffsetForPosition(result, 3.0, 5.0));
-        TracedAssertions.assertEqualsInt(1, LayoutQueries.getOffsetForPosition(result, 18.0, 5.0));
-        TracedAssertions.assertEqualsInt(2, LayoutQueries.getOffsetForPosition(result, 24.0, 5.0));
-        TracedAssertions.assertEqualsInt(3, LayoutQueries.getOffsetForPosition(result, 4.0, 25.0));
-        TracedAssertions.assertEqualsInt(4, LayoutQueries.getOffsetForPosition(result, 30.0, 25.0));
+        Test.equals(0, LayoutQueries.getOffsetForPosition(result, 3.0, 5.0));
+        Test.equals(1, LayoutQueries.getOffsetForPosition(result, 18.0, 5.0));
+        Test.equals(2, LayoutQueries.getOffsetForPosition(result, 24.0, 5.0));
+        Test.equals(3, LayoutQueries.getOffsetForPosition(result, 4.0, 25.0));
+        Test.equals(4, LayoutQueries.getOffsetForPosition(result, 30.0, 25.0));
     
         return Ok(true);
     }
@@ -373,12 +369,12 @@ class LayoutQueriesTest {
     public static function selectionHitTestingKeepsSupportedSourceSequencesAtomic():Result<Bool, TiqianError> {
         new TestTraceRecorder("LayoutQueriesTest").section("selectionHitTestingKeepsSupportedSourceSequencesAtomic");
         final result:LayoutResult = ResultTools.propagate(LayoutQueriesTestHelpers.interactionBoundaryResult());
-        TracedAssertions.assertEqualsInt(0, LayoutQueries.getSelectionOffsetForPosition(result, 5.0, 10.0));
-        TracedAssertions.assertEqualsInt(2, LayoutQueries.getSelectionOffsetForPosition(result, 15.0, 10.0));
-        TracedAssertions.assertEqualsInt(2, LayoutQueries.getSelectionOffsetForPosition(result, 25.0, 10.0));
-        TracedAssertions.assertEqualsInt(4, LayoutQueries.getSelectionOffsetForPosition(result, 35.0, 10.0));
-        TracedAssertions.assertEqualsInt(4, LayoutQueries.getSelectionOffsetForPosition(result, 45.0, 10.0));
-        TracedAssertions.assertEqualsInt(9, LayoutQueries.getSelectionOffsetForPosition(result, 75.0, 10.0));
+        Test.equals(0, LayoutQueries.getSelectionOffsetForPosition(result, 5.0, 10.0));
+        Test.equals(2, LayoutQueries.getSelectionOffsetForPosition(result, 15.0, 10.0));
+        Test.equals(2, LayoutQueries.getSelectionOffsetForPosition(result, 25.0, 10.0));
+        Test.equals(4, LayoutQueries.getSelectionOffsetForPosition(result, 35.0, 10.0));
+        Test.equals(4, LayoutQueries.getSelectionOffsetForPosition(result, 45.0, 10.0));
+        Test.equals(9, LayoutQueries.getSelectionOffsetForPosition(result, 75.0, 10.0));
     
         return Ok(true);
     }
@@ -387,11 +383,11 @@ class LayoutQueriesTest {
     public static function externalSelectionOffsetsRespectDirectionalBoundaryBias():Result<Bool, TiqianError> {
         new TestTraceRecorder("LayoutQueriesTest").section("externalSelectionOffsetsRespectDirectionalBoundaryBias");
         final result:LayoutResult = ResultTools.propagate(LayoutQueriesTestHelpers.interactionBoundaryResult());
-        TracedAssertions.assertEqualsInt(2, LayoutQueries.coerceSelectionOffset(result, 3, SourceBoundaryBias.Backward));
-        TracedAssertions.assertEqualsInt(4, LayoutQueries.coerceSelectionOffset(result, 3, SourceBoundaryBias.Forward));
-        TracedAssertions.assertEqualsInt(4, LayoutQueries.coerceSelectionOffset(result, 3, SourceBoundaryBias.Nearest));
-        TracedAssertions.assertEqualsInt(4, LayoutQueries.coerceSelectionOffset(result, 6, SourceBoundaryBias.Backward));
-        TracedAssertions.assertEqualsInt(9, LayoutQueries.coerceSelectionOffset(result, 6, SourceBoundaryBias.Forward));
+        Test.equals(2, LayoutQueries.coerceSelectionOffset(result, 3, SourceBoundaryBias.Backward));
+        Test.equals(4, LayoutQueries.coerceSelectionOffset(result, 3, SourceBoundaryBias.Forward));
+        Test.equals(4, LayoutQueries.coerceSelectionOffset(result, 3, SourceBoundaryBias.Nearest));
+        Test.equals(4, LayoutQueries.coerceSelectionOffset(result, 6, SourceBoundaryBias.Backward));
+        Test.equals(9, LayoutQueries.coerceSelectionOffset(result, 6, SourceBoundaryBias.Forward));
     
         return Ok(true);
     }
@@ -400,10 +396,10 @@ class LayoutQueriesTest {
     public static function supportedSourceSequenceRemainsAtomicAcrossEngineClusterBoundaries():Result<Bool, TiqianError> {
         new TestTraceRecorder("LayoutQueriesTest").section("supportedSourceSequenceRemainsAtomicAcrossEngineClusterBoundaries");
         final result:LayoutResult = ResultTools.propagate(LayoutQueriesTestHelpers.crossClusterInteractionBoundaryResult());
-        TracedAssertions.assertEqualsInt(0, LayoutQueries.coerceSelectionOffset(result, 1, SourceBoundaryBias.Backward));
-        TracedAssertions.assertEqualsInt(2, LayoutQueries.coerceSelectionOffset(result, 1, SourceBoundaryBias.Forward));
-        TracedAssertions.assertEqualsInt(0, LayoutQueries.getSelectionOffsetForPosition(result, 8.0, 10.0));
-        TracedAssertions.assertEqualsInt(2, LayoutQueries.getSelectionOffsetForPosition(result, 12.0, 10.0));
+        Test.equals(0, LayoutQueries.coerceSelectionOffset(result, 1, SourceBoundaryBias.Backward));
+        Test.equals(2, LayoutQueries.coerceSelectionOffset(result, 1, SourceBoundaryBias.Forward));
+        Test.equals(0, LayoutQueries.getSelectionOffsetForPosition(result, 8.0, 10.0));
+        Test.equals(2, LayoutQueries.getSelectionOffsetForPosition(result, 12.0, 10.0));
     
         return Ok(true);
     }
@@ -417,11 +413,11 @@ class LayoutQueriesTest {
             InlineObjectBoundaryAdjustment.fixed());
         final result:LayoutResult = ResultTools.propagate(LayoutQueriesTestHelpers.result(source, 200.0, null, new Size(60.0, 20.0), [], [], [],
             LayoutQueriesTestHelpers.emptyPresentation(), [object]));
-        TracedAssertions.assertEqualsInt(1, LayoutQueries.coerceSelectionOffset(result, 5, SourceBoundaryBias.Backward));
-        TracedAssertions.assertEqualsInt(objectRange.end, LayoutQueries.coerceSelectionOffset(result, 5, SourceBoundaryBias.Forward));
-        TracedAssertions.assertEqualsInt(1, LayoutQueries.coerceSelectionOffset(result, 5, SourceBoundaryBias.Nearest));
-        TracedAssertions.assertEqualsInt(objectRange.end, LayoutQueries.coerceSelectionOffset(result, objectRange.end - 1, SourceBoundaryBias.Nearest));
-        TracedAssertions.assertEqualsRendered(objectRange.toString(), LayoutQueries.getSelectionWordBoundary(result, 5).toString());
+        Test.equals(1, LayoutQueries.coerceSelectionOffset(result, 5, SourceBoundaryBias.Backward));
+        Test.equals(objectRange.end, LayoutQueries.coerceSelectionOffset(result, 5, SourceBoundaryBias.Forward));
+        Test.equals(1, LayoutQueries.coerceSelectionOffset(result, 5, SourceBoundaryBias.Nearest));
+        Test.equals(objectRange.end, LayoutQueries.coerceSelectionOffset(result, objectRange.end - 1, SourceBoundaryBias.Nearest));
+        Test.equals(objectRange.toString(), LayoutQueries.getSelectionWordBoundary(result, 5).toString());
     
         return Ok(true);
     }
@@ -430,14 +426,14 @@ class LayoutQueriesTest {
     public static function selectionWordBoundaryExpandsLatinButKeepsHanAtomic():Result<Bool, TiqianError> {
         new TestTraceRecorder("LayoutQueriesTest").section("selectionWordBoundaryExpandsLatinButKeepsHanAtomic");
         final result:LayoutResult = ResultTools.propagate(LayoutQueriesTestHelpers.wordBoundaryResult());
-        TracedAssertions.assertEqualsRendered(ResultTools.propagate(TextRange.create(2, 10)).toString(), LayoutQueries.getSelectionWordBoundary(result, 6).toString());
-        TracedAssertions.assertEqualsRendered(ResultTools.propagate(TextRange.create(0, 1)).toString(), LayoutQueries.getSelectionWordBoundary(result, 0).toString());
-        TracedAssertions.assertEqualsRendered(ResultTools.propagate(TextRange.create(1, 2)).toString(), LayoutQueries.getSelectionWordBoundary(result, 1).toString());
-        TracedAssertions.assertEqualsRendered(ResultTools.propagate(TextRange.create(11, 12)).toString(), LayoutQueries.getSelectionWordBoundary(result, 12).toString());
+        Test.equals(ResultTools.propagate(TextRange.create(2, 10)).toString(), LayoutQueries.getSelectionWordBoundary(result, 6).toString());
+        Test.equals(ResultTools.propagate(TextRange.create(0, 1)).toString(), LayoutQueries.getSelectionWordBoundary(result, 0).toString());
+        Test.equals(ResultTools.propagate(TextRange.create(1, 2)).toString(), LayoutQueries.getSelectionWordBoundary(result, 1).toString());
+        Test.equals(ResultTools.propagate(TextRange.create(11, 12)).toString(), LayoutQueries.getSelectionWordBoundary(result, 12).toString());
         final first:Null<TextRange> = LayoutQueries.getSelectionWordBoundaryForPosition(result, 5.0, 10.0);
         final second:Null<TextRange> = LayoutQueries.getSelectionWordBoundaryForPosition(result, 60.0, 10.0);
-        TracedAssertions.assertEqualsRendered(ResultTools.propagate(TextRange.create(0, 1)).toString(), first == null ? "null" : first.toString());
-        TracedAssertions.assertEqualsRendered(ResultTools.propagate(TextRange.create(2, 10)).toString(), second == null ? "null" : second.toString());
+        Test.equals(ResultTools.propagate(TextRange.create(0, 1)).toString(), first == null ? "null" : first.toString());
+        Test.equals(ResultTools.propagate(TextRange.create(2, 10)).toString(), second == null ? "null" : second.toString());
     
         return Ok(true);
     }
@@ -447,9 +443,9 @@ class LayoutQueriesTest {
         new TestTraceRecorder("LayoutQueriesTest").section("rubySelectionGeometryRedistributesAvoidanceSpreadWithoutOverlap");
         final result:LayoutResult = ResultTools.propagate(LayoutQueriesTestHelpers.rubySelectionResult());
         final positioned:Array<PositionedCluster> = LayoutQueries.positionedClusters(result);
-        TracedAssertions.assertEqualsRendered(new Rect(-6.0, 0.0, 26.0, 20.0).toString(), positioned[0].rect.toString());
-        TracedAssertions.assertEqualsRendered(new Rect(29.0, 0.0, 61.0, 20.0).toString(), positioned[1].rect.toString());
-        TracedAssertions.assertEqualsRendered(new Rect(64.0, 0.0, 96.0, 20.0).toString(), positioned[2].rect.toString());
+        Test.equals(new Rect(-6.0, 0.0, 26.0, 20.0).toString(), positioned[0].rect.toString());
+        Test.equals(new Rect(29.0, 0.0, 61.0, 20.0).toString(), positioned[1].rect.toString());
+        Test.equals(new Rect(64.0, 0.0, 96.0, 20.0).toString(), positioned[2].rect.toString());
         var noOverlap:Bool = true;
         var index:Int = 0;
         while (index + 1 < positioned.length) {
@@ -458,11 +454,11 @@ class LayoutQueriesTest {
             }
             index += 1;
         }
-        TracedAssertions.assertTrue(noOverlap, "ruby selection rects must not overlap: " + LayoutQueriesTestHelpers.renderPositioned(positioned));
+        Test.ok(noOverlap, "ruby selection rects must not overlap: " + LayoutQueriesTestHelpers.renderPositioned(positioned));
         final first:Array<Rect> = LayoutQueries.getBoundingBoxes(result, ResultTools.propagate(TextRange.create(0, 1)));
         final second:Array<Rect> = LayoutQueries.getBoundingBoxes(result, ResultTools.propagate(TextRange.create(1, 2)));
-        TracedAssertions.assertEqualsRendered(new Rect(-6.0, 0.0, 26.0, 20.0).toString(), first[0].toString());
-        TracedAssertions.assertEqualsRendered(new Rect(29.0, 0.0, 61.0, 20.0).toString(), second[0].toString());
+        Test.equals(new Rect(-6.0, 0.0, 26.0, 20.0).toString(), first[0].toString());
+        Test.equals(new Rect(29.0, 0.0, 61.0, 20.0).toString(), second[0].toString());
     
         return Ok(true);
     }

@@ -8,7 +8,7 @@ import org.tiqian.layout.ParagraphLayoutEngine.ExplainableStubParagraphLayoutEng
 import org.tiqian.test.trace.TestTraceRender;
 import org.tiqian.test.trace.TestTraceRecorder;
 import org.tiqian.test.TestHelpers;
-import org.tiqian.test.trace.TracedAssertions;
+import std.Test;
 
 import org.tiqian.core.TiqianError;
 import std.Result;
@@ -31,8 +31,7 @@ class PunctuationBodyFloorInvariantTest {
                     ResultTools.propagate(LayoutConstraints.create(maxWidth)))));
                 for (i in 0...result.debug.geometryDecisions.length) {
                     final geometry = result.debug.geometryDecisions[i];
-                    TracedAssertions.assertTrue(geometry.resolvedAdvance >= geometry.bodyWidth - 1e-3,
-                        "Body floor violated for '"
+                    Test.ok(geometry.resolvedAdvance >= geometry.bodyWidth - 1e-3, "Body floor violated for '"
                         + geometry.sourceText
                         + "' ("
                         + geometry.range.start

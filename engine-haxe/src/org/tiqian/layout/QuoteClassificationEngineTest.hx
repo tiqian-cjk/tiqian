@@ -13,6 +13,8 @@ import org.tiqian.core.LayoutConstraints;
 import org.tiqian.core.TextRange;
 import org.tiqian.core.TiqianError;
 import std.Result;
+import std.Test;
+import org.tiqian.test.TestHelpers;
 class QuoteClassificationEngineTest {
     @:test public static function keepsLatinTechnicalPunctuationInLatinRun():Result<Bool, TiqianError> {
         var t = QuoteClassificationEngineTestSupport.begin("keepsLatinTechnicalPunctuationInLatinRun");
@@ -26,9 +28,9 @@ class QuoteClassificationEngineTest {
             all = all && c.fontKey == "latin-primary";
             any = any || c.text == "well-";
         }
-        TracedAssertions.assertEqualsString("well-known/path", x);
-        TracedAssertions.assertTrue(all);
-        TracedAssertions.assertTrue(any);
+        Test.equals("well-known/path", x);
+        Test.ok(all);
+        Test.ok(any);
     
         return Ok(true);
     }
@@ -42,14 +44,14 @@ class QuoteClassificationEngineTest {
             if (v.text == "(English)")
                 c = v;
         }
-        TracedAssertions.assertEqualsString("latin-primary", c.fontKey);
+        Test.equals("latin-primary", c.fontKey);
         var d:org.tiqian.core.FontDecisionInfo = null;
         for (i in 0...r.debug.fontDecisions.length) {
             var v = r.debug.fontDecisions[i];
             if (v.sourceText == "(English)")
                 d = v;
         }
-        TracedAssertions.assertEqualsString("WesternText", d.role);
+        Test.equals("WesternText", d.role);
     
         return Ok(true);
     }
@@ -66,8 +68,8 @@ class QuoteClassificationEngineTest {
             if (c.text == ")")
                 b = c;
         }
-        TracedAssertions.assertEqualsString("latin-primary", a.fontKey);
-        TracedAssertions.assertEqualsString("latin-primary", b.fontKey);
+        Test.equals("latin-primary", a.fontKey);
+        Test.equals("latin-primary", b.fontKey);
     
         return Ok(true);
     }
@@ -90,14 +92,14 @@ class QuoteClassificationEngineTest {
             var l = r.lines[i];
             ok = ok && !QuoteClassificationEngineTestSupport.startsWith(text, l.range, ")");
         }
-        TracedAssertions.assertTrue(ok, debugLines);
+        Test.ok(ok, debugLines);
         var c:Null<Cluster> = null;
         for (i in 0...r.clusters.length) {
             var v = r.clusters[i];
             if (v.text == ")")
                 c = v;
         }
-        TracedAssertions.assertEqualsString("latin-primary", c.fontKey);
+        Test.equals("latin-primary", c.fontKey);
     
         return Ok(true);
     }
@@ -120,14 +122,14 @@ class QuoteClassificationEngineTest {
             var l = r.lines[i];
             ok = ok && !QuoteClassificationEngineTestSupport.endsWith(text, l.range, "(");
         }
-        TracedAssertions.assertTrue(ok, debugLines);
+        Test.ok(ok, debugLines);
         var c:Null<Cluster> = null;
         for (i in 0...r.clusters.length) {
             var v = r.clusters[i];
             if (v.text == "(")
                 c = v;
         }
-        TracedAssertions.assertEqualsString("latin-primary", c.fontKey);
+        Test.equals("latin-primary", c.fontKey);
     
         return Ok(true);
     }
@@ -135,15 +137,15 @@ class QuoteClassificationEngineTest {
     @:test public static function keepsTextStartLatinQuotePairInLatinRun():Result<Bool, TiqianError> {
         var t = QuoteClassificationEngineTestSupport.begin("keepsTextStartLatinQuotePairInLatinRun");
         var r = ResultTools.propagate(QuoteClassificationEngineTestSupport.layout("“Hello” world", 320));
-        TracedAssertions.assertEquals(3, r.clusters.length);
-        TracedAssertions.assertEqualsString("“Hello”", r.clusters[0].text);
-        TracedAssertions.assertEqualsString("latin-primary", r.clusters[0].fontKey);
+        Test.equals(3, r.clusters.length);
+        Test.equals("“Hello”", r.clusters[0].text);
+        Test.equals("latin-primary", r.clusters[0].fontKey);
         var ok = false;
         for (i in 0...r.debug.fontDecisions.length) {
             var d = r.debug.fontDecisions[i];
             ok = ok || (d.sourceText == "“Hello” world" && d.role == "WesternText");
         }
-        TracedAssertions.assertTrue(ok);
+        Test.ok(ok);
     
         return Ok(true);
     }
@@ -178,12 +180,11 @@ class QuoteClassificationEngineTest {
         var expected = std.SortedMap.builder();
         for (i in c)
             expected.put(i, ck.has(i) ? "CjkPunctuation" : "WesternText");
-        TracedAssertions.assertTrue(cjkOk);
-        TracedAssertions.assertTrue(latinOk);
-        TracedAssertions.assertEqualsIntSet(ck, ps);
-        TracedAssertions.assertEqualsRendered(QuoteClassificationEngineTestSupport.renderRoleMap(expected.build()),
-            QuoteClassificationEngineTestSupport.renderRoleMap(roles));
-        TracedAssertions.assertEqualsString(text, r.input.content.text);
+        Test.ok(cjkOk);
+        Test.ok(latinOk);
+        Test.equals(TestHelpers.intSetValues(ck), TestHelpers.intSetValues(ps));
+        Test.equals(QuoteClassificationEngineTestSupport.renderRoleMap(expected.build()), QuoteClassificationEngineTestSupport.renderRoleMap(roles));
+        Test.equals(text, r.input.content.text);
     
         return Ok(true);
     }
@@ -201,20 +202,20 @@ class QuoteClassificationEngineTest {
             b.put(d.range.start, d.overriddenRole);
         }
         var roles = b.build();
-        TracedAssertions.assertEqualsNullableString("CjkPunctuation", roles.get(1));
-        TracedAssertions.assertEqualsNullableString("WesternText", roles.get(6));
-        TracedAssertions.assertEqualsNullableString("CjkPunctuation", roles.get(8));
+        Test.equals("CjkPunctuation", roles.get(1));
+        Test.equals("WesternText", roles.get(6));
+        Test.equals("CjkPunctuation", roles.get(8));
         var f:Null<String> = null;
         for (i in 0...r.clusters.length) {
             var c = r.clusters[i];
             if (c.range.start == 6)
                 f = c.fontKey;
         }
-        TracedAssertions.assertEqualsString("latin-primary", f);
+        Test.equals("latin-primary", f);
         var x = "";
         for (i in 0...r.clusters.length)
             x += r.clusters[i].text;
-        TracedAssertions.assertEqualsString(text, x);
+        Test.equals(text, x);
     
         return Ok(true);
     }
@@ -232,14 +233,14 @@ class QuoteClassificationEngineTest {
                 if (d.role == "CjkPunctuation" && qi.indexOf(d.range.start) >= 0)
                     a.push(d.range.start);
             }
-            TracedAssertions.assertEqualsIntArray(qi, a, text);
+            Test.equals(qi, a, text);
             var p:Array<Int> = [];
             for (i in 0...r.debug.punctuationDecisions.length) {
                 var d = r.debug.punctuationDecisions[i];
                 if (QuoteClassificationEngineTestSupport.isCurlyQuoteForTest(d.char))
                     p.push(d.range.start);
             }
-            TracedAssertions.assertEqualsIntArray(qi, p, text);
+            Test.equals(qi, p, text);
             var f = [
                 QuoteClassificationEngineTestSupport.lastIndex(text, "“"),
                 QuoteClassificationEngineTestSupport.lastIndex(text, "”")
@@ -250,15 +251,15 @@ class QuoteClassificationEngineTest {
                 if (f.indexOf(d.range.start) >= 0)
                     o.push(d.range.start);
             }
-            TracedAssertions.assertEqualsIntArray(f, o, text);
+            Test.equals(f, o, text);
             var good = true;
             for (i in 0...r.debug.roleOverrides.length) {
                 var d = r.debug.roleOverrides[i];
                 if (f.indexOf(d.range.start) >= 0)
                     good = good && d.source == "PairedPunctuationOuterScriptContext";
             }
-            TracedAssertions.assertTrue(good, text);
-            TracedAssertions.assertEqualsString(text, r.input.content.text);
+            Test.ok(good, text);
+            Test.equals(text, r.input.content.text);
         }
     
         return Ok(true);
@@ -280,7 +281,7 @@ class QuoteClassificationEngineTest {
             if (f.indexOf(d.range.start) >= 0)
                 a.push(d.range.start);
         }
-        TracedAssertions.assertEqualsIntArray([19, 24], a);
+        Test.equals([19, 24], a);
         var rolesOk = true;
         var sourcesOk = true;
         for (i in 0...r.debug.roleOverrides.length) {
@@ -290,8 +291,8 @@ class QuoteClassificationEngineTest {
                 sourcesOk = sourcesOk && d.source == "PairedPunctuationOuterScriptContext";
             }
         }
-        TracedAssertions.assertTrue(rolesOk);
-        TracedAssertions.assertTrue(sourcesOk);
+        Test.ok(rolesOk);
+        Test.ok(sourcesOk);
         var no = true;
         var lm = "";
         for (i in 0...r.lines.length) {
@@ -302,7 +303,7 @@ class QuoteClassificationEngineTest {
                 lm += ", ";
             lm += s;
         }
-        TracedAssertions.assertTrue(no, lm);
+        Test.ok(no, lm);
     
         return Ok(true);
     }
@@ -316,7 +317,7 @@ class QuoteClassificationEngineTest {
             if (v.text.indexOf("“hello”") >= 0)
                 c = v;
         }
-        TracedAssertions.assertEqualsString("latin-primary", c.fontKey);
+        Test.equals("latin-primary", c.fontKey);
     
         return Ok(true);
     }
@@ -330,19 +331,19 @@ class QuoteClassificationEngineTest {
             if (x.sourceText == "/TERFism")
                 d = x;
         }
-        TracedAssertions.assertEqualsString("WesternText", d.role);
+        Test.equals("WesternText", d.role);
         var none = true;
         for (i in 0...r.debug.punctuationDecisions.length)
             none = none || r.debug.punctuationDecisions[i].range.start != d.range.start;
-        TracedAssertions.assertTrue(none);
+        Test.ok(none);
         var c:Null<Cluster> = null;
         for (i in 0...r.clusters.length) {
             var x = r.clusters[i];
             if (x.text == "/TERFism")
                 c = x;
         }
-        TracedAssertions.assertEqualsString("latin-primary", c.fontKey);
-        TracedAssertions.assertTrue(c.advance > 16);
+        Test.equals("latin-primary", c.fontKey);
+        Test.ok(c.advance > 16);
     
         return Ok(true);
     }
@@ -359,10 +360,10 @@ class QuoteClassificationEngineTest {
             if (d.range.start == 6)
                 b = d;
         }
-        TracedAssertions.assertEqualsNullableString("WesternText", a.overriddenRole);
-        TracedAssertions.assertEqualsNullableString("CjkPunctuation", a.originalRole);
-        TracedAssertions.assertEqualsNullableString("PairedPunctuationOuterScriptContext", a.source);
-        TracedAssertions.assertEqualsNullableString("WesternText", b.overriddenRole);
+        Test.equals("WesternText", a.overriddenRole);
+        Test.equals("CjkPunctuation", a.originalRole);
+        Test.equals("PairedPunctuationOuterScriptContext", a.source);
+        Test.equals("WesternText", b.overriddenRole);
     
         return Ok(true);
     }
@@ -398,11 +399,11 @@ class QuoteClassificationEngineTest {
         var x = "";
         for (i in 0...r.clusters.length)
             x += r.clusters[i].text;
-        TracedAssertions.assertEqualsIntSet(q, os);
-        TracedAssertions.assertTrue(rolesOk);
-        TracedAssertions.assertTrue(sourcesOk);
-        TracedAssertions.assertEqualsIntSet(q, ps);
-        TracedAssertions.assertEqualsString(text, x);
+        Test.equals(TestHelpers.intSetValues(q), TestHelpers.intSetValues(os));
+        Test.ok(rolesOk);
+        Test.ok(sourcesOk);
+        Test.equals(TestHelpers.intSetValues(q), TestHelpers.intSetValues(ps));
+        Test.equals(text, x);
     
         return Ok(true);
     }
@@ -416,17 +417,17 @@ class QuoteClassificationEngineTest {
             if (x.range.start == 2)
                 d = x;
         }
-        TracedAssertions.assertEqualsString("CjkPunctuation", d.role);
-        TracedAssertions.assertEqualsString("cjk-primary", d.fontKey);
+        Test.equals("CjkPunctuation", d.role);
+        Test.equals("cjk-primary", d.fontKey);
         var o:org.tiqian.core.RoleOverrideInfo = null;
         for (i in 0...r.debug.roleOverrides.length) {
             var x = r.debug.roleOverrides[i];
             if (x.range.start == 2)
                 o = x;
         }
-        TracedAssertions.assertEqualsString("PairedPunctuationContentScriptContext", o.source);
-        TracedAssertions.assertEqualsString("quoted-content-script", o.reason);
-        TracedAssertions.assertEqualsString("CjkPunctuation", o.overriddenRole);
+        Test.equals("PairedPunctuationContentScriptContext", o.source);
+        Test.equals("quoted-content-script", o.reason);
+        Test.equals("CjkPunctuation", o.overriddenRole);
     
         return Ok(true);
     }
@@ -443,11 +444,11 @@ class QuoteClassificationEngineTest {
         var ok = true;
         for (i in 0...r.debug.punctuationDecisions.length)
             ok = ok && !(r.debug.punctuationDecisions[i].char == "“" || r.debug.punctuationDecisions[i].char == "”");
-        TracedAssertions.assertTrue(ok);
+        Test.ok(ok);
         ok = true;
         for (i in 0...r.clusters.length)
             ok = ok && r.clusters[i].glyphInlineShift == 0;
-        TracedAssertions.assertTrue(ok);
+        Test.ok(ok);
     
         return Ok(true);
     }
@@ -467,22 +468,22 @@ class QuoteClassificationEngineTest {
             if (d.range.start == 8)
                 b = d;
         }
-        TracedAssertions.assertEqualsString("CjkPunctuation", a.role);
-        TracedAssertions.assertEqualsString("WesternText", c.role);
-        TracedAssertions.assertEqualsString("that’s", c.sourceText);
-        TracedAssertions.assertEqualsString("latin-primary", c.fontKey);
-        TracedAssertions.assertEqualsString("CjkPunctuation", b.role);
+        Test.equals("CjkPunctuation", a.role);
+        Test.equals("WesternText", c.role);
+        Test.equals("that’s", c.sourceText);
+        Test.equals("latin-primary", c.fontKey);
+        Test.equals("CjkPunctuation", b.role);
         var cl:Null<Cluster> = null;
         for (i in 0...r.clusters.length) {
             var x = r.clusters[i];
             if (x.text == "that’s")
                 cl = x;
         }
-        TracedAssertions.assertEqualsString("latin-primary", cl.fontKey);
+        Test.equals("latin-primary", cl.fontKey);
         var none = true;
         for (i in 0...r.debug.punctuationDecisions.length)
             none = none && r.debug.punctuationDecisions[i].range.start != 6;
-        TracedAssertions.assertTrue(none);
+        Test.ok(none);
     
         return Ok(true);
     }
@@ -555,15 +556,15 @@ class QuoteClassificationEngineTest {
                 allOk = allOk && d.overriddenRole == "CjkPunctuation" && d.source == "PairedPunctuationEnclosingQuoteContext";
             }
         }
-        TracedAssertions.assertEquals(2, n);
-        TracedAssertions.assertTrue(allOk);
+        Test.equals(2, n);
+        Test.ok(allOk);
         var dAll = true;
         for (di in 0...r.debug.roleOverrides.length) {
             var d = r.debug.roleOverrides[di];
             if (d.sourceText == "\u201C" || d.sourceText == "\u201D")
                 dAll = dAll && d.overriddenRole == "CjkPunctuation";
         }
-        TracedAssertions.assertTrue(dAll);
+        Test.ok(dAll);
     
         return Ok(true);
     }
@@ -580,8 +581,8 @@ class QuoteClassificationEngineTest {
                 allOk = allOk && d.overriddenRole == "WesternText" && d.source == "NumericPrimeUnmatchedQuote";
             }
         }
-        TracedAssertions.assertEquals(3, n);
-        TracedAssertions.assertTrue(allOk);
+        Test.equals(3, n);
+        Test.ok(allOk);
     
         return Ok(true);
     }
@@ -595,8 +596,8 @@ class QuoteClassificationEngineTest {
             if (d.sourceText == "\u2019")
                 a = d;
         }
-        TracedAssertions.assertEqualsString("WesternText", a.overriddenRole);
-        TracedAssertions.assertEqualsString("NonCjkInWordApostrophe", a.source);
+        Test.equals("WesternText", a.overriddenRole);
+        Test.equals("NonCjkInWordApostrophe", a.source);
     
         return Ok(true);
     }

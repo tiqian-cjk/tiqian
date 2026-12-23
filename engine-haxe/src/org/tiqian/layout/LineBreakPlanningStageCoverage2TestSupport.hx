@@ -13,7 +13,6 @@ import org.tiqian.layout.WidthIndependentAnnotationCache.WidthIndependentAnnotat
 import org.tiqian.layout.ProgressiveBreakDecisions.ProgressiveBreakOpportunity;
 import org.tiqian.layout.ProgressiveBreakDecisions.ProgressiveBreakTier;
 import org.tiqian.test.trace.TestTraceRecorder;
-import org.tiqian.test.trace.TracedAssertions;
 import std.SortedMap;
 import std.SortedSet;
 

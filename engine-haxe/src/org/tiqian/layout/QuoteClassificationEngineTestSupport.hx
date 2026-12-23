@@ -11,7 +11,7 @@ import org.tiqian.shaping.TextShaper.ShapingInput;
 import org.tiqian.shaping.TextShaper.ShapingResult;
 import org.tiqian.shaping.TextShaper.ExplainableStubTextShaper;
 import org.tiqian.test.trace.TestTraceRecorder;
-import org.tiqian.test.trace.TracedAssertions;
+import std.Test;
 import org.tiqian.layout.ParagraphLayoutEngine.ExplainableStubParagraphLayoutEngine;
 import std.SortedSet;
 
@@ -92,12 +92,12 @@ class QuoteClassificationEngineTestSupport {
             if (d.sourceText == "“" || d.sourceText == "”")
                 a.push(d);
         }
-        TracedAssertions.assertEquals(2, a.length);
+        Test.equals(2, a.length);
         var all = true;
         for (i in 0...a.length) {
             all = all && a[i].overriddenRole == role && a[i].source == source;
         }
-        TracedAssertions.assertTrue(all);
+        Test.ok(all);
     
         return Ok(true);
     }
@@ -115,10 +115,10 @@ class QuoteClassificationEngineTestSupport {
             if (x.text == "”")
                 c = x;
         }
-        TracedAssertions.assertEqualsFloat(16, o.advance);
-        TracedAssertions.assertEqualsFloat(16, c.advance);
-        TracedAssertions.assertEqualsFloat(10, o.glyphInlineShift);
-        TracedAssertions.assertEqualsFloat(0, c.glyphInlineShift);
+        Test.equals(16.0, o.advance);
+        Test.equals(16.0, c.advance);
+        Test.equals(10.0, o.glyphInlineShift);
+        Test.equals(0.0, c.glyphInlineShift);
         var a:Null<PunctuationDecisionInfo> = null;
         var b:Null<PunctuationDecisionInfo> = null;
         for (i in 0...r.debug.punctuationDecisions.length) {
@@ -128,11 +128,11 @@ class QuoteClassificationEngineTestSupport {
             if (x.char == "”")
                 b = x;
         }
-        TracedAssertions.assertEqualsFloat(10, a.advanceExpansion);
-        TracedAssertions.assertEqualsString("UnderwidthPunctuationFullWidthBoxPlacement", a.glyphPlacementReason);
-        TracedAssertions.assertEqualsNullableString(null, b.glyphPlacementReason);
-        TracedAssertions.assertEqualsString("InkBoundsFittedBodyCompression", a.geometrySource);
-        TracedAssertions.assertEqualsString("InkBoundsFittedBodyCompression", b.geometrySource);
+        Test.equals(10.0, a.advanceExpansion);
+        Test.equals("UnderwidthPunctuationFullWidthBoxPlacement", a.glyphPlacementReason);
+        Test.equals(null, b.glyphPlacementReason);
+        Test.equals("InkBoundsFittedBodyCompression", a.geometrySource);
+        Test.equals("InkBoundsFittedBodyCompression", b.geometrySource);
         var p = LayoutQueries.positionedClusters(r);
         var po:PositionedCluster = null;
         var pc:PositionedCluster = null;
@@ -143,13 +143,13 @@ class QuoteClassificationEngineTestSupport {
             if (x.range.start == c.range.start && x.range.end == c.range.end)
                 pc = x;
         }
-        TracedAssertions.assertEqualsFloat(po.left + 10, po.drawX);
-        TracedAssertions.assertEqualsFloat(pc.left, pc.drawX);
+        Test.equals(po.left + 10, po.drawX);
+        Test.equals(pc.left, pc.drawX);
         var q = ResultTools.propagate(e.layout(ResultTools.propagate(input("“文", 320))));
-        TracedAssertions.assertEqualsFloat(8, q.clusters[0].advance);
+        Test.equals(8.0, q.clusters[0].advance);
         var qp = LayoutQueries.positionedClusters(q);
-        TracedAssertions.assertEqualsFloat(2, qp[0].drawX);
-        TracedAssertions.assertEqualsFloat(8, qp[1].left);
+        Test.equals(2.0, qp[0].drawX);
+        Test.equals(8.0, qp[1].left);
     
         return Ok(true);
     }
@@ -191,7 +191,7 @@ class ProportionalQuoteTextShaper implements TextShaper {
         final result = ResultTools.propagate(delegate.shape(input));
         if (input.displayText != "\u201C" && input.displayText != "\u201D")
             return Ok(result);
-        org.tiqian.test.trace.TracedAssertions.assertEqualsStringArray(["fwid=1"], input.openTypeFeatures);
+        Test.equals((["fwid=1"] : std.ReadOnlyArray<String>), input.openTypeFeatures);
         var clusters:Array<Cluster> = [];
         for (i in 0...result.clusters.length) {
             var c = result.clusters[i];

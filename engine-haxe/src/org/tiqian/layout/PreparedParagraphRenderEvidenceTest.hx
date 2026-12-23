@@ -12,6 +12,7 @@ import org.tiqian.core.LayoutConstraints;
 import org.tiqian.core.TextRange;
 import org.tiqian.core.TiqianError;
 import std.Result;
+import std.Test;
 class PreparedParagraphRenderEvidenceTest {
     @:test public static function plainParagraphEvidenceIsAppendOnly():Result<Bool, TiqianError> {
         final t = new TestTraceRecorder("PreparedParagraphRenderEvidenceTest");
@@ -20,17 +21,17 @@ class PreparedParagraphRenderEvidenceTest {
             ResultTools.propagate(LayoutConstraints.create(200)))));
         final ap = PreparedParagraphRenderEvidenceTestSupport.plain(a);
         final ae = PreparedParagraphRenderEvidenceTestSupport.evidence(a);
-        TracedAssertions.assertTrue(StringTools.startsWith(ae, ap.substr(0, ap.length - 1)));
+        Test.ok(StringTools.startsWith(ae, ap.substr(0, ap.length - 1)));
         final r = ResultTools.propagate(PreparedParagraphRenderEvidenceTestSupport.layout(new LayoutInput(new TiqianTextContent("中文段落，含标点与替换破折号——测试。"), null, null,
             ResultTools.propagate(LayoutConstraints.create(200)))));
         final p = PreparedParagraphRenderEvidenceTestSupport.plain(r);
         final e = PreparedParagraphRenderEvidenceTestSupport.evidence(r);
-        TracedAssertions.assertFalse(p.indexOf("\"fontSize\"") >= 0);
-        TracedAssertions.assertFalse(p.indexOf("\"rubyDecisions\"") >= 0);
-        TracedAssertions.assertFalse(p.indexOf("\"dashStrategy\"") >= 0);
-        TracedAssertions.assertTrue(e.indexOf("\"schema\":1,") >= 0);
-        TracedAssertions.assertTrue(e.indexOf("\"fontSize\":") >= 0);
-        TracedAssertions.assertTrue(e.indexOf("\"overlayWidth\":") >= 0);
+        Test.ok(!(p.indexOf("\"fontSize\"") >= 0));
+        Test.ok(!(p.indexOf("\"rubyDecisions\"") >= 0));
+        Test.ok(!(p.indexOf("\"dashStrategy\"") >= 0));
+        Test.ok(e.indexOf("\"schema\":1,") >= 0);
+        Test.ok(e.indexOf("\"fontSize\":") >= 0);
+        Test.ok(e.indexOf("\"overlayWidth\":") >= 0);
     
         return Ok(true);
     }
@@ -40,17 +41,17 @@ class PreparedParagraphRenderEvidenceTest {
         t.section("spacingCarrierAdvanceFollowsShapedSegments");
         final unprobed = ResultTools.propagate(PreparedParagraphRenderEvidenceTestSupport.layout(new LayoutInput(new TiqianTextContent("中文 Latin words 混排段落测试。"), null,
             null, ResultTools.propagate(LayoutConstraints.create(120)))));
-        TracedAssertions.assertEquals(0, unprobed.debug.spacingCarrierAdvanceDecisions.length, "the default engine skips the carrier probe");
+        Test.equals(0, unprobed.debug.spacingCarrierAdvanceDecisions.length, "the default engine skips the carrier probe");
         final r = ResultTools.propagate(PreparedParagraphRenderEvidenceTestSupport.layoutWithSpacingCarrierProbe(new LayoutInput(new TiqianTextContent("中文 Latin words 混排段落测试。"),
             null, null, ResultTools.propagate(LayoutConstraints.create(120)))));
         final records = r.debug.spacingCarrierAdvanceDecisions;
-        TracedAssertions.assertTrue(records.length > 0, "carrier advance records");
+        Test.ok(records.length > 0, "carrier advance records");
         var previousEnd = 0;
         for (i in 0...records.length) {
             final record = records[i];
-            TracedAssertions.assertTrue(record.range.start >= previousEnd, "records ordered without overlap");
-            TracedAssertions.assertTrue(record.advance >= 0, "carrier advance non-negative");
-            TracedAssertions.assertEqualsString("SpacingCarrierNoBreakSpaceAdvance", record.reason, "carrier reason");
+            Test.ok(record.range.start >= previousEnd, "records ordered without overlap");
+            Test.ok(record.advance >= 0, "carrier advance non-negative");
+            Test.equals("SpacingCarrierNoBreakSpaceAdvance", record.reason, "carrier reason");
             previousEnd = record.range.end;
         }
         final p = PreparedParagraphRenderEvidenceTestSupport.plain(r);
@@ -58,8 +59,8 @@ class PreparedParagraphRenderEvidenceTest {
         PreparedParagraphRenderEvidenceTestSupport.contains(p, "\"spacingCarrierAdvances\":[", "plain spacingCarrierAdvances");
         PreparedParagraphRenderEvidenceTestSupport.contains(e, "\"spacingCarrierAdvances\":[", "evidence spacingCarrierAdvances");
         final plan = PlanLowering.toPlan(r, true);
-        TracedAssertions.assertEquals(records.length, plan.spacingCarrierAdvances.length, "plan carries every carrier record");
-        TracedAssertions.assertEquals(records.length, PlanLowering.toPlan(r, false).spacingCarrierAdvances.length, "plain plan carries the carrier table");
+        Test.equals(records.length, plan.spacingCarrierAdvances.length, "plan carries every carrier record");
+        Test.equals(records.length, PlanLowering.toPlan(r, false).spacingCarrierAdvances.length, "plain plan carries the carrier table");
         var latinCells = 0;
         for (li in 0...plan.lines.length) {
             for (ci in 0...plan.lines[li].cells.length) {
@@ -72,10 +73,10 @@ class PreparedParagraphRenderEvidenceTest {
                     if (records[i].range.start <= cell.rangeStart && cell.rangeEnd <= records[i].range.end)
                         covered = true;
                 }
-                TracedAssertions.assertTrue(covered, "latin cell " + cell.rangeStart + "-" + cell.rangeEnd + " has a carrier advance");
+                Test.ok(covered, "latin cell " + cell.rangeStart + "-" + cell.rangeEnd + " has a carrier advance");
             }
         }
-        TracedAssertions.assertTrue(latinCells > 0, "fixture has latin cells");
+        Test.ok(latinCells > 0, "fixture has latin cells");
     
         return Ok(true);
     }
@@ -87,7 +88,7 @@ class PreparedParagraphRenderEvidenceTest {
             null, null, [new RubySpan(ResultTools.propagate(TextRange.create(0, 2)), "Běijīng")], null)));
         final p = PreparedParagraphRenderEvidenceTestSupport.plain(r);
         final e = PreparedParagraphRenderEvidenceTestSupport.evidence(r);
-        TracedAssertions.assertFalse(p.indexOf("rubyDecisions") >= 0);
+        Test.ok(!(p.indexOf("rubyDecisions") >= 0));
         PreparedParagraphRenderEvidenceTestSupport.contains(e, "\"rubyDecisions\":[", "missing rubyDecisions");
         PreparedParagraphRenderEvidenceTestSupport.contains(e, "\"baseRangeStart\":0", "baseRangeStart");
         PreparedParagraphRenderEvidenceTestSupport.contains(e, "\"baseRangeEnd\":2", "baseRangeEnd");
@@ -108,11 +109,11 @@ class PreparedParagraphRenderEvidenceTest {
             null, null, [new RubySpan(ResultTools.propagate(TextRange.create(0, 1)), "ㄏㄠˇ", RubyKind.Bopomofo, "zh-TW")], null)));
         final p = PreparedParagraphRenderEvidenceTestSupport.plain(r);
         final e = PreparedParagraphRenderEvidenceTestSupport.evidence(r);
-        TracedAssertions.assertFalse(p.indexOf("bopomofoDecisions") >= 0);
+        Test.ok(!(p.indexOf("bopomofoDecisions") >= 0));
         PreparedParagraphRenderEvidenceTestSupport.contains(e, "\"bopomofoDecisions\":[", "bopomofo");
         PreparedParagraphRenderEvidenceTestSupport.contains(e, "\"placements\":[", "placements");
         PreparedParagraphRenderEvidenceTestSupport.contains(e, "\"role\":\"", "role");
-        TracedAssertions.assertFalse(e.indexOf("\"rubyDecisions\"") >= 0);
+        Test.ok(!(e.indexOf("\"rubyDecisions\"") >= 0));
     
         return Ok(true);
     }
@@ -128,9 +129,9 @@ class PreparedParagraphRenderEvidenceTest {
             ], null, null)));
         final p = PreparedParagraphRenderEvidenceTestSupport.plain(r);
         final e = PreparedParagraphRenderEvidenceTestSupport.evidence(r);
-        TracedAssertions.assertFalse(p.indexOf("decorationSegments") >= 0);
-        TracedAssertions.assertFalse(p.indexOf("emphasisDots") >= 0);
-        TracedAssertions.assertFalse(p.indexOf("emphasisRanges") >= 0);
+        Test.ok(!(p.indexOf("decorationSegments") >= 0));
+        Test.ok(!(p.indexOf("emphasisDots") >= 0));
+        Test.ok(!(p.indexOf("emphasisRanges") >= 0));
         PreparedParagraphRenderEvidenceTestSupport.contains(e, "\"decorationSegments\":[", "segments");
         PreparedParagraphRenderEvidenceTestSupport.contains(e, "\"kind\":\"ProperNoun\"", "kind");
         PreparedParagraphRenderEvidenceTestSupport.contains(e, "\"kind\":\"BookTitle\"", "kind");
@@ -151,7 +152,7 @@ class PreparedParagraphRenderEvidenceTest {
             [new TextSpan(ResultTools.propagate(TextRange.create(4, 6)), new TextStyle(12, null, 700))]), null, null, ResultTools.propagate(LayoutConstraints.create(200)))));
         final p = PreparedParagraphRenderEvidenceTestSupport.plain(r);
         final e = PreparedParagraphRenderEvidenceTestSupport.evidence(r);
-        TracedAssertions.assertFalse(p.indexOf("\"style\":{") >= 0);
+        Test.ok(!(p.indexOf("\"style\":{") >= 0));
         PreparedParagraphRenderEvidenceTestSupport.contains(e, "\"style\":{\"fontSize\":", "style");
         PreparedParagraphRenderEvidenceTestSupport.contains(e, "\"fontWeight\":700", "weight");
     
@@ -165,7 +166,7 @@ class PreparedParagraphRenderEvidenceTest {
             null, null, null, [new InlineBoxSpan(ResultTools.propagate(TextRange.create(0, 1)), 2, 3)])));
         final p = PreparedParagraphRenderEvidenceTestSupport.plain(r);
         final e = PreparedParagraphRenderEvidenceTestSupport.evidence(r);
-        TracedAssertions.assertFalse(p.indexOf("inlineEdges") >= 0);
+        Test.ok(!(p.indexOf("inlineEdges") >= 0));
         PreparedParagraphRenderEvidenceTestSupport.contains(e, "\"inlineEdges\":[", "edges");
         PreparedParagraphRenderEvidenceTestSupport.contains(e, "\"offset\":0", "offset");
         PreparedParagraphRenderEvidenceTestSupport.contains(e, "\"offset\":1", "offset");

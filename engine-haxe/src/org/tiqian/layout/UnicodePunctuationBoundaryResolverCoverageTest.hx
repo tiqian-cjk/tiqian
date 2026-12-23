@@ -10,11 +10,12 @@ import org.tiqian.font.FontRole;
 import org.tiqian.layout.QuotePairAnalyzer.QuotePair;
 import org.tiqian.layout.QuotePairAnalyzer.QuoteType;
 import org.tiqian.test.trace.TestTraceRecorder;
-import org.tiqian.test.trace.TracedAssertions;
+import std.Test;
 import std.SortedSet;
 
 import org.tiqian.core.TiqianError;
 import std.Result;
+import org.tiqian.test.TestHelpers;
 class UnicodePunctuationBoundaryResolverCoverageSupport {
     public static function start(n:String):Void
         new TestTraceRecorder("UnicodePunctuationBoundaryResolverCoverageTest").section(n);
@@ -107,17 +108,18 @@ class UnicodePunctuationBoundaryResolverCoverageTest {
             InlineAttachment.None
         ];
         final r = UnicodePunctuationBoundaryResolver.resolveAttachedInlineVirtualBoundaries(attachments);
-        TracedAssertions.assertEquals(1, r.length);
-        TracedAssertions.assertEquals(0, r[0].previousClusterIndex);
-        TracedAssertions.assertEqualsIntRange(new IntRange(1, 2), r[0].attachedClusterRange);
-        TracedAssertions.assertEquals(3, r[0].nextClusterIndex);
+        Test.equals(1, r.length);
+        Test.equals(0, r[0].previousClusterIndex);
+        Test.equals((new IntRange(1, 2)).start, (r[0].attachedClusterRange).start);
+        Test.equals((new IntRange(1, 2)).end, (r[0].attachedClusterRange).end);
+        Test.equals(3, r[0].nextClusterIndex);
     }
 
     @:test public static function resolveAttachedInlineVirtualBoundariesWithNoPrevious():Void {
         UnicodePunctuationBoundaryResolverCoverageSupport.start("resolveAttachedInlineVirtualBoundariesWithNoPrevious");
         final attachments:Array<InlineAttachment> = [InlineAttachment.None, InlineAttachment.None];
         final r = UnicodePunctuationBoundaryResolver.resolveAttachedInlineVirtualBoundaries(attachments);
-        TracedAssertions.assertEquals(0, r.length);
+        Test.equals(0, r.length);
     }
 
     @:test public static function resolveUnicodePunctuationBoundariesWithOpenPunctuation():Result<Bool, TiqianError> {
@@ -134,7 +136,7 @@ class UnicodePunctuationBoundaryResolverCoverageTest {
             }
             i++;
         }
-        TracedAssertions.assertTrue(found);
+        Test.ok(found);
     
         return Ok(true);
     }
@@ -155,8 +157,8 @@ class UnicodePunctuationBoundaryResolverCoverageTest {
                 b = true;
             i++;
         }
-        TracedAssertions.assertTrue(a);
-        TracedAssertions.assertTrue(b);
+        Test.ok(a);
+        Test.ok(b);
     
         return Ok(true);
     }
@@ -166,7 +168,7 @@ class UnicodePunctuationBoundaryResolverCoverageTest {
         final text = "\u4E2D\u3002";
         final r = UnicodePunctuationBoundaryResolver.resolveUnicodePunctuationBoundaries(text,
             ResultTools.propagate(UnicodePunctuationBoundaryResolverCoverageSupport.cjkClusters(text)), UnicodePunctuationBoundaryResolverCoverageSupport.cjkRoles(text), []);
-        TracedAssertions.assertTrue(r.forbiddenLineStartClusters.size() > 0);
+        Test.ok(r.forbiddenLineStartClusters.size() > 0);
     
         return Ok(true);
     }
@@ -184,7 +186,7 @@ class UnicodePunctuationBoundaryResolverCoverageTest {
                 f = true;
             i++;
         }
-        TracedAssertions.assertTrue(f);
+        Test.ok(f);
     
         return Ok(true);
     }
@@ -206,7 +208,7 @@ class UnicodePunctuationBoundaryResolverCoverageTest {
                 f = true;
             i++;
         }
-        TracedAssertions.assertTrue(f);
+        Test.ok(f);
     
         return Ok(true);
     }
@@ -223,7 +225,7 @@ class UnicodePunctuationBoundaryResolverCoverageTest {
                 f = true;
             i++;
         }
-        TracedAssertions.assertTrue(f);
+        Test.ok(f);
     
         return Ok(true);
     }
@@ -240,7 +242,7 @@ class UnicodePunctuationBoundaryResolverCoverageTest {
                 f = true;
             i++;
         }
-        TracedAssertions.assertTrue(f);
+        Test.ok(f);
     
         return Ok(true);
     }
@@ -257,7 +259,7 @@ class UnicodePunctuationBoundaryResolverCoverageTest {
                 f = true;
             i++;
         }
-        TracedAssertions.assertTrue(f);
+        Test.ok(f);
     
         return Ok(true);
     }
@@ -265,7 +267,7 @@ class UnicodePunctuationBoundaryResolverCoverageTest {
     @:test public static function resolveUnicodePunctuationBoundariesWithEmptyClusters():Void {
         UnicodePunctuationBoundaryResolverCoverageSupport.start("resolveUnicodePunctuationBoundariesWithEmptyClusters");
         final r = UnicodePunctuationBoundaryResolver.resolveUnicodePunctuationBoundaries("", [], [], []);
-        TracedAssertions.assertEquals(0, r.forbiddenLineStartClusters.size());
+        Test.equals(0, r.forbiddenLineStartClusters.size());
     }
 
     @:test public static function resolveUnicodePunctuationBoundariesWithAllCjkText():Result<Bool, TiqianError> {
@@ -273,7 +275,7 @@ class UnicodePunctuationBoundaryResolverCoverageTest {
         final text = "\u4E2D\u6587\u6587\u6587";
         final r = UnicodePunctuationBoundaryResolver.resolveUnicodePunctuationBoundaries(text,
             ResultTools.propagate(UnicodePunctuationBoundaryResolverCoverageSupport.cjkClusters(text)), UnicodePunctuationBoundaryResolverCoverageSupport.cjkRoles(text), []);
-        TracedAssertions.assertEquals(0, r.decisions.length);
+        Test.equals(0, r.decisions.length);
     
         return Ok(true);
     }
@@ -288,7 +290,7 @@ class UnicodePunctuationBoundaryResolverCoverageTest {
         ];
         final r = UnicodePunctuationBoundaryResolver.resolveUnicodePunctuationBoundaries(text, c,
             UnicodePunctuationBoundaryResolverCoverageSupport.cjkRoles(text), []);
-        TracedAssertions.assertTrue(r.forbiddenLineStartClusters.size() > 0);
+        Test.ok(r.forbiddenLineStartClusters.size() > 0);
     
         return Ok(true);
     }
@@ -298,7 +300,7 @@ class UnicodePunctuationBoundaryResolverCoverageTest {
         final text = "\u4E2D\u3002\u4E2D";
         final r = UnicodePunctuationBoundaryResolver.resolveUnicodePunctuationBoundaries(text,
             ResultTools.propagate(UnicodePunctuationBoundaryResolverCoverageSupport.cjkClusters(text)), UnicodePunctuationBoundaryResolverCoverageSupport.cjkRoles(text), []);
-        TracedAssertions.assertTrue(r.forbiddenLineStartClusters.size() > 0);
+        Test.ok(r.forbiddenLineStartClusters.size() > 0);
     
         return Ok(true);
     }
@@ -315,7 +317,7 @@ class UnicodePunctuationBoundaryResolverCoverageTest {
                 f = true;
             i++;
         }
-        TracedAssertions.assertTrue(f);
+        Test.ok(f);
     
         return Ok(true);
     }
@@ -337,7 +339,7 @@ class UnicodePunctuationBoundaryResolverCoverageTest {
                 f = true;
             i++;
         }
-        TracedAssertions.assertTrue(f);
+        Test.ok(f);
     
         return Ok(true);
     }
@@ -356,7 +358,7 @@ class UnicodePunctuationBoundaryResolverCoverageTest {
             }
             i++;
         }
-        TracedAssertions.assertEqualsRendered("-", hit == null ? "-" : Std.string(hit));
+        Test.equals("-", hit == null ? "-" : Std.string(hit));
     
         return Ok(true);
     }
@@ -366,7 +368,7 @@ class UnicodePunctuationBoundaryResolverCoverageTest {
         final text = "\u4E2D\u3002";
         final r = UnicodePunctuationBoundaryResolver.resolveUnicodePunctuationBoundaries(text,
             ResultTools.propagate(UnicodePunctuationBoundaryResolverCoverageSupport.cjkClusters(text)), UnicodePunctuationBoundaryResolverCoverageSupport.cjkRoles(text), []);
-        TracedAssertions.assertTrue(r.forbiddenLineStartClusters.size() > 0);
+        Test.ok(r.forbiddenLineStartClusters.size() > 0);
     
         return Ok(true);
     }
@@ -381,7 +383,7 @@ class UnicodePunctuationBoundaryResolverCoverageTest {
         ];
         final roles:Array<FontRole> = [FontRole.WesternText, FontRole.CjkPunctuation, FontRole.WesternText];
         final r = UnicodePunctuationBoundaryResolver.resolveUnicodePunctuationBoundaries(text, c, roles, []);
-        TracedAssertions.assertEquals(0, r.forbiddenLineStartClusters.size());
+        Test.equals(0, r.forbiddenLineStartClusters.size());
     
         return Ok(true);
     }
@@ -402,7 +404,7 @@ class UnicodePunctuationBoundaryResolverCoverageTest {
             FontRole.WesternText
         ];
         final r = UnicodePunctuationBoundaryResolver.resolveUnicodePunctuationBoundaries(text, c, roles, []);
-        TracedAssertions.assertEquals(0, r.forbiddenLineStartClusters.size());
+        Test.equals(0, r.forbiddenLineStartClusters.size());
     
         return Ok(true);
     }
@@ -421,8 +423,8 @@ class UnicodePunctuationBoundaryResolverCoverageTest {
             }
             i++;
         }
-        TracedAssertions.assertNotNullRendered(hit != null, hit == null ? "null" : Std.string(hit));
-        TracedAssertions.assertEqualsString("Uax14WesternPunctuationBoundary:LB15d", hit == null ? "" : hit.reason);
+        Test.ok(hit != null);
+        Test.equals("Uax14WesternPunctuationBoundary:LB15d", hit == null ? "" : hit.reason);
     
         return Ok(true);
     }
@@ -438,7 +440,7 @@ class UnicodePunctuationBoundaryResolverCoverageTest {
         final r = ResultTools.propagate(UnicodePunctuationBoundaryResolver.resolveAttachedInlineInterCharBoundaries(text,
             ResultTools.propagate(UnicodePunctuationBoundaryResolverCoverageSupport.cjkClusters(text)), UnicodePunctuationBoundaryResolverCoverageSupport.cjkRoles(text), e,
             SortedSet.builder().build(), a));
-        TracedAssertions.assertEquals(0, r.virtualBoundaryAfterClusters.size());
+        Test.equals(0, r.virtualBoundaryAfterClusters.size());
     
         return Ok(true);
     }
@@ -457,7 +459,7 @@ class UnicodePunctuationBoundaryResolverCoverageTest {
         ];
         final a:Array<InlineAttachment> = [InlineAttachment.None, InlineAttachment.None];
         final r = ResultTools.propagate(UnicodePunctuationBoundaryResolver.resolveAttachedInlineInterCharBoundaries(text, c, roles, e, SortedSet.builder().build(), a));
-        TracedAssertions.assertEquals(0, r.virtualBoundaryAfterClusters.size());
+        Test.equals(0, r.virtualBoundaryAfterClusters.size());
     
         return Ok(true);
     }
@@ -476,7 +478,7 @@ class UnicodePunctuationBoundaryResolverCoverageTest {
         ];
         final a:Array<InlineAttachment> = [InlineAttachment.None, InlineAttachment.None];
         final r = ResultTools.propagate(UnicodePunctuationBoundaryResolver.resolveAttachedInlineInterCharBoundaries(text, c, roles, e, SortedSet.builder().build(), a));
-        TracedAssertions.assertEquals(0, r.ordinaryWesternBoundaryAfterClusters.size());
+        Test.equals(0, r.ordinaryWesternBoundaryAfterClusters.size());
     
         return Ok(true);
     }
@@ -488,8 +490,7 @@ class UnicodePunctuationBoundaryResolverCoverageTest {
             new EastAsianSpacingEdges(EastAsianSpacingValue.Wide, EastAsianSpacingValue.Wide, false)
         ];
         final a:Array<InlineAttachment> = [InlineAttachment.None];
-        TracedAssertions.assertFailsWith(null,
-            () -> UnicodePunctuationBoundaryResolver.resolveAttachedInlineInterCharBoundaries("ab", c, [FontRole.WesternText, FontRole.WesternText], e,
+        Test.expectErr(UnicodePunctuationBoundaryResolver.resolveAttachedInlineInterCharBoundaries("ab", c, [FontRole.WesternText, FontRole.WesternText], e,
                 SortedSet.builder().build(), a));
     
         return Ok(true);
@@ -503,8 +504,7 @@ class UnicodePunctuationBoundaryResolverCoverageTest {
             new EastAsianSpacingEdges(EastAsianSpacingValue.Wide, EastAsianSpacingValue.Wide, false),
             new EastAsianSpacingEdges(EastAsianSpacingValue.Wide, EastAsianSpacingValue.Wide, false)
         ];
-        TracedAssertions.assertFailsWith(null,
-            () -> UnicodePunctuationBoundaryResolver.resolveAttachedInlineInterCharBoundaries(text, c,
+        Test.expectErr(UnicodePunctuationBoundaryResolver.resolveAttachedInlineInterCharBoundaries(text, c,
                 UnicodePunctuationBoundaryResolverCoverageSupport.latinRoles(text), e, SortedSet.builder().build(), [InlineAttachment.None]));
     
         return Ok(true);
@@ -526,7 +526,7 @@ class UnicodePunctuationBoundaryResolverCoverageTest {
         ];
         final a:Array<InlineAttachment> = [InlineAttachment.None, InlineAttachment.Previous, InlineAttachment.None];
         final r = ResultTools.propagate(UnicodePunctuationBoundaryResolver.resolveAttachedInlineInterCharBoundaries(text, c, roles, e, SortedSet.builder().build(), a));
-        TracedAssertions.assertTrue(r.virtualBoundaryAfterClusters.size() > 0);
+        Test.ok(r.virtualBoundaryAfterClusters.size() > 0);
     
         return Ok(true);
     }
@@ -541,7 +541,7 @@ class UnicodePunctuationBoundaryResolverCoverageTest {
         ];
         final r = UnicodePunctuationBoundaryResolver.resolveUnicodePunctuationBoundaries(text, c,
             UnicodePunctuationBoundaryResolverCoverageSupport.latinRoles(text), []);
-        TracedAssertions.assertTrue(r.forbiddenLineStartClusters.size() == 0);
+        Test.ok(r.forbiddenLineStartClusters.size() == 0);
     
         return Ok(true);
     }
@@ -562,7 +562,7 @@ class UnicodePunctuationBoundaryResolverCoverageTest {
         ];
         final a:Array<InlineAttachment> = [InlineAttachment.None, InlineAttachment.Previous, InlineAttachment.None];
         final r = ResultTools.propagate(UnicodePunctuationBoundaryResolver.resolveAttachedInlineInterCharBoundaries(text, c, roles, e, SortedSet.builder().build(), a));
-        TracedAssertions.assertTrue(r.virtualBoundaryAfterClusters.size() > 0);
+        Test.ok(r.virtualBoundaryAfterClusters.size() > 0);
     
         return Ok(true);
     }
@@ -583,7 +583,7 @@ class UnicodePunctuationBoundaryResolverCoverageTest {
         ];
         final a:Array<InlineAttachment> = [InlineAttachment.None, InlineAttachment.Previous, InlineAttachment.None];
         final r = ResultTools.propagate(UnicodePunctuationBoundaryResolver.resolveAttachedInlineInterCharBoundaries(text, c, roles, e, SortedSet.builder().build(), a));
-        TracedAssertions.assertTrue(r.virtualBoundaryAfterClusters.size() > 0);
+        Test.ok(r.virtualBoundaryAfterClusters.size() > 0);
     
         return Ok(true);
     }
@@ -596,7 +596,7 @@ class UnicodePunctuationBoundaryResolverCoverageTest {
             new Cluster(ResultTools.propagate(TextRange.create(1, 2)), "\uFF0C", "cjk", 16.0)
         ];
         final r = UnicodePunctuationBoundaryResolver.resolveUnicodePunctuationBoundaries(text, c, [FontRole.WesternText, FontRole.WesternText], []);
-        TracedAssertions.assertTrue(r.forbiddenLineStartClusters.size() > 0);
+        Test.ok(r.forbiddenLineStartClusters.size() > 0);
     
         return Ok(true);
     }
@@ -617,7 +617,7 @@ class UnicodePunctuationBoundaryResolverCoverageTest {
             FontRole.WesternText
         ];
         final r = UnicodePunctuationBoundaryResolver.resolveUnicodePunctuationBoundaries(text, c, roles, []);
-        TracedAssertions.assertTrue(r.forbiddenLineStartClusters.size() > 0);
+        Test.ok(r.forbiddenLineStartClusters.size() > 0);
     
         return Ok(true);
     }
@@ -634,7 +634,7 @@ class UnicodePunctuationBoundaryResolverCoverageTest {
                 f = true;
             i++;
         }
-        TracedAssertions.assertTrue(f);
+        Test.ok(f);
     
         return Ok(true);
     }
@@ -651,7 +651,7 @@ class UnicodePunctuationBoundaryResolverCoverageTest {
                 f = true;
             i++;
         }
-        TracedAssertions.assertTrue(f);
+        Test.ok(f);
     
         return Ok(true);
     }
@@ -668,7 +668,7 @@ class UnicodePunctuationBoundaryResolverCoverageTest {
                 f = true;
             i++;
         }
-        TracedAssertions.assertTrue(f);
+        Test.ok(f);
     
         return Ok(true);
     }
@@ -678,7 +678,7 @@ class UnicodePunctuationBoundaryResolverCoverageTest {
         final text = "it\u2019s";
         final r = UnicodePunctuationBoundaryResolver.resolveUnicodePunctuationBoundaries(text,
             ResultTools.propagate(UnicodePunctuationBoundaryResolverCoverageSupport.latinClusters(text)), UnicodePunctuationBoundaryResolverCoverageSupport.latinRoles(text), []);
-        TracedAssertions.assertEquals(0, r.forbiddenLineStartClusters.size());
+        Test.equals(0, r.forbiddenLineStartClusters.size());
     
         return Ok(true);
     }
@@ -688,7 +688,7 @@ class UnicodePunctuationBoundaryResolverCoverageTest {
         final text = "caf\u00E9";
         final r = UnicodePunctuationBoundaryResolver.resolveUnicodePunctuationBoundaries(text,
             ResultTools.propagate(UnicodePunctuationBoundaryResolverCoverageSupport.latinClusters(text)), UnicodePunctuationBoundaryResolverCoverageSupport.latinRoles(text), []);
-        TracedAssertions.assertEquals(0, r.decisions.length);
+        Test.equals(0, r.decisions.length);
     
         return Ok(true);
     }
@@ -705,7 +705,7 @@ class UnicodePunctuationBoundaryResolverCoverageTest {
                 f = true;
             i++;
         }
-        TracedAssertions.assertTrue(f);
+        Test.ok(f);
     
         return Ok(true);
     }
@@ -722,7 +722,7 @@ class UnicodePunctuationBoundaryResolverCoverageTest {
                 f = true;
             i++;
         }
-        TracedAssertions.assertTrue(f);
+        Test.ok(f);
     
         return Ok(true);
     }
@@ -732,7 +732,7 @@ class UnicodePunctuationBoundaryResolverCoverageTest {
         final text = "\n\u201C";
         final r = UnicodePunctuationBoundaryResolver.resolveUnicodePunctuationBoundaries(text,
             ResultTools.propagate(UnicodePunctuationBoundaryResolverCoverageSupport.latinClusters(text)), UnicodePunctuationBoundaryResolverCoverageSupport.latinRoles(text), []);
-        TracedAssertions.assertEquals(0, r.forbiddenLineStartClusters.size());
+        Test.equals(0, r.forbiddenLineStartClusters.size());
     
         return Ok(true);
     }
@@ -742,7 +742,7 @@ class UnicodePunctuationBoundaryResolverCoverageTest {
         final text = "a\u201D\u4E2D";
         final r = UnicodePunctuationBoundaryResolver.resolveUnicodePunctuationBoundaries(text,
             ResultTools.propagate(UnicodePunctuationBoundaryResolverCoverageSupport.latinClusters(text)), UnicodePunctuationBoundaryResolverCoverageSupport.latinRoles(text), []);
-        TracedAssertions.assertTrue(r.unbreakableRanges.length > 0);
+        Test.ok(r.unbreakableRanges.length > 0);
     
         return Ok(true);
     }
@@ -752,7 +752,7 @@ class UnicodePunctuationBoundaryResolverCoverageTest {
         final text = "\u4E2D\u201D";
         final r = UnicodePunctuationBoundaryResolver.resolveUnicodePunctuationBoundaries(text,
             ResultTools.propagate(UnicodePunctuationBoundaryResolverCoverageSupport.cjkClusters(text)), UnicodePunctuationBoundaryResolverCoverageSupport.cjkRoles(text), []);
-        TracedAssertions.assertTrue(r.unbreakableRanges.length > 0);
+        Test.ok(r.unbreakableRanges.length > 0);
     
         return Ok(true);
     }
@@ -762,7 +762,7 @@ class UnicodePunctuationBoundaryResolverCoverageTest {
         final text = "\u4E2D\uFF09";
         final r = UnicodePunctuationBoundaryResolver.resolveUnicodePunctuationBoundaries(text,
             ResultTools.propagate(UnicodePunctuationBoundaryResolverCoverageSupport.cjkClusters(text)), UnicodePunctuationBoundaryResolverCoverageSupport.cjkRoles(text), []);
-        TracedAssertions.assertTrue(r.forbiddenLineStartClusters.size() > 0);
+        Test.ok(r.forbiddenLineStartClusters.size() > 0);
     
         return Ok(true);
     }
@@ -772,7 +772,7 @@ class UnicodePunctuationBoundaryResolverCoverageTest {
         final text = "\u4E2D\uFF01";
         final r = UnicodePunctuationBoundaryResolver.resolveUnicodePunctuationBoundaries(text,
             ResultTools.propagate(UnicodePunctuationBoundaryResolverCoverageSupport.cjkClusters(text)), UnicodePunctuationBoundaryResolverCoverageSupport.cjkRoles(text), []);
-        TracedAssertions.assertTrue(r.forbiddenLineStartClusters.size() > 0);
+        Test.ok(r.forbiddenLineStartClusters.size() > 0);
     
         return Ok(true);
     }
@@ -789,7 +789,7 @@ class UnicodePunctuationBoundaryResolverCoverageTest {
                 f = true;
             i++;
         }
-        TracedAssertions.assertTrue(f);
+        Test.ok(f);
     
         return Ok(true);
     }
@@ -809,8 +809,8 @@ class UnicodePunctuationBoundaryResolverCoverageTest {
             }
             i++;
         }
-        TracedAssertions.assertNotNullRendered(hit != null, hit == null ? "null" : Std.string(hit));
-        TracedAssertions.assertTrue(hit != null && hit.reason.indexOf("LB15d") >= 0);
+        Test.ok(hit != null);
+        Test.ok(hit != null && hit.reason.indexOf("LB15d") >= 0);
     
         return Ok(true);
     }
@@ -820,7 +820,7 @@ class UnicodePunctuationBoundaryResolverCoverageTest {
         final text = "\u4E2D\u3001";
         final r = UnicodePunctuationBoundaryResolver.resolveUnicodePunctuationBoundaries(text,
             ResultTools.propagate(UnicodePunctuationBoundaryResolverCoverageSupport.cjkClusters(text)), UnicodePunctuationBoundaryResolverCoverageSupport.cjkRoles(text), []);
-        TracedAssertions.assertTrue(r.forbiddenLineStartClusters.size() > 0);
+        Test.ok(r.forbiddenLineStartClusters.size() > 0);
     
         return Ok(true);
     }
@@ -841,7 +841,7 @@ class UnicodePunctuationBoundaryResolverCoverageTest {
         ];
         final a:Array<InlineAttachment> = [InlineAttachment.None, InlineAttachment.Previous, InlineAttachment.None];
         final r = ResultTools.propagate(UnicodePunctuationBoundaryResolver.resolveAttachedInlineInterCharBoundaries(text, c, roles, e, SortedSet.builder().build(), a));
-        TracedAssertions.assertTrue(r.virtualSinoWesternBoundaryAfterClusters.size() > 0);
+        Test.ok(r.virtualSinoWesternBoundaryAfterClusters.size() > 0);
     
         return Ok(true);
     }
@@ -851,7 +851,7 @@ class UnicodePunctuationBoundaryResolverCoverageTest {
         final text = "\u4E2D\u201D";
         final r = UnicodePunctuationBoundaryResolver.resolveUnicodePunctuationBoundaries(text,
             ResultTools.propagate(UnicodePunctuationBoundaryResolverCoverageSupport.cjkClusters(text)), UnicodePunctuationBoundaryResolverCoverageSupport.cjkRoles(text), []);
-        TracedAssertions.assertTrue(r.decisions.length > 0);
+        Test.ok(r.decisions.length > 0);
     
         return Ok(true);
     }
@@ -864,7 +864,7 @@ class UnicodePunctuationBoundaryResolverCoverageTest {
             new Cluster(ResultTools.propagate(TextRange.create(0, 1)), "\u4E2D", "cjk", 16.0)
         ];
         final r = UnicodePunctuationBoundaryResolver.resolveUnicodePunctuationBoundaries(text, c, [FontRole.CjkText, FontRole.CjkText], []);
-        TracedAssertions.assertEquals(0, r.decisions.length);
+        Test.equals(0, r.decisions.length);
     
         return Ok(true);
     }
@@ -874,7 +874,7 @@ class UnicodePunctuationBoundaryResolverCoverageTest {
         final text = "\u4E2D";
         final r = UnicodePunctuationBoundaryResolver.resolveUnicodePunctuationBoundaries(text,
             ResultTools.propagate(UnicodePunctuationBoundaryResolverCoverageSupport.cjkClusters(text)), UnicodePunctuationBoundaryResolverCoverageSupport.cjkRoles(text), []);
-        TracedAssertions.assertEquals(0, r.decisions.length);
+        Test.equals(0, r.decisions.length);
     
         return Ok(true);
     }
@@ -891,7 +891,7 @@ class UnicodePunctuationBoundaryResolverCoverageTest {
                 f = true;
             i++;
         }
-        TracedAssertions.assertTrue(f);
+        Test.ok(f);
     
         return Ok(true);
     }
@@ -901,7 +901,7 @@ class UnicodePunctuationBoundaryResolverCoverageTest {
         final text = "\r\u201C";
         final r = UnicodePunctuationBoundaryResolver.resolveUnicodePunctuationBoundaries(text,
             ResultTools.propagate(UnicodePunctuationBoundaryResolverCoverageSupport.latinClusters(text)), UnicodePunctuationBoundaryResolverCoverageSupport.latinRoles(text), []);
-        TracedAssertions.assertEquals(0, r.forbiddenLineStartClusters.size());
+        Test.equals(0, r.forbiddenLineStartClusters.size());
     
         return Ok(true);
     }
@@ -911,7 +911,7 @@ class UnicodePunctuationBoundaryResolverCoverageTest {
         final text = "\u200B\u201C";
         final r = UnicodePunctuationBoundaryResolver.resolveUnicodePunctuationBoundaries(text,
             ResultTools.propagate(UnicodePunctuationBoundaryResolverCoverageSupport.latinClusters(text)), UnicodePunctuationBoundaryResolverCoverageSupport.latinRoles(text), []);
-        TracedAssertions.assertEquals(0, r.forbiddenLineStartClusters.size());
+        Test.equals(0, r.forbiddenLineStartClusters.size());
     
         return Ok(true);
     }
@@ -932,7 +932,7 @@ class UnicodePunctuationBoundaryResolverCoverageTest {
             FontRole.WesternText
         ];
         final r = UnicodePunctuationBoundaryResolver.resolveUnicodePunctuationBoundaries(text, c, roles, []);
-        TracedAssertions.assertEquals(0, r.forbiddenLineStartClusters.size());
+        Test.equals(0, r.forbiddenLineStartClusters.size());
     
         return Ok(true);
     }
@@ -948,7 +948,7 @@ class UnicodePunctuationBoundaryResolverCoverageTest {
         ];
         final roles:Array<FontRole> = [FontRole.WesternText, FontRole.WesternText, FontRole.WesternText, FontRole.WesternText];
         final r = UnicodePunctuationBoundaryResolver.resolveUnicodePunctuationBoundaries(text, c, roles, []);
-        TracedAssertions.assertTrue(r.decisions.length > 0 || r.forbiddenLineStartClusters.size() > 0);
+        Test.ok(r.decisions.length > 0 || r.forbiddenLineStartClusters.size() > 0);
     
         return Ok(true);
     }
@@ -958,7 +958,7 @@ class UnicodePunctuationBoundaryResolverCoverageTest {
         final text = "\n\uFF08";
         final r = UnicodePunctuationBoundaryResolver.resolveUnicodePunctuationBoundaries(text,
             ResultTools.propagate(UnicodePunctuationBoundaryResolverCoverageSupport.latinClusters(text)), UnicodePunctuationBoundaryResolverCoverageSupport.latinRoles(text), []);
-        TracedAssertions.assertTrue(r.forbiddenLineStartClusters.size() == 0);
+        Test.ok(r.forbiddenLineStartClusters.size() == 0);
     
         return Ok(true);
     }
@@ -968,7 +968,7 @@ class UnicodePunctuationBoundaryResolverCoverageTest {
         final text = "\u201D\n";
         final r = UnicodePunctuationBoundaryResolver.resolveUnicodePunctuationBoundaries(text,
             ResultTools.propagate(UnicodePunctuationBoundaryResolverCoverageSupport.latinClusters(text)), UnicodePunctuationBoundaryResolverCoverageSupport.latinRoles(text), []);
-        TracedAssertions.assertTrue(r.unbreakableRanges.length == 0);
+        Test.ok(r.unbreakableRanges.length == 0);
     
         return Ok(true);
     }
@@ -978,7 +978,7 @@ class UnicodePunctuationBoundaryResolverCoverageTest {
         final text = UnicodePunctuationBoundaryResolverCoverageSupport.surrogate([0xD83D, 0xDE00]);
         final c:Array<Cluster> = [new Cluster(ResultTools.propagate(TextRange.create(0, 2)), text, "latin", 8.0)];
         final r = UnicodePunctuationBoundaryResolver.resolveUnicodePunctuationBoundaries(text, c, [FontRole.WesternText], []);
-        TracedAssertions.assertEquals(0, r.decisions.length);
+        Test.equals(0, r.decisions.length);
     
         return Ok(true);
     }
@@ -988,7 +988,7 @@ class UnicodePunctuationBoundaryResolverCoverageTest {
         final text = "\n\u201C\n";
         final r = UnicodePunctuationBoundaryResolver.resolveUnicodePunctuationBoundaries(text,
             ResultTools.propagate(UnicodePunctuationBoundaryResolverCoverageSupport.latinClusters(text)), UnicodePunctuationBoundaryResolverCoverageSupport.latinRoles(text), []);
-        TracedAssertions.assertTrue(r.decisions.length > 0);
+        Test.ok(r.decisions.length > 0);
     
         return Ok(true);
     }
@@ -1009,7 +1009,7 @@ class UnicodePunctuationBoundaryResolverCoverageTest {
         ];
         final result = ResultTools.propagate(UnicodePunctuationBoundaryResolver.resolveAttachedInlineInterCharBoundaries(text, clusters, roles, edges, SortedSet.builder().build(),
             [InlineAttachment.None, InlineAttachment.Previous, InlineAttachment.None]));
-        TracedAssertions.assertTrue(result.virtualBoundaryAfterClusters.size() > 0);
+        Test.ok(result.virtualBoundaryAfterClusters.size() > 0);
     
         return Ok(true);
     }
@@ -1019,7 +1019,7 @@ class UnicodePunctuationBoundaryResolverCoverageTest {
         final text = " \u201C";
         final result = UnicodePunctuationBoundaryResolver.resolveUnicodePunctuationBoundaries(text,
             ResultTools.propagate(UnicodePunctuationBoundaryResolverCoverageSupport.latinClusters(text)), UnicodePunctuationBoundaryResolverCoverageSupport.latinRoles(text), []);
-        TracedAssertions.assertEquals(0, result.forbiddenLineStartClusters.size());
+        Test.equals(0, result.forbiddenLineStartClusters.size());
     
         return Ok(true);
     }
@@ -1029,7 +1029,7 @@ class UnicodePunctuationBoundaryResolverCoverageTest {
         final text = " \u0041\u201C";
         final result = UnicodePunctuationBoundaryResolver.resolveUnicodePunctuationBoundaries(text,
             ResultTools.propagate(UnicodePunctuationBoundaryResolverCoverageSupport.latinClusters(text)), UnicodePunctuationBoundaryResolverCoverageSupport.latinRoles(text), []);
-        TracedAssertions.assertTrue(result.decisions.length > 0 || result.forbiddenLineStartClusters.size() > 0);
+        Test.ok(result.decisions.length > 0 || result.forbiddenLineStartClusters.size() > 0);
     
         return Ok(true);
     }
@@ -1039,7 +1039,7 @@ class UnicodePunctuationBoundaryResolverCoverageTest {
         final text = "\u201C";
         final clusters:Array<Cluster> = [new Cluster(ResultTools.propagate(TextRange.create(0, 1)), "\u201C", "latin", 16.0)];
         final result = UnicodePunctuationBoundaryResolver.resolveUnicodePunctuationBoundaries(text, clusters, [FontRole.WesternText], []);
-        TracedAssertions.assertTrue(result.decisions.length > 0
+        Test.ok(result.decisions.length > 0
             || result.forbiddenLineStartClusters.size() > 0
             || result.unbreakableRanges.length > 0);
     
@@ -1051,7 +1051,7 @@ class UnicodePunctuationBoundaryResolverCoverageTest {
         final text = "a\u201Db";
         final result = UnicodePunctuationBoundaryResolver.resolveUnicodePunctuationBoundaries(text,
             ResultTools.propagate(UnicodePunctuationBoundaryResolverCoverageSupport.latinClusters(text)), UnicodePunctuationBoundaryResolverCoverageSupport.latinRoles(text), []);
-        TracedAssertions.assertTrue(result.forbiddenLineStartClusters.size() > 0 || result.unbreakableRanges.length > 0);
+        Test.ok(result.forbiddenLineStartClusters.size() > 0 || result.unbreakableRanges.length > 0);
     
         return Ok(true);
     }
@@ -1064,7 +1064,7 @@ class UnicodePunctuationBoundaryResolverCoverageTest {
             new Cluster(ResultTools.propagate(TextRange.create(1, 3)), UnicodePunctuationBoundaryResolverCoverageSupport.surrogate([0xD83D, 0xDE00]), "emoji", 16.0)
         ];
         final result = UnicodePunctuationBoundaryResolver.resolveUnicodePunctuationBoundaries(text, clusters, [FontRole.WesternText, FontRole.Emoji], []);
-        TracedAssertions.assertTrue(result.decisions.length > 0 || result.forbiddenLineStartClusters.size() > 0);
+        Test.ok(result.decisions.length > 0 || result.forbiddenLineStartClusters.size() > 0);
     
         return Ok(true);
     }
@@ -1074,7 +1074,7 @@ class UnicodePunctuationBoundaryResolverCoverageTest {
         final text = "\r\u201C";
         final result = UnicodePunctuationBoundaryResolver.resolveUnicodePunctuationBoundaries(text,
             ResultTools.propagate(UnicodePunctuationBoundaryResolverCoverageSupport.latinClusters(text)), UnicodePunctuationBoundaryResolverCoverageSupport.latinRoles(text), []);
-        TracedAssertions.assertEquals(0, result.forbiddenLineStartClusters.size());
+        Test.equals(0, result.forbiddenLineStartClusters.size());
     
         return Ok(true);
     }
@@ -1087,7 +1087,7 @@ class UnicodePunctuationBoundaryResolverCoverageTest {
             new Cluster(ResultTools.propagate(TextRange.create(2, 3)), "\u201D", "latin", 16.0)
         ];
         final result = UnicodePunctuationBoundaryResolver.resolveUnicodePunctuationBoundaries(text, clusters, [FontRole.Emoji, FontRole.WesternText], []);
-        TracedAssertions.assertTrue(result.decisions.length > 0 || result.forbiddenLineStartClusters.size() > 0);
+        Test.ok(result.decisions.length > 0 || result.forbiddenLineStartClusters.size() > 0);
     
         return Ok(true);
     }
@@ -1100,7 +1100,7 @@ class UnicodePunctuationBoundaryResolverCoverageTest {
             new Cluster(ResultTools.propagate(TextRange.create(2, 3)), "\u201C", "latin", 16.0)
         ];
         final result = UnicodePunctuationBoundaryResolver.resolveUnicodePunctuationBoundaries(text, clusters, [FontRole.Emoji, FontRole.WesternText], []);
-        TracedAssertions.assertTrue(result.decisions.length > 0 || result.forbiddenLineStartClusters.size() > 0);
+        Test.ok(result.decisions.length > 0 || result.forbiddenLineStartClusters.size() > 0);
     
         return Ok(true);
     }
@@ -1108,7 +1108,7 @@ class UnicodePunctuationBoundaryResolverCoverageTest {
     @:test public static function resolveAttachedInlineVirtualBoundariesAtStart():Void {
         UnicodePunctuationBoundaryResolverCoverageSupport.start("resolveAttachedInlineVirtualBoundariesAtStart");
         final result = UnicodePunctuationBoundaryResolver.resolveAttachedInlineVirtualBoundaries([InlineAttachment.Previous, InlineAttachment.None]);
-        TracedAssertions.assertEquals(0, result.length);
+        Test.equals(0, result.length);
     }
 
     @:test public static function resolveAttachedInlineInterCharBoundariesRequiresMatchingEdgesSize():Result<Bool, TiqianError> {
@@ -1118,8 +1118,7 @@ class UnicodePunctuationBoundaryResolverCoverageTest {
             new EastAsianSpacingEdges(EastAsianSpacingValue.Wide, EastAsianSpacingValue.Wide, false),
             new EastAsianSpacingEdges(EastAsianSpacingValue.Wide, EastAsianSpacingValue.Wide, false)
         ];
-        TracedAssertions.assertFailsWith(null,
-            () -> UnicodePunctuationBoundaryResolver.resolveAttachedInlineInterCharBoundaries("a", clusters, [FontRole.WesternText], edges,
+        Test.expectErr(UnicodePunctuationBoundaryResolver.resolveAttachedInlineInterCharBoundaries("a", clusters, [FontRole.WesternText], edges,
                 SortedSet.builder().build(), [InlineAttachment.None]));
     
         return Ok(true);
@@ -1141,7 +1140,7 @@ class UnicodePunctuationBoundaryResolverCoverageTest {
         final result = ResultTools.propagate(UnicodePunctuationBoundaryResolver.resolveAttachedInlineInterCharBoundaries(text, clusters,
             [FontRole.CjkPunctuation, FontRole.CjkText, FontRole.WesternText], edges, SortedSet.builder().build(),
             [InlineAttachment.None, InlineAttachment.Previous, InlineAttachment.None]));
-        TracedAssertions.assertEquals(0, result.virtualBoundaryAfterClusters.size());
+        Test.equals(0, result.virtualBoundaryAfterClusters.size());
     
         return Ok(true);
     }
@@ -1162,7 +1161,7 @@ class UnicodePunctuationBoundaryResolverCoverageTest {
         final result = ResultTools.propagate(UnicodePunctuationBoundaryResolver.resolveAttachedInlineInterCharBoundaries(text, clusters,
             [FontRole.WesternText, FontRole.WesternText, FontRole.WesternText], edges, SortedSet.builder().build(),
             [InlineAttachment.None, InlineAttachment.Previous, InlineAttachment.None]));
-        TracedAssertions.assertEquals(0, result.virtualBoundaryAfterClusters.size());
+        Test.equals(0, result.virtualBoundaryAfterClusters.size());
     
         return Ok(true);
     }
@@ -1183,7 +1182,7 @@ class UnicodePunctuationBoundaryResolverCoverageTest {
         final result = ResultTools.propagate(UnicodePunctuationBoundaryResolver.resolveAttachedInlineInterCharBoundaries(text, clusters,
             [FontRole.WesternText, FontRole.WesternText, FontRole.WesternText], edges, SortedSet.builder().build(),
             [InlineAttachment.None, InlineAttachment.Previous, InlineAttachment.None]));
-        TracedAssertions.assertEquals(0, result.virtualBoundaryAfterClusters.size());
+        Test.equals(0, result.virtualBoundaryAfterClusters.size());
     
         return Ok(true);
     }
@@ -1193,11 +1192,11 @@ class UnicodePunctuationBoundaryResolverCoverageTest {
         var t = " .5";
         var r = UnicodePunctuationBoundaryResolver.resolveUnicodePunctuationBoundaries(t, ResultTools.propagate(UnicodePunctuationBoundaryResolverCoverageSupport.latinClusters(t)),
             UnicodePunctuationBoundaryResolverCoverageSupport.latinRoles(t), []);
-        TracedAssertions.assertEquals(0, r.forbiddenLineStartClusters.size());
+        Test.equals(0, r.forbiddenLineStartClusters.size());
         t = " 1.5";
         r = UnicodePunctuationBoundaryResolver.resolveUnicodePunctuationBoundaries(t, ResultTools.propagate(UnicodePunctuationBoundaryResolverCoverageSupport.latinClusters(t)),
             UnicodePunctuationBoundaryResolverCoverageSupport.latinRoles(t), []);
-        TracedAssertions.assertTrue(r.forbiddenLineStartClusters.has(2));
+        Test.ok(r.forbiddenLineStartClusters.has(2));
         var found = false;
         var i = 0;
         while (i < r.decisions.length) {
@@ -1205,11 +1204,11 @@ class UnicodePunctuationBoundaryResolverCoverageTest {
                 found = true;
             i++;
         }
-        TracedAssertions.assertTrue(found);
+        Test.ok(found);
         t = ".5";
         r = UnicodePunctuationBoundaryResolver.resolveUnicodePunctuationBoundaries(t, ResultTools.propagate(UnicodePunctuationBoundaryResolverCoverageSupport.latinClusters(t)),
             UnicodePunctuationBoundaryResolverCoverageSupport.latinRoles(t), []);
-        TracedAssertions.assertEquals(0, r.forbiddenLineStartClusters.size());
+        Test.equals(0, r.forbiddenLineStartClusters.size());
     
         return Ok(true);
     }
@@ -1222,11 +1221,11 @@ class UnicodePunctuationBoundaryResolverCoverageTest {
             new Cluster(ResultTools.propagate(TextRange.create(0, 1)), ".", "latin", 8.0)
         ];
         var r = UnicodePunctuationBoundaryResolver.resolveUnicodePunctuationBoundaries(t, c, [FontRole.WesternText, FontRole.WesternText], []);
-        TracedAssertions.assertEquals(0, r.forbiddenLineStartClusters.size());
+        Test.equals(0, r.forbiddenLineStartClusters.size());
         t = "a .#";
         r = UnicodePunctuationBoundaryResolver.resolveUnicodePunctuationBoundaries(t, ResultTools.propagate(UnicodePunctuationBoundaryResolverCoverageSupport.latinClusters(t)),
             UnicodePunctuationBoundaryResolverCoverageSupport.latinRoles(t), []);
-        TracedAssertions.assertTrue(r.forbiddenLineStartClusters.has(2));
+        Test.ok(r.forbiddenLineStartClusters.has(2));
         var f = false;
         var i = 0;
         while (i < r.decisions.length) {
@@ -1234,11 +1233,11 @@ class UnicodePunctuationBoundaryResolverCoverageTest {
                 f = true;
             i++;
         }
-        TracedAssertions.assertTrue(f);
+        Test.ok(f);
         t = "a .a";
         r = UnicodePunctuationBoundaryResolver.resolveUnicodePunctuationBoundaries(t, ResultTools.propagate(UnicodePunctuationBoundaryResolverCoverageSupport.latinClusters(t)),
             UnicodePunctuationBoundaryResolverCoverageSupport.latinRoles(t), []);
-        TracedAssertions.assertTrue(r.forbiddenLineStartClusters.has(2));
+        Test.ok(r.forbiddenLineStartClusters.has(2));
         f = false;
         i = 0;
         while (i < r.decisions.length) {
@@ -1246,14 +1245,14 @@ class UnicodePunctuationBoundaryResolverCoverageTest {
                 f = true;
             i++;
         }
-        TracedAssertions.assertTrue(f);
+        Test.ok(f);
         t = " .5";
         c = [
             new Cluster(ResultTools.propagate(TextRange.create(0, 1)), " ", "latin", 8.0),
             new Cluster(ResultTools.propagate(TextRange.create(1, 3)), ".5", "latin", 16.0)
         ];
         r = UnicodePunctuationBoundaryResolver.resolveUnicodePunctuationBoundaries(t, c, [FontRole.WesternText, FontRole.WesternText], []);
-        TracedAssertions.assertEquals(0, r.forbiddenLineStartClusters.size());
+        Test.equals(0, r.forbiddenLineStartClusters.size());
     
         return Ok(true);
     }
@@ -1270,7 +1269,7 @@ class UnicodePunctuationBoundaryResolverCoverageTest {
                 f = true;
             i++;
         }
-        TracedAssertions.assertTrue(f);
+        Test.ok(f);
         t = " \u2019a";
         r = UnicodePunctuationBoundaryResolver.resolveUnicodePunctuationBoundaries(t, ResultTools.propagate(UnicodePunctuationBoundaryResolverCoverageSupport.latinClusters(t)),
             UnicodePunctuationBoundaryResolverCoverageSupport.latinRoles(t), []);
@@ -1281,11 +1280,11 @@ class UnicodePunctuationBoundaryResolverCoverageTest {
                 f = true;
             i++;
         }
-        TracedAssertions.assertTrue(f);
+        Test.ok(f);
         t = "\u00C0\u2019\u024F";
         r = UnicodePunctuationBoundaryResolver.resolveUnicodePunctuationBoundaries(t, ResultTools.propagate(UnicodePunctuationBoundaryResolverCoverageSupport.latinClusters(t)),
             UnicodePunctuationBoundaryResolverCoverageSupport.latinRoles(t), []);
-        TracedAssertions.assertEquals(0, r.forbiddenLineStartClusters.size());
+        Test.equals(0, r.forbiddenLineStartClusters.size());
         t = "\u00BF\u2019\u4E2D";
         r = UnicodePunctuationBoundaryResolver.resolveUnicodePunctuationBoundaries(t, ResultTools.propagate(UnicodePunctuationBoundaryResolverCoverageSupport.latinClusters(t)),
             [FontRole.WesternText, FontRole.WesternText, FontRole.CjkText], []);
@@ -1296,7 +1295,7 @@ class UnicodePunctuationBoundaryResolverCoverageTest {
                 f = true;
             i++;
         }
-        TracedAssertions.assertTrue(f);
+        Test.ok(f);
     
         return Ok(true);
     }
@@ -1320,7 +1319,7 @@ class UnicodePunctuationBoundaryResolverCoverageTest {
             ];
             final r = UnicodePunctuationBoundaryResolver.resolveUnicodePunctuationBoundaries(t, c,
                 [FontRole.WesternText, FontRole.WesternText, FontRole.WesternText], []);
-            TracedAssertions.assertTrue(r.forbiddenLineStartClusters.size() > 0
+            Test.ok(r.forbiddenLineStartClusters.size() > 0
                 || r.decisions.length > 0
                 || r.forbiddenLineEndClusters.size() > 0
                 || r.unbreakableRanges.length == 0
@@ -1343,7 +1342,7 @@ class UnicodePunctuationBoundaryResolverCoverageTest {
             ];
             final r = UnicodePunctuationBoundaryResolver.resolveUnicodePunctuationBoundaries(t, c,
                 [FontRole.WesternText, FontRole.WesternText, FontRole.WesternText], []);
-            TracedAssertions.assertEquals(0, r.forbiddenLineStartClusters.size());
+            Test.equals(0, r.forbiddenLineStartClusters.size());
             si++;
         }
         var t = " " + UnicodePunctuationBoundaryResolverCoverageSupport.surrogate([0xD83D, 0xDE00]) + ".5";
@@ -1353,15 +1352,15 @@ class UnicodePunctuationBoundaryResolverCoverageTest {
             new Cluster(ResultTools.propagate(TextRange.create(3, 5)), ".5", "latin", 16.0)
         ];
         var r = UnicodePunctuationBoundaryResolver.resolveUnicodePunctuationBoundaries(t, c, [FontRole.WesternText, FontRole.Emoji, FontRole.WesternText], []);
-        TracedAssertions.assertTrue(r.forbiddenLineStartClusters.has(2));
+        Test.ok(r.forbiddenLineStartClusters.has(2));
         t = "(\u200Ba";
         c = ResultTools.propagate(UnicodePunctuationBoundaryResolverCoverageSupport.latinClusters(t));
         r = UnicodePunctuationBoundaryResolver.resolveUnicodePunctuationBoundaries(t, c, UnicodePunctuationBoundaryResolverCoverageSupport.latinRoles(t), []);
-        TracedAssertions.assertTrue(r.forbiddenLineEndClusters.has(0));
+        Test.ok(r.forbiddenLineEndClusters.has(0));
         t = "(\na";
         c = ResultTools.propagate(UnicodePunctuationBoundaryResolverCoverageSupport.latinClusters(t));
         r = UnicodePunctuationBoundaryResolver.resolveUnicodePunctuationBoundaries(t, c, UnicodePunctuationBoundaryResolverCoverageSupport.latinRoles(t), []);
-        TracedAssertions.assertTrue(r.forbiddenLineEndClusters.has(0));
+        Test.ok(r.forbiddenLineEndClusters.has(0));
     
         return Ok(true);
     }
@@ -1371,7 +1370,7 @@ class UnicodePunctuationBoundaryResolverCoverageTest {
         final t = ".5";
         final r = UnicodePunctuationBoundaryResolver.resolveUnicodePunctuationBoundaries(t,
             ResultTools.propagate(UnicodePunctuationBoundaryResolverCoverageSupport.latinClusters(t)), UnicodePunctuationBoundaryResolverCoverageSupport.latinRoles(t), []);
-        TracedAssertions.assertEquals(0, r.forbiddenLineStartClusters.size());
+        Test.equals(0, r.forbiddenLineStartClusters.size());
     
         return Ok(true);
     }
@@ -1381,7 +1380,7 @@ class UnicodePunctuationBoundaryResolverCoverageTest {
         final t = "1\uFF0C2";
         final r = UnicodePunctuationBoundaryResolver.resolveUnicodePunctuationBoundaries(t,
             ResultTools.propagate(UnicodePunctuationBoundaryResolverCoverageSupport.latinClusters(t)), UnicodePunctuationBoundaryResolverCoverageSupport.latinRoles(t), []);
-        TracedAssertions.assertTrue(r.forbiddenLineStartClusters.size() > 0);
+        Test.ok(r.forbiddenLineStartClusters.size() > 0);
     
         return Ok(true);
     }
@@ -1391,7 +1390,7 @@ class UnicodePunctuationBoundaryResolverCoverageTest {
         final t = "a\uFF0C5";
         final r = UnicodePunctuationBoundaryResolver.resolveUnicodePunctuationBoundaries(t,
             ResultTools.propagate(UnicodePunctuationBoundaryResolverCoverageSupport.latinClusters(t)), UnicodePunctuationBoundaryResolverCoverageSupport.latinRoles(t), []);
-        TracedAssertions.assertTrue(r.forbiddenLineStartClusters.size() > 0);
+        Test.ok(r.forbiddenLineStartClusters.size() > 0);
     
         return Ok(true);
     }
@@ -1408,7 +1407,7 @@ class UnicodePunctuationBoundaryResolverCoverageTest {
                 f = true;
             i++;
         }
-        TracedAssertions.assertTrue(f);
+        Test.ok(f);
     
         return Ok(true);
     }
@@ -1418,7 +1417,7 @@ class UnicodePunctuationBoundaryResolverCoverageTest {
         final t = "a \u201D";
         final r = UnicodePunctuationBoundaryResolver.resolveUnicodePunctuationBoundaries(t,
             ResultTools.propagate(UnicodePunctuationBoundaryResolverCoverageSupport.latinClusters(t)), UnicodePunctuationBoundaryResolverCoverageSupport.latinRoles(t), []);
-        TracedAssertions.assertTrue(r.unbreakableRanges.length > 0);
+        Test.ok(r.unbreakableRanges.length > 0);
     
         return Ok(true);
     }
@@ -1431,7 +1430,7 @@ class UnicodePunctuationBoundaryResolverCoverageTest {
             new Cluster(ResultTools.propagate(TextRange.create(0, 1)), "\u201C", "latin", 16.0)
         ];
         final r = UnicodePunctuationBoundaryResolver.resolveUnicodePunctuationBoundaries(t, c, [FontRole.WesternText, FontRole.WesternText], []);
-        TracedAssertions.assertTrue(r.forbiddenLineEndClusters.size() > 0);
+        Test.ok(r.forbiddenLineEndClusters.size() > 0);
     
         return Ok(true);
     }
@@ -1445,7 +1444,7 @@ class UnicodePunctuationBoundaryResolverCoverageTest {
             new Cluster(ResultTools.propagate(TextRange.create(2, 3)), "\u4E2D", "cjk", 16.0)
         ];
         final r = UnicodePunctuationBoundaryResolver.resolveUnicodePunctuationBoundaries(t, c, [FontRole.WesternText, FontRole.WesternText, FontRole.CjkText], []);
-        TracedAssertions.assertTrue(r.unbreakableRanges.length > 0);
+        Test.ok(r.unbreakableRanges.length > 0);
     
         return Ok(true);
     }
@@ -1455,7 +1454,7 @@ class UnicodePunctuationBoundaryResolverCoverageTest {
         final t = "a\n\u201C";
         final r = UnicodePunctuationBoundaryResolver.resolveUnicodePunctuationBoundaries(t,
             ResultTools.propagate(UnicodePunctuationBoundaryResolverCoverageSupport.latinClusters(t)), UnicodePunctuationBoundaryResolverCoverageSupport.latinRoles(t), []);
-        TracedAssertions.assertTrue(r.forbiddenLineStartClusters.size() == 0);
+        Test.ok(r.forbiddenLineStartClusters.size() == 0);
     
         return Ok(true);
     }
@@ -1465,7 +1464,7 @@ class UnicodePunctuationBoundaryResolverCoverageTest {
         final t = "\u201C";
         final r = UnicodePunctuationBoundaryResolver.resolveUnicodePunctuationBoundaries(t,
             ResultTools.propagate(UnicodePunctuationBoundaryResolverCoverageSupport.latinClusters(t)), UnicodePunctuationBoundaryResolverCoverageSupport.latinRoles(t), []);
-        TracedAssertions.assertTrue(r.forbiddenLineEndClusters.size() > 0);
+        Test.ok(r.forbiddenLineEndClusters.size() > 0);
     
         return Ok(true);
     }
@@ -1475,7 +1474,7 @@ class UnicodePunctuationBoundaryResolverCoverageTest {
         final t = "a\u201C";
         final r = UnicodePunctuationBoundaryResolver.resolveUnicodePunctuationBoundaries(t,
             ResultTools.propagate(UnicodePunctuationBoundaryResolverCoverageSupport.latinClusters(t)), UnicodePunctuationBoundaryResolverCoverageSupport.latinRoles(t), []);
-        TracedAssertions.assertTrue(r.decisions.length > 0);
+        Test.ok(r.decisions.length > 0);
     
         return Ok(true);
     }
@@ -1488,7 +1487,7 @@ class UnicodePunctuationBoundaryResolverCoverageTest {
             new Cluster(ResultTools.propagate(TextRange.create(2, 3)), "\u201C", "latin", 16.0)
         ];
         final r = UnicodePunctuationBoundaryResolver.resolveUnicodePunctuationBoundaries(t, c, [FontRole.Emoji, FontRole.WesternText], []);
-        TracedAssertions.assertTrue(r.decisions.length > 0);
+        Test.ok(r.decisions.length > 0);
     
         return Ok(true);
     }
@@ -1501,7 +1500,7 @@ class UnicodePunctuationBoundaryResolverCoverageTest {
             new Cluster(ResultTools.propagate(TextRange.create(2, 3)), "\u201C", "latin", 16.0)
         ];
         final r = UnicodePunctuationBoundaryResolver.resolveUnicodePunctuationBoundaries(t, c, [FontRole.Emoji, FontRole.WesternText], []);
-        TracedAssertions.assertTrue(r.decisions.length > 0);
+        Test.ok(r.decisions.length > 0);
     
         return Ok(true);
     }
@@ -1511,7 +1510,7 @@ class UnicodePunctuationBoundaryResolverCoverageTest {
         final text = UnicodePunctuationBoundaryResolverCoverageSupport.surrogate([0xD83D, 0xDE00]);
         final c:Array<Cluster> = [new Cluster(ResultTools.propagate(TextRange.create(0, 2)), text, "emoji", 16.0)];
         final r = UnicodePunctuationBoundaryResolver.resolveUnicodePunctuationBoundaries(text, c, [FontRole.Emoji], []);
-        TracedAssertions.assertEquals(0, r.decisions.length);
+        Test.equals(0, r.decisions.length);
     
         return Ok(true);
     }
@@ -1524,7 +1523,7 @@ class UnicodePunctuationBoundaryResolverCoverageTest {
             new Cluster(ResultTools.propagate(TextRange.create(1, 3)), UnicodePunctuationBoundaryResolverCoverageSupport.surrogate([0xD83D, 0xDE00]), "emoji", 16.0)
         ];
         final r = UnicodePunctuationBoundaryResolver.resolveUnicodePunctuationBoundaries(text, c, [FontRole.WesternText, FontRole.Emoji], []);
-        TracedAssertions.assertEquals(0, r.forbiddenLineStartClusters.size());
+        Test.equals(0, r.forbiddenLineStartClusters.size());
     
         return Ok(true);
     }
@@ -1537,7 +1536,7 @@ class UnicodePunctuationBoundaryResolverCoverageTest {
             new Cluster(ResultTools.propagate(TextRange.create(2, 3)), "\u2019", "latin", 8.0)
         ];
         final r = UnicodePunctuationBoundaryResolver.resolveUnicodePunctuationBoundaries(text, c, [FontRole.Emoji, FontRole.WesternText], []);
-        TracedAssertions.assertTrue(r.decisions.length > 0);
+        Test.ok(r.decisions.length > 0);
     
         return Ok(true);
     }
@@ -1552,7 +1551,7 @@ class UnicodePunctuationBoundaryResolverCoverageTest {
         ];
         final r = UnicodePunctuationBoundaryResolver.resolveUnicodePunctuationBoundaries(text, c,
             [FontRole.WesternText, FontRole.WesternText, FontRole.WesternText], []);
-        TracedAssertions.assertTrue(r.forbiddenLineStartClusters.size() > 0);
+        Test.ok(r.forbiddenLineStartClusters.size() > 0);
     
         return Ok(true);
     }
@@ -1563,7 +1562,7 @@ class UnicodePunctuationBoundaryResolverCoverageTest {
         final c = ResultTools.propagate(UnicodePunctuationBoundaryResolverCoverageSupport.latinClusters(text));
         final r = UnicodePunctuationBoundaryResolver.resolveUnicodePunctuationBoundaries(text, c,
             UnicodePunctuationBoundaryResolverCoverageSupport.latinRoles(text), []);
-        TracedAssertions.assertEquals(0, r.forbiddenLineStartClusters.size());
+        Test.equals(0, r.forbiddenLineStartClusters.size());
     
         return Ok(true);
     }
@@ -1576,7 +1575,7 @@ class UnicodePunctuationBoundaryResolverCoverageTest {
             new Cluster(ResultTools.propagate(TextRange.create(2, 3)), "\u201D", "latin", 8.0)
         ];
         final r = UnicodePunctuationBoundaryResolver.resolveUnicodePunctuationBoundaries(text, c, [FontRole.Emoji, FontRole.WesternText], []);
-        TracedAssertions.assertTrue(r.forbiddenLineEndClusters.size() > 0 || r.unbreakableRanges.length > 0);
+        Test.ok(r.forbiddenLineEndClusters.size() > 0 || r.unbreakableRanges.length > 0);
     
         return Ok(true);
     }
@@ -1591,7 +1590,7 @@ class UnicodePunctuationBoundaryResolverCoverageTest {
         ];
         final r = UnicodePunctuationBoundaryResolver.resolveUnicodePunctuationBoundaries(text, c,
             [FontRole.WesternText, FontRole.WesternText, FontRole.CjkPunctuation], []);
-        TracedAssertions.assertEquals(0, r.forbiddenLineStartClusters.size());
+        Test.equals(0, r.forbiddenLineStartClusters.size());
     
         return Ok(true);
     }
@@ -1606,7 +1605,7 @@ class UnicodePunctuationBoundaryResolverCoverageTest {
         ];
         final r = UnicodePunctuationBoundaryResolver.resolveUnicodePunctuationBoundaries(text, c,
             [FontRole.WesternText, FontRole.WesternText, FontRole.WesternText], []);
-        TracedAssertions.assertEquals(1, r.forbiddenLineStartClusters.size());
+        Test.equals(1, r.forbiddenLineStartClusters.size());
     
         return Ok(true);
     }
@@ -1626,7 +1625,7 @@ class UnicodePunctuationBoundaryResolverCoverageTest {
             FontRole.CjkPunctuation,
             FontRole.WesternText
         ], []);
-        TracedAssertions.assertEquals(0, r.forbiddenLineStartClusters.size());
+        Test.equals(0, r.forbiddenLineStartClusters.size());
     
         return Ok(true);
     }
@@ -1636,7 +1635,7 @@ class UnicodePunctuationBoundaryResolverCoverageTest {
         final text = "\u0041\u2019";
         final r = UnicodePunctuationBoundaryResolver.resolveUnicodePunctuationBoundaries(text,
             ResultTools.propagate(UnicodePunctuationBoundaryResolverCoverageSupport.latinClusters(text)), UnicodePunctuationBoundaryResolverCoverageSupport.latinRoles(text), []);
-        TracedAssertions.assertTrue(r.decisions.length > 0 || r.forbiddenLineStartClusters.size() > 0);
+        Test.ok(r.decisions.length > 0 || r.forbiddenLineStartClusters.size() > 0);
     
         return Ok(true);
     }
@@ -1653,7 +1652,7 @@ class UnicodePunctuationBoundaryResolverCoverageTest {
                 f = true;
             i++;
         }
-        TracedAssertions.assertTrue(f);
+        Test.ok(f);
     
         return Ok(true);
     }
@@ -1670,7 +1669,7 @@ class UnicodePunctuationBoundaryResolverCoverageTest {
                 f = true;
             i++;
         }
-        TracedAssertions.assertTrue(f);
+        Test.ok(f);
     
         return Ok(true);
     }
@@ -1687,7 +1686,7 @@ class UnicodePunctuationBoundaryResolverCoverageTest {
                 f = true;
             i++;
         }
-        TracedAssertions.assertTrue(f);
+        Test.ok(f);
     
         return Ok(true);
     }
@@ -1697,7 +1696,7 @@ class UnicodePunctuationBoundaryResolverCoverageTest {
         final text = UnicodePunctuationBoundaryResolverCoverageSupport.surrogate([0xD83D, 0xDE00]);
         final c:Array<Cluster> = [new Cluster(ResultTools.propagate(TextRange.create(0, 2)), text, "emoji", 16.0)];
         final r = UnicodePunctuationBoundaryResolver.resolveUnicodePunctuationBoundaries(text, c, [FontRole.Emoji], []);
-        TracedAssertions.assertEquals(0, r.decisions.length);
+        Test.equals(0, r.decisions.length);
     
         return Ok(true);
     }
@@ -1707,7 +1706,7 @@ class UnicodePunctuationBoundaryResolverCoverageTest {
         final text = UnicodePunctuationBoundaryResolverCoverageSupport.surrogate([0xD83D, 0xDE00]);
         final c:Array<Cluster> = [new Cluster(ResultTools.propagate(TextRange.create(0, 2)), text, "emoji", 16.0)];
         final r = UnicodePunctuationBoundaryResolver.resolveUnicodePunctuationBoundaries(text, c, [FontRole.Emoji], []);
-        TracedAssertions.assertEquals(0, r.forbiddenLineStartClusters.size());
+        Test.equals(0, r.forbiddenLineStartClusters.size());
     
         return Ok(true);
     }
@@ -1717,7 +1716,7 @@ class UnicodePunctuationBoundaryResolverCoverageTest {
         final text = "\u201C";
         final r = UnicodePunctuationBoundaryResolver.resolveUnicodePunctuationBoundaries(text,
             ResultTools.propagate(UnicodePunctuationBoundaryResolverCoverageSupport.latinClusters(text)), UnicodePunctuationBoundaryResolverCoverageSupport.latinRoles(text), []);
-        TracedAssertions.assertTrue(r.forbiddenLineEndClusters.size() > 0);
+        Test.ok(r.forbiddenLineEndClusters.size() > 0);
     
         return Ok(true);
     }
@@ -1738,7 +1737,7 @@ class UnicodePunctuationBoundaryResolverCoverageTest {
         final r = ResultTools.propagate(UnicodePunctuationBoundaryResolver.resolveAttachedInlineInterCharBoundaries(text, c,
             [FontRole.CjkPunctuation, FontRole.WesternText, FontRole.CjkText], e, SortedSet.builder().build(),
             [InlineAttachment.None, InlineAttachment.Previous, InlineAttachment.None]));
-        TracedAssertions.assertEqualsRendered("{1=0}", UnicodePunctuationBoundaryResolverCoverageSupport.mapText(r.virtualBoundaryAfterClusters));
+        Test.equals("{1=0}", UnicodePunctuationBoundaryResolverCoverageSupport.mapText(r.virtualBoundaryAfterClusters));
     
         return Ok(true);
     }
@@ -1748,7 +1747,7 @@ class UnicodePunctuationBoundaryResolverCoverageTest {
         final text = "a.5";
         final c:Array<Cluster> = [new Cluster(ResultTools.propagate(TextRange.create(1, 3)), ".5", "latin", 16.0)];
         final r = UnicodePunctuationBoundaryResolver.resolveUnicodePunctuationBoundaries(text, c, [FontRole.WesternText], []);
-        TracedAssertions.assertEquals(1, r.forbiddenLineStartClusters.size());
+        Test.equals(1, r.forbiddenLineStartClusters.size());
     
         return Ok(true);
     }
@@ -1761,7 +1760,7 @@ class UnicodePunctuationBoundaryResolverCoverageTest {
             new Cluster(ResultTools.propagate(TextRange.create(1, 3)), ".5", "latin", 16.0)
         ];
         final r = UnicodePunctuationBoundaryResolver.resolveUnicodePunctuationBoundaries(text, c, [FontRole.WesternText, FontRole.WesternText], []);
-        TracedAssertions.assertEquals(1, r.forbiddenLineStartClusters.size());
+        Test.equals(1, r.forbiddenLineStartClusters.size());
     
         return Ok(true);
     }
@@ -1771,7 +1770,7 @@ class UnicodePunctuationBoundaryResolverCoverageTest {
         final text = "a .x";
         final r = UnicodePunctuationBoundaryResolver.resolveUnicodePunctuationBoundaries(text,
             ResultTools.propagate(UnicodePunctuationBoundaryResolverCoverageSupport.latinClusters(text)), UnicodePunctuationBoundaryResolverCoverageSupport.latinRoles(text), []);
-        TracedAssertions.assertEquals(1, r.forbiddenLineStartClusters.size());
+        Test.equals(1, r.forbiddenLineStartClusters.size());
     
         return Ok(true);
     }
@@ -1781,7 +1780,7 @@ class UnicodePunctuationBoundaryResolverCoverageTest {
         final text = "a .";
         final r = UnicodePunctuationBoundaryResolver.resolveUnicodePunctuationBoundaries(text,
             ResultTools.propagate(UnicodePunctuationBoundaryResolverCoverageSupport.latinClusters(text)), UnicodePunctuationBoundaryResolverCoverageSupport.latinRoles(text), []);
-        TracedAssertions.assertEquals(1, r.forbiddenLineStartClusters.size());
+        Test.equals(1, r.forbiddenLineStartClusters.size());
     
         return Ok(true);
     }
@@ -1796,7 +1795,7 @@ class UnicodePunctuationBoundaryResolverCoverageTest {
         ];
         final r = UnicodePunctuationBoundaryResolver.resolveUnicodePunctuationBoundaries(text, c,
             [FontRole.WesternText, FontRole.WesternText, FontRole.WesternText], []);
-        TracedAssertions.assertEquals(1, r.forbiddenLineStartClusters.size());
+        Test.equals(1, r.forbiddenLineStartClusters.size());
     
         return Ok(true);
     }
@@ -1809,8 +1808,8 @@ class UnicodePunctuationBoundaryResolverCoverageTest {
             new Cluster(ResultTools.propagate(TextRange.create(3, 4)), "\uFF0C", "latin", 16.0)
         ];
         final r = UnicodePunctuationBoundaryResolver.resolveUnicodePunctuationBoundaries(text, c, [FontRole.WesternText, FontRole.WesternText], []);
-        TracedAssertions.assertEquals(1, r.forbiddenLineStartClusters.size());
-        TracedAssertions.assertTrue(r.unbreakableRanges.length == 0);
+        Test.equals(1, r.forbiddenLineStartClusters.size());
+        Test.ok(r.unbreakableRanges.length == 0);
     
         return Ok(true);
     }
@@ -1820,7 +1819,7 @@ class UnicodePunctuationBoundaryResolverCoverageTest {
         final text = "\u2019s";
         final r = UnicodePunctuationBoundaryResolver.resolveUnicodePunctuationBoundaries(text,
             ResultTools.propagate(UnicodePunctuationBoundaryResolverCoverageSupport.latinClusters(text)), UnicodePunctuationBoundaryResolverCoverageSupport.latinRoles(text), []);
-        TracedAssertions.assertEquals(0, r.forbiddenLineStartClusters.size());
+        Test.equals(0, r.forbiddenLineStartClusters.size());
     
         return Ok(true);
     }
@@ -1830,7 +1829,7 @@ class UnicodePunctuationBoundaryResolverCoverageTest {
         final text = UnicodePunctuationBoundaryResolverCoverageSupport.surrogate([0x2019, 0xD800, 0x4E2D]);
         final c:Array<Cluster> = [new Cluster(ResultTools.propagate(TextRange.create(0, 3)), text, "latin", 24.0)];
         final r = UnicodePunctuationBoundaryResolver.resolveUnicodePunctuationBoundaries(text, c, [FontRole.WesternText], []);
-        TracedAssertions.assertEquals(0, r.decisions.length);
+        Test.equals(0, r.decisions.length);
     
         return Ok(true);
     }
@@ -1843,7 +1842,7 @@ class UnicodePunctuationBoundaryResolverCoverageTest {
             new Cluster(ResultTools.propagate(TextRange.create(2, 3)), "\u2019", "latin", 16.0)
         ];
         final r = UnicodePunctuationBoundaryResolver.resolveUnicodePunctuationBoundaries(text, c, [FontRole.Emoji, FontRole.WesternText], []);
-        TracedAssertions.assertTrue(r.decisions.length > 0);
+        Test.ok(r.decisions.length > 0);
     
         return Ok(true);
     }
@@ -1864,8 +1863,8 @@ class UnicodePunctuationBoundaryResolverCoverageTest {
         final r = ResultTools.propagate(UnicodePunctuationBoundaryResolver.resolveAttachedInlineInterCharBoundaries(text, c,
             [FontRole.CjkPunctuation, FontRole.WesternText, FontRole.WesternText], e, SortedSet.builder().build(),
             [InlineAttachment.None, InlineAttachment.Previous, InlineAttachment.None]));
-        TracedAssertions.assertEqualsRendered("{1=0}", UnicodePunctuationBoundaryResolverCoverageSupport.mapText(r.virtualBoundaryAfterClusters));
-        TracedAssertions.assertTrue(r.virtualSinoWesternBoundaryAfterClusters.size() == 0);
+        Test.equals("{1=0}", UnicodePunctuationBoundaryResolverCoverageSupport.mapText(r.virtualBoundaryAfterClusters));
+        Test.ok(r.virtualSinoWesternBoundaryAfterClusters.size() == 0);
     
         return Ok(true);
     }
@@ -1886,8 +1885,8 @@ class UnicodePunctuationBoundaryResolverCoverageTest {
         final r = ResultTools.propagate(UnicodePunctuationBoundaryResolver.resolveAttachedInlineInterCharBoundaries(text, c,
             [FontRole.WesternText, FontRole.WesternText, FontRole.CjkPunctuation], e, SortedSet.builder().build(),
             [InlineAttachment.None, InlineAttachment.Previous, InlineAttachment.None]));
-        TracedAssertions.assertEqualsRendered("{1=0}", UnicodePunctuationBoundaryResolverCoverageSupport.mapText(r.virtualBoundaryAfterClusters));
-        TracedAssertions.assertTrue(r.virtualSinoWesternBoundaryAfterClusters.size() == 0);
+        Test.equals("{1=0}", UnicodePunctuationBoundaryResolverCoverageSupport.mapText(r.virtualBoundaryAfterClusters));
+        Test.ok(r.virtualSinoWesternBoundaryAfterClusters.size() == 0);
     
         return Ok(true);
     }
@@ -1908,10 +1907,10 @@ class UnicodePunctuationBoundaryResolverCoverageTest {
         final r = ResultTools.propagate(UnicodePunctuationBoundaryResolver.resolveAttachedInlineInterCharBoundaries(text, c,
             [FontRole.CjkText, FontRole.WesternText, FontRole.WesternText], e, SortedSet.builder().build(),
             [InlineAttachment.None, InlineAttachment.Previous, InlineAttachment.None]));
-        TracedAssertions.assertEqualsRendered("{1=0}", UnicodePunctuationBoundaryResolverCoverageSupport.mapText(r.virtualBoundaryAfterClusters));
+        Test.equals("{1=0}", UnicodePunctuationBoundaryResolverCoverageSupport.mapText(r.virtualBoundaryAfterClusters));
         final expected = SortedSet.builder();
         expected.put(1);
-        TracedAssertions.assertEqualsIntSet(expected.build(), r.virtualSinoWesternBoundaryAfterClusters);
+        Test.equals(TestHelpers.intSetValues(expected.build()), TestHelpers.intSetValues(r.virtualSinoWesternBoundaryAfterClusters));
     
         return Ok(true);
     }
@@ -1932,8 +1931,8 @@ class UnicodePunctuationBoundaryResolverCoverageTest {
         final r = ResultTools.propagate(UnicodePunctuationBoundaryResolver.resolveAttachedInlineInterCharBoundaries(text, c,
             [FontRole.WesternText, FontRole.WesternText, FontRole.CjkText], e, SortedSet.builder().build(),
             [InlineAttachment.None, InlineAttachment.Previous, InlineAttachment.None]));
-        TracedAssertions.assertEqualsRendered("{1=0}", UnicodePunctuationBoundaryResolverCoverageSupport.mapText(r.virtualBoundaryAfterClusters));
-        TracedAssertions.assertTrue(r.virtualSinoWesternBoundaryAfterClusters.size() == 0);
+        Test.equals("{1=0}", UnicodePunctuationBoundaryResolverCoverageSupport.mapText(r.virtualBoundaryAfterClusters));
+        Test.ok(r.virtualSinoWesternBoundaryAfterClusters.size() == 0);
     
         return Ok(true);
     }
@@ -1948,7 +1947,7 @@ class UnicodePunctuationBoundaryResolverCoverageTest {
         ];
         final r = UnicodePunctuationBoundaryResolver.resolveUnicodePunctuationBoundaries(text, c,
             [FontRole.WesternText, FontRole.WesternText, FontRole.WesternText], []);
-        TracedAssertions.assertEquals(1, r.forbiddenLineStartClusters.size());
+        Test.equals(1, r.forbiddenLineStartClusters.size());
     
         return Ok(true);
     }
@@ -1958,7 +1957,7 @@ class UnicodePunctuationBoundaryResolverCoverageTest {
         final text = "\u2019" + UnicodePunctuationBoundaryResolverCoverageSupport.surrogate([0xD83D, 0xDE00]);
         final c:Array<Cluster> = [new Cluster(ResultTools.propagate(TextRange.create(0, 3)), text, "latin", 32.0)];
         final r = UnicodePunctuationBoundaryResolver.resolveUnicodePunctuationBoundaries(text, c, [FontRole.WesternText], []);
-        TracedAssertions.assertEquals(0, r.decisions.length);
+        Test.equals(0, r.decisions.length);
     
         return Ok(true);
     }

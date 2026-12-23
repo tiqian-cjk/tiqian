@@ -1,7 +1,7 @@
 package org.tiqian.layout;
 
 import org.tiqian.core.TiqianError;
-import org.tiqian.test.trace.TracedAssertions;
+import std.Test;
 import std.Result;
 import org.tiqian.clreq.*;
 import org.tiqian.core.*;
@@ -61,7 +61,7 @@ class DisplayGlyphSubstitutionEngineTestSupport {
             cells++;
         }
         var out:Null<JustifiedDashHit> = null;
-        TracedAssertions.assertTrue(false, "findJustifiedDashHit failed: " + Std.string(TiqianError.InvalidState("no width produced a justified line containing the dash")));
+        Test.ok(false, "findJustifiedDashHit failed: " + Std.string(TiqianError.InvalidState("no width produced a justified line containing the dash")));
         return Ok(out);
     }
 
@@ -72,14 +72,14 @@ class DisplayGlyphSubstitutionEngineTestSupport {
             }
         }
         var out:Null<Cluster> = null;
-        TracedAssertions.assertTrue(false, "firstClusterWithText failed: " + Std.string(TiqianError.InvalidState("No cluster with text " + s)));
+        Test.ok(false, "firstClusterWithText failed: " + Std.string(TiqianError.InvalidState("No cluster with text " + s)));
         return cast(out, Cluster);
     }
 
     public static function singleCluster(r:LayoutResult):Cluster {
         if (r.clusters.length != 1) {
             var out:Null<Cluster> = null;
-            TracedAssertions.assertTrue(false, "singleCluster failed: " + Std.string(TiqianError.InvalidState("Expected a single cluster, found " + r.clusters.length)));
+            Test.ok(false, "singleCluster failed: " + Std.string(TiqianError.InvalidState("Expected a single cluster, found " + r.clusters.length)));
             return cast(out, Cluster);
         }
         return r.clusters[0];
@@ -96,7 +96,7 @@ class DisplayGlyphSubstitutionEngineTestSupport {
         }
         if (count != 1) {
             var out:Null<Cluster> = null;
-            TracedAssertions.assertTrue(false, "singleClusterWithText failed: " + Std.string(TiqianError.InvalidState("Expected a single cluster with text " + s + ", found " + count)));
+            Test.ok(false, "singleClusterWithText failed: " + Std.string(TiqianError.InvalidState("Expected a single cluster with text " + s + ", found " + count)));
             return cast(out, Cluster);
         }
         return found;
@@ -113,7 +113,7 @@ class DisplayGlyphSubstitutionEngineTestSupport {
         }
         if (count != 1) {
             var out:Null<FontDecisionInfo> = null;
-            TracedAssertions.assertTrue(false, "singleFontDecisionWithSourceText failed: " + Std.string(TiqianError.InvalidState("Expected a single font decision with source text " + s + ", found " + count)));
+            Test.ok(false, "singleFontDecisionWithSourceText failed: " + Std.string(TiqianError.InvalidState("Expected a single font decision with source text " + s + ", found " + count)));
             return cast(out, FontDecisionInfo);
         }
         return found;
@@ -122,7 +122,7 @@ class DisplayGlyphSubstitutionEngineTestSupport {
     public static function singlePunctuationDecision(r:LayoutResult):PunctuationDecisionInfo {
         if (r.debug.punctuationDecisions.length != 1) {
             var out:Null<PunctuationDecisionInfo> = null;
-            TracedAssertions.assertTrue(false, "singlePunctuationDecision failed: " + Std.string(TiqianError.InvalidState("Expected a single punctuation decision, found " + r.debug.punctuationDecisions.length)));
+            Test.ok(false, "singlePunctuationDecision failed: " + Std.string(TiqianError.InvalidState("Expected a single punctuation decision, found " + r.debug.punctuationDecisions.length)));
             return cast(out, PunctuationDecisionInfo);
         }
         return r.debug.punctuationDecisions[0];
@@ -142,7 +142,7 @@ class DisplayGlyphSubstitutionEngineTestSupport {
         }
         if (count != 1) {
             var out:Null<Glyph> = null;
-            TracedAssertions.assertTrue(false, "singleGlyphWithClusterRange failed: " + Std.string(TiqianError.InvalidState("Expected a single glyph for range " + range.toString() + ", found " + count)));
+            Test.ok(false, "singleGlyphWithClusterRange failed: " + Std.string(TiqianError.InvalidState("Expected a single glyph for range " + range.toString() + ", found " + count)));
             return cast(out, Glyph);
         }
         return found;

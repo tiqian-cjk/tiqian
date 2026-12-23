@@ -10,7 +10,7 @@ import org.tiqian.layout.KinsokuRule;
 import org.tiqian.layout.ProgressiveBreakDecisions.ShrinkOpportunity;
 import org.tiqian.layout.ProgressiveBreakDecisions.ShrinkChannel;
 import org.tiqian.test.trace.TestTraceRecorder;
-import org.tiqian.test.trace.TracedAssertions;
+import std.Test;
 import std.SortedSet;
 
 import org.tiqian.core.TiqianError;
@@ -24,7 +24,7 @@ class GreedyLineBreakerTest {
     @:test public static function emptyInputProducesNoLines():Result<Bool, TiqianError> {
         GreedyLineBreakerTestSupport.start("emptyInputProducesNoLines");
         final solution = ResultTools.propagate(new GreedyLineBreaker().breakLines([], [], 100));
-        TracedAssertions.assertEquals(0, solution.lines.length);
+        Test.equals(0, solution.lines.length);
     
         return Ok(true);
     }
@@ -33,12 +33,13 @@ class GreedyLineBreakerTest {
         GreedyLineBreakerTestSupport.start("singleClusterFitsOnOneLine");
         final clusters = [ResultTools.propagate(GreedyLineBreakerTestSupport.cluster(0, 1, "\u4E2D", 16))];
         final solution = ResultTools.propagate(new GreedyLineBreaker().breakLines(clusters, clusters, 64));
-        TracedAssertions.assertEquals(1, solution.lines.length);
+        Test.equals(1, solution.lines.length);
         final line = solution.lines[0];
-        TracedAssertions.assertEqualsIntRange(new IntRange(0, 0), line.clusterRange);
-        TracedAssertions.assertEqualsRendered("TextRange(start=0, end=1)", GreedyLineBreakerTestSupport.textRange(line.sourceRange));
-        TracedAssertions.assertEqualsFloat(16, line.naturalWidth);
-        TracedAssertions.assertEqualsFloat(16, line.adjustedWidth);
+        Test.equals((new IntRange(0, 0)).start, line.clusterRange.start);
+        Test.equals((new IntRange(0, 0)).end, line.clusterRange.end);
+        Test.equals("TextRange(start=0, end=1)", GreedyLineBreakerTestSupport.textRange(line.sourceRange));
+        Test.equals(16.0, line.naturalWidth);
+        Test.equals(16.0, line.adjustedWidth);
     
         return Ok(true);
     }
@@ -47,11 +48,13 @@ class GreedyLineBreakerTest {
         GreedyLineBreakerTestSupport.start("fillsLineUntilOverflowThenStartsNewLine");
         final clusters = ResultTools.propagate(GreedyLineBreakerTestSupport.clustersX(5));
         final solution = ResultTools.propagate(new GreedyLineBreaker().breakLines(clusters, clusters, 48));
-        TracedAssertions.assertEquals(2, solution.lines.length);
-        TracedAssertions.assertEqualsIntRange(new IntRange(0, 2), solution.lines[0].clusterRange);
-        TracedAssertions.assertEqualsFloat(48, solution.lines[0].adjustedWidth);
-        TracedAssertions.assertEqualsIntRange(new IntRange(3, 4), solution.lines[1].clusterRange);
-        TracedAssertions.assertEqualsFloat(32, solution.lines[1].adjustedWidth);
+        Test.equals(2.0, solution.lines.length);
+        Test.equals((new IntRange(0, 2)).start, (solution.lines[0].clusterRange).start);
+        Test.equals((new IntRange(0, 2)).end, (solution.lines[0].clusterRange).end);
+        Test.equals(48.0, solution.lines[0].adjustedWidth);
+        Test.equals((new IntRange(3, 4)).start, (solution.lines[1].clusterRange).start);
+        Test.equals((new IntRange(3, 4)).end, (solution.lines[1].clusterRange).end);
+        Test.equals(32.0, solution.lines[1].adjustedWidth);
     
         return Ok(true);
     }
@@ -68,8 +71,8 @@ class GreedyLineBreakerTest {
         ];
         final solution = ResultTools.propagate(new GreedyLineBreaker().breakLines(natural, adjusted, 64));
         final line = solution.lines[0];
-        TracedAssertions.assertEqualsFloat(32, line.naturalWidth);
-        TracedAssertions.assertEqualsFloat(28, line.adjustedWidth);
+        Test.equals(32.0, line.naturalWidth);
+        Test.equals(28.0, line.adjustedWidth);
     
         return Ok(true);
     }
@@ -81,10 +84,12 @@ class GreedyLineBreakerTest {
             ResultTools.propagate(GreedyLineBreakerTestSupport.cluster(1, 8, "English", 112))
         ];
         final solution = ResultTools.propagate(new GreedyLineBreaker().breakLines(clusters, clusters, 80));
-        TracedAssertions.assertEquals(2, solution.lines.length);
-        TracedAssertions.assertEqualsIntRange(new IntRange(0, 0), solution.lines[0].clusterRange);
-        TracedAssertions.assertEqualsIntRange(new IntRange(1, 1), solution.lines[1].clusterRange);
-        TracedAssertions.assertEqualsFloat(112, solution.lines[1].adjustedWidth);
+        Test.equals(2.0, solution.lines.length);
+        Test.equals((new IntRange(0, 0)).start, (solution.lines[0].clusterRange).start);
+        Test.equals((new IntRange(0, 0)).end, (solution.lines[0].clusterRange).end);
+        Test.equals((new IntRange(1, 1)).start, (solution.lines[1].clusterRange).start);
+        Test.equals((new IntRange(1, 1)).end, (solution.lines[1].clusterRange).end);
+        Test.equals(112.0, solution.lines[1].adjustedWidth);
     
         return Ok(true);
     }
@@ -98,14 +103,16 @@ class GreedyLineBreakerTest {
             ResultTools.propagate(GreedyLineBreakerTestSupport.cluster(3, 4, "\u3002", 16))
         ];
         final solution = ResultTools.propagate(new GreedyLineBreaker().breakLines(clusters, clusters, 48));
-        TracedAssertions.assertEquals(2, solution.lines.length);
-        TracedAssertions.assertEqualsIntRange(new IntRange(0, 1), solution.lines[0].clusterRange);
-        TracedAssertions.assertEqualsIntRange(new IntRange(2, 3), solution.lines[1].clusterRange);
-        TracedAssertions.assertEqualsFloat(32, solution.lines[0].adjustedWidth);
-        TracedAssertions.assertEqualsFloat(32, solution.lines[1].adjustedWidth);
+        Test.equals(2.0, solution.lines.length);
+        Test.equals((new IntRange(0, 1)).start, (solution.lines[0].clusterRange).start);
+        Test.equals((new IntRange(0, 1)).end, (solution.lines[0].clusterRange).end);
+        Test.equals((new IntRange(2, 3)).start, (solution.lines[1].clusterRange).start);
+        Test.equals((new IntRange(2, 3)).end, (solution.lines[1].clusterRange).end);
+        Test.equals(32.0, solution.lines[0].adjustedWidth);
+        Test.equals(32.0, solution.lines[1].adjustedWidth);
         final repair = solution.lines[1].repair;
-        TracedAssertions.assertEqualsRendered("true", GreedyLineBreakerTestSupport.repairIs(repair, "CarryPrevious"));
-        TracedAssertions.assertEqualsFloat(10, solution.totalBadness);
+        Test.equals("true", GreedyLineBreakerTestSupport.repairIs(repair, "CarryPrevious"));
+        Test.equals(10.0, solution.totalBadness);
     
         return Ok(true);
     }
@@ -119,24 +126,24 @@ class GreedyLineBreakerTest {
             ResultTools.propagate(GreedyLineBreakerTestSupport.cluster(3, 4, "\u3002", 16))
         ];
         final solution = ResultTools.propagate(new GreedyLineBreaker().breakLines(clusters, clusters, 60, [new ShrinkOpportunity(3, 6, 4, ShrinkChannel.TrailingGlue)]));
-        TracedAssertions.assertEquals(1, solution.lines.length);
+        Test.equals(1, solution.lines.length);
         final line = solution.lines[0];
-        TracedAssertions.assertEqualsIntRange(new IntRange(0, 3), line.clusterRange);
-        TracedAssertions.assertEqualsFloat(64, line.naturalWidth);
-        TracedAssertions.assertEqualsFloat(60, line.adjustedWidth);
+        Test.equals((new IntRange(0, 3)).start, line.clusterRange.start);
+        Test.equals((new IntRange(0, 3)).end, line.clusterRange.end);
+        Test.equals(64.0, line.naturalWidth);
+        Test.equals(60.0, line.adjustedWidth);
         final repair = line.repair;
-        TracedAssertions.assertEqualsRendered("true", GreedyLineBreakerTestSupport.repairIs(repair, "PushIn"));
-        TracedAssertions.assertEquals(3, GreedyLineBreakerTestSupport.pushInOffenderClusterIndex(repair));
-        TracedAssertions.assertEqualsFloat(4, GreedyLineBreakerTestSupport.pushInTotalShrink(repair));
-        TracedAssertions.assertEqualsFloat(4, GreedyLineBreakerTestSupport.pushInTotalAvailableCapacity(repair));
-        TracedAssertions.assertEqualsIntArray([3],
-            GreedyLineBreakerTestSupport.allocationClusterIndices(GreedyLineBreakerTestSupport.pushInAllocations(repair)));
-        TracedAssertions.assertEqualsFloat(4, GreedyLineBreakerTestSupport.pushInAllocations(repair)[0].shrink);
-        TracedAssertions.assertEqualsFloat(4, GreedyLineBreakerTestSupport.pushInAllocations(repair)[0].availableCapacity);
-        TracedAssertions.assertEquals(1, line.repairCandidates.length);
-        TracedAssertions.assertEqualsString("PushIn", line.repairCandidates[0].kind);
-        TracedAssertions.assertEqualsRendered("true", line.repairCandidates[0].accepted ? "true" : "false");
-        TracedAssertions.assertEqualsFloat(2, solution.totalBadness);
+        Test.equals("true", GreedyLineBreakerTestSupport.repairIs(repair, "PushIn"));
+        Test.equals(3, GreedyLineBreakerTestSupport.pushInOffenderClusterIndex(repair));
+        Test.equals(4.0, GreedyLineBreakerTestSupport.pushInTotalShrink(repair));
+        Test.equals(4.0, GreedyLineBreakerTestSupport.pushInTotalAvailableCapacity(repair));
+        Test.equals([3], GreedyLineBreakerTestSupport.allocationClusterIndices(GreedyLineBreakerTestSupport.pushInAllocations(repair)));
+        Test.equals(4.0, GreedyLineBreakerTestSupport.pushInAllocations(repair)[0].shrink);
+        Test.equals(4.0, GreedyLineBreakerTestSupport.pushInAllocations(repair)[0].availableCapacity);
+        Test.equals(1, line.repairCandidates.length);
+        Test.equals("PushIn", line.repairCandidates[0].kind);
+        Test.equals("true", line.repairCandidates[0].accepted ? "true" : "false");
+        Test.equals(2.0, solution.totalBadness);
     
         return Ok(true);
     }
@@ -150,16 +157,18 @@ class GreedyLineBreakerTest {
             ResultTools.propagate(GreedyLineBreakerTestSupport.cluster(3, 4, "\u3002", 16))
         ];
         final solution = ResultTools.propagate(new GreedyLineBreaker().breakLines(clusters, clusters, 59, [new ShrinkOpportunity(3, 6, 4, ShrinkChannel.TrailingGlue)]));
-        TracedAssertions.assertEquals(2, solution.lines.length);
-        TracedAssertions.assertEqualsIntRange(new IntRange(0, 1), solution.lines[0].clusterRange);
-        TracedAssertions.assertEqualsIntRange(new IntRange(2, 3), solution.lines[1].clusterRange);
-        TracedAssertions.assertEqualsRendered("true", GreedyLineBreakerTestSupport.repairIs(solution.lines[1].repair, "CarryPrevious"));
-        TracedAssertions.assertEquals(2, solution.lines[1].repairCandidates.length);
-        TracedAssertions.assertEqualsString("PushIn", solution.lines[1].repairCandidates[0].kind);
-        TracedAssertions.assertEqualsRendered("false", solution.lines[1].repairCandidates[0].accepted ? "true" : "false");
-        TracedAssertions.assertEqualsString("insufficient-capacity", solution.lines[1].repairCandidates[0].rejectionReason);
-        TracedAssertions.assertEqualsString("CarryPrevious", solution.lines[1].repairCandidates[1].kind);
-        TracedAssertions.assertEqualsRendered("true", solution.lines[1].repairCandidates[1].accepted ? "true" : "false");
+        Test.equals(2.0, solution.lines.length);
+        Test.equals((new IntRange(0, 1)).start, (solution.lines[0].clusterRange).start);
+        Test.equals((new IntRange(0, 1)).end, (solution.lines[0].clusterRange).end);
+        Test.equals((new IntRange(2, 3)).start, (solution.lines[1].clusterRange).start);
+        Test.equals((new IntRange(2, 3)).end, (solution.lines[1].clusterRange).end);
+        Test.equals("true", GreedyLineBreakerTestSupport.repairIs(solution.lines[1].repair, "CarryPrevious"));
+        Test.equals(2, solution.lines[1].repairCandidates.length);
+        Test.equals("PushIn", solution.lines[1].repairCandidates[0].kind);
+        Test.equals("false", solution.lines[1].repairCandidates[0].accepted ? "true" : "false");
+        Test.equals("insufficient-capacity", solution.lines[1].repairCandidates[0].rejectionReason);
+        Test.equals("CarryPrevious", solution.lines[1].repairCandidates[1].kind);
+        Test.equals("true", solution.lines[1].repairCandidates[1].accepted ? "true" : "false");
     
         return Ok(true);
     }
@@ -177,22 +186,24 @@ class GreedyLineBreakerTest {
             ResultTools.propagate(GreedyLineBreakerTestSupport.cluster(7, 8, "g", 16))
         ];
         final solution = ResultTools.propagate(new GreedyLineBreaker().breakLines(clusters, clusters, 64));
-        TracedAssertions.assertEquals(2, solution.lines.length);
-        TracedAssertions.assertEqualsIntRange(new IntRange(0, 3), solution.lines[0].clusterRange);
-        TracedAssertions.assertEqualsIntRange(new IntRange(4, 7), solution.lines[1].clusterRange);
-        TracedAssertions.assertEqualsFloat(64, solution.lines[1].adjustedWidth);
-        TracedAssertions.assertEqualsRendered("true", GreedyLineBreakerTestSupport.repairIs(solution.lines[1].repair, "LeaveRagged"));
-        TracedAssertions.assertEquals(3, solution.lines[1].repairCandidates.length);
-        TracedAssertions.assertEqualsString("PushIn", solution.lines[1].repairCandidates[0].kind);
-        TracedAssertions.assertEqualsRendered("false", solution.lines[1].repairCandidates[0].accepted ? "true" : "false");
-        TracedAssertions.assertEqualsString("insufficient-capacity", solution.lines[1].repairCandidates[0].rejectionReason);
-        TracedAssertions.assertEqualsString("CarryPrevious", solution.lines[1].repairCandidates[1].kind);
-        TracedAssertions.assertEqualsRendered("false", solution.lines[1].repairCandidates[1].accepted ? "true" : "false");
-        TracedAssertions.assertEqualsString("carry-overflows", solution.lines[1].repairCandidates[1].rejectionReason);
-        TracedAssertions.assertEqualsNullableInt(3, solution.lines[1].repairCandidates[1].carriedClusterIndex);
-        TracedAssertions.assertEqualsString("LeaveRagged", solution.lines[1].repairCandidates[2].kind);
-        TracedAssertions.assertEqualsRendered("true", solution.lines[1].repairCandidates[2].accepted ? "true" : "false");
-        TracedAssertions.assertEqualsFloat(20, solution.totalBadness);
+        Test.equals(2.0, solution.lines.length);
+        Test.equals((new IntRange(0, 3)).start, (solution.lines[0].clusterRange).start);
+        Test.equals((new IntRange(0, 3)).end, (solution.lines[0].clusterRange).end);
+        Test.equals((new IntRange(4, 7)).start, (solution.lines[1].clusterRange).start);
+        Test.equals((new IntRange(4, 7)).end, (solution.lines[1].clusterRange).end);
+        Test.equals(64.0, solution.lines[1].adjustedWidth);
+        Test.equals("true", GreedyLineBreakerTestSupport.repairIs(solution.lines[1].repair, "LeaveRagged"));
+        Test.equals(3, solution.lines[1].repairCandidates.length);
+        Test.equals("PushIn", solution.lines[1].repairCandidates[0].kind);
+        Test.equals("false", solution.lines[1].repairCandidates[0].accepted ? "true" : "false");
+        Test.equals("insufficient-capacity", solution.lines[1].repairCandidates[0].rejectionReason);
+        Test.equals("CarryPrevious", solution.lines[1].repairCandidates[1].kind);
+        Test.equals("false", solution.lines[1].repairCandidates[1].accepted ? "true" : "false");
+        Test.equals("carry-overflows", solution.lines[1].repairCandidates[1].rejectionReason);
+        Test.equals(3, solution.lines[1].repairCandidates[1].carriedClusterIndex);
+        Test.equals("LeaveRagged", solution.lines[1].repairCandidates[2].kind);
+        Test.equals("true", solution.lines[1].repairCandidates[2].accepted ? "true" : "false");
+        Test.equals(20.0, solution.totalBadness);
     
         return Ok(true);
     }
@@ -204,10 +215,10 @@ class GreedyLineBreakerTest {
             ResultTools.propagate(GreedyLineBreakerTestSupport.cluster(7, 8, "\u3002", 16))
         ];
         final solution = ResultTools.propagate(new GreedyLineBreaker().breakLines(clusters, clusters, 64));
-        TracedAssertions.assertEquals(2, solution.lines.length);
+        Test.equals(2, solution.lines.length);
         final repair = solution.lines[1].repair;
-        TracedAssertions.assertEqualsRendered("true", GreedyLineBreakerTestSupport.repairIs(repair, "LeaveRagged"));
-        TracedAssertions.assertEqualsFloat(20, solution.totalBadness);
+        Test.equals("true", GreedyLineBreakerTestSupport.repairIs(repair, "LeaveRagged"));
+        Test.equals(20.0, solution.totalBadness);
     
         return Ok(true);
     }
@@ -222,9 +233,9 @@ class GreedyLineBreakerTest {
             ResultTools.propagate(GreedyLineBreakerTestSupport.cluster(3, 4, "\u3002", 16))
         ];
         final solution = ResultTools.propagate(breaker.breakLines(clusters, clusters, 48));
-        TracedAssertions.assertEquals(2, solution.lines.length);
-        TracedAssertions.assertEqualsRendered("-", GreedyLineBreakerTestSupport.repairKind(solution.lines[1].repair));
-        TracedAssertions.assertEqualsFloat(0, solution.totalBadness);
+        Test.equals(2, solution.lines.length);
+        Test.equals("-", GreedyLineBreakerTestSupport.repairKind(solution.lines[1].repair));
+        Test.equals(0.0, solution.totalBadness);
     
         return Ok(true);
     }
@@ -236,7 +247,7 @@ class GreedyLineBreakerTest {
             ResultTools.propagate(GreedyLineBreakerTestSupport.cluster(1, 2, "\u6587", 16))
         ];
         final b = [ResultTools.propagate(GreedyLineBreakerTestSupport.cluster(0, 1, "\u4E2D", 16))];
-        TracedAssertions.assertFailsWith(null, () -> {
+        Test.expectErr({
             new GreedyLineBreaker().breakLines(a, b, 100);
         });
     
@@ -253,14 +264,15 @@ class GreedyLineBreakerTest {
             ResultTools.propagate(GreedyLineBreakerTestSupport.cluster(4, 5, "\u3002", 16))
         ];
         final solution = ResultTools.propagate(new GreedyLineBreaker().breakLines(clusters, clusters, 64, null, null, 0.0, GreedyLineBreakerTestSupport.setInts([4])));
-        TracedAssertions.assertEquals(1, solution.lines.length);
+        Test.equals(1, solution.lines.length);
         final line = solution.lines[0];
-        TracedAssertions.assertEqualsIntRange(new IntRange(0, 4), line.clusterRange);
-        TracedAssertions.assertEqualsNullableInt(4, line.hangingClusterIndex);
-        TracedAssertions.assertEqualsFloat(64, line.adjustedWidth);
+        Test.equals((new IntRange(0, 4)).start, line.clusterRange.start);
+        Test.equals((new IntRange(0, 4)).end, line.clusterRange.end);
+        Test.equals(4, line.hangingClusterIndex);
+        Test.equals(64.0, line.adjustedWidth);
         final repair = line.repair;
-        TracedAssertions.assertEqualsRendered("true", GreedyLineBreakerTestSupport.repairIs(repair, "Hang"));
-        TracedAssertions.assertEquals(4, GreedyLineBreakerTestSupport.hangOffenderClusterIndex(repair));
+        Test.equals("true", GreedyLineBreakerTestSupport.repairIs(repair, "Hang"));
+        Test.equals(4, GreedyLineBreakerTestSupport.hangOffenderClusterIndex(repair));
         var candidate:RepairCandidate = null;
         var ci = 0;
         while (ci < line.repairCandidates.length) {
@@ -270,7 +282,7 @@ class GreedyLineBreakerTest {
             }
             ci++;
         }
-        TracedAssertions.assertEqualsRendered("true", candidate != null && candidate.accepted ? "true" : "false");
+        Test.equals("true", candidate != null && candidate.accepted ? "true" : "false");
     
         return Ok(true);
     }
@@ -285,9 +297,9 @@ class GreedyLineBreakerTest {
             ResultTools.propagate(GreedyLineBreakerTestSupport.cluster(4, 5, "\u3002", 16))
         ];
         final solution = ResultTools.propagate(new GreedyLineBreaker().breakLines(clusters, clusters, 64));
-        TracedAssertions.assertEquals(2, solution.lines.length);
-        TracedAssertions.assertEqualsNullableInt(null, solution.lines[0].hangingClusterIndex);
-        TracedAssertions.assertEqualsRendered("true", GreedyLineBreakerTestSupport.repairIs(solution.lines[1].repair, "CarryPrevious"));
+        Test.equals(2, solution.lines.length);
+        Test.equals(null, solution.lines[0].hangingClusterIndex);
+        Test.equals("true", GreedyLineBreakerTestSupport.repairIs(solution.lines[1].repair, "CarryPrevious"));
     
         return Ok(true);
     }
@@ -302,9 +314,9 @@ class GreedyLineBreakerTest {
         ];
         final solution = ResultTools.propagate(new GreedyLineBreaker().breakLines(clusters, clusters, 60, [new ShrinkOpportunity(3, 6, 8, ShrinkChannel.TrailingGlue)], null, 0.0,
             GreedyLineBreakerTestSupport.setInts([3])));
-        TracedAssertions.assertEquals(1, solution.lines.length);
-        TracedAssertions.assertEqualsNullableInt(null, solution.lines[0].hangingClusterIndex);
-        TracedAssertions.assertEqualsRendered("true", GreedyLineBreakerTestSupport.repairIs(solution.lines[0].repair, "PushIn"));
+        Test.equals(1, solution.lines.length);
+        Test.equals(null, solution.lines[0].hangingClusterIndex);
+        Test.equals("true", GreedyLineBreakerTestSupport.repairIs(solution.lines[0].repair, "PushIn"));
     
         return Ok(true);
     }
@@ -320,12 +332,14 @@ class GreedyLineBreakerTest {
         ];
         final solution = ResultTools.propagate(new GreedyLineBreaker().breakLines(clusters, clusters, 48, null, null, 0.0, null, null, null,
             GreedyLineBreakerTestSupport.setInts([2])));
-        TracedAssertions.assertEquals(2, solution.lines.length);
-        TracedAssertions.assertEqualsIntRange(new IntRange(0, 1), solution.lines[0].clusterRange);
-        TracedAssertions.assertEqualsIntRange(new IntRange(2, 4), solution.lines[1].clusterRange);
+        Test.equals(2, solution.lines.length);
+        Test.equals((new IntRange(0, 1)).start, (solution.lines[0].clusterRange).start);
+        Test.equals((new IntRange(0, 1)).end, (solution.lines[0].clusterRange).end);
+        Test.equals((new IntRange(2, 4)).start, (solution.lines[1].clusterRange).start);
+        Test.equals((new IntRange(2, 4)).end, (solution.lines[1].clusterRange).end);
         final repair = solution.lines[0].repair;
-        TracedAssertions.assertEqualsRendered("true", GreedyLineBreakerTestSupport.repairIs(repair, "CarryNext"));
-        TracedAssertions.assertEquals(2, GreedyLineBreakerTestSupport.carryNextMovedClusterIndex(repair));
+        Test.equals("true", GreedyLineBreakerTestSupport.repairIs(repair, "CarryNext"));
+        Test.equals(2, GreedyLineBreakerTestSupport.carryNextMovedClusterIndex(repair));
     
         return Ok(true);
     }
@@ -339,8 +353,9 @@ class GreedyLineBreakerTest {
         ];
         final solution = ResultTools.propagate(new GreedyLineBreaker().breakLines(clusters, clusters, 16, null, null, 0.0, null, null, null,
             GreedyLineBreakerTestSupport.setInts([0])));
-        TracedAssertions.assertEqualsIntRange(new IntRange(0, 0), solution.lines[0].clusterRange);
-        TracedAssertions.assertEqualsRendered("-", GreedyLineBreakerTestSupport.repairKind(solution.lines[0].repair));
+        Test.equals((new IntRange(0, 0)).start, (solution.lines[0].clusterRange).start);
+        Test.equals((new IntRange(0, 0)).end, (solution.lines[0].clusterRange).end);
+        Test.equals("-", GreedyLineBreakerTestSupport.repairKind(solution.lines[0].repair));
     
         return Ok(true);
     }
@@ -353,11 +368,12 @@ class GreedyLineBreakerTest {
         ];
         final solution = ResultTools.propagate(new GreedyLineBreaker().breakLines(clusters, clusters, 160, null, null, 0.0, null, null, null, null, null, null, null, null, 0.0,
             false, 1.0, GreedyLineBreakerTestSupport.setInts([1])));
-        TracedAssertions.assertEquals(2, solution.lines.length);
-        TracedAssertions.assertEqualsIntRange(new IntRange(0, 1), solution.lines[0].clusterRange);
-        TracedAssertions.assertEqualsRendered("MandatoryBreak", Std.string(solution.lines[0].endReason));
-        TracedAssertions.assertEqualsRendered("TextRange(start=2, end=2)", GreedyLineBreakerTestSupport.textRange(solution.lines[1].sourceRange));
-        TracedAssertions.assertEqualsRendered("ParagraphEnd", Std.string(solution.lines[1].endReason));
+        Test.equals(2, solution.lines.length);
+        Test.equals((new IntRange(0, 1)).start, (solution.lines[0].clusterRange).start);
+        Test.equals((new IntRange(0, 1)).end, (solution.lines[0].clusterRange).end);
+        Test.equals("MandatoryBreak", Std.string(solution.lines[0].endReason));
+        Test.equals("TextRange(start=2, end=2)", GreedyLineBreakerTestSupport.textRange(solution.lines[1].sourceRange));
+        Test.equals("ParagraphEnd", Std.string(solution.lines[1].endReason));
     
         return Ok(true);
     }
@@ -371,10 +387,12 @@ class GreedyLineBreakerTest {
         ];
         final solution = ResultTools.propagate(new GreedyLineBreaker().breakLines(clusters, clusters, 160, null, null, 0.0, null, null, null, null, null, null, null, null, 0.0,
             false, 1.0, GreedyLineBreakerTestSupport.setInts([1])));
-        TracedAssertions.assertEquals(2, solution.lines.length);
-        TracedAssertions.assertEqualsIntRange(new IntRange(0, 1), solution.lines[0].clusterRange);
-        TracedAssertions.assertEqualsIntRange(new IntRange(2, 2), solution.lines[1].clusterRange);
-        TracedAssertions.assertEqualsRendered("-", GreedyLineBreakerTestSupport.repairKind(solution.lines[1].repair));
+        Test.equals(2, solution.lines.length);
+        Test.equals((new IntRange(0, 1)).start, (solution.lines[0].clusterRange).start);
+        Test.equals((new IntRange(0, 1)).end, (solution.lines[0].clusterRange).end);
+        Test.equals((new IntRange(2, 2)).start, (solution.lines[1].clusterRange).start);
+        Test.equals((new IntRange(2, 2)).end, (solution.lines[1].clusterRange).end);
+        Test.equals("-", GreedyLineBreakerTestSupport.repairKind(solution.lines[1].repair));
     
         return Ok(true);
     }

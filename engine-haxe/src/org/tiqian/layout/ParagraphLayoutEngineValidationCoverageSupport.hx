@@ -9,6 +9,7 @@ import org.tiqian.core.InlineObjectBoundaryAdjustment;
 import org.tiqian.core.LayoutConstraints;
 import org.tiqian.core.TextRange;
 import std.Result;
+import std.Test;
 class ParagraphLayoutEngineValidationCoverageSupport {
     public static function code(n:Int):String {
         final b = new StringBuf();
@@ -27,12 +28,12 @@ class ParagraphLayoutEngineValidationCoverageSupport {
             trailing == null ? ResultTools.propagate(InlineObjectBoundaryAdjustment.create()) : trailing));
 
     public static function reject(bad:LayoutInput, fragment:String):Void {
-        final e = TracedAssertions.assertFailsWith(null, () -> new ExplainableStubParagraphLayoutEngine().layout(bad));
+        final e = Test.expectErr(new ExplainableStubParagraphLayoutEngine().layout(bad));
         if (e == null) {
-            TracedAssertions.assertTrue(false, "null");
+            Test.ok(false, "null");
             return;
         }
         final msg = TiqianErrors.message(e);
-        TracedAssertions.assertTrue(msg.indexOf(fragment) >= 0, msg);
+        Test.ok(msg.indexOf(fragment) >= 0, msg);
     }
 }

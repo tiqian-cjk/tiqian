@@ -2,7 +2,7 @@ package org.tiqian.layout;
 
 import org.tiqian.core.*;
 import org.tiqian.test.trace.TestTraceRecorder;
-import org.tiqian.test.trace.TracedAssertions;
+import std.Test;
 
 import org.tiqian.core.TiqianError;
 import std.Result;
@@ -17,11 +17,11 @@ class BilingualEmphasisTest {
         final hanFirst = decisions[0];
         final western = decisions[1];
         final hanLast = decisions[2];
-        TracedAssertions.assertTrue(hanFirst.applied, "Han 中 gets a 着重号 dot");
-        TracedAssertions.assertTrue(hanLast.applied, "Han 中 gets a 着重号 dot");
-        TracedAssertions.assertTrue(!western.applied, "Western A must not get a dot");
-        TracedAssertions.assertEqualsString("no-dot-on-non-han", western.reason);
-        TracedAssertions.assertEqualsFloat(0, western.dotDiameter);
+        Test.ok(hanFirst.applied, "Han 中 gets a 着重号 dot");
+        Test.ok(hanLast.applied, "Han 中 gets a 着重号 dot");
+        Test.ok(!western.applied, "Western A must not get a dot");
+        Test.equals("no-dot-on-non-han", western.reason);
+        Test.equals(0.0, western.dotDiameter);
     
         return Ok(true);
     }

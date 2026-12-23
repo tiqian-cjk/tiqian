@@ -11,7 +11,7 @@ import org.tiqian.layout.LineBreaker.LineBreakerLines;
 import org.tiqian.layout.LineBreaker.GreedyLineBreaker;
 import org.tiqian.layout.LineBreaker.LookaheadLineBreaker;
 import org.tiqian.test.trace.TestTraceRecorder;
-import org.tiqian.test.trace.TracedAssertions;
+import std.Test;
 import std.SortedSet;
 
 import org.tiqian.core.TiqianError;
@@ -22,10 +22,10 @@ class LookaheadLineBreakerTest {
         testTrace.section("hangingTailIsExcludedFromFillDensityGeometry");
         final line = ResultTools.propagate(LineCandidate.create(new IntRange(0, 2), ResultTools.propagate(TextRange.create(0, 3)), 48.0, 16.0, null, null, null, LookaheadLineBreakerTestSupport.ints([1, 2])));
 
-        TracedAssertions.assertEqualsIntRange(new IntRange(0, 0), line.inMeasureClusterRange);
-        TracedAssertions.assertEqualsInt(0, LineBreakerLines.lineGapCount(line.inMeasureClusterRange, LookaheadLineBreakerTestSupport.ints([1, 2])));
-        TracedAssertions.assertEqualsFloat(0.0, LineBreakerLines.lineAdjustmentDensity(line, 48.0, false, LookaheadLineBreakerTestSupport.ints([1, 2])),
-            "hung point-mark boundaries are not justification gaps");
+        Test.equals((new IntRange(0, 0)).start, line.inMeasureClusterRange.start);
+        Test.equals((new IntRange(0, 0)).end, line.inMeasureClusterRange.end);
+        Test.equals(0.0, LineBreakerLines.lineGapCount(line.inMeasureClusterRange, LookaheadLineBreakerTestSupport.ints([1, 2])));
+        Test.equals(0.0, LineBreakerLines.lineAdjustmentDensity(line, 48.0, false, LookaheadLineBreakerTestSupport.ints([1, 2])), "hung point-mark boundaries are not justification gaps");
     
         return Ok(true);
     }
@@ -33,9 +33,7 @@ class LookaheadLineBreakerTest {
     @:test public static function hangingClustersMustBeAContiguousTrailingSuffix():Result<Bool, TiqianError> {
         final testTrace = new TestTraceRecorder("LookaheadLineBreakerTest");
         testTrace.section("hangingClustersMustBeAContiguousTrailingSuffix");
-        TracedAssertions.assertFailsWith(null, function() {
-            return LineCandidate.create(new IntRange(0, 2), ResultTools.propagate(TextRange.create(0, 3)), 48.0, 32.0, null, null, null, LookaheadLineBreakerTestSupport.ints([1]));
-        });
+        Test.expectErr(LineCandidate.create(new IntRange(0, 2), ResultTools.propagate(TextRange.create(0, 3)), 48.0, 32.0, null, null, null, LookaheadLineBreakerTestSupport.ints([1])));
         return Ok(true);
     }
 
@@ -45,7 +43,7 @@ class LookaheadLineBreakerTest {
         final line = ResultTools.propagate(LineCandidate.create(new IntRange(0, 2), ResultTools.propagate(TextRange.create(0, 3)), 32.0, 16.0, null, RepairOption.Hang(5, "test", 1), null,
             LookaheadLineBreakerTestSupport.ints([1, 2])));
 
-        TracedAssertions.assertEqualsInt(1, line.hangingClusterIndex);
+        Test.equals(1, line.hangingClusterIndex);
     
         return Ok(true);
     }
@@ -55,7 +53,7 @@ class LookaheadLineBreakerTest {
         testTrace.section("emptyInputProducesNoLines");
         final emptyClusters:Array<Cluster> = [];
         final solution = ResultTools.propagate(new LookaheadLineBreaker().breakLines(emptyClusters, emptyClusters, 100.0));
-        TracedAssertions.assertEqualsInt(0, solution.lines.length);
+        Test.equals(0, solution.lines.length);
     
         return Ok(true);
     }
@@ -69,10 +67,12 @@ class LookaheadLineBreakerTest {
         }
         final solution = ResultTools.propagate(new LookaheadLineBreaker().breakLines(clusters, clusters, 64.0));
 
-        TracedAssertions.assertEqualsInt(2, solution.lines.length);
-        TracedAssertions.assertEqualsIntRange(new IntRange(0, 3), solution.lines[0].clusterRange);
-        TracedAssertions.assertEqualsIntRange(new IntRange(4, 5), solution.lines[1].clusterRange);
-        TracedAssertions.assertEqualsFloat(0.0, solution.totalBadness);
+        Test.equals(2.0, solution.lines.length);
+        Test.equals((new IntRange(0, 3)).start, (solution.lines[0].clusterRange).start);
+        Test.equals((new IntRange(0, 3)).end, (solution.lines[0].clusterRange).end);
+        Test.equals((new IntRange(4, 5)).start, (solution.lines[1].clusterRange).start);
+        Test.equals((new IntRange(4, 5)).end, (solution.lines[1].clusterRange).end);
+        Test.equals(0.0, solution.totalBadness);
     
         return Ok(true);
     }
@@ -94,24 +94,27 @@ class LookaheadLineBreakerTest {
         final lookahead = ResultTools.propagate(new LookaheadLineBreaker().breakLines(clusters, clusters, 48.0));
 
         // Greedy ends up with a CarryPrevious repair.
-        TracedAssertions.assertEqualsInt(3, greedy.lines.length);
-        TracedAssertions.assertEqualsBool(true, LookaheadLineBreakerTestSupport.isCarryPrevious(greedy.lines[2].repair));
-        TracedAssertions.assertEqualsFloat(10.0, greedy.totalBadness);
+        Test.equals(3.0, greedy.lines.length);
+        Test.equals(true, LookaheadLineBreakerTestSupport.isCarryPrevious(greedy.lines[2].repair));
+        Test.equals(10.0, greedy.totalBadness);
 
         // Lookahead avoids the conflict entirely.
-        TracedAssertions.assertEqualsInt(3, lookahead.lines.length);
-        TracedAssertions.assertEqualsNullableRepairOption(null, lookahead.lines[0].repair);
-        TracedAssertions.assertEqualsNullableRepairOption(null, lookahead.lines[1].repair);
-        TracedAssertions.assertEqualsNullableRepairOption(null, lookahead.lines[2].repair);
-        TracedAssertions.assertEqualsFloat(0.0, lookahead.totalBadness);
+        Test.equals(3.0, lookahead.lines.length);
+        Test.ok(lookahead.lines[0].repair == null);
+        Test.ok(lookahead.lines[1].repair == null);
+        Test.ok(lookahead.lines[2].repair == null);
+        Test.equals(0.0, lookahead.totalBadness);
 
         // Concrete shape: 32 / 48 / 32 instead of greedy's 48 / 32 / 32.
-        TracedAssertions.assertEqualsFloat(32.0, lookahead.lines[0].adjustedWidth);
-        TracedAssertions.assertEqualsFloat(48.0, lookahead.lines[1].adjustedWidth);
-        TracedAssertions.assertEqualsFloat(32.0, lookahead.lines[2].adjustedWidth);
-        TracedAssertions.assertEqualsIntRange(new IntRange(0, 1), lookahead.lines[0].clusterRange);
-        TracedAssertions.assertEqualsIntRange(new IntRange(2, 4), lookahead.lines[1].clusterRange);
-        TracedAssertions.assertEqualsIntRange(new IntRange(5, 6), lookahead.lines[2].clusterRange);
+        Test.equals(32.0, lookahead.lines[0].adjustedWidth);
+        Test.equals(48.0, lookahead.lines[1].adjustedWidth);
+        Test.equals(32.0, lookahead.lines[2].adjustedWidth);
+        Test.equals((new IntRange(0, 1)).start, (lookahead.lines[0].clusterRange).start);
+        Test.equals((new IntRange(0, 1)).end, (lookahead.lines[0].clusterRange).end);
+        Test.equals((new IntRange(2, 4)).start, (lookahead.lines[1].clusterRange).start);
+        Test.equals((new IntRange(2, 4)).end, (lookahead.lines[1].clusterRange).end);
+        Test.equals((new IntRange(5, 6)).start, (lookahead.lines[2].clusterRange).start);
+        Test.equals((new IntRange(5, 6)).end, (lookahead.lines[2].clusterRange).end);
     
         return Ok(true);
     }
@@ -127,12 +130,13 @@ class LookaheadLineBreakerTest {
         ];
         final solution = ResultTools.propagate(new LookaheadLineBreaker().breakLines(clusters, clusters, 60.0, [new ShrinkOpportunity(3, 6, 4.0, ShrinkChannel.TrailingGlue)]));
 
-        TracedAssertions.assertEqualsInt(1, solution.lines.length);
+        Test.equals(1, solution.lines.length);
         final line = solution.lines[0];
-        TracedAssertions.assertEqualsIntRange(new IntRange(0, 3), line.clusterRange);
-        TracedAssertions.assertEqualsFloat(60.0, line.adjustedWidth);
-        TracedAssertions.assertEqualsBool(true, LookaheadLineBreakerTestSupport.isPushIn(line.repair));
-        TracedAssertions.assertEqualsFloat(2.0, solution.totalBadness);
+        Test.equals((new IntRange(0, 3)).start, line.clusterRange.start);
+        Test.equals((new IntRange(0, 3)).end, line.clusterRange.end);
+        Test.equals(60.0, line.adjustedWidth);
+        Test.equals(true, LookaheadLineBreakerTestSupport.isPushIn(line.repair));
+        Test.equals(2.0, solution.totalBadness);
     
         return Ok(true);
     }
@@ -151,12 +155,14 @@ class LookaheadLineBreakerTest {
         ];
         final solution = ResultTools.propagate(new LookaheadLineBreaker().breakLines(clusters, clusters, 60.0, [new ShrinkOpportunity(6, 6, 4.0, ShrinkChannel.TrailingGlue)]));
 
-        TracedAssertions.assertEqualsInt(2, solution.lines.length);
-        TracedAssertions.assertEqualsIntRange(new IntRange(0, 2), solution.lines[0].clusterRange);
-        TracedAssertions.assertEqualsIntRange(new IntRange(3, 6), solution.lines[1].clusterRange);
-        TracedAssertions.assertEqualsFloat(60.0, solution.lines[1].adjustedWidth);
-        TracedAssertions.assertEqualsBool(true, LookaheadLineBreakerTestSupport.isPushIn(solution.lines[1].repair));
-        TracedAssertions.assertEqualsFloat(2.0, solution.totalBadness);
+        Test.equals(2.0, solution.lines.length);
+        Test.equals((new IntRange(0, 2)).start, (solution.lines[0].clusterRange).start);
+        Test.equals((new IntRange(0, 2)).end, (solution.lines[0].clusterRange).end);
+        Test.equals((new IntRange(3, 6)).start, (solution.lines[1].clusterRange).start);
+        Test.equals((new IntRange(3, 6)).end, (solution.lines[1].clusterRange).end);
+        Test.equals(60.0, solution.lines[1].adjustedWidth);
+        Test.equals(true, LookaheadLineBreakerTestSupport.isPushIn(solution.lines[1].repair));
+        Test.equals(2.0, solution.totalBadness);
     
         return Ok(true);
     }
@@ -170,10 +176,13 @@ class LookaheadLineBreakerTest {
         }
         final solution = ResultTools.propagate(new LookaheadLineBreaker().breakLines(clusters, clusters, 64.0));
 
-        TracedAssertions.assertEqualsInt(3, solution.lines.length);
-        TracedAssertions.assertEqualsIntRange(new IntRange(0, 3), solution.lines[0].clusterRange);
-        TracedAssertions.assertEqualsIntRange(new IntRange(4, 7), solution.lines[1].clusterRange);
-        TracedAssertions.assertEqualsIntRange(new IntRange(8, 8), solution.lines[2].clusterRange);
+        Test.equals(3.0, solution.lines.length);
+        Test.equals((new IntRange(0, 3)).start, (solution.lines[0].clusterRange).start);
+        Test.equals((new IntRange(0, 3)).end, (solution.lines[0].clusterRange).end);
+        Test.equals((new IntRange(4, 7)).start, (solution.lines[1].clusterRange).start);
+        Test.equals((new IntRange(4, 7)).end, (solution.lines[1].clusterRange).end);
+        Test.equals((new IntRange(8, 8)).start, (solution.lines[2].clusterRange).start);
+        Test.equals((new IntRange(8, 8)).end, (solution.lines[2].clusterRange).end);
     
         return Ok(true);
     }
@@ -193,16 +202,22 @@ class LookaheadLineBreakerTest {
 
         // With no demerit, two perfectly full synthetic-hyphen lines win:
         // 0..2- / 3..5- / 6..7.
-        TracedAssertions.assertEqualsIntRange(new IntRange(0, 2), noPenalty.lines[0].clusterRange);
-        TracedAssertions.assertEqualsIntRange(new IntRange(3, 5), noPenalty.lines[1].clusterRange);
-        TracedAssertions.assertEqualsIntRange(new IntRange(6, 7), noPenalty.lines[2].clusterRange);
+        Test.equals((new IntRange(0, 2)).start, (noPenalty.lines[0].clusterRange).start);
+        Test.equals((new IntRange(0, 2)).end, (noPenalty.lines[0].clusterRange).end);
+        Test.equals((new IntRange(3, 5)).start, (noPenalty.lines[1].clusterRange).start);
+        Test.equals((new IntRange(3, 5)).end, (noPenalty.lines[1].clusterRange).end);
+        Test.equals((new IntRange(6, 7)).start, (noPenalty.lines[2].clusterRange).start);
+        Test.equals((new IntRange(6, 7)).end, (noPenalty.lines[2].clusterRange).end);
 
         // AvoidConsecutiveSyntheticHyphenBreaks pays a soft penalty on the
         // second generated hyphen, so one ragged line is cheaper here:
         // 0..1 / 2..4 / 5..7.
-        TracedAssertions.assertEqualsIntRange(new IntRange(0, 1), withPenalty.lines[0].clusterRange);
-        TracedAssertions.assertEqualsIntRange(new IntRange(2, 4), withPenalty.lines[1].clusterRange);
-        TracedAssertions.assertEqualsIntRange(new IntRange(5, 7), withPenalty.lines[2].clusterRange);
+        Test.equals((new IntRange(0, 1)).start, (withPenalty.lines[0].clusterRange).start);
+        Test.equals((new IntRange(0, 1)).end, (withPenalty.lines[0].clusterRange).end);
+        Test.equals((new IntRange(2, 4)).start, (withPenalty.lines[1].clusterRange).start);
+        Test.equals((new IntRange(2, 4)).end, (withPenalty.lines[1].clusterRange).end);
+        Test.equals((new IntRange(5, 7)).start, (withPenalty.lines[2].clusterRange).start);
+        Test.equals((new IntRange(5, 7)).end, (withPenalty.lines[2].clusterRange).end);
     
         return Ok(true);
     }
@@ -225,14 +240,17 @@ class LookaheadLineBreakerTest {
         final solution = ResultTools.propagate(new LookaheadLineBreaker(2).breakLines(clusters, clusters, 64.0, null, new UnbreakableRanges([new IntRange(6, 7)]), 0.0, null, null,
             LookaheadLineBreakerTestSupport.ints([8]), null, null, null, null, null, 0.0, false));
 
-        TracedAssertions.assertEqualsInt(3, solution.lines.length);
-        TracedAssertions.assertEqualsIntRange(new IntRange(0, 1), solution.lines[0].clusterRange);
-        TracedAssertions.assertEqualsIntRange(new IntRange(2, 5), solution.lines[1].clusterRange);
-        TracedAssertions.assertEqualsIntRange(new IntRange(6, 8), solution.lines[2].clusterRange);
-        TracedAssertions.assertEqualsNullableRepairOption(null, solution.lines[0].repair);
-        TracedAssertions.assertEqualsNullableRepairOption(null, solution.lines[1].repair);
-        TracedAssertions.assertEqualsNullableRepairOption(null, solution.lines[2].repair);
-        TracedAssertions.assertEqualsFloat(0.0, solution.totalBadness);
+        Test.equals(3, solution.lines.length);
+        Test.equals((new IntRange(0, 1)).start, (solution.lines[0].clusterRange).start);
+        Test.equals((new IntRange(0, 1)).end, (solution.lines[0].clusterRange).end);
+        Test.equals((new IntRange(2, 5)).start, (solution.lines[1].clusterRange).start);
+        Test.equals((new IntRange(2, 5)).end, (solution.lines[1].clusterRange).end);
+        Test.equals((new IntRange(6, 8)).start, (solution.lines[2].clusterRange).start);
+        Test.equals((new IntRange(6, 8)).end, (solution.lines[2].clusterRange).end);
+        Test.ok(solution.lines[0].repair == null);
+        Test.ok(solution.lines[1].repair == null);
+        Test.ok(solution.lines[2].repair == null);
+        Test.equals(0.0, solution.totalBadness);
     
         return Ok(true);
     }
@@ -252,8 +270,8 @@ class LookaheadLineBreakerTest {
         final solution = ResultTools.propagate(new LookaheadLineBreaker(0).breakLines(clusters, clusters, 48.0));
 
         // Same as greedy: CarryPrevious on last line.
-        TracedAssertions.assertEqualsInt(3, solution.lines.length);
-        TracedAssertions.assertEqualsBool(true, LookaheadLineBreakerTestSupport.isCarryPrevious(solution.lines[2].repair));
+        Test.equals(3, solution.lines.length);
+        Test.equals(true, LookaheadLineBreakerTestSupport.isCarryPrevious(solution.lines[2].repair));
     
         return Ok(true);
     }

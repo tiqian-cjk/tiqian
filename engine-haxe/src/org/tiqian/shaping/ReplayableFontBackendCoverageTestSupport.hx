@@ -10,7 +10,6 @@ import org.tiqian.shaping.ReplayableFontBackend.FontBackendCapabilityIssue;
 import org.tiqian.shaping.ReplayableFontBackend.FontBackendCapabilityReport;
 import org.tiqian.shaping.ReplayableFontBackend.ReplayableFontCatalog;
 import org.tiqian.test.trace.TestTraceRecorder;
-import org.tiqian.test.trace.TracedAssertions;
 import std.SortedMap;
 import std.SortedSet;
 

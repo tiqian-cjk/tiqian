@@ -13,12 +13,13 @@ import org.tiqian.layout.ParagraphDpLineBreaker;
 import org.tiqian.core.TextRange;
 import org.tiqian.core.TiqianError;
 import std.Result;
+import std.Test;
 class LineBreakRepairEngineTest {
     @:test public static function allCapsAbbreviationIsNeverBroken():Result<Bool, TiqianError> {
         final t = new TestTraceRecorder("LineBreakRepairEngineTest");
         t.section("allCapsAbbreviationIsNeverBroken");
         final r = ResultTools.propagate(LineBreakRepairEngineTestSupport.layout("INTERNATIONALIZATION中", 128));
-        TracedAssertions.assertTrue(LineBreakRepairEngineTestSupport.hasText(r, "INTERNATIONALIZATION"));
+        Test.ok(LineBreakRepairEngineTestSupport.hasText(r, "INTERNATIONALIZATION"));
     
         return Ok(true);
     }
@@ -27,10 +28,10 @@ class LineBreakRepairEngineTest {
         final t = new TestTraceRecorder("LineBreakRepairEngineTest");
         t.section("camelCaseTokenBreaksAtTheHumpWithoutAHyphen");
         final r = ResultTools.propagate(LineBreakRepairEngineTestSupport.layout("PowerPoint", 128));
-        TracedAssertions.assertEqualsInt(2, r.lines.length);
-        TracedAssertions.assertTrue(LineBreakRepairEngineTestSupport.noHyphen(r));
-        TracedAssertions.assertTrue(LineBreakRepairEngineTestSupport.hasText(r, "Power"));
-        TracedAssertions.assertTrue(LineBreakRepairEngineTestSupport.hasText(r, "Point"));
+        Test.equals(2, r.lines.length);
+        Test.ok(LineBreakRepairEngineTestSupport.noHyphen(r));
+        Test.ok(LineBreakRepairEngineTestSupport.hasText(r, "Power"));
+        Test.ok(LineBreakRepairEngineTestSupport.hasText(r, "Point"));
     
         return Ok(true);
     }
@@ -39,28 +40,28 @@ class LineBreakRepairEngineTest {
         final t = new TestTraceRecorder("LineBreakRepairEngineTest");
         t.section("greedyBreakerProducesMultipleLinesWhenWidthOverflows");
         final r = ResultTools.propagate(LineBreakRepairEngineTestSupport.layout("中文排版引擎测试", 64));
-        TracedAssertions.assertEqualsInt(2, r.lines.length);
-        TracedAssertions.assertEqualsInt(8, r.clusters.length);
+        Test.equals(2, r.lines.length);
+        Test.equals(8, r.clusters.length);
         final a = r.lines[0];
         final b = r.lines[1];
-        TracedAssertions.assertEqualsInt(0, a.range.start);
-        TracedAssertions.assertEqualsInt(4, a.range.end);
-        TracedAssertions.assertEqualsFloat(64, a.adjustedWidth);
-        TracedAssertions.assertEqualsFloat(0, a.top);
-        TracedAssertions.assertEqualsFloat(24, a.bottom);
-        TracedAssertions.assertEqualsInt(4, b.range.start);
-        TracedAssertions.assertEqualsInt(8, b.range.end);
-        TracedAssertions.assertEqualsFloat(64, b.adjustedWidth);
-        TracedAssertions.assertEqualsFloat(24, b.top);
-        TracedAssertions.assertEqualsFloat(48, b.bottom);
-        TracedAssertions.assertEqualsInt(2, r.debug.lineDecisions.length);
+        Test.equals(0, a.range.start);
+        Test.equals(4, a.range.end);
+        Test.equals(64.0, a.adjustedWidth);
+        Test.equals(0.0, a.top);
+        Test.equals(24.0, a.bottom);
+        Test.equals(4, b.range.start);
+        Test.equals(8, b.range.end);
+        Test.equals(64.0, b.adjustedWidth);
+        Test.equals(24.0, b.top);
+        Test.equals(48.0, b.bottom);
+        Test.equals(2, r.debug.lineDecisions.length);
         var ok = true;
         for (i in 0...r.debug.lineDecisions.length) {
             if (r.debug.lineDecisions[i].kind != "greedy")
                 ok = false;
         }
-        TracedAssertions.assertTrue(ok);
-        TracedAssertions.assertEqualsFloat(48, r.size.height);
+        Test.ok(ok);
+        Test.equals(48.0, r.size.height);
     
         return Ok(true);
     }
@@ -69,16 +70,16 @@ class LineBreakRepairEngineTest {
         final t = new TestTraceRecorder("LineBreakRepairEngineTest");
         t.section("hyphenatedCompoundBreaksAtExistingHyphenWithoutAddingOne");
         final r = ResultTools.propagate(LineBreakRepairEngineTestSupport.layout("out-of-the-way", 128));
-        TracedAssertions.assertEqualsInt(2, r.lines.length);
-        TracedAssertions.assertTrue(LineBreakRepairEngineTestSupport.noHyphen(r));
-        TracedAssertions.assertTrue(LineBreakRepairEngineTestSupport.hasText(r, "out-"));
-        TracedAssertions.assertTrue(LineBreakRepairEngineTestSupport.hasText(r, "way"));
+        Test.equals(2, r.lines.length);
+        Test.ok(LineBreakRepairEngineTestSupport.noHyphen(r));
+        Test.ok(LineBreakRepairEngineTestSupport.hasText(r, "out-"));
+        Test.ok(LineBreakRepairEngineTestSupport.hasText(r, "way"));
         var x = "";
         for (i in 0...r.clusters.length) {
             if (r.clusters[i].range.end <= r.lines[0].range.end)
                 x = r.clusters[i].text;
         }
-        TracedAssertions.assertTrue(StringTools.endsWith(x, "-"), "line 0 should end at the existing hyphen: " + x);
+        Test.ok(StringTools.endsWith(x, "-"), "line 0 should end at the existing hyphen: " + x);
     
         return Ok(true);
     }
@@ -87,11 +88,11 @@ class LineBreakRepairEngineTest {
         final t = new TestTraceRecorder("LineBreakRepairEngineTest");
         t.section("latinSolidusBreaksAfterSlashWithoutAddingHyphen");
         final r = ResultTools.propagate(LineBreakRepairEngineTestSupport.layoutWithGrid("TeX/LaTeX", 80, false));
-        TracedAssertions.assertTrue(LineBreakRepairEngineTestSupport.hasText(r, "TeX/"));
-        TracedAssertions.assertTrue(LineBreakRepairEngineTestSupport.hasText(r, "LaTeX"));
-        TracedAssertions.assertEqualsString("TeX/", LineBreakRepairEngineTestSupport.lineText(r, 0));
-        TracedAssertions.assertEqualsString("LaTeX", LineBreakRepairEngineTestSupport.lineText(r, 1));
-        TracedAssertions.assertTrue(LineBreakRepairEngineTestSupport.noHyphen(r));
+        Test.ok(LineBreakRepairEngineTestSupport.hasText(r, "TeX/"));
+        Test.ok(LineBreakRepairEngineTestSupport.hasText(r, "LaTeX"));
+        Test.equals("TeX/", LineBreakRepairEngineTestSupport.lineText(r, 0));
+        Test.equals("LaTeX", LineBreakRepairEngineTestSupport.lineText(r, 1));
+        Test.ok(LineBreakRepairEngineTestSupport.noHyphen(r));
     
         return Ok(true);
     }
@@ -101,9 +102,9 @@ class LineBreakRepairEngineTest {
         t.section("longAllCapsOpaqueTokenHardBreaksWithoutSyntheticHyphen");
         final s = "QUJDREVGR0hJSktMTU5PUFFSU1RVVldYWVo";
         final r = ResultTools.propagate(LineBreakRepairEngineTestSupport.layout(s, 96, null, new NoHyphenator()));
-        TracedAssertions.assertTrue(r.lines.length > 1);
-        TracedAssertions.assertTrue(LineBreakRepairEngineTestSupport.noHyphen(r));
-        TracedAssertions.assertTrue(!LineBreakRepairEngineTestSupport.hasText(r, s));
+        Test.ok(r.lines.length > 1);
+        Test.ok(LineBreakRepairEngineTestSupport.noHyphen(r));
+        Test.ok(!LineBreakRepairEngineTestSupport.hasText(r, s));
     
         return Ok(true);
     }
@@ -138,12 +139,11 @@ class LineBreakRepairEngineTest {
         final prefix = "为什么历史是 ";
         final r = ResultTools.propagate(LineBreakRepairEngineTestSupport.layout(prefix + "abc123def456ghi789", 160, new LookaheadLineBreaker(), new NoHyphenator()));
         final firstLineText = LineBreakRepairEngineTestSupport.lineText(r, 0);
-        TracedAssertions.assertTrue(firstLineText.length > 7,
-            "first line should carry part of the opaque token instead of stretching only '"
+        Test.ok(firstLineText.length > 7, "first line should carry part of the opaque token instead of stretching only '"
             + prefix
             + "': "
             + firstLineText);
-        TracedAssertions.assertTrue(r.lines[0].hyphenAdvance == 0);
+        Test.ok(r.lines[0].hyphenAdvance == 0);
     
         return Ok(true);
     }
@@ -152,11 +152,11 @@ class LineBreakRepairEngineTest {
         final t = new TestTraceRecorder("LineBreakRepairEngineTest");
         t.section("overlongLatinWordHardBreaksWithAHangingHyphen");
         final r = ResultTools.propagate(LineBreakRepairEngineTestSupport.layout("中English", 80, null, new NoHyphenator()));
-        TracedAssertions.assertTrue(!LineBreakRepairEngineTestSupport.hasText(r, "English"));
-        TracedAssertions.assertTrue(LineBreakRepairEngineTestSupport.hasText(r, "En"));
-        TracedAssertions.assertTrue(LineBreakRepairEngineTestSupport.hasText(r, "ish"));
-        TracedAssertions.assertEqualsInt(2, r.lines.length);
-        TracedAssertions.assertTrue(r.lines[0].hyphenAdvance > 0);
+        Test.ok(!LineBreakRepairEngineTestSupport.hasText(r, "English"));
+        Test.ok(LineBreakRepairEngineTestSupport.hasText(r, "En"));
+        Test.ok(LineBreakRepairEngineTestSupport.hasText(r, "ish"));
+        Test.equals(2, r.lines.length);
+        Test.ok(r.lines[0].hyphenAdvance > 0);
     
         return Ok(true);
     }
@@ -165,15 +165,15 @@ class LineBreakRepairEngineTest {
         final t = new TestTraceRecorder("LineBreakRepairEngineTest");
         t.section("overlongOpaqueLatinTokenHardBreaksWithoutSyntheticHyphen");
         final r = ResultTools.propagate(LineBreakRepairEngineTestSupport.layout("abc123def456ghi789", 96, null, new NoHyphenator()));
-        TracedAssertions.assertTrue(r.lines.length > 1);
-        TracedAssertions.assertTrue(LineBreakRepairEngineTestSupport.noHyphen(r));
-        TracedAssertions.assertTrue(!LineBreakRepairEngineTestSupport.hasText(r, "abc123def456ghi789"));
+        Test.ok(r.lines.length > 1);
+        Test.ok(LineBreakRepairEngineTestSupport.noHyphen(r));
+        Test.ok(!LineBreakRepairEngineTestSupport.hasText(r, "abc123def456ghi789"));
         var allWithin = true;
         for (i in 0...r.lines.length) {
             if (r.lines[i].visualWidth > 96)
                 allWithin = false;
         }
-        TracedAssertions.assertTrue(allWithin);
+        Test.ok(allWithin);
     
         return Ok(true);
     }
@@ -188,15 +188,14 @@ class LineBreakRepairEngineTest {
         for (i in 0...breakers.length) {
             final breaker = breakers[i];
             final result = ResultTools.propagate(LineBreakRepairEngineTestSupport.layoutWithGrid(text, 100, false, breaker, syllables, [technical]));
-            TracedAssertions.assertEqualsInt(7, result.lines[0].range.end, breaker.strategyName);
-            TracedAssertions.assertEqualsFloat(0, result.lines[0].hyphenAdvance, breaker.strategyName);
+            Test.equals(7.0, result.lines[0].range.end, breaker.strategyName);
+            Test.equals(0.0, result.lines[0].hyphenAdvance, breaker.strategyName);
             var hasNote = false;
             for (j in 0...result.debug.lineDecisions[0].notes.length) {
                 if (result.debug.lineDecisions[0].notes[j] == "technical-break:Syllable")
                     hasNote = true;
             }
-            TracedAssertions.assertTrue(hasNote,
-                breaker.strategyName + ": " + LineBreakRepairEngineTestSupport.renderStrings(result.debug.lineDecisions[0].notes));
+            Test.ok(hasNote, breaker.strategyName + ": " + LineBreakRepairEngineTestSupport.renderStrings(result.debug.lineDecisions[0].notes));
 
             var adjIndex = -1;
             for (j in 0...result.debug.justificationDecisions.length) {
@@ -214,7 +213,7 @@ class LineBreakRepairEngineTest {
                     noneInSpan = false;
                 }
             }
-            TracedAssertions.assertTrue(noneInSpan, breaker.strategyName + ": " + LineBreakRepairEngineTestSupport.renderList(adjustment.allocations));
+            Test.ok(noneInSpan, breaker.strategyName + ": " + LineBreakRepairEngineTestSupport.renderList(adjustment.allocations));
         }
     
         return Ok(true);
@@ -230,15 +229,14 @@ class LineBreakRepairEngineTest {
         for (i in 0...breakers.length) {
             final breaker = breakers[i];
             final result = ResultTools.propagate(LineBreakRepairEngineTestSupport.layoutWithGrid(text, 104, false, breaker, syllables, [technical]));
-            TracedAssertions.assertEqualsInt(6, result.lines[0].range.end, breaker.strategyName);
-            TracedAssertions.assertEqualsFloat(0, result.lines[0].hyphenAdvance, breaker.strategyName);
+            Test.equals(6.0, result.lines[0].range.end, breaker.strategyName);
+            Test.equals(0.0, result.lines[0].hyphenAdvance, breaker.strategyName);
             var hasEmergency = false;
             for (j in 0...result.debug.lineDecisions[0].notes.length) {
                 if (result.debug.lineDecisions[0].notes[j] == "technical-break:Emergency")
                     hasEmergency = true;
             }
-            TracedAssertions.assertTrue(hasEmergency,
-                breaker.strategyName + ": " + LineBreakRepairEngineTestSupport.renderStrings(result.debug.lineDecisions[0].notes));
+            Test.ok(hasEmergency, breaker.strategyName + ": " + LineBreakRepairEngineTestSupport.renderStrings(result.debug.lineDecisions[0].notes));
 
             var adjIndex = -1;
             for (j in 0...result.debug.justificationDecisions.length) {
@@ -249,14 +247,14 @@ class LineBreakRepairEngineTest {
                 }
             }
             final adjustment = result.debug.justificationDecisions[adjIndex];
-            TracedAssertions.assertTrue(adjustment.allocations.length > 0, breaker.strategyName);
+            Test.ok(adjustment.allocations.length > 0, breaker.strategyName);
 
             var noneCjk = true;
             for (j in 0...adjustment.allocations.length) {
                 if (adjustment.allocations[j].kind == "CjkInterChar")
                     noneCjk = false;
             }
-            TracedAssertions.assertTrue(noneCjk, breaker.strategyName + ": " + LineBreakRepairEngineTestSupport.renderList(adjustment.allocations));
+            Test.ok(noneCjk, breaker.strategyName + ": " + LineBreakRepairEngineTestSupport.renderList(adjustment.allocations));
 
             var hasEmergencyTracking = false;
             for (j in 0...adjustment.allocations.length) {
@@ -265,9 +263,8 @@ class LineBreakRepairEngineTest {
                     hasEmergencyTracking = true;
                 }
             }
-            TracedAssertions.assertTrue(hasEmergencyTracking,
-                breaker.strategyName + ": " + LineBreakRepairEngineTestSupport.renderList(adjustment.allocations));
-            TracedAssertions.assertEqualsFloatTolerance(0, adjustment.deficitAfter, 0.001, breaker.strategyName);
+            Test.ok(hasEmergencyTracking, breaker.strategyName + ": " + LineBreakRepairEngineTestSupport.renderList(adjustment.allocations));
+            Test.equalsFloat(0, adjustment.deficitAfter, 0.001, breaker.strategyName);
         }
     
         return Ok(true);
@@ -293,7 +290,7 @@ class LineBreakRepairEngineTest {
             if (affectedLineIndex >= 0)
                 break;
         }
-        TracedAssertions.assertTrue(affectedLineIndex >= 0, LineBreakRepairEngineTestSupport.renderList(result.debug.lineDecisions));
+        Test.ok(affectedLineIndex >= 0, LineBreakRepairEngineTestSupport.renderList(result.debug.lineDecisions));
 
         var hasEmergencyNote = false;
         for (j in 0...result.debug.lineDecisions[affectedLineIndex].notes.length) {
@@ -303,8 +300,7 @@ class LineBreakRepairEngineTest {
         final lineStrings:Array<String> = [];
         for (i in 0...result.lines.length)
             lineStrings.push(LineBreakRepairEngineTestSupport.lineText(result, i));
-        TracedAssertions.assertTrue(hasEmergencyNote,
-            "lines="
+        Test.ok(hasEmergencyNote, "lines="
             + LineBreakRepairEngineTestSupport.renderStrings(lineStrings)
             + " decisions="
             + LineBreakRepairEngineTestSupport.renderList(result.debug.lineDecisions)
@@ -327,15 +323,14 @@ class LineBreakRepairEngineTest {
                 emergencyTracking.push(affectedLineAdjustment.allocations[i]);
             }
         }
-        TracedAssertions.assertTrue(emergencyTracking.length > 0, Std.string(affectedLineAdjustment));
+        Test.ok(emergencyTracking.length > 0, Std.string(affectedLineAdjustment));
         var allInTechnical = true;
         for (i in 0...emergencyTracking.length) {
             if (emergencyTracking[i].clusterRange.start < terminalTechnicalRange.start) {
                 allInTechnical = false;
             }
         }
-        TracedAssertions.assertTrue(allInTechnical,
-            "a later clean break borrowed tracking from the earlier hash: " + LineBreakRepairEngineTestSupport.renderList(emergencyTracking));
+        Test.ok(allInTechnical, "a later clean break borrowed tracking from the earlier hash: " + LineBreakRepairEngineTestSupport.renderList(emergencyTracking));
     
         return Ok(true);
     }
@@ -362,16 +357,16 @@ class LineBreakRepairEngineTest {
                 break;
             }
         }
-        TracedAssertions.assertTrue(affectedLineIndex >= 0, LineBreakRepairEngineTestSupport.renderStrings(lineTexts));
+        Test.ok(affectedLineIndex >= 0, LineBreakRepairEngineTestSupport.renderStrings(lineTexts));
         final affectedLine = result.lines[affectedLineIndex];
-        TracedAssertions.assertEqualsString("erialization 再桥接回 Objective-C，swift_dy", LineBreakRepairEngineTestSupport.lineText(result, affectedLineIndex));
+        Test.equals("erialization 再桥接回 Objective-C，swift_dy", LineBreakRepairEngineTestSupport.lineText(result, affectedLineIndex));
 
         var hasEmergency = false;
         for (i in 0...result.debug.lineDecisions[affectedLineIndex].notes.length) {
             if (result.debug.lineDecisions[affectedLineIndex].notes[i] == "technical-break:Emergency")
                 hasEmergency = true;
         }
-        TracedAssertions.assertTrue(hasEmergency);
+        Test.ok(hasEmergency);
 
         var adjIndex = -1;
         for (i in 0...result.debug.justificationDecisions.length) {
@@ -391,7 +386,7 @@ class LineBreakRepairEngineTest {
                 }
             }
         }
-        TracedAssertions.assertTrue(cjkStretch <= 0.001, "current line still stretched CJK body: " + cjkStretch);
+        Test.ok(cjkStretch <= 0.001, "current line still stretched CJK body: " + cjkStretch);
 
         var hasBreakOpp = false;
         for (i in 0...result.debug.breakOpportunityDecisions.length) {
@@ -404,7 +399,7 @@ class LineBreakRepairEngineTest {
                 break;
             }
         }
-        TracedAssertions.assertTrue(hasBreakOpp);
+        Test.ok(hasBreakOpp);
 
         var hasTrackingElig = false;
         for (i in 0...result.debug.emergencyTrackingEligibilityDecisions.length) {
@@ -416,7 +411,7 @@ class LineBreakRepairEngineTest {
                 break;
             }
         }
-        TracedAssertions.assertTrue(hasTrackingElig);
+        Test.ok(hasTrackingElig);
     
         return Ok(true);
     }
@@ -431,13 +426,13 @@ class LineBreakRepairEngineTest {
         for (i in 0...breakers.length) {
             final breaker = breakers[i];
             final result = ResultTools.propagate(LineBreakRepairEngineTestSupport.layoutWithGrid(text, 160, false, breaker, new NoHyphenator(), [technical]));
-            TracedAssertions.assertEqualsString("aaaaa12345", LineBreakRepairEngineTestSupport.lineText(result, 0), breaker.strategyName);
+            Test.equals("aaaaa12345", LineBreakRepairEngineTestSupport.lineText(result, 0), breaker.strategyName);
             var hasEmergency = false;
             for (j in 0...result.debug.lineDecisions[0].notes.length) {
                 if (result.debug.lineDecisions[0].notes[j] == "technical-break:Emergency")
                     hasEmergency = true;
             }
-            TracedAssertions.assertTrue(hasEmergency, breaker.strategyName + ": " + LineBreakRepairEngineTestSupport.renderList(result.debug.lineDecisions));
+            Test.ok(hasEmergency, breaker.strategyName + ": " + LineBreakRepairEngineTestSupport.renderList(result.debug.lineDecisions));
         }
     
         return Ok(true);
@@ -451,7 +446,7 @@ class LineBreakRepairEngineTest {
         final result = ResultTools.propagate(LineBreakRepairEngineTestSupport.layoutWithGrid(text, 124, false, new LookaheadLineBreaker(), new SyllableHyphenator([2, 4, 6]),
             [technical]));
 
-        TracedAssertions.assertEqualsString("中文ab.cd", LineBreakRepairEngineTestSupport.lineText(result, 0));
+        Test.equals("中文ab.cd", LineBreakRepairEngineTestSupport.lineText(result, 0));
         var hasEmergency = false;
         for (i in 0...result.debug.lineDecisions[0].notes.length) {
             if (result.debug.lineDecisions[0].notes[i] == "technical-break:Emergency")
@@ -460,8 +455,7 @@ class LineBreakRepairEngineTest {
         final lineStrings:Array<String> = [];
         for (i in 0...result.lines.length)
             lineStrings.push(LineBreakRepairEngineTestSupport.lineText(result, i));
-        TracedAssertions.assertTrue(hasEmergency,
-            "lines="
+        Test.ok(hasEmergency, "lines="
             + LineBreakRepairEngineTestSupport.renderStrings(lineStrings)
             + " decisions="
             + LineBreakRepairEngineTestSupport.renderList(result.debug.lineDecisions)
@@ -473,7 +467,7 @@ class LineBreakRepairEngineTest {
             if (result.lines[i].hyphenAdvance != 0)
                 allNoHyphen = false;
         }
-        TracedAssertions.assertTrue(allNoHyphen);
+        Test.ok(allNoHyphen);
 
         final firstLineAdjustment = result.debug.justificationDecisions[0];
         var noneCjk = true;
@@ -481,7 +475,7 @@ class LineBreakRepairEngineTest {
             if (firstLineAdjustment.allocations[i].kind == "CjkInterChar")
                 noneCjk = false;
         }
-        TracedAssertions.assertTrue(noneCjk);
+        Test.ok(noneCjk);
 
         var hasTracking = false;
         for (i in 0...firstLineAdjustment.allocations.length) {
@@ -491,7 +485,7 @@ class LineBreakRepairEngineTest {
                 break;
             }
         }
-        TracedAssertions.assertTrue(hasTracking);
+        Test.ok(hasTracking);
     
         return Ok(true);
     }
@@ -509,10 +503,10 @@ class LineBreakRepairEngineTest {
             if (StringTools.startsWith(result.debug.lineDecisions[0].notes[i], "technical-break:"))
                 noneTech = false;
         }
-        TracedAssertions.assertTrue(noneTech);
+        Test.ok(noneTech);
 
         final adjustment = result.debug.justificationDecisions[0];
-        TracedAssertions.assertTrue(adjustment.allocations.length > 0);
+        Test.ok(adjustment.allocations.length > 0);
 
         final baselineRanges:Array<TextRange> = [];
         for (i in 0...baseline.lines.length)
@@ -520,8 +514,18 @@ class LineBreakRepairEngineTest {
         final resultRanges:Array<TextRange> = [];
         for (i in 0...result.lines.length)
             resultRanges.push(result.lines[i].range);
-        TracedAssertions.assertEqualsTextRangeArray(baselineRanges, resultRanges);
-        TracedAssertions.assertEqualsFloatTolerance(0, adjustment.deficitAfter, 0.001);
+        {
+            final _exp = baselineRanges;
+            final _act = resultRanges;
+            Test.equals(_exp.length, _act.length);
+            var _i = 0;
+            while (_i < _exp.length) {
+                Test.equals(_exp[_i].start, _act[_i].start);
+                Test.equals(_exp[_i].end, _act[_i].end);
+                _i += 1;
+            }
+        };
+        Test.equalsFloat(0, adjustment.deficitAfter, 0.001);
 
         var hasWhitespaceStretch = false;
         for (i in 0...adjustment.allocations.length) {
@@ -534,7 +538,7 @@ class LineBreakRepairEngineTest {
                 break;
             }
         }
-        TracedAssertions.assertTrue(hasWhitespaceStretch, LineBreakRepairEngineTestSupport.renderList(adjustment.allocations));
+        Test.ok(hasWhitespaceStretch, LineBreakRepairEngineTestSupport.renderList(adjustment.allocations));
 
         var hasRemainingBodyOpp = false;
         for (i in 0...adjustment.allocations.length) {
@@ -544,8 +548,7 @@ class LineBreakRepairEngineTest {
                 break;
             }
         }
-        TracedAssertions.assertTrue(hasRemainingBodyOpp,
-            "bounded technical whitespace must not freeze the remaining body opportunities: " +
+        Test.ok(hasRemainingBodyOpp, "bounded technical whitespace must not freeze the remaining body opportunities: " +
             LineBreakRepairEngineTestSupport.renderList(adjustment.allocations));
     
         return Ok(true);
@@ -557,16 +560,16 @@ class LineBreakRepairEngineTest {
         final url = "https://example.com/path/to/abc123def456ghi789";
         final result = ResultTools.propagate(LineBreakRepairEngineTestSupport.layout(url, 128, null, new NoHyphenator()));
 
-        TracedAssertions.assertTrue(result.lines.length > 1);
-        TracedAssertions.assertTrue(LineBreakRepairEngineTestSupport.noHyphen(result));
-        TracedAssertions.assertTrue(!LineBreakRepairEngineTestSupport.hasText(result, url));
+        Test.ok(result.lines.length > 1);
+        Test.ok(LineBreakRepairEngineTestSupport.noHyphen(result));
+        Test.ok(!LineBreakRepairEngineTestSupport.hasText(result, url));
         var anyEndsWithSlash = false;
         for (i in 0...result.clusters.length) {
             if (StringTools.endsWith(result.clusters[i].text, "/"))
                 anyEndsWithSlash = true;
         }
-        TracedAssertions.assertTrue(anyEndsWithSlash);
-        TracedAssertions.assertTrue(LineBreakRepairEngineTestSupport.hasText(result, "example."));
+        Test.ok(anyEndsWithSlash);
+        Test.ok(LineBreakRepairEngineTestSupport.hasText(result, "example."));
 
         var noneForbidden = true;
         for (i in 0...result.debug.lineDecisions.length) {
@@ -576,7 +579,7 @@ class LineBreakRepairEngineTest {
                 noneForbidden = false;
             }
         }
-        TracedAssertions.assertTrue(noneForbidden, "URL separators are WesternText and must not trigger CJK line-start kinsoku");
+        Test.ok(noneForbidden, "URL separators are WesternText and must not trigger CJK line-start kinsoku");
     
         return Ok(true);
     }

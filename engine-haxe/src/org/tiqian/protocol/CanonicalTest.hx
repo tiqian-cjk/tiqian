@@ -1,5 +1,7 @@
 package org.tiqian.protocol;
 
+import std.Test;
+
 /**
  * The canonical encoder's cross-language golden vectors (ADR 0052). The hex
  * strings are the same vectors the TypeScript lane asserts in
@@ -42,10 +44,10 @@ class CanonicalTest {
         ]), Canonical.KIND_SNAPSHOT);
         switch (result) {
             case EncodeResult.CErr(issue):
-                org.tiqian.test.trace.TracedAssertions.assertEqualsString("InvalidSnapshotSemantics", issue);
+                Test.equals("InvalidSnapshotSemantics", issue);
             case EncodeResult.COk(_):
                 recorder.record("encode unexpectedly succeeded");
-                org.tiqian.test.trace.TracedAssertions.assertTrue(false, "non-array semantics must be the named issue");
+                Test.ok(false, "non-array semantics must be the named issue");
         }
     }
 
@@ -77,7 +79,6 @@ class CanonicalTest {
         final recorder = new org.tiqian.test.trace.TestTraceRecorder("CanonicalTest");
         recorder.section("digestMatchesThePlatformHash");
         final encoded = Canonical.encode(CanonicalTestSupport.WireObj("p-1", "中文", WNum(144)), Canonical.KIND_SNAPSHOT);
-        org.tiqian.test.trace.TracedAssertions.assertEqualsString("0884bb15dee00d579efe3a63fc65344ed80b1f753fa04a2cdd2ccc830bd69c60",
-            CanonicalTestSupport.hexOfDigest(encoded));
+        Test.equals("0884bb15dee00d579efe3a63fc65344ed80b1f753fa04a2cdd2ccc830bd69c60", CanonicalTestSupport.hexOfDigest(encoded));
     }
 }

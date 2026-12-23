@@ -15,7 +15,7 @@ import org.tiqian.layout.ProgressiveBreakDecisions.ProgressiveBreakTier;
 import org.tiqian.layout.ProgressiveBreakDecisions.ShrinkOpportunity;
 import org.tiqian.layout.ProgressiveBreakDecisions.UnbreakableRanges;
 import org.tiqian.test.trace.TestTraceRecorder;
-import org.tiqian.test.trace.TracedAssertions;
+import std.Test;
 import std.SortedMap;
 import std.SortedSet;
 
@@ -24,22 +24,16 @@ class LineBreakerCoverage2Test {
         final testTrace = new TestTraceRecorder("LineBreakerCoverage2Test");
         testTrace.section("testLineBreakerStrategyNameDefault");
         final breaker:LineBreaker = new LineBreakerCoverage2TestCustomBreaker();
-        TracedAssertions.assertEqualsString("custom", breaker.strategyName);
+        Test.equals("custom", breaker.strategyName);
     }
 
     @:test public static function testLookaheadLineBreakerPreconditions():Result<Bool, TiqianError> {
         final testTrace = new TestTraceRecorder("LineBreakerCoverage2Test");
         testTrace.section("testLookaheadLineBreakerPreconditions");
         final clusters = ResultTools.propagate(LineBreakerCoverage2TestSupport.hanClusters(2));
-        TracedAssertions.assertFailsWith(null, function() {
-            return new LookaheadLineBreaker().breakLines(ResultTools.propagate(LineBreakerCoverage2TestSupport.hanClusters(1)), clusters, 100.0);
-        });
-        TracedAssertions.assertFailsWith(null, function() {
-            return new LookaheadLineBreaker(-1).breakLines(clusters, clusters, 100.0);
-        });
-        TracedAssertions.assertFailsWith(null, function() {
-            return new LookaheadLineBreaker(null, -1).breakLines(clusters, clusters, 100.0);
-        });
+        Test.expectErr(new LookaheadLineBreaker().breakLines(ResultTools.propagate(LineBreakerCoverage2TestSupport.hanClusters(1)), clusters, 100.0));
+        Test.expectErr(new LookaheadLineBreaker(-1).breakLines(clusters, clusters, 100.0));
+        Test.expectErr(new LookaheadLineBreaker(null, -1).breakLines(clusters, clusters, 100.0));
     
         return Ok(true);
     }
@@ -54,8 +48,9 @@ class LineBreakerCoverage2Test {
         ];
         final solution = ResultTools.propagate(new LookaheadLineBreaker(2).breakLines(clusters, clusters, 25.0, null, null, 0.0, null, null, null, null, null, null, null, null,
             0.0, false, 1.0, null, LineBreakerCoverage2TestSupport.ints([0])));
-        TracedAssertions.assertTrue(solution.lines.length > 0);
-        TracedAssertions.assertEqualsIntRange(new IntRange(0, 1), solution.lines[0].clusterRange);
+        Test.ok(solution.lines.length > 0);
+        Test.equals((new IntRange(0, 1)).start, (solution.lines[0].clusterRange).start);
+        Test.equals((new IntRange(0, 1)).end, (solution.lines[0].clusterRange).end);
     
         return Ok(true);
     }
@@ -66,18 +61,21 @@ class LineBreakerCoverage2Test {
         final endSolution = ResultTools.propagate(new LookaheadLineBreaker(1).breakLines(ResultTools.propagate(LineBreakerCoverage2TestSupport.hanClusters(2)),
             ResultTools.propagate(LineBreakerCoverage2TestSupport.hanClusters(2)), 20.0, null, null, 0.0, null, null, null, null, null, null, null, null, 0.0, false, 1.0,
             LineBreakerCoverage2TestSupport.ints([1])));
-        TracedAssertions.assertEqualsInt(2, endSolution.lines.length);
-        TracedAssertions.assertEqualsIntRange(new IntRange(0, 1), endSolution.lines[0].clusterRange);
-        TracedAssertions.assertEqualsEnum(LineEndReason.MandatoryBreak, endSolution.lines[0].endReason);
-        TracedAssertions.assertEqualsIntRange(new IntRange(1, 0), endSolution.lines[1].clusterRange);
-        TracedAssertions.assertEqualsEnum(LineEndReason.ParagraphEnd, endSolution.lines[1].endReason);
+        Test.equals(2, endSolution.lines.length);
+        Test.equals((new IntRange(0, 1)).start, (endSolution.lines[0].clusterRange).start);
+        Test.equals((new IntRange(0, 1)).end, (endSolution.lines[0].clusterRange).end);
+        Test.equals(LineEndReason.MandatoryBreak, endSolution.lines[0].endReason);
+        Test.equals((new IntRange(1, 0)).start, (endSolution.lines[1].clusterRange).start);
+        Test.equals((new IntRange(1, 0)).end, (endSolution.lines[1].clusterRange).end);
+        Test.equals(LineEndReason.ParagraphEnd, endSolution.lines[1].endReason);
 
         final middleSolution = ResultTools.propagate(new LookaheadLineBreaker(1).breakLines(ResultTools.propagate(LineBreakerCoverage2TestSupport.hanClusters(3)),
             ResultTools.propagate(LineBreakerCoverage2TestSupport.hanClusters(3)), 20.0, null, null, 0.0, null, null, null, null, null, null, null, null, 0.0, false, 1.0,
             LineBreakerCoverage2TestSupport.ints([0])));
-        TracedAssertions.assertEqualsInt(3, middleSolution.lines.length);
-        TracedAssertions.assertEqualsIntRange(new IntRange(0, 0), middleSolution.lines[0].clusterRange);
-        TracedAssertions.assertEqualsEnum(LineEndReason.MandatoryBreak, middleSolution.lines[0].endReason);
+        Test.equals(3, middleSolution.lines.length);
+        Test.equals((new IntRange(0, 0)).start, (middleSolution.lines[0].clusterRange).start);
+        Test.equals((new IntRange(0, 0)).end, (middleSolution.lines[0].clusterRange).end);
+        Test.equals(LineEndReason.MandatoryBreak, middleSolution.lines[0].endReason);
 
         final oversized = [
             ResultTools.propagate(LineBreakerCoverage2TestSupport.cluster(0, "A", 50.0)),
@@ -85,7 +83,7 @@ class LineBreakerCoverage2Test {
         ];
         final oversizedSolution = ResultTools.propagate(new LookaheadLineBreaker(1).breakLines(oversized, oversized, 20.0, null, null, 0.0, null, null, null, null, null, null,
             null, null, 0.0, false, 1.0, LineBreakerCoverage2TestSupport.ints([0])));
-        TracedAssertions.assertEqualsInt(2, oversizedSolution.lines.length);
+        Test.equals(2, oversizedSolution.lines.length);
     
         return Ok(true);
     }
@@ -95,14 +93,14 @@ class LineBreakerCoverage2Test {
         testTrace.section("testLineCandidateEndsWithProgressiveBreak");
         final c = ResultTools.propagate(LineCandidate.create(new IntRange(0, 1), ResultTools.propagate(TextRange.create(0, 2)), 32.0, 32.0, LineEndReason.AutoWrap));
         final opp = new ProgressiveBreakOpportunity(ProgressiveBreakTier.Syllable, ResultTools.propagate(TextRange.create(0, 4)));
-        TracedAssertions.assertTrue(LineBreakerLines.endsWithProgressiveBreak(c, LineBreakerCoverage2TestSupport.oppMap([2], [opp])));
+        Test.ok(LineBreakerLines.endsWithProgressiveBreak(c, LineBreakerCoverage2TestSupport.oppMap([2], [opp])));
         final paragraphEnd = ResultTools.propagate(LineCandidate.create(c.clusterRange, c.sourceRange, c.naturalWidth, c.adjustedWidth, LineEndReason.ParagraphEnd, c.repair,
             c.repairCandidates, c.hangingClusterIndices));
-        TracedAssertions.assertFalse(LineBreakerLines.endsWithProgressiveBreak(paragraphEnd, LineBreakerCoverage2TestSupport.oppMap([2], [opp])));
+        Test.ok(!(LineBreakerLines.endsWithProgressiveBreak(paragraphEnd, LineBreakerCoverage2TestSupport.oppMap([2], [opp]))));
         final emptyRange = ResultTools.propagate(LineCandidate.create(new IntRange(1, 0), c.sourceRange, c.naturalWidth, c.adjustedWidth, c.endReason, c.repair, c.repairCandidates,
             c.hangingClusterIndices));
-        TracedAssertions.assertFalse(LineBreakerLines.endsWithProgressiveBreak(emptyRange, LineBreakerCoverage2TestSupport.oppMap([2], [opp])));
-        TracedAssertions.assertFalse(LineBreakerLines.endsWithProgressiveBreak(c, SortedMap.builder().build()));
+        Test.ok(!(LineBreakerLines.endsWithProgressiveBreak(emptyRange, LineBreakerCoverage2TestSupport.oppMap([2], [opp]))));
+        Test.ok(!(LineBreakerLines.endsWithProgressiveBreak(c, SortedMap.builder().build())));
     
         return Ok(true);
     }
@@ -110,16 +108,16 @@ class LineBreakerCoverage2Test {
     @:test public static function testLineGapCount():Void {
         final testTrace = new TestTraceRecorder("LineBreakerCoverage2Test");
         testTrace.section("testLineGapCount");
-        TracedAssertions.assertEqualsInt(0, LineBreakerLines.lineGapCount(new IntRange(1, 0), LineBreakerCoverage2TestSupport.ints([0, 1])));
-        TracedAssertions.assertEqualsInt(1, LineBreakerLines.lineGapCount(new IntRange(0, 2), LineBreakerCoverage2TestSupport.ints([1])));
-        TracedAssertions.assertEqualsInt(0, LineBreakerLines.lineGapCount(new IntRange(0, 2), LineBreakerCoverage2TestSupport.ints([2])));
+        Test.equals(0, LineBreakerLines.lineGapCount(new IntRange(1, 0), LineBreakerCoverage2TestSupport.ints([0, 1])));
+        Test.equals(1, LineBreakerLines.lineGapCount(new IntRange(0, 2), LineBreakerCoverage2TestSupport.ints([1])));
+        Test.equals(0, LineBreakerLines.lineGapCount(new IntRange(0, 2), LineBreakerCoverage2TestSupport.ints([2])));
     }
 
     @:test public static function testRebuildLineEmptyRangeThrows():Result<Bool, TiqianError> {
         final testTrace = new TestTraceRecorder("LineBreakerCoverage2Test");
         testTrace.section("testRebuildLineEmptyRangeThrows");
         final clusters = ResultTools.propagate(LineBreakerCoverage2TestSupport.hanClusters(2));
-        TracedAssertions.assertFailsWith(null, function() return LineBreakerLines.rebuildLine(new IntRange(1, 0), clusters,
+        Test.expectErr(LineBreakerLines.rebuildLine(new IntRange(1, 0), clusters,
             LineBreakerLines.advancesOf(clusters), LineBreakerLines.advancesOf(clusters)));
         return Ok(true);
     }
@@ -127,7 +125,7 @@ class LineBreakerCoverage2Test {
     @:test public static function testFindGreedyEndDefaultArgs():Result<Bool, TiqianError> {
         final testTrace = new TestTraceRecorder("LineBreakerCoverage2Test");
         testTrace.section("testFindGreedyEndDefaultArgs");
-        TracedAssertions.assertEqualsInt(2, LineBreakerLines.findGreedyEnd(ResultTools.propagate(LineBreakerCoverage2TestSupport.hanClusters(5, 10.0)), 0, 25.0));
+        Test.equals(2, LineBreakerLines.findGreedyEnd(ResultTools.propagate(LineBreakerCoverage2TestSupport.hanClusters(5, 10.0)), 0, 25.0));
     
         return Ok(true);
     }
@@ -138,7 +136,7 @@ class LineBreakerCoverage2Test {
         final clusters = ResultTools.propagate(LineBreakerCoverage2TestSupport.hanClusters(4, 20.0));
         final solution = ResultTools.propagate(new LookaheadLineBreaker(null,
             2).breakLines(clusters, clusters, 25.0, null, null, 0.0, null, null, null, null, LineBreakerCoverage2TestSupport.ints([1, 2, 3])));
-        TracedAssertions.assertEqualsInt(4, solution.lines.length);
+        Test.equals(4, solution.lines.length);
     
         return Ok(true);
     }

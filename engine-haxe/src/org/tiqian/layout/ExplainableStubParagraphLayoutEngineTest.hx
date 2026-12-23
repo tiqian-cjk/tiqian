@@ -13,13 +13,14 @@ import org.tiqian.core.LayoutConstraints;
 import org.tiqian.core.TextRange;
 import org.tiqian.core.TiqianError;
 import std.Result;
+import std.Test;
 class ExplainableStubParagraphLayoutEngineTest {
     @:test public static function returnsDebuggableSingleLineResult():Result<Bool, TiqianError> {
         var t = ExplainableStubParagraphLayoutEngineTestSupport.start("returnsDebuggableSingleLineResult");
         var r = ResultTools.propagate(new ExplainableStubParagraphLayoutEngine().layout(ResultTools.propagate(ExplainableStubParagraphLayoutEngineTestSupport.input("提椠", 240))));
-        TracedAssertions.assertEqualsInt(2, r.clusters.length);
-        TracedAssertions.assertEqualsInt(1, r.lines.length);
-        TracedAssertions.assertEqualsString("greedy", r.debug.lineDecisions[0].kind);
+        Test.equals(2, r.clusters.length);
+        Test.equals(1, r.lines.length);
+        Test.equals("greedy", r.debug.lineDecisions[0].kind);
     
         return Ok(true);
     }
@@ -28,7 +29,7 @@ class ExplainableStubParagraphLayoutEngineTest {
         var t = ExplainableStubParagraphLayoutEngineTestSupport.start("recordsInjectedLineBreakerStrategyInDebugDecisions");
         var r = ResultTools.propagate(ExplainableStubParagraphLayoutEngineTestSupport.engine(null, new LookaheadLineBreaker())
             .layout(ResultTools.propagate(ExplainableStubParagraphLayoutEngineTestSupport.input("提椠", 240))));
-        TracedAssertions.assertEqualsString("lookahead", r.debug.lineDecisions[0].kind);
+        Test.equals("lookahead", r.debug.lineDecisions[0].kind);
     
         return Ok(true);
     }
@@ -37,15 +38,15 @@ class ExplainableStubParagraphLayoutEngineTest {
         var t = ExplainableStubParagraphLayoutEngineTestSupport.start("mandatoryLineBreakClustersAreZeroWidthAndNotShaped");
         var r = ResultTools.propagate(ExplainableStubParagraphLayoutEngineTestSupport.engine(null, new LookaheadLineBreaker())
             .layout(ResultTools.propagate(ExplainableStubParagraphLayoutEngineTestSupport.input("第一行\n第二行", 240))));
-        TracedAssertions.assertEqualsInt(2, r.lines.length);
-        TracedAssertions.assertEqualsEnum(LineEndReason.MandatoryBreak, r.lines[0].endReason);
-        TracedAssertions.assertEqualsEnum(LineEndReason.ParagraphEnd, r.lines[1].endReason);
+        Test.equals(2, r.lines.length);
+        Test.equals(LineEndReason.MandatoryBreak, r.lines[0].endReason);
+        Test.equals(LineEndReason.ParagraphEnd, r.lines[1].endReason);
         var b:Cluster = null;
         for (c in r.clusters)
             if (c.text == "\n")
                 b = c;
-        TracedAssertions.assertEqualsString("", b.displayText);
-        TracedAssertions.assertEqualsFloat(0, b.advance);
+        Test.equals("", b.displayText);
+        Test.equals(0.0, b.advance);
         var found = false;
         for (ri in 0...r.glyphRuns.length) {
             var run = r.glyphRuns[ri];
@@ -55,10 +56,20 @@ class ExplainableStubParagraphLayoutEngineTest {
                     found = true;
             }
         }
-        TracedAssertions.assertTrue(!found);
+        Test.ok(!found);
         var pair:Array<TextRange> = [r.glyphRuns[0].range, r.glyphRuns[1].range];
-        TracedAssertions.assertEqualsTextRangeArray([ResultTools.propagate(TextRange.create(0, 3)), ResultTools.propagate(TextRange.create(4, 7))], pair);
-        TracedAssertions.assertEqualsRendered(Std.string(b.range), Std.string(r.debug.mandatoryBreakDecisions[0].range));
+        {
+            final _exp = [ResultTools.propagate(TextRange.create(0, 3)), ResultTools.propagate(TextRange.create(4, 7))];
+            final _act = pair;
+            Test.equals(_exp.length, _act.length);
+            var _i = 0;
+            while (_i < _exp.length) {
+                Test.equals(_exp[_i].start, _act[_i].start);
+                Test.equals(_exp[_i].end, _act[_i].end);
+                _i += 1;
+            }
+        };
+        Test.equals(Std.string(b.range), Std.string(r.debug.mandatoryBreakDecisions[0].range));
     
         return Ok(true);
     }
@@ -66,18 +77,18 @@ class ExplainableStubParagraphLayoutEngineTest {
     @:test public static function consecutiveMandatoryLineBreaksCreateOneEmptyLineBox():Result<Bool, TiqianError> {
         var t = ExplainableStubParagraphLayoutEngineTestSupport.start("consecutiveMandatoryLineBreaksCreateOneEmptyLineBox");
         var r = ResultTools.propagate(new ExplainableStubParagraphLayoutEngine().layout(ResultTools.propagate(ExplainableStubParagraphLayoutEngineTestSupport.input("第一行\n\n第二行", 240))));
-        TracedAssertions.assertEqualsInt(3, r.lines.length);
-        TracedAssertions.assertEqualsEnum(LineEndReason.MandatoryBreak, r.lines[0].endReason);
-        TracedAssertions.assertEqualsEnum(LineEndReason.MandatoryBreak, r.lines[1].endReason);
-        TracedAssertions.assertEqualsEnum(LineEndReason.ParagraphEnd, r.lines[2].endReason);
+        Test.equals(3, r.lines.length);
+        Test.equals(LineEndReason.MandatoryBreak, r.lines[0].endReason);
+        Test.equals(LineEndReason.MandatoryBreak, r.lines[1].endReason);
+        Test.equals(LineEndReason.ParagraphEnd, r.lines[2].endReason);
         var c = r.clusters[r.lines[1].clusterRange.start];
-        TracedAssertions.assertEqualsString("\n", c.text);
-        TracedAssertions.assertEqualsString("", c.displayText);
-        TracedAssertions.assertEqualsFloat(0, c.advance);
+        Test.equals("\n", c.text);
+        Test.equals("", c.displayText);
+        Test.equals(0.0, c.advance);
         var h = r.debug.lineSpacingDecision.resolvedHeight;
-        TracedAssertions.assertEqualsFloatTolerance(h, r.lines[1].bottom - r.lines[1].top, .001);
-        TracedAssertions.assertEqualsFloatTolerance(h, r.lines[1].baseline - r.lines[0].baseline, .001);
-        TracedAssertions.assertEqualsFloatTolerance(h, r.lines[2].baseline - r.lines[1].baseline, .001);
+        Test.equalsFloat(h, r.lines[1].bottom - r.lines[1].top, .001);
+        Test.equalsFloat(h, r.lines[1].baseline - r.lines[0].baseline, .001);
+        Test.equalsFloat(h, r.lines[2].baseline - r.lines[1].baseline, .001);
     
         return Ok(true);
     }
@@ -95,12 +106,12 @@ class ExplainableStubParagraphLayoutEngineTest {
             dbgLines.push(l.clusterRange.toString() + " " + Std.string(l.range) + " " + Std.string(l.endReason) + " \""
                 + UString.slice(text, l.range.start, l.range.end) + "\"");
         var dbg = dbgLines.join("\n");
-        TracedAssertions.assertTrue(r.lines.length >= 4);
+        Test.ok(r.lines.length >= 4);
         var no = false;
         for (l in r.lines)
             if (UString.slice(text, l.range.start, l.range.end) == "\n")
                 no = true;
-        TracedAssertions.assertTrue(!no, dbg);
+        Test.ok(!no, dbg);
         var idx = 0;
         for (i in 0...UString.count(text))
             if (UString.at(text, i) == 10)
@@ -109,10 +120,10 @@ class ExplainableStubParagraphLayoutEngineTest {
         for (l in r.lines)
             if (l.range.end == idx)
                 line = l;
-        TracedAssertions.assertEqualsEnum(LineEndReason.MandatoryBreak, line.endReason);
+        Test.equals(LineEndReason.MandatoryBreak, line.endReason);
         var h = r.debug.lineSpacingDecision.resolvedHeight;
         for (i in 1...r.lines.length)
-            TracedAssertions.assertEqualsFloatTolerance(h, r.lines[i].baseline - r.lines[i - 1].baseline, .001);
+            Test.equalsFloat(h, r.lines[i].baseline - r.lines[i - 1].baseline, .001);
     
         return Ok(true);
     }
@@ -125,10 +136,10 @@ class ExplainableStubParagraphLayoutEngineTest {
         for (c in r.clusters)
             if (c.text == "\r\n")
                 b = c;
-        TracedAssertions.assertEqualsInt(2, r.lines.length);
-        TracedAssertions.assertEqualsInt(1, r.debug.mandatoryBreakDecisions.length);
-        TracedAssertions.assertEqualsInt(1, b.range.start);
-        TracedAssertions.assertEqualsInt(3, b.range.end);
+        Test.equals(2, r.lines.length);
+        Test.equals(1, r.debug.mandatoryBreakDecisions.length);
+        Test.equals(1, b.range.start);
+        Test.equals(3, b.range.end);
     
         return Ok(true);
     }
@@ -137,12 +148,12 @@ class ExplainableStubParagraphLayoutEngineTest {
         var t = ExplainableStubParagraphLayoutEngineTestSupport.start("consecutiveAndTrailingMandatoryBreaksPreserveBlankLines");
         var r = ResultTools.propagate(ExplainableStubParagraphLayoutEngineTestSupport.engine(null, new LookaheadLineBreaker())
             .layout(ResultTools.propagate(ExplainableStubParagraphLayoutEngineTestSupport.input("甲\n\n乙\n", 240))));
-        TracedAssertions.assertEqualsInt(4, r.lines.length);
+        Test.equals(4, r.lines.length);
         for (i in 0...3)
-            TracedAssertions.assertEqualsEnum(LineEndReason.MandatoryBreak, r.lines[i].endReason);
-        TracedAssertions.assertEqualsEnum(LineEndReason.ParagraphEnd, r.lines[3].endReason);
-        TracedAssertions.assertEqualsFloat(0, r.lines[1].visualWidth);
-        TracedAssertions.assertEqualsRendered("TextRange(start=5, end=5)", Std.string(r.lines[3].range));
+            Test.equals(LineEndReason.MandatoryBreak, r.lines[i].endReason);
+        Test.equals(LineEndReason.ParagraphEnd, r.lines[3].endReason);
+        Test.equals(0.0, r.lines[1].visualWidth);
+        Test.equals("TextRange(start=5, end=5)", Std.string(r.lines[3].range));
     
         return Ok(true);
     }
@@ -152,16 +163,16 @@ class ExplainableStubParagraphLayoutEngineTest {
         var r = ResultTools.propagate(ExplainableStubParagraphLayoutEngineTestSupport.engine(null, new LookaheadLineBreaker())
             .layout(ResultTools.propagate(ExplainableStubParagraphLayoutEngineTestSupport.input("短\n中文中文中文中文中文", 128))));
         var l = r.lines[0];
-        TracedAssertions.assertEqualsEnum(LineEndReason.MandatoryBreak, l.endReason);
-        TracedAssertions.assertEqualsFloat(l.naturalWidth, l.adjustedWidth);
-        TracedAssertions.assertTrue(r.debug.justificationDecisions.length == 0);
+        Test.equals(LineEndReason.MandatoryBreak, l.endReason);
+        Test.equals(l.naturalWidth, l.adjustedWidth);
+        Test.ok(r.debug.justificationDecisions.length == 0);
     
         return Ok(true);
     }
 
     @:test public static function rejectsShaperClustersThatDoNotCoverFontDecisionRange():Result<Bool, TiqianError> {
         var t = ExplainableStubParagraphLayoutEngineTestSupport.start("rejectsShaperClustersThatDoNotCoverFontDecisionRange");
-        TracedAssertions.assertFailsWith(null, () -> ExplainableStubParagraphLayoutEngineTestSupport.engine(new EmptyTextShaper())
+        Test.expectErr(ExplainableStubParagraphLayoutEngineTestSupport.engine(new EmptyTextShaper())
             .layout(ResultTools.propagate(ExplainableStubParagraphLayoutEngineTestSupport.input("提椠", 240))));
     
         return Ok(true);
@@ -172,14 +183,13 @@ class ExplainableStubParagraphLayoutEngineTest {
         var r = ResultTools.propagate(ExplainableStubParagraphLayoutEngineTestSupport.engine(new FixedBoundsTextShaper())
             .layout(ResultTools.propagate(ExplainableStubParagraphLayoutEngineTestSupport.input("A", 240))));
         var g = r.glyphRuns[0].glyphs[0];
-        TracedAssertions.assertEqualsInt(42, g.id);
+        Test.equals(42, g.id);
         // The legacy test asserts the Rect value the shaper was built with
         // (ExplainableStubParagraphLayoutEngineTest.kt:287). Build the same
         // value here and render both sides through one path, so the check
         // does not depend on how a target turns a Float into text.
-        TracedAssertions.assertEqualsRendered(new Rect(1, -10, 12, 2).toString(),
-            ExplainableStubParagraphLayoutEngineTestSupport.renderNullableBounds(g.bounds));
-        TracedAssertions.assertEqualsFloat(20, g.advance);
+        Test.equals(new Rect(1, -10, 12, 2).toString(), ExplainableStubParagraphLayoutEngineTestSupport.renderNullableBounds(g.bounds));
+        Test.equals(20.0, g.advance);
     
         return Ok(true);
     }
@@ -192,27 +202,27 @@ class ExplainableStubParagraphLayoutEngineTest {
         for (d in r.debug.fontDecisions)
             if (d.sourceText == "……" && d.displayText == "⋯⋯" && d.role == "CjkPunctuation" && d.fontKey == "cjk-primary")
                 a = true;
-        TracedAssertions.assertTrue(a);
+        Test.ok(a);
         a = false;
         for (d in r.debug.fontDecisions)
             if (d.sourceText == "——" && d.displayText == "⸺")
                 a = true;
-        TracedAssertions.assertTrue(a);
+        Test.ok(a);
         a = false;
         for (d in r.debug.shapingDecisions)
             if (d.sourceText == "——" && d.displayText == "⸺" && d.advance == 32 && d.source == "Stub")
                 a = true;
-        TracedAssertions.assertTrue(a);
+        Test.ok(a);
         a = false;
         for (d in r.debug.fontDecisions)
             if (d.sourceText == "English" && d.role == "WesternText" && d.fontKey == "latin-primary")
                 a = true;
-        TracedAssertions.assertTrue(a);
+        Test.ok(a);
         var c:Cluster = null;
         for (x in r.clusters)
             if (x.text == "English")
                 c = x;
-        TracedAssertions.assertEqualsString("English", c.text);
+        Test.equals("English", c.text);
     
         return Ok(true);
     }
@@ -225,17 +235,17 @@ class ExplainableStubParagraphLayoutEngineTest {
         for (d in r.debug.shapingDecisions)
             if (d.sourceText == "༎ຶ")
                 a = true;
-        TracedAssertions.assertTrue(a);
+        Test.ok(a);
         a = false;
         for (d in r.debug.shapingDecisions)
             if (d.sourceText == "Ỏ̷")
                 a = true;
-        TracedAssertions.assertTrue(a);
+        Test.ok(a);
         a = false;
         for (d in r.debug.shapingDecisions)
             if (d.sourceText == "ຶ" || d.sourceText == "̷")
                 a = true;
-        TracedAssertions.assertTrue(!a);
+        Test.ok(!a);
     
         return Ok(true);
     }
@@ -250,9 +260,8 @@ class ExplainableStubParagraphLayoutEngineTest {
         for (d in r.debug.fontDecisions)
             if (d.role == "Emoji")
                 a.push(d.range);
-        TracedAssertions.assertEqualsRendered("[TextRange(start=0, end=7)]", ExplainableStubParagraphLayoutEngineTestSupport.renderRanges(a));
-        TracedAssertions.assertEqualsRendered("['" + text + "']",
-            ExplainableStubParagraphLayoutEngineTestSupport.renderStrings([r.debug.shapingDecisions[0].sourceText]));
+        Test.equals("[TextRange(start=0, end=7)]", ExplainableStubParagraphLayoutEngineTestSupport.renderRanges(a));
+        Test.equals("['" + text + "']", ExplainableStubParagraphLayoutEngineTestSupport.renderStrings([r.debug.shapingDecisions[0].sourceText]));
     
         return Ok(true);
     }
@@ -264,12 +273,12 @@ class ExplainableStubParagraphLayoutEngineTest {
         for (d in r.debug.shapingDecisions)
             if (d.fontKey == "symbol-fallback")
                 a.push(d.sourceText);
-        TracedAssertions.assertEqualsRendered("['👩🏽‍💻', '🇨🇳', '1️⃣', '❤️']", ExplainableStubParagraphLayoutEngineTestSupport.renderStrings(a));
+        Test.equals("['👩🏽‍💻', '🇨🇳', '1️⃣', '❤️']", ExplainableStubParagraphLayoutEngineTestSupport.renderStrings(a));
         var b:Array<String> = [];
         for (d in r.debug.fontDecisions)
             if (d.role == "Emoji")
                 b.push(d.sourceText);
-        TracedAssertions.assertEqualsRendered("['👩🏽‍💻', '🇨🇳', '1️⃣', '❤️']", ExplainableStubParagraphLayoutEngineTestSupport.renderStrings(b));
+        Test.equals("['👩🏽‍💻', '🇨🇳', '1️⃣', '❤️']", ExplainableStubParagraphLayoutEngineTestSupport.renderStrings(b));
     
         return Ok(true);
     }
@@ -303,7 +312,7 @@ class ExplainableStubParagraphLayoutEngineTest {
             if (r.debug.fontDecisions.length == 0)
                 mismatches.push(text);
         }
-        TracedAssertions.assertEqualsRendered("[]", ExplainableStubParagraphLayoutEngineTestSupport.renderStrings(mismatches));
+        Test.equals("[]", ExplainableStubParagraphLayoutEngineTestSupport.renderStrings(mismatches));
     
         return Ok(true);
     }
@@ -311,9 +320,9 @@ class ExplainableStubParagraphLayoutEngineTest {
     @:test public static function sourceGraphemeBoundariesDoNotJoinZwJWithOrdinaryText():Result<Bool, TiqianError> {
         var t = ExplainableStubParagraphLayoutEngineTestSupport.start("sourceGraphemeBoundariesDoNotJoinZwJWithOrdinaryText");
         final actual1:std.ReadOnlyArray<Int> = ResultTools.propagate(ExplainableStubParagraphLayoutEngineTestSupport.graphemeBoundaries("👩‍中"));
-        TracedAssertions.assertEqualsIntArray([0, 3, 4], actual1);
+        Test.equals(([0, 3, 4] : std.ReadOnlyArray<Int>), actual1);
         final actual2:std.ReadOnlyArray<Int> = ResultTools.propagate(ExplainableStubParagraphLayoutEngineTestSupport.graphemeBoundaries("中‍👩"));
-        TracedAssertions.assertEqualsIntArray([0, 2, 4], actual2);
+        Test.equals(([0, 2, 4] : std.ReadOnlyArray<Int>), actual2);
     
         return Ok(true);
     }
@@ -328,13 +337,13 @@ class ExplainableStubParagraphLayoutEngineTest {
                 a.push("'" + d.sourceText + "'");
                 b.push("'" + d.originalRole + "'");
             }
-        TracedAssertions.assertEqualsRendered("[('❤️', 'Symbol'), ('1️⃣', 'WesternText')]", ExplainableStubParagraphLayoutEngineTestSupport.renderPairs(a, b));
+        Test.equals("[('❤️', 'Symbol'), ('1️⃣', 'WesternText')]", ExplainableStubParagraphLayoutEngineTestSupport.renderPairs(a, b));
         var ok = true;
         for (d in r.debug.roleOverrides)
             if (d.source == "UnicodeEmojiSequenceRolePromotion"
                 && (d.overriddenRole != "Emoji" || (d.reason != "EmojiStyleVariationSequence" && d.reason != "KeycapSequence")))
                 ok = false;
-        TracedAssertions.assertTrue(ok);
+        Test.ok(ok);
     
         return Ok(true);
     }
@@ -351,10 +360,8 @@ class ExplainableStubParagraphLayoutEngineTest {
         for (d in r.debug.fontDecisions)
             if (d.role == "Emoji")
                 a.push(d.range);
-        TracedAssertions.assertEqualsRendered("[TextRange(start=0, end=2), TextRange(start=2, end=7)]",
-            ExplainableStubParagraphLayoutEngineTestSupport.renderRanges(a));
-        TracedAssertions.assertEqualsRendered("['👩', '🏽‍💻']",
-            ExplainableStubParagraphLayoutEngineTestSupport.renderStrings([r.debug.shapingDecisions[0].sourceText, r.debug.shapingDecisions[1].sourceText]));
+        Test.equals("[TextRange(start=0, end=2), TextRange(start=2, end=7)]", ExplainableStubParagraphLayoutEngineTestSupport.renderRanges(a));
+        Test.equals("['👩', '🏽‍💻']", ExplainableStubParagraphLayoutEngineTestSupport.renderStrings([r.debug.shapingDecisions[0].sourceText, r.debug.shapingDecisions[1].sourceText]));
     
         return Ok(true);
     }

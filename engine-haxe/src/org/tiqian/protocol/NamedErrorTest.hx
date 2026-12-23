@@ -1,5 +1,7 @@
 package org.tiqian.protocol;
 
+import std.Test;
+
 /**
  * The NamedError family's golden name assertions (features/06-errors-and-
  * results.md:397: tests assert variant identity, never message content —
@@ -21,16 +23,11 @@ class NamedErrorTest {
         var indexIdx:Int = 0;
         while (indexIdx < variants.length) {
             names.push(NamedErrorNames.describe(NamedErrorTestSupport.variantAt(indexIdx)));
-            org.tiqian.test.trace.TracedAssertions.assertTrue(
-                variants[indexIdx] == NamedErrorTestSupport.variantAt(indexIdx),
-                "the variant list order drifts from the declaration order");
+            Test.ok(variants[indexIdx] == NamedErrorTestSupport.variantAt(indexIdx), "the variant list order drifts from the declaration order");
             indexIdx++;
         }
-        org.tiqian.test.trace.TracedAssertions.assertEquals(
-            NamedErrorTestSupport.golden().length, variants.length,
-            "the family has the 21 published names");
-        org.tiqian.test.trace.TracedAssertions.assertEqualsStringArray(
-            NamedErrorTestSupport.golden(), names);
+        Test.equals(NamedErrorTestSupport.golden().length, variants.length, "the family has the 21 published names");
+        Test.equals(NamedErrorTestSupport.golden(), names);
     }
 
     @:test
@@ -42,9 +39,7 @@ class NamedErrorTest {
         while (outerIdx < variants.length) {
             var innerIdx:Int = outerIdx + 1;
             while (innerIdx < variants.length) {
-                org.tiqian.test.trace.TracedAssertions.assertTrue(
-                    NamedErrorNames.describe(NamedErrorTestSupport.variantAt(outerIdx)) != NamedErrorNames.describe(NamedErrorTestSupport.variantAt(innerIdx)),
-                    "two variants publish the same name");
+                Test.ok(NamedErrorNames.describe(NamedErrorTestSupport.variantAt(outerIdx)) != NamedErrorNames.describe(NamedErrorTestSupport.variantAt(innerIdx)), "two variants publish the same name");
                 innerIdx++;
             }
             outerIdx++;

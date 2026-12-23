@@ -10,6 +10,7 @@ import org.tiqian.layout.ParagraphLayoutEngine.ExplainableStubParagraphLayoutEng
 import org.tiqian.core.LayoutConstraints;
 import org.tiqian.core.TiqianError;
 import std.Result;
+import std.Test;
 class HyphenationLayoutTest {
     @:test public static function fittingWordHyphenatesOnlyWhenAHyphenatorIsInjected():Result<Bool, TiqianError> {
         final t = new TestTraceRecorder("HyphenationLayoutTest");
@@ -39,12 +40,12 @@ class HyphenationLayoutTest {
         for (i in 0...h.lines.length)
             if (h.lines[i].hyphenAdvance > 0)
                 hh = true;
-        TracedAssertions.assertTrue(nc);
-        TracedAssertions.assertTrue(nh);
-        TracedAssertions.assertTrue(!hc);
-        TracedAssertions.assertTrue(cof);
-        TracedAssertions.assertTrue(fee);
-        TracedAssertions.assertTrue(hh, "no line hyphenated");
+        Test.ok(nc);
+        Test.ok(nh);
+        Test.ok(!hc);
+        Test.ok(cof);
+        Test.ok(fee);
+        Test.ok(hh, "no line hyphenated");
     
         return Ok(true);
     }
@@ -59,10 +60,9 @@ class HyphenationLayoutTest {
                 line = h.lines[i];
                 break;
             }
-        TracedAssertions.assertTrue(line.indent
+        Test.ok(line.indent
             + line.visualWidth
-            + line.hyphenAdvance <= 160 + 0.01,
-            "hyphen hung past the measure: "
+            + line.hyphenAdvance <= 160 + 0.01, "hyphen hung past the measure: "
             + (line.indent + line.visualWidth + line.hyphenAdvance));
     
         return Ok(true);
@@ -85,9 +85,9 @@ class HyphenationLayoutTest {
         for (i in 0...r.lines.length)
             if (r.lines[i].hyphenAdvance > 0)
                 hy = true;
-        TracedAssertions.assertTrue(cof);
-        TracedAssertions.assertTrue(fee);
-        TracedAssertions.assertTrue(hy);
+        Test.ok(cof);
+        Test.ok(fee);
+        Test.ok(hy);
     
         return Ok(true);
     }
@@ -102,7 +102,7 @@ class HyphenationLayoutTest {
         for (i in 0...r.lines.length)
             if (r.lines[i].hyphenAdvance > 0)
                 hy = true;
-        TracedAssertions.assertTrue(!hy, "should not hyphenate when tight");
+        Test.ok(!hy, "should not hyphenate when tight");
     
         return Ok(true);
     }
@@ -115,7 +115,7 @@ class HyphenationLayoutTest {
         for (i in 0...r.clusters.length)
             if (r.clusters[i].text == "，")
                 c = r.clusters[i];
-        TracedAssertions.assertTrue(c.advance < 16, "comma glue not compressed for the hyphen: " + c.advance);
+        Test.ok(c.advance < 16, "comma glue not compressed for the hyphen: " + c.advance);
     
         return Ok(true);
     }
@@ -129,7 +129,7 @@ class HyphenationLayoutTest {
         for (i in 0...r.clusters.length)
             if (r.clusters[i].text != "" && HyphenationLayoutTestSupport.isLatin(r.clusters[i].text))
                 parts.push(r.clusters[i].text);
-        TracedAssertions.assertEqualsString(HyphenationLayoutTestSupport.rebuild(word, EnglishHyphenation.enUs().hyphenate(word)), parts.join("-"));
+        Test.equals(HyphenationLayoutTestSupport.rebuild(word, EnglishHyphenation.enUs().hyphenate(word)), parts.join("-"));
     
         return Ok(true);
     }

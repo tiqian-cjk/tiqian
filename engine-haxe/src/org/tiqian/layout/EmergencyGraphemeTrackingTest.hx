@@ -9,6 +9,7 @@ import org.tiqian.linebreak.EnglishHyphenation;
 import org.tiqian.core.TextRange;
 import org.tiqian.core.TiqianError;
 import std.Result;
+import std.Test;
 class EmergencyGraphemeTrackingTest {
     @:test public static function hashPieceInsideTechnicalUrlSkipsSyllableClassification():Result<Bool, TiqianError> {
         final t = new TestTraceRecorder("EmergencyGraphemeTrackingTest");
@@ -25,7 +26,7 @@ class EmergencyGraphemeTrackingTest {
                 break;
             }
         }
-        TracedAssertions.assertTrue(none, EmergencyGraphemeTrackingTestSupport.renderInts(syllableOffsets));
+        Test.ok(none, EmergencyGraphemeTrackingTestSupport.renderInts(syllableOffsets));
         var allZero = true;
         for (i in 0...result.lines.length) {
             if (result.lines[i].hyphenAdvance != 0) {
@@ -33,7 +34,7 @@ class EmergencyGraphemeTrackingTest {
                 break;
             }
         }
-        TracedAssertions.assertTrue(allZero);
+        Test.ok(allZero);
     
         return Ok(true);
     }
@@ -43,9 +44,9 @@ class EmergencyGraphemeTrackingTest {
         t.section("longAllCapsWesternWordDoesNotBecomeTrackingEligible");
         final text = "SUPERCALIFRAGILISTICEXPIALIDOCIOUS";
         final result = ResultTools.propagate(EmergencyGraphemeTrackingTestSupport.layout(text, 101));
-        TracedAssertions.assertTrue(result.debug.emergencyTrackingEligibilityDecisions.length == 0);
+        Test.ok(result.debug.emergencyTrackingEligibilityDecisions.length == 0);
         final trackAllocs = EmergencyGraphemeTrackingTestSupport.allocationsForKind(result.debug.justificationDecisions, "EmergencyGraphemeTracking");
-        TracedAssertions.assertFalse(trackAllocs.length > 0);
+        Test.ok(!(trackAllocs.length > 0));
     
         return Ok(true);
     }
@@ -55,9 +56,9 @@ class EmergencyGraphemeTrackingTest {
         t.section("ordinaryWesternProseIsNeverInferredAsTrackingEligible");
         final text = "ordinary Western paragraphs keep their natural word spacing";
         final result = ResultTools.propagate(EmergencyGraphemeTrackingTestSupport.layout(text, 137));
-        TracedAssertions.assertTrue(result.debug.emergencyTrackingEligibilityDecisions.length == 0);
+        Test.ok(result.debug.emergencyTrackingEligibilityDecisions.length == 0);
         final trackAllocs = EmergencyGraphemeTrackingTestSupport.allocationsForKind(result.debug.justificationDecisions, "EmergencyGraphemeTracking");
-        TracedAssertions.assertFalse(trackAllocs.length > 0);
+        Test.ok(!(trackAllocs.length > 0));
         var anyDeficit = false;
         for (i in 0...result.debug.justificationDecisions.length) {
             if (result.debug.justificationDecisions[i].deficitAfter > 0) {
@@ -65,7 +66,7 @@ class EmergencyGraphemeTrackingTest {
                 break;
             }
         }
-        TracedAssertions.assertTrue(anyDeficit, "ordinary Western lines may remain ragged after bounded word-space adjustment");
+        Test.ok(anyDeficit, "ordinary Western lines may remain ragged after bounded word-space adjustment");
     
         return Ok(true);
     }
@@ -78,7 +79,7 @@ class EmergencyGraphemeTrackingTest {
         final text = prefix + combiningMark + "def456ghi";
         final combiningMarkOffset = prefix.length;
         final result = ResultTools.propagate(EmergencyGraphemeTrackingTestSupport.layout(text, 64));
-        TracedAssertions.assertTrue(result.clusters.length > 1, EmergencyGraphemeTrackingTestSupport.renderClusters(result.clusters));
+        Test.ok(result.clusters.length > 1, EmergencyGraphemeTrackingTestSupport.renderClusters(result.clusters));
         var none = true;
         final ranges:Array<TextRange> = [];
         for (i in 0...result.clusters.length) {
@@ -88,7 +89,7 @@ class EmergencyGraphemeTrackingTest {
                 none = false;
             }
         }
-        TracedAssertions.assertTrue(none, EmergencyGraphemeTrackingTestSupport.joinTextRanges(ranges));
+        Test.ok(none, EmergencyGraphemeTrackingTestSupport.joinTextRanges(ranges));
     
         return Ok(true);
     }
@@ -107,8 +108,8 @@ class EmergencyGraphemeTrackingTest {
             if (emergency[i] == 8)
                 has8 = true;
         }
-        TracedAssertions.assertTrue(has7, EmergencyGraphemeTrackingTestSupport.renderInts(emergency));
-        TracedAssertions.assertTrue(has8, EmergencyGraphemeTrackingTestSupport.renderInts(emergency));
+        Test.ok(has7, EmergencyGraphemeTrackingTestSupport.renderInts(emergency));
+        Test.ok(has8, EmergencyGraphemeTrackingTestSupport.renderInts(emergency));
         var allZero = true;
         for (i in 0...result.lines.length) {
             if (result.lines[i].hyphenAdvance != 0) {
@@ -116,7 +117,7 @@ class EmergencyGraphemeTrackingTest {
                 break;
             }
         }
-        TracedAssertions.assertTrue(allZero);
+        Test.ok(allZero);
     
         return Ok(true);
     }
@@ -134,10 +135,10 @@ class EmergencyGraphemeTrackingTest {
                 break;
             }
         }
-        TracedAssertions.assertTrue(any);
+        Test.ok(any);
         for (i in 0...result.lines.length) {
             if (result.lines[i].endReason == AutoWrap) {
-                TracedAssertions.assertEqualsFloatTolerance(101, result.lines[i].visualWidth, 0.001);
+                Test.equalsFloat(101, result.lines[i].visualWidth, 0.001);
             }
         }
     
@@ -154,10 +155,10 @@ class EmergencyGraphemeTrackingTest {
             if (result.lines[i].endReason == AutoWrap)
                 autoCount++;
         }
-        TracedAssertions.assertTrue(autoCount > 0);
+        Test.ok(autoCount > 0);
         for (i in 0...result.lines.length) {
             if (result.lines[i].endReason == AutoWrap) {
-                TracedAssertions.assertEqualsFloatTolerance(101, result.lines[i].visualWidth, 0.001);
+                Test.equalsFloat(101, result.lines[i].visualWidth, 0.001);
             }
         }
         var found = false;
@@ -168,7 +169,7 @@ class EmergencyGraphemeTrackingTest {
                 break;
             }
         }
-        TracedAssertions.assertTrue(found);
+        Test.ok(found);
     
         return Ok(true);
     }
@@ -188,8 +189,8 @@ class EmergencyGraphemeTrackingTest {
                 break;
             }
         }
-        TracedAssertions.assertTrue(foundNote);
-        TracedAssertions.assertEqualsFloat(0.0, result.lines[0].hyphenAdvance);
+        Test.ok(foundNote);
+        Test.equals(0.0, result.lines[0].hyphenAdvance);
     
         return Ok(true);
     }
@@ -206,7 +207,7 @@ class EmergencyGraphemeTrackingTest {
             [new LineBreakSpan(ResultTools.propagate(TextRange.create(0, objectLen)), ProgressiveTechnical)]));
         final objectAllocations = EmergencyGraphemeTrackingTestSupport.allocationsForKind(objectResult.debug.justificationDecisions,
             "EmergencyGraphemeTracking");
-        TracedAssertions.assertTrue(objectAllocations.length > 0);
+        Test.ok(objectAllocations.length > 0);
         var none = true;
         for (i in 0...objectAllocations.length) {
             final cr = objectAllocations[i].clusterRange;
@@ -214,7 +215,7 @@ class EmergencyGraphemeTrackingTest {
                 none = false;
             }
         }
-        TracedAssertions.assertTrue(none, EmergencyGraphemeTrackingTestSupport.renderAllocations(objectAllocations));
+        Test.ok(none, EmergencyGraphemeTrackingTestSupport.renderAllocations(objectAllocations));
 
         final zeroWidthAs = "aaaaaaaaaaaa";
         final zeroWidthBs = "bbbbbbbbbbbb";
@@ -225,7 +226,7 @@ class EmergencyGraphemeTrackingTest {
             [new LineBreakSpan(ResultTools.propagate(TextRange.create(0, zeroWidthLen)), ProgressiveTechnical)]));
         final zeroWidthAllocations = EmergencyGraphemeTrackingTestSupport.allocationsForKind(zeroWidthResult.debug.justificationDecisions,
             "EmergencyGraphemeTracking");
-        TracedAssertions.assertTrue(zeroWidthAllocations.length > 0);
+        Test.ok(zeroWidthAllocations.length > 0);
         var noneZ = true;
         for (i in 0...zeroWidthAllocations.length) {
             final cr = zeroWidthAllocations[i].clusterRange;
@@ -233,7 +234,7 @@ class EmergencyGraphemeTrackingTest {
                 noneZ = false;
             }
         }
-        TracedAssertions.assertTrue(noneZ, EmergencyGraphemeTrackingTestSupport.renderAllocations(zeroWidthAllocations));
+        Test.ok(noneZ, EmergencyGraphemeTrackingTestSupport.renderAllocations(zeroWidthAllocations));
     
         return Ok(true);
     }
@@ -249,7 +250,17 @@ class EmergencyGraphemeTrackingTest {
         for (i in 0...result.debug.emergencyTrackingEligibilityDecisions.length) {
             actualRanges.push(result.debug.emergencyTrackingEligibilityDecisions[i].range);
         }
-        TracedAssertions.assertEqualsTextRangeArray([ResultTools.propagate(TextRange.create(identityStart, text.length))], actualRanges);
+        {
+            final _exp = [ResultTools.propagate(TextRange.create(identityStart, text.length))];
+            final _act = actualRanges;
+            Test.equals(_exp.length, _act.length);
+            var _i = 0;
+            while (_i < _exp.length) {
+                Test.equals(_exp[_i].start, _act[_i].start);
+                Test.equals(_exp[_i].end, _act[_i].end);
+                _i += 1;
+            }
+        };
         final trackAllocations = EmergencyGraphemeTrackingTestSupport.allocationsForKind(result.debug.justificationDecisions, "EmergencyGraphemeTracking");
         var allGte = true;
         for (i in 0...trackAllocations.length) {
@@ -258,7 +269,7 @@ class EmergencyGraphemeTrackingTest {
                 break;
             }
         }
-        TracedAssertions.assertTrue(allGte);
+        Test.ok(allGte);
     
         return Ok(true);
     }

@@ -8,7 +8,7 @@ import org.tiqian.font.FontRole;
 import org.tiqian.font.FontRoleContext;
 import org.tiqian.layout.QuotePairAnalyzer.QuoteRoleDecision;
 import org.tiqian.test.trace.TestTraceRecorder;
-import org.tiqian.test.trace.TracedAssertions;
+import std.Test;
 
 class ContextualQuoteRoleResolverNestedAndSurrogateSupport {
     public static function start(n:String):Void
@@ -30,7 +30,7 @@ class ContextualQuoteRoleResolverNestedAndSurrogateSupport {
             case Ok(ds):
                 return Ok(ds);
             case Err(e):
-                TracedAssertions.fail(Std.string(e));
+                Test.fail(Std.string(e));
                 return Ok([]);
         }
     }
@@ -56,7 +56,7 @@ class ContextualQuoteRoleResolverNestedAndSurrogateSupport {
     }
 
     public static function assertIllegal<T>(f:() -> Result<T, TiqianError>):Void
-        TracedAssertions.assertFailsWith(null, f);
+        Test.expectErr(f());
 }
 
 class ContextualQuoteRoleResolverNestedAndSurrogateTest {
@@ -65,9 +65,9 @@ class ContextualQuoteRoleResolverNestedAndSurrogateTest {
         final d = ResultTools.propagate(ContextualQuoteRoleResolverNestedAndSurrogateSupport.decisions("\u201C\u2014\u2018\u6587\u2019\u2014\u201D"));
         final outer = ContextualQuoteRoleResolverNestedAndSurrogateSupport.locate(d, 0);
         final inner = ContextualQuoteRoleResolverNestedAndSurrogateSupport.locate(d, 2);
-        TracedAssertions.assertEqualsString("PairedPunctuationEnclosingQuoteContext", inner.source);
-        TracedAssertions.assertEqualsString("quote-pair-inherits-enclosing-quotation", inner.reason);
-        TracedAssertions.assertEqualsFontRole(outer.role, inner.role);
+        Test.equals("PairedPunctuationEnclosingQuoteContext", inner.source);
+        Test.equals("quote-pair-inherits-enclosing-quotation", inner.reason);
+        Test.equals(outer.role, inner.role);
         var has = false;
         var i = 0;
         while (i < d.length) {
@@ -75,7 +75,7 @@ class ContextualQuoteRoleResolverNestedAndSurrogateTest {
                 has = true;
             i++;
         }
-        TracedAssertions.assertTrue(!has);
+        Test.ok(!has);
     
         return Ok(true);
     }
@@ -84,8 +84,8 @@ class ContextualQuoteRoleResolverNestedAndSurrogateTest {
         ContextualQuoteRoleResolverNestedAndSurrogateSupport.start("spaceBeforeUnmatchedQuoteWithCjkRightSkipsTheDelimitedRule");
         final d = ResultTools.propagate(ContextualQuoteRoleResolverNestedAndSurrogateSupport.decisions(" \u2019\u4E2D"));
         final x = ContextualQuoteRoleResolverNestedAndSurrogateSupport.locate(d, 1);
-        TracedAssertions.assertEqualsString("UnmatchedQuoteSurroundingScriptContext", x.source);
-        TracedAssertions.assertEqualsFontRole(FontRole.CjkPunctuation, x.role);
+        Test.equals("UnmatchedQuoteSurroundingScriptContext", x.source);
+        Test.equals(FontRole.CjkPunctuation, x.role);
     
         return Ok(true);
     }
@@ -106,7 +106,7 @@ class ContextualQuoteRoleResolverNestedAndSurrogateTest {
         ContextualQuoteRoleResolverNestedAndSurrogateSupport.start("tabBeforeAWhollyWesternPairDelimitsLikeASpace");
         final x = ContextualQuoteRoleResolverNestedAndSurrogateSupport.locate(ResultTools.propagate(ContextualQuoteRoleResolverNestedAndSurrogateSupport.decisions("\t\u201Ca\u201D")),
             1);
-        TracedAssertions.assertEqualsString("DelimitedWesternQuotationRun", x.source);
+        Test.equals("DelimitedWesternQuotationRun", x.source);
     
         return Ok(true);
     }
@@ -115,8 +115,8 @@ class ContextualQuoteRoleResolverNestedAndSurrogateTest {
         ContextualQuoteRoleResolverNestedAndSurrogateSupport.start("spaceBeforeAPairWithNonWesternContentSkipsTheDelimitedRule");
         final x = ContextualQuoteRoleResolverNestedAndSurrogateSupport.locate(ResultTools.propagate(ContextualQuoteRoleResolverNestedAndSurrogateSupport.decisions(" \u201C\u4E2D\u201D")),
             1);
-        TracedAssertions.assertEqualsString("PairedPunctuationContentScriptContext", x.source);
-        TracedAssertions.assertEqualsFontRole(FontRole.CjkPunctuation, x.role);
+        Test.equals("PairedPunctuationContentScriptContext", x.source);
+        Test.equals(FontRole.CjkPunctuation, x.role);
     
         return Ok(true);
     }
@@ -125,8 +125,8 @@ class ContextualQuoteRoleResolverNestedAndSurrogateTest {
         ContextualQuoteRoleResolverNestedAndSurrogateSupport.start("spaceBeforeAMixedContentPairReportsMixedContent");
         final x = ContextualQuoteRoleResolverNestedAndSurrogateSupport.locate(ResultTools.propagate(ContextualQuoteRoleResolverNestedAndSurrogateSupport.decisions(" \u201Ca\u4E2D\u201D")),
             1);
-        TracedAssertions.assertEqualsString("ParagraphLanguageQuoteContext", x.source);
-        TracedAssertions.assertTrue(x.reason.indexOf("mixed-quoted-content") >= 0, x.reason);
+        Test.equals("ParagraphLanguageQuoteContext", x.source);
+        Test.ok(x.reason.indexOf("mixed-quoted-content") >= 0, x.reason);
     
         return Ok(true);
     }
@@ -135,8 +135,8 @@ class ContextualQuoteRoleResolverNestedAndSurrogateTest {
         ContextualQuoteRoleResolverNestedAndSurrogateSupport.start("mixedEnclosingLevelFallsBackToParagraphLanguage");
         final x = ContextualQuoteRoleResolverNestedAndSurrogateSupport.locate(ResultTools.propagate(ContextualQuoteRoleResolverNestedAndSurrogateSupport.decisions("a\u201C\u4E2D\u201D\u6587")),
             1);
-        TracedAssertions.assertEqualsString("ParagraphLanguageQuoteContext", x.source);
-        TracedAssertions.assertTrue(x.reason.indexOf("mixed-enclosing-level-script") >= 0, x.reason);
+        Test.equals("ParagraphLanguageQuoteContext", x.source);
+        Test.ok(x.reason.indexOf("mixed-enclosing-level-script") >= 0, x.reason);
     
         return Ok(true);
     }
@@ -145,8 +145,8 @@ class ContextualQuoteRoleResolverNestedAndSurrogateTest {
         ContextualQuoteRoleResolverNestedAndSurrogateSupport.start("nonChineseLocaleResolvesNeutralContextToWesternText");
         final d = ResultTools.propagate(ContextualQuoteRoleResolverNestedAndSurrogateSupport.decisions("\u2019", "en-US"));
         final x = d[0];
-        TracedAssertions.assertEqualsFontRole(FontRole.WesternText, x.role);
-        TracedAssertions.assertTrue(x.reason.indexOf("paragraph-language=en-US") >= 0);
+        Test.equals(FontRole.WesternText, x.role);
+        Test.ok(x.reason.indexOf("paragraph-language=en-US") >= 0);
     
         return Ok(true);
     }
@@ -155,8 +155,8 @@ class ContextualQuoteRoleResolverNestedAndSurrogateTest {
         ContextualQuoteRoleResolverNestedAndSurrogateSupport.start("privateUseCharBeforeAQuoteFailsTheLowSurrogateRangeAbove");
         final x = ContextualQuoteRoleResolverNestedAndSurrogateSupport.locate(ResultTools.propagate(ContextualQuoteRoleResolverNestedAndSurrogateSupport.decisions("\uE000\u201C\u4E2D")),
             1);
-        TracedAssertions.assertEqualsString("UnmatchedQuoteSurroundingScriptContext", x.source);
-        TracedAssertions.assertEqualsFontRole(FontRole.CjkPunctuation, x.role);
+        Test.equals("UnmatchedQuoteSurroundingScriptContext", x.source);
+        Test.equals(FontRole.CjkPunctuation, x.role);
     
         return Ok(true);
     }
@@ -174,9 +174,9 @@ class ContextualQuoteRoleResolverNestedAndSurrogateTest {
         final d = ResultTools.propagate(ContextualQuoteRoleResolverNestedAndSurrogateSupport.decisions("\u201C\u2018a\u2019\u2018b\u2019\u201D"));
         final a = ContextualQuoteRoleResolverNestedAndSurrogateSupport.locate(d, 1);
         final b = ContextualQuoteRoleResolverNestedAndSurrogateSupport.locate(d, 4);
-        TracedAssertions.assertEqualsString("PairedPunctuationEnclosingQuoteContext", a.source);
-        TracedAssertions.assertEqualsString("PairedPunctuationEnclosingQuoteContext", b.source);
-        TracedAssertions.assertEqualsFontRole(a.role, b.role);
+        Test.equals("PairedPunctuationEnclosingQuoteContext", a.source);
+        Test.equals("PairedPunctuationEnclosingQuoteContext", b.source);
+        Test.equals(a.role, b.role);
     
         return Ok(true);
     }

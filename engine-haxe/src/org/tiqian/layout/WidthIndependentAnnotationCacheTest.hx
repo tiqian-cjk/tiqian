@@ -17,6 +17,7 @@ import org.tiqian.core.LayoutConstraints;
 import org.tiqian.core.TextRange;
 import org.tiqian.core.TiqianError;
 import std.Result;
+import std.Test;
 using std.RecordCopy;
 
 class WidthIndependentAnnotationCacheTest {
@@ -31,12 +32,12 @@ class WidthIndependentAnnotationCacheTest {
             final resized = input.copy(constraints = ResultTools.propagate(LayoutConstraints.create(width)));
             final prep = ResultTools.propagate(WidthIndependentAnnotationCacheFns.buildParagraphLayoutPrep(engine, resized, annotation, rejected));
             final boundaries = Uax14BaseBoundary.resolve(prep, true);
-            TracedAssertions.assertEqualsBool(width == 640, boundaries.groups.across(5) != null);
-            TracedAssertions.assertTrue(memo.ordinaryBoundaries.value != null);
+            Test.equals(width == 640, boundaries.groups.across(5) != null);
+            Test.ok(memo.ordinaryBoundaries.value != null);
             if (width == 640)
-                TracedAssertions.assertTrue(memo.strictBoundaries.value != null);
+                Test.ok(memo.strictBoundaries.value != null);
         }
-        TracedAssertions.assertTrue(memo.sourceBreaks.strict.value != null && memo.sourceBreaks.ordinary.value != null);
+        Test.ok(memo.sourceBreaks.strict.value != null && memo.sourceBreaks.ordinary.value != null);
     
         return Ok(true);
     }
@@ -49,11 +50,11 @@ class WidthIndependentAnnotationCacheTest {
         final annotation = WidthIndependentAnnotationCacheFns.prepareWidthIndependentAnnotation(engine, input, rejected);
         final prep = ResultTools.propagate(WidthIndependentAnnotationCacheFns.buildParagraphLayoutPrep(engine, input, annotation, rejected));
         final boundaries = Uax14BaseBoundary.resolve(prep, true);
-        TracedAssertions.assertTrue(prep.naturalClusters.length > 1);
-        TracedAssertions.assertTrue(boundaries.decisions.length > 0);
-        TracedAssertions.assertTrue(annotation.layoutMemo.sourceBreaks.ordinary.value != null);
-        TracedAssertions.assertTrue(annotation.layoutMemo.ordinaryBoundaries.value == null);
-        TracedAssertions.assertTrue(prep.layoutMemo.ordinaryBoundaries.value != null);
+        Test.ok(prep.naturalClusters.length > 1);
+        Test.ok(boundaries.decisions.length > 0);
+        Test.ok(annotation.layoutMemo.sourceBreaks.ordinary.value != null);
+        Test.ok(annotation.layoutMemo.ordinaryBoundaries.value == null);
+        Test.ok(prep.layoutMemo.ordinaryBoundaries.value != null);
     
         return Ok(true);
     }
@@ -63,14 +64,14 @@ class WidthIndependentAnnotationCacheTest {
         final prep = ResultTools.propagate(LineBreakPlanningStageCoverage2TestSupport.prep("甲乙丙丁\u2060戊己"));
         final base = Uax14BaseBoundary.resolve(prep, true);
         final ranges = new UnbreakableRanges([new IntRange(5, 6), new IntRange(4, 5)], base.groups);
-        TracedAssertions.assertEqualsInt(3, ProgressiveBreakDecisions.adjustBreakForUnbreakables(6, 0, ranges));
-        TracedAssertions.assertEqualsInt(4, ProgressiveBreakDecisions.adjustBreakForUnbreakables(6, 3, ranges));
-        TracedAssertions.assertTrue(ranges.groupEnd(3, 5) == null);
-        TracedAssertions.assertTrue(ranges.groupEnd(3, 6) == 6);
-        TracedAssertions.assertFalse(ranges.allowsHangAfter(3, []));
+        Test.equals(3, ProgressiveBreakDecisions.adjustBreakForUnbreakables(6, 0, ranges));
+        Test.equals(4, ProgressiveBreakDecisions.adjustBreakForUnbreakables(6, 3, ranges));
+        Test.ok(ranges.groupEnd(3, 5) == null);
+        Test.ok(ranges.groupEnd(3, 6) == 6);
+        Test.ok(!(ranges.allowsHangAfter(3, [])));
         final forbidden = SortedSet.builder();
         forbidden.put(6);
-        TracedAssertions.assertEqualsInt(3, ProgressiveBreakDecisions.adjustBreakForLineEnd(7, 0, forbidden.build(), ranges));
+        Test.equals(3, ProgressiveBreakDecisions.adjustBreakForLineEnd(7, 0, forbidden.build(), ranges));
     
         return Ok(true);
     }
@@ -85,26 +86,26 @@ class WidthIndependentAnnotationCacheTest {
         final inputWidth1 = new LayoutInput(new TiqianTextContent("\u63D0\u6920\u662F\u4E00\u4E2A\u9762\u5411\u4E2D\u6587\u6B63\u6587\u7684 CJK \u6BB5\u843D\u5E03\u5C40\u5F15\u64CE\u3002"),
             null, new ParagraphStyle(null, null, null, Ic.Zero), ResultTools.propagate(LayoutConstraints.create(300)));
 
-        TracedAssertions.assertEquals(0, cache.size);
-        TracedAssertions.assertEquals(0, shaper.shapeCallCount);
+        Test.equals(0, cache.size);
+        Test.equals(0, shaper.shapeCallCount);
 
         final result1 = ResultTools.propagate(engine.layout(inputWidth1));
-        TracedAssertions.assertTrue(result1.lines.length > 0);
-        TracedAssertions.assertEquals(1, cache.size);
+        Test.ok(result1.lines.length > 0);
+        Test.equals(1, cache.size);
         final initialShapeCalls = shaper.shapeCallCount;
-        TracedAssertions.assertTrue(initialShapeCalls > 0, "Initial layout must shape segments");
+        Test.ok(initialShapeCalls > 0, "Initial layout must shape segments");
 
         final inputWidth2 = inputWidth1.copy(constraints = ResultTools.propagate(LayoutConstraints.create(180)));
         final result2 = ResultTools.propagate(engine.layout(inputWidth2));
-        TracedAssertions.assertEquals(initialShapeCalls, shaper.shapeCallCount, "Relayout at new width must reuse cached annotation without shaping");
-        TracedAssertions.assertEquals(1, cache.size);
+        Test.equals(initialShapeCalls, shaper.shapeCallCount, "Relayout at new width must reuse cached annotation without shaping");
+        Test.equals(1, cache.size);
 
         final inputWidth3 = inputWidth1.copy(constraints = ResultTools.propagate(LayoutConstraints.create(500)));
         final result3 = ResultTools.propagate(engine.layout(inputWidth3));
-        TracedAssertions.assertEquals(initialShapeCalls, shaper.shapeCallCount, "Relayout at third width must also reuse cached annotation");
+        Test.equals(initialShapeCalls, shaper.shapeCallCount, "Relayout at third width must also reuse cached annotation");
 
-        TracedAssertions.assertTrue(result2.lines.length >= result1.lines.length, "Narrower width should have at least as many lines");
-        TracedAssertions.assertTrue(result1.lines.length >= result3.lines.length, "Wider width should have fewer or equal lines");
+        Test.ok(result2.lines.length >= result1.lines.length, "Narrower width should have at least as many lines");
+        Test.ok(result1.lines.length >= result3.lines.length, "Wider width should have fewer or equal lines");
     
         return Ok(true);
     }
@@ -131,41 +132,34 @@ class WidthIndependentAnnotationCacheTest {
                 final expected = ResultTools.propagate(uncachedEngine.layout(input));
                 final actual = ResultTools.propagate(cachedEngine.layout(input));
 
-                TracedAssertions.assertEquals(expected.lines.length, actual.lines.length,
-                    "Line count mismatch for fixture at width " + WidthIndependentAnnotationCacheTestSupport.floatText(width));
+                Test.equals(expected.lines.length, actual.lines.length, "Line count mismatch for fixture at width " + WidthIndependentAnnotationCacheTestSupport.floatText(width));
                 for (i in 0...expected.lines.length) {
                     WidthIndependentAnnotationCacheTestSupport.assertEqualsTextRange(expected.lines[i].range, actual.lines[i].range,
                         "Line "
                         + i
                         + " range mismatch at width "
                         + WidthIndependentAnnotationCacheTestSupport.floatText(width));
-                    TracedAssertions.assertEqualsFloatTolerance(expected.lines[i].visualWidth, actual.lines[i].visualWidth, 0.001,
-                        "Line "
+                    Test.equalsFloat(expected.lines[i].visualWidth, actual.lines[i].visualWidth, 0.001, "Line "
                         + i
                         + " visualWidth mismatch at width "
                         + WidthIndependentAnnotationCacheTestSupport.floatText(width));
-                    TracedAssertions.assertEqualsFloatTolerance(expected.lines[i].adjustedWidth, actual.lines[i].adjustedWidth, 0.001,
-                        "Line "
+                    Test.equalsFloat(expected.lines[i].adjustedWidth, actual.lines[i].adjustedWidth, 0.001, "Line "
                         + i
                         + " adjustedWidth mismatch at width "
                         + WidthIndependentAnnotationCacheTestSupport.floatText(width));
-                    TracedAssertions.assertEqualsFloatTolerance(expected.lines[i].naturalWidth, actual.lines[i].naturalWidth, 0.001,
-                        "Line "
+                    Test.equalsFloat(expected.lines[i].naturalWidth, actual.lines[i].naturalWidth, 0.001, "Line "
                         + i
                         + " naturalWidth mismatch at width "
                         + WidthIndependentAnnotationCacheTestSupport.floatText(width));
-                    TracedAssertions.assertEqualsFloatTolerance(expected.lines[i].indent, actual.lines[i].indent, 0.001,
-                        "Line "
+                    Test.equalsFloat(expected.lines[i].indent, actual.lines[i].indent, 0.001, "Line "
                         + i
                         + " indent mismatch at width "
                         + WidthIndependentAnnotationCacheTestSupport.floatText(width));
-                    TracedAssertions.assertEqualsFloatTolerance(expected.lines[i].hangingPunctuationAdvance, actual.lines[i].hangingPunctuationAdvance, 0.001,
-                        "Line "
+                    Test.equalsFloat(expected.lines[i].hangingPunctuationAdvance, actual.lines[i].hangingPunctuationAdvance, 0.001, "Line "
                         + i
                         + " hanging mismatch at width "
                         + WidthIndependentAnnotationCacheTestSupport.floatText(width));
-                    TracedAssertions.assertEqualsEnum(expected.lines[i].endReason, actual.lines[i].endReason,
-                        "Line "
+                    Test.equals(expected.lines[i].endReason, actual.lines[i].endReason, "Line "
                         + i
                         + " endReason mismatch at width "
                         + WidthIndependentAnnotationCacheTestSupport.floatText(width));
@@ -193,16 +187,14 @@ class WidthIndependentAnnotationCacheTest {
             final expected = ResultTools.propagate(uncachedEngine.layout(input));
             final actual = ResultTools.propagate(cachedEngine.layout(input));
 
-            TracedAssertions.assertEquals(expected.lines.length, actual.lines.length,
-                "Fuzz line count mismatch at width " + WidthIndependentAnnotationCacheTestSupport.floatText(width));
+            Test.equals(expected.lines.length, actual.lines.length, "Fuzz line count mismatch at width " + WidthIndependentAnnotationCacheTestSupport.floatText(width));
             for (i in 0...expected.lines.length) {
                 WidthIndependentAnnotationCacheTestSupport.assertEqualsTextRange(expected.lines[i].range, actual.lines[i].range,
                     "Fuzz line "
                     + i
                     + " range mismatch at width "
                     + WidthIndependentAnnotationCacheTestSupport.floatText(width));
-                TracedAssertions.assertEqualsFloatTolerance(expected.lines[i].visualWidth, actual.lines[i].visualWidth, 0.001,
-                    "Fuzz line "
+                Test.equalsFloat(expected.lines[i].visualWidth, actual.lines[i].visualWidth, 0.001, "Fuzz line "
                     + i
                     + " width mismatch at width "
                     + WidthIndependentAnnotationCacheTestSupport.floatText(width));
@@ -221,27 +213,27 @@ class WidthIndependentAnnotationCacheTest {
         final baseInput = new LayoutInput(new TiqianTextContent("\u4E2D\u897F\u6DF7\u5408\u6392\u7248\u4E0E\u6D4B\u8BD5\u6587\u672C\u3002"), null,
             new ParagraphStyle(null, null, null, Ic.Zero), ResultTools.propagate(LayoutConstraints.create(300)));
         ResultTools.propagate(engine.layout(baseInput));
-        TracedAssertions.assertEquals(1, cache.size);
+        Test.equals(1, cache.size);
 
         final textChanged = baseInput.copy(content = new TiqianTextContent("\u4E2D\u897F\u6DF7\u5408\u6392\u7248\u4E0E\u53D8\u52A8\u6587\u672C\u3002"));
         ResultTools.propagate(engine.layout(textChanged));
-        TracedAssertions.assertEquals(2, cache.size);
+        Test.equals(2, cache.size);
 
         final fontChanged = baseInput.copy(textStyle = new TextStyle(null, 24));
         ResultTools.propagate(engine.layout(fontChanged));
-        TracedAssertions.assertEquals(3, cache.size);
+        Test.equals(3, cache.size);
 
         final emphasisChanged = baseInput.copy(decorations = [new DecorationSpan(ResultTools.propagate(TextRange.create(0, 4)), Emphasis)]);
         ResultTools.propagate(engine.layout(emphasisChanged));
-        TracedAssertions.assertEquals(4, cache.size);
+        Test.equals(4, cache.size);
 
         final rubyChanged = baseInput.copy(rubySpans = [new RubySpan(ResultTools.propagate(TextRange.create(0, 2)), "zh\u014Dngx\u012B", Pinyin)]);
         ResultTools.propagate(engine.layout(rubyChanged));
-        TracedAssertions.assertEquals(5, cache.size);
+        Test.equals(5, cache.size);
 
         final inlineBoxChanged = baseInput.copy(inlineBoxes = [new InlineBoxSpan(ResultTools.propagate(TextRange.create(2, 4)), 4, 4)]);
         ResultTools.propagate(engine.layout(inlineBoxChanged));
-        TracedAssertions.assertEquals(6, cache.size);
+        Test.equals(6, cache.size);
     
         return Ok(true);
     }
@@ -261,18 +253,18 @@ class WidthIndependentAnnotationCacheTest {
 
         ResultTools.propagate(engine.layout(input1));
         ResultTools.propagate(engine.layout(input2));
-        TracedAssertions.assertEquals(2, cache.size);
+        Test.equals(2, cache.size);
 
         final key1 = WidthIndependentAnnotationCacheTestSupport.annotationKey(input1);
         final key2 = WidthIndependentAnnotationCacheTestSupport.annotationKey(input2);
-        TracedAssertions.assertTrue(cache.get(key1) != null);
-        TracedAssertions.assertTrue(cache.get(key2) != null);
+        Test.ok(cache.get(key1) != null);
+        Test.ok(cache.get(key2) != null);
 
         ResultTools.propagate(engine.layout(input3));
-        TracedAssertions.assertEquals(2, cache.size);
+        Test.equals(2, cache.size);
         final key3 = WidthIndependentAnnotationCacheTestSupport.annotationKey(input3);
-        TracedAssertions.assertTrue(cache.get(key3) != null);
-        TracedAssertions.assertTrue(cache.get(key2) != null);
+        Test.ok(cache.get(key3) != null);
+        Test.ok(cache.get(key2) != null);
         WidthIndependentAnnotationCacheTestSupport.assertEqualsNullableAnnotation(null, cache.get(key1), "Oldest entry key1 should be evicted");
     
         return Ok(true);

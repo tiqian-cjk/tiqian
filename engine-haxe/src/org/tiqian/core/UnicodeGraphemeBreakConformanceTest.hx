@@ -1,7 +1,7 @@
 package org.tiqian.core;
 
 import org.tiqian.test.trace.TestTraceRecorder;
-import org.tiqian.test.trace.TracedAssertions;
+import std.Test;
 
 import std.Result;
 class UnicodeGraphemeBreakConformanceTest {
@@ -19,8 +19,8 @@ class UnicodeGraphemeBreakConformanceTest {
             }
             index += 2;
         }
-        TracedAssertions.assertEqualsInt(853, Std.int(lines.length / 2));
-        TracedAssertions.assertEqualsRendered("", failures.join("\n"));
+        Test.equals(853, Std.int(lines.length / 2));
+        Test.equals("", failures.join("\n"));
     
         return Ok(true);
     }

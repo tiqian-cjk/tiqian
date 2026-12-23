@@ -88,7 +88,6 @@ import org.tiqian.linebreak.MandatoryBreakTest;
 import org.tiqian.linebreak.UnicodePunctuationLineBreakCoverageTest;
 import org.tiqian.linebreak.UnicodePunctuationLineBreakTest;
 import org.tiqian.test.trace.TestTraceRecorder;
-import org.tiqian.test.trace.TraceAssertionException;
 import std.Console;
 import org.tiqian.layout.ExplainableStubParagraphLayoutEngineTest;
 import org.tiqian.layout.JustifierEngineTest;
@@ -100,9 +99,6 @@ class Main {
     private static function run(name:String, test:() -> Void):Void {
         try {
             test();
-        } catch (error:TraceAssertionException) {
-            failures += 1;
-            Console.log("FAIL " + name + ": " + error.message);
         } catch (error:TiqianIllegalArgumentException) {
             failures += 1;
             Console.log("FAIL " + name + ": " + error.message);
