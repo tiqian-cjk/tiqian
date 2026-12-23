@@ -1024,11 +1024,10 @@ class LayoutQueriesResidualCoverageTest {
             LayoutQueriesResidualCoverageTestHelpers.line(ResultTools.propagate(TextRange.create(0, 5)), 0, 1, 0.0, 20.0, 15.0, 0.0, 20.0)
         ], [], [], [],
             LayoutQueriesResidualCoverageTestHelpers.emptyPresentation(), LayoutQueriesResidualCoverageTestHelpers.style(10.0)));
-        switch (LayoutQueries.getCursorRect(gapped, 2)) {
-            case Err(NoSuchElement(_)):
-            case Err(InvalidArgument(_) | InvalidState(_)):
-                Test.fail("Expected NoSuchElement error.");
-            case Ok(_):
+        final err = Test.expectErr(LayoutQueries.getCursorRect(gapped, 2), "Expected NoSuchElement error.");
+        switch (err) {
+            case NoSuchElement(_):
+            case _:
                 Test.fail("Expected NoSuchElement error.");
         }
     

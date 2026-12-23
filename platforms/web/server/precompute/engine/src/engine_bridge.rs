@@ -49,7 +49,6 @@ use tiqian_engine::org::tiqian::layout::prepared_paragraph::PreparedParagraphFns
 use tiqian_engine::org::tiqian::shaping::text_shaper::{
     ShapingError, ShapingInput, ShapingResult, ShapingSource, TextShaper,
 };
-use tiqian_engine::std::u_string_exception::UStringFault;
 use tiqian_engine::runtime::shared_slice::SharedSlice;
 use tiqian_engine::runtime::u_string::UString;
 
@@ -293,15 +292,10 @@ impl TextShaper for SessionBackend {
             numeric_spans: Rc::clone(&self.numeric_spans),
         })
     }
-    fn shape(
-        &mut self,
-        input: ShapingInput,
-    ) -> Result<Result<ShapingResult, ShapingError>, UStringFault> {
-        Ok(self.shape_record(&input).map_err(|message| {
-            ShapingError::Failed {
-                message: UString::from(message.as_str()),
-            }
-        }))
+    fn shape(&mut self, input: ShapingInput) -> Result<ShapingResult, ShapingError> {
+        self.shape_record(&input).map_err(|message| ShapingError::Failed {
+            message: UString::from(message.as_str()),
+        })
     }
 }
 
