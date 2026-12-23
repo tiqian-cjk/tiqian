@@ -48,79 +48,102 @@ class JsonCursor {
 }
 
 class ShapingEvidenceJson {
-    public static function parse(text:String):ShapingEvidence {
+    public static function parse(text:String):Result<ShapingEvidence, TiqianError> {
         final cur = new JsonCursor(0);
         skipWs(cur, text);
-        final root = objRequired(parseValue(cur, text), "<root>");
-        final metaObj = objRequired(field(root, "meta"), "meta");
+        final root = ResultTools.propagate(objRequired(ResultTools.propagate(parseValue(cur, text)), "<root>"));
+        final metaObj = ResultTools.propagate(objRequired(ResultTools.propagate(field(root, "meta")), "meta"));
         final meta = SortedMap.builder();
         for (i in 0...metaObj.length) {
-            meta.put(metaObj[i].name, strRequired(metaObj[i].value, "meta." + metaObj[i].name));
+            meta.put(metaObj[i].name, ResultTools.propagate(strRequired(metaObj[i].value, "meta." + metaObj[i].name)));
         }
-        final shapingArr = arrRequired(field(root, "shaping"), "shaping");
+        final shapingArr = ResultTools.propagate(arrRequired(ResultTools.propagate(field(root, "shaping")), "shaping"));
         final shaping:Array<ShapingEvidenceEntry> = [];
         for (i in 0...shapingArr.length) {
-            final entry = objRequired(shapingArr[i], "shaping[" + i + "]");
-            final key = parseShapingKey(objRequired(field(entry, "key"), "shaping[" + i + "].key"));
-            final result = parseShapingResult(objRequired(field(entry, "result"), "shaping[" + i + "].result"));
+            final entry = ResultTools.propagate(objRequired(shapingArr[i], "shaping[" + i + "]"));
+            final key = ResultTools.propagate(parseShapingKey(ResultTools.propagate(objRequired(ResultTools.propagate(field(entry, "key")), "shaping[" + i + "].key"))));
+            final result = ResultTools.propagate(parseShapingResult(ResultTools.propagate(objRequired(ResultTools.propagate(field(entry, "result")), "shaping[" + i + "].result"))));
             shaping.push(new ShapingEvidenceEntry(key, result));
         }
-        final metricsArr = arrRequired(field(root, "metrics"), "metrics");
+        final metricsArr = ResultTools.propagate(arrRequired(ResultTools.propagate(field(root, "metrics")), "metrics"));
         final metrics:Array<MetricsEvidenceEntry> = [];
         for (i in 0...metricsArr.length) {
-            final entry = objRequired(metricsArr[i], "metrics[" + i + "]");
-            final key = parseMetricsKey(objRequired(field(entry, "key"), "metrics[" + i + "].key"));
-            final result = parseFontMetrics(objRequired(field(entry, "result"), "metrics[" + i + "].result"));
+            final entry = ResultTools.propagate(objRequired(metricsArr[i], "metrics[" + i + "]"));
+            final key = ResultTools.propagate(parseMetricsKey(ResultTools.propagate(objRequired(ResultTools.propagate(field(entry, "key")), "metrics[" + i + "].key"))));
+            final result = ResultTools.propagate(parseFontMetrics(ResultTools.propagate(objRequired(ResultTools.propagate(field(entry, "result")), "metrics[" + i + "].result"))));
             metrics.push(new MetricsEvidenceEntry(key, result));
         }
-        return new ShapingEvidence(meta.build(), shaping, metrics);
+        return Ok(new ShapingEvidence(meta.build(), shaping, metrics));
     }
 
     // --- decoders (field order mirrors ShapingEvidenceJson.kt) ---
 
-    private static function parseShapingKey(obj:Array<JsonMember>):ShapingEvidenceKey {
-        return new ShapingEvidenceKey(strRequired(field(obj, "displayText"), "displayText"), strRequired(field(obj, "fontKey"), "fontKey"),
-            strRequired(field(obj, "fontFamily"), "fontFamily"), strRequired(field(obj, "role"), "role"),
-            strArrayRequired(field(obj, "styleFontFamilies"), "styleFontFamilies"), numRequired(field(obj, "fontSize"), "fontSize"),
-            intRequired(field(obj, "fontWeight"), "fontWeight"), boolRequired(field(obj, "italic"), "italic"), strRequired(field(obj, "locale"), "locale"),
-            strArrayRequired(field(obj, "openTypeFeatures"), "openTypeFeatures"));
+    private static function parseShapingKey(obj:Array<JsonMember>):Result<ShapingEvidenceKey, TiqianError> {
+        return Ok(new ShapingEvidenceKey(ResultTools.propagate(strRequired(ResultTools.propagate(field(obj, "displayText")), "displayText")),
+            ResultTools.propagate(strRequired(ResultTools.propagate(field(obj, "fontKey")), "fontKey")),
+            ResultTools.propagate(strRequired(ResultTools.propagate(field(obj, "fontFamily")), "fontFamily")),
+            ResultTools.propagate(strRequired(ResultTools.propagate(field(obj, "role")), "role")),
+            ResultTools.propagate(strArrayRequired(ResultTools.propagate(field(obj, "styleFontFamilies")), "styleFontFamilies")),
+            ResultTools.propagate(numRequired(ResultTools.propagate(field(obj, "fontSize")), "fontSize")),
+            ResultTools.propagate(intRequired(ResultTools.propagate(field(obj, "fontWeight")), "fontWeight")),
+            ResultTools.propagate(boolRequired(ResultTools.propagate(field(obj, "italic")), "italic")),
+            ResultTools.propagate(strRequired(ResultTools.propagate(field(obj, "locale")), "locale")),
+            ResultTools.propagate(strArrayRequired(ResultTools.propagate(field(obj, "openTypeFeatures")), "openTypeFeatures"))));
     }
 
-    private static function parseShapingResult(obj:Array<JsonMember>):RecordedShapingResult {
-        final glyphValues = arrRequired(field(obj, "glyphs"), "glyphs");
+    private static function parseShapingResult(obj:Array<JsonMember>):Result<RecordedShapingResult, TiqianError> {
+        final glyphValues = ResultTools.propagate(arrRequired(ResultTools.propagate(field(obj, "glyphs")), "glyphs"));
         final glyphs:Array<RecordedGlyph> = [];
         for (i in 0...glyphValues.length) {
-            final g = objRequired(glyphValues[i], "glyphs[" + i + "]");
-            glyphs.push(new RecordedGlyph(intRequired(field(g, "id"), "id"), numRequired(field(g, "advance"), "advance"), numRequired(field(g, "x"), "x"),
-                numRequired(field(g, "y"), "y"), rectOrNull(field(g, "bounds"), "bounds"), floatOrNull(field(g, "haltAdvance"), "haltAdvance"),
-                floatOrNull(field(g, "haltPlacementX"), "haltPlacementX")));
+            final g = ResultTools.propagate(objRequired(glyphValues[i], "glyphs[" + i + "]"));
+            glyphs.push(new RecordedGlyph(ResultTools.propagate(intRequired(ResultTools.propagate(field(g, "id")), "id")),
+                ResultTools.propagate(numRequired(ResultTools.propagate(field(g, "advance")), "advance")),
+                ResultTools.propagate(numRequired(ResultTools.propagate(field(g, "x")), "x")),
+                ResultTools.propagate(numRequired(ResultTools.propagate(field(g, "y")), "y")),
+                ResultTools.propagate(rectOrNull(ResultTools.propagate(field(g, "bounds")), "bounds")),
+                ResultTools.propagate(floatOrNull(ResultTools.propagate(field(g, "haltAdvance")), "haltAdvance")),
+                ResultTools.propagate(floatOrNull(ResultTools.propagate(field(g, "haltPlacementX")), "haltPlacementX"))));
         }
-        final decisionValues = arrRequired(field(obj, "decisions"), "decisions");
+        final decisionValues = ResultTools.propagate(arrRequired(ResultTools.propagate(field(obj, "decisions")), "decisions"));
         final decisions:Array<RecordedShapingDecision> = [];
         for (i in 0...decisionValues.length) {
-            final d = objRequired(decisionValues[i], "decisions[" + i + "]");
-            decisions.push(new RecordedShapingDecision(intRequired(field(d, "glyphCount"), "glyphCount"), numRequired(field(d, "advance"), "advance"),
-                strRequired(field(d, "source"), "source"), strRequired(field(d, "reason"), "reason"),
-                intRequired(field(d, "glyphsWithoutInkBounds"), "glyphsWithoutInkBounds"), intRequired(field(d, "missingGlyphs"), "missingGlyphs"),
-                strOrNull(field(d, "resolvedFace"), "resolvedFace"), strOrNull(field(d, "script"), "script"), strOrNull(field(d, "language"), "language"),
-                strOrNull(field(d, "strategy"), "strategy"), strOrNull(field(d, "featureEvidence"), "featureEvidence"),
-                strOrNull(field(d, "capabilityIssue"), "capabilityIssue")));
+            final d = ResultTools.propagate(objRequired(decisionValues[i], "decisions[" + i + "]"));
+            decisions.push(new RecordedShapingDecision(ResultTools.propagate(intRequired(ResultTools.propagate(field(d, "glyphCount")), "glyphCount")),
+                ResultTools.propagate(numRequired(ResultTools.propagate(field(d, "advance")), "advance")),
+                ResultTools.propagate(strRequired(ResultTools.propagate(field(d, "source")), "source")),
+                ResultTools.propagate(strRequired(ResultTools.propagate(field(d, "reason")), "reason")),
+                ResultTools.propagate(intRequired(ResultTools.propagate(field(d, "glyphsWithoutInkBounds")), "glyphsWithoutInkBounds")),
+                ResultTools.propagate(intRequired(ResultTools.propagate(field(d, "missingGlyphs")), "missingGlyphs")),
+                ResultTools.propagate(strOrNull(ResultTools.propagate(field(d, "resolvedFace")), "resolvedFace")),
+                ResultTools.propagate(strOrNull(ResultTools.propagate(field(d, "script")), "script")),
+                ResultTools.propagate(strOrNull(ResultTools.propagate(field(d, "language")), "language")),
+                ResultTools.propagate(strOrNull(ResultTools.propagate(field(d, "strategy")), "strategy")),
+                ResultTools.propagate(strOrNull(ResultTools.propagate(field(d, "featureEvidence")), "featureEvidence")),
+                ResultTools.propagate(strOrNull(ResultTools.propagate(field(d, "capabilityIssue")), "capabilityIssue"))));
         }
-        return new RecordedShapingResult(numRequired(field(obj, "clusterAdvance"), "clusterAdvance"), numRequired(field(obj, "runAdvance"), "runAdvance"),
-            strArrayRequired(field(obj, "runFeatures"), "runFeatures"), glyphs, decisions);
+        return Ok(new RecordedShapingResult(ResultTools.propagate(numRequired(ResultTools.propagate(field(obj, "clusterAdvance")), "clusterAdvance")),
+            ResultTools.propagate(numRequired(ResultTools.propagate(field(obj, "runAdvance")), "runAdvance")),
+            ResultTools.propagate(strArrayRequired(ResultTools.propagate(field(obj, "runFeatures")), "runFeatures")), glyphs, decisions));
     }
 
-    private static function parseMetricsKey(obj:Array<JsonMember>):MetricsEvidenceKey {
-        return new MetricsEvidenceKey(strRequired(field(obj, "fontKey"), "fontKey"), numRequired(field(obj, "fontSize"), "fontSize"),
-            strRequired(field(obj, "role"), "role"), strRequired(field(obj, "locale"), "locale"),
-            strArrayRequired(field(obj, "fontFamilies"), "fontFamilies"), intRequired(field(obj, "fontWeight"), "fontWeight"),
-            boolRequired(field(obj, "italic"), "italic"), strRequired(field(obj, "faceSelectionText"), "faceSelectionText"));
+    private static function parseMetricsKey(obj:Array<JsonMember>):Result<MetricsEvidenceKey, TiqianError> {
+        return Ok(new MetricsEvidenceKey(ResultTools.propagate(strRequired(ResultTools.propagate(field(obj, "fontKey")), "fontKey")),
+            ResultTools.propagate(numRequired(ResultTools.propagate(field(obj, "fontSize")), "fontSize")),
+            ResultTools.propagate(strRequired(ResultTools.propagate(field(obj, "role")), "role")),
+            ResultTools.propagate(strRequired(ResultTools.propagate(field(obj, "locale")), "locale")),
+            ResultTools.propagate(strArrayRequired(ResultTools.propagate(field(obj, "fontFamilies")), "fontFamilies")),
+            ResultTools.propagate(intRequired(ResultTools.propagate(field(obj, "fontWeight")), "fontWeight")),
+            ResultTools.propagate(boolRequired(ResultTools.propagate(field(obj, "italic")), "italic")),
+            ResultTools.propagate(strRequired(ResultTools.propagate(field(obj, "faceSelectionText")), "faceSelectionText"))));
     }
 
-    private static function parseFontMetrics(obj:Array<JsonMember>):RecordedFontMetrics {
-        return new RecordedFontMetrics(numRequired(field(obj, "ascent"), "ascent"), numRequired(field(obj, "descent"), "descent"),
-            numRequired(field(obj, "leading"), "leading"), strRequired(field(obj, "source"), "source"), floatOrNull(field(obj, "typoAscent"), "typoAscent"),
-            floatOrNull(field(obj, "typoDescent"), "typoDescent"));
+    private static function parseFontMetrics(obj:Array<JsonMember>):Result<RecordedFontMetrics, TiqianError> {
+        return Ok(new RecordedFontMetrics(ResultTools.propagate(numRequired(ResultTools.propagate(field(obj, "ascent")), "ascent")),
+            ResultTools.propagate(numRequired(ResultTools.propagate(field(obj, "descent")), "descent")),
+            ResultTools.propagate(numRequired(ResultTools.propagate(field(obj, "leading")), "leading")),
+            ResultTools.propagate(strRequired(ResultTools.propagate(field(obj, "source")), "source")),
+            ResultTools.propagate(floatOrNull(ResultTools.propagate(field(obj, "typoAscent")), "typoAscent")),
+            ResultTools.propagate(floatOrNull(ResultTools.propagate(field(obj, "typoDescent")), "typoDescent"))));
     }
 
     // --- typed accessors (loud failures mirror Kotlin getValue semantics) ---
