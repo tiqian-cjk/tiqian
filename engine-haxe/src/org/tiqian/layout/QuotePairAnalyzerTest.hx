@@ -11,23 +11,25 @@ import org.tiqian.test.trace.TracedAssertions;
 import org.tiqian.core.TiqianError;
 import std.Result;
 class QuotePairAnalyzerTest {
-    @:test public static function matchesDoubleQuotePair():Void {
+    @:test public static function matchesDoubleQuotePair():Result<Bool, TiqianError> {
         QuotePairAnalyzerTestSupport.rec("matchesDoubleQuotePair");
-        var p = QuotePairAnalyzerTestSupport.analyzeOk("\u4ED6\u8BF4\u201C\u4F60\u597D\u201D");
+        var p = ResultTools.propagate(QuotePairAnalyzerTestSupport.a().analyze("\u4ED6\u8BF4\u201C\u4F60\u597D\u201D"));
         TracedAssertions.assertEquals(1, p.length);
         TracedAssertions.assertEqualsQuotePair(new QuotePair(2, 5, QuoteType.Double), p[0]);
+            return Ok(true);
     }
 
-    @:test public static function matchesSingleQuotePair():Void {
+    @:test public static function matchesSingleQuotePair():Result<Bool, TiqianError> {
         QuotePairAnalyzerTestSupport.rec("matchesSingleQuotePair");
-        var p = QuotePairAnalyzerTestSupport.analyzeOk("\u4ED6\u8BF4\u2018\u4F60\u597D\u2019");
+        var p = ResultTools.propagate(QuotePairAnalyzerTestSupport.a().analyze("\u4ED6\u8BF4\u2018\u4F60\u597D\u2019"));
         TracedAssertions.assertEquals(1, p.length);
         TracedAssertions.assertEqualsQuotePair(new QuotePair(2, 5, QuoteType.Single), p[0]);
+            return Ok(true);
     }
 
-    @:test public static function matchesNestedQuotePairs():Void {
+    @:test public static function matchesNestedQuotePairs():Result<Bool, TiqianError> {
         QuotePairAnalyzerTestSupport.rec("matchesNestedQuotePairs");
-        var p = QuotePairAnalyzerTestSupport.analyzeOk("\u4ED6\u8BF4\uFF1A\u201C\u5979\u8BF4\u2018\u4F60\u597D\u2019\u3002\u201D");
+        var p = ResultTools.propagate(QuotePairAnalyzerTestSupport.a().analyze("\u4ED6\u8BF4\uFF1A\u201C\u5979\u8BF4\u2018\u4F60\u597D\u2019\u3002\u201D"));
         TracedAssertions.assertEquals(2, p.length);
         var has6 = false;
         var has3 = false;
@@ -41,23 +43,26 @@ class QuotePairAnalyzerTest {
         }
         TracedAssertions.assertTrue(has6);
         TracedAssertions.assertTrue(has3);
+            return Ok(true);
     }
 
-    @:test public static function unmatchedQuotesProduceNoPairs():Void {
+    @:test public static function unmatchedQuotesProduceNoPairs():Result<Bool, TiqianError> {
         QuotePairAnalyzerTestSupport.rec("unmatchedQuotesProduceNoPairs");
-        TracedAssertions.assertEquals(0, QuotePairAnalyzerTestSupport.analyzeOk("it\u2019s").length);
+        TracedAssertions.assertEquals(0, ResultTools.propagate(QuotePairAnalyzerTestSupport.a().analyze("it\u2019s")).length);
+            return Ok(true);
     }
 
-    @:test public static function contractionApostropheDoesNotCloseOuterSingleQuote():Void {
+    @:test public static function contractionApostropheDoesNotCloseOuterSingleQuote():Result<Bool, TiqianError> {
         QuotePairAnalyzerTestSupport.rec("contractionApostropheDoesNotCloseOuterSingleQuote");
         var t = "\u2018that\u2019s\u2019";
-        TracedAssertions.assertEqualsQuotePairArray([new QuotePair(0, 7, QuoteType.Single)], QuotePairAnalyzerTestSupport.analyzeOk(t));
+        TracedAssertions.assertEqualsQuotePairArray([new QuotePair(0, 7, QuoteType.Single)], ResultTools.propagate(QuotePairAnalyzerTestSupport.a().analyze(t)));
+            return Ok(true);
     }
 
     @:test public static function contractionInsideCjkSingleQuotesKeepsApostropheLatin():Result<Bool, TiqianError> {
         QuotePairAnalyzerTestSupport.rec("contractionInsideCjkSingleQuotesKeepsApostropheLatin");
         var t = "\u4E2D\u2018that\u2019s\u2019\u4E2D";
-        var r = QuotePairAnalyzerTestSupport.classifyPairsOk(t, QuotePairAnalyzerTestSupport.analyzeOk(t));
+        var r = ResultTools.propagate(QuotePairAnalyzerTestSupport.a().classifyPairs(t, ResultTools.propagate(QuotePairAnalyzerTestSupport.a().analyze(t))));
         var c = new CjkFontRoleClassifier();
         TracedAssertions.assertEqualsFontRole(FontRole.CjkPunctuation, r.get(1));
         TracedAssertions.assertEqualsFontRole(FontRole.CjkPunctuation, r.get(std.UString.count(t) - 2));
@@ -67,7 +72,7 @@ class QuotePairAnalyzerTest {
         return Ok(true);
     }
 
-    @:test public static function inWordApostropheMatrixDoesNotConsumeOuterQuotePairs():Void {
+    @:test public static function inWordApostropheMatrixDoesNotConsumeOuterQuotePairs():Result<Bool, TiqianError> {
         QuotePairAnalyzerTestSupport.rec("inWordApostropheMatrixDoesNotConsumeOuterQuotePairs");
         var words = [
             "that\u2019s",
@@ -81,8 +86,8 @@ class QuotePairAnalyzerTest {
         var i = 0;
         while (i < words.length) {
             var w = words[i];
-            var d = QuotePairAnalyzerTestSupport.classifyRolesOk(w, []);
-            TracedAssertions.assertTrue(QuotePairAnalyzerTestSupport.analyzeOk(w).length == 0, w);
+            var d = ResultTools.propagate(QuotePairAnalyzerTestSupport.a().classifyQuoteRoles(w, []));
+            TracedAssertions.assertTrue(ResultTools.propagate(QuotePairAnalyzerTestSupport.a().analyze(w)).length == 0, w);
             var allLatin = true;
             var j = 0;
             while (j < d.length) {
@@ -100,7 +105,7 @@ class QuotePairAnalyzerTest {
             }
             TracedAssertions.assertTrue(allSource, w + ": " + QuotePairAnalyzerTestSupport.renderDecisions(d));
             var q = "\u2018" + w + "\u2019";
-            TracedAssertions.assertEqualsQuotePairArray([new QuotePair(0, q.length - 1, QuoteType.Single)], QuotePairAnalyzerTestSupport.analyzeOk(q), q);
+            TracedAssertions.assertEqualsQuotePairArray([new QuotePair(0, q.length - 1, QuoteType.Single)], ResultTools.propagate(QuotePairAnalyzerTestSupport.a().analyze(q)), q);
             var curly = 0;
             var k = 0;
             while (k < q.length) {
@@ -115,62 +120,65 @@ class QuotePairAnalyzerTest {
                 exp += "L";
                 m++;
             }
-            TracedAssertions.assertEqualsString(exp, QuotePairAnalyzerTestSupport.sig(q, QuotePairAnalyzerTestSupport.classifyPairsOk(q, QuotePairAnalyzerTestSupport.analyzeOk(q))), q);
+            TracedAssertions.assertEqualsString(exp, QuotePairAnalyzerTestSupport.sig(q, ResultTools.propagate(QuotePairAnalyzerTestSupport.a().classifyPairs(q, ResultTools.propagate(QuotePairAnalyzerTestSupport.a().analyze(q))))), q);
             i++;
         }
+            return Ok(true);
     }
 
-    @:test public static function unmatchedCurlyQuotesUseDirectionalContext():Void {
+    @:test public static function unmatchedCurlyQuotesUseDirectionalContext():Result<Bool, TiqianError> {
         QuotePairAnalyzerTestSupport.rec("unmatchedCurlyQuotesUseDirectionalContext");
-        QuotePairAnalyzerTestSupport.role("leading elision at text start", "\u201990s", "L");
-        QuotePairAnalyzerTestSupport.role("leading elision after CJK and Western space", "\u4E2D\u6587 \u201990s", "L");
-        QuotePairAnalyzerTestSupport.role("trailing possessive", "James\u2019 book", "L");
-        QuotePairAnalyzerTestSupport.role("truncated Latin opening quote", "\u201CHello", "L");
-        QuotePairAnalyzerTestSupport.role("truncated Latin closing quote", "Hello\u201D", "L");
-        QuotePairAnalyzerTestSupport.role("unspaced CJK opening quote", "\u4E2D\u6587\u201CHello", "C");
-        QuotePairAnalyzerTestSupport.role("unmatched CJK closing quote", "\u4E2D\u6587\u201D", "C");
-        QuotePairAnalyzerTestSupport.role("context-free quote", "\u201D", "C");
+        ResultTools.propagate(QuotePairAnalyzerTestSupport.role("leading elision at text start", "\u201990s", "L"));
+        ResultTools.propagate(QuotePairAnalyzerTestSupport.role("leading elision after CJK and Western space", "\u4E2D\u6587 \u201990s", "L"));
+        ResultTools.propagate(QuotePairAnalyzerTestSupport.role("trailing possessive", "James\u2019 book", "L"));
+        ResultTools.propagate(QuotePairAnalyzerTestSupport.role("truncated Latin opening quote", "\u201CHello", "L"));
+        ResultTools.propagate(QuotePairAnalyzerTestSupport.role("truncated Latin closing quote", "Hello\u201D", "L"));
+        ResultTools.propagate(QuotePairAnalyzerTestSupport.role("unspaced CJK opening quote", "\u4E2D\u6587\u201CHello", "C"));
+        ResultTools.propagate(QuotePairAnalyzerTestSupport.role("unmatched CJK closing quote", "\u4E2D\u6587\u201D", "C"));
+        ResultTools.propagate(QuotePairAnalyzerTestSupport.role("context-free quote", "\u201D", "C"));
+            return Ok(true);
     }
 
-    @:test public static function mismatchedNestingLeavesQuotesUnmatched():Void {
+    @:test public static function mismatchedNestingLeavesQuotesUnmatched():Result<Bool, TiqianError> {
         QuotePairAnalyzerTestSupport.rec("mismatchedNestingLeavesQuotesUnmatched");
-        TracedAssertions.assertEquals(0, QuotePairAnalyzerTestSupport.analyzeOk("\u201Chello\u2019").length);
+        TracedAssertions.assertEquals(0, ResultTools.propagate(QuotePairAnalyzerTestSupport.a().analyze("\u201Chello\u2019")).length);
+            return Ok(true);
     }
 
-    @:test public static function classifiesPairAsCjkWhenOuterContextIsCjk():Void
-        QuotePairAnalyzerTestSupport.pairRole("classifiesPairAsCjkWhenOuterContextIsCjk", "\u4ED6\u8BF4\u201C\u4F60\u597D\u201D", [2, 5], FontRole.CjkPunctuation);
+    @:test public static function classifiesPairAsCjkWhenOuterContextIsCjk():Result<Bool, TiqianError>
+        return QuotePairAnalyzerTestSupport.pairRole("classifiesPairAsCjkWhenOuterContextIsCjk", "\u4ED6\u8BF4\u201C\u4F60\u597D\u201D", [2, 5], FontRole.CjkPunctuation);
 
-    @:test public static function classifiesPairAsLatinWhenOuterContextIsLatin():Void
-        QuotePairAnalyzerTestSupport.pairRole("classifiesPairAsLatinWhenOuterContextIsLatin", "he said \u201Chello\u201D world", [8, 14], FontRole.WesternText);
+    @:test public static function classifiesPairAsLatinWhenOuterContextIsLatin():Result<Bool, TiqianError>
+        return QuotePairAnalyzerTestSupport.pairRole("classifiesPairAsLatinWhenOuterContextIsLatin", "he said \u201Chello\u201D world", [8, 14], FontRole.WesternText);
 
-    @:test public static function classifiesBothQuotesAsCjkForCjkQuotedLatinContent():Void
-        QuotePairAnalyzerTestSupport.pairRole("classifiesBothQuotesAsCjkForCjkQuotedLatinContent", "\u4ED6\u8BF4\u201Chello\u201D", [2, 8], FontRole.CjkPunctuation);
+    @:test public static function classifiesBothQuotesAsCjkForCjkQuotedLatinContent():Result<Bool, TiqianError>
+        return QuotePairAnalyzerTestSupport.pairRole("classifiesBothQuotesAsCjkForCjkQuotedLatinContent", "\u4ED6\u8BF4\u201Chello\u201D", [2, 8], FontRole.CjkPunctuation);
 
-    @:test public static function unspacedCjkQuotationOfWesternTextRemainsCjk():Void
-        QuotePairAnalyzerTestSupport.pairRole("unspacedCjkQuotationOfWesternTextRemainsCjk", "\u4ED6\u8BF4\u2018hello\u2019", [2, 8], FontRole.CjkPunctuation);
+    @:test public static function unspacedCjkQuotationOfWesternTextRemainsCjk():Result<Bool, TiqianError>
+        return QuotePairAnalyzerTestSupport.pairRole("unspacedCjkQuotationOfWesternTextRemainsCjk", "\u4ED6\u8BF4\u2018hello\u2019", [2, 8], FontRole.CjkPunctuation);
 
-    @:test public static function spacedCjkQuotedContentRemainsCjk():Void
-        QuotePairAnalyzerTestSupport.pairRole("spacedCjkQuotedContentRemainsCjk", "\u4ED6\u8BF4 \u2018\u4F60\u597D\u2019", [3, 6], FontRole.CjkPunctuation);
+    @:test public static function spacedCjkQuotedContentRemainsCjk():Result<Bool, TiqianError>
+        return QuotePairAnalyzerTestSupport.pairRole("spacedCjkQuotedContentRemainsCjk", "\u4ED6\u8BF4 \u2018\u4F60\u597D\u2019", [3, 6], FontRole.CjkPunctuation);
 
-    @:test public static function classifiesPairAsCjkAtTextBoundary():Void
-        QuotePairAnalyzerTestSupport.pairRole("classifiesPairAsCjkAtTextBoundary", "\u201C\u4F60\u597D\u201D", [0, 3], FontRole.CjkPunctuation);
+    @:test public static function classifiesPairAsCjkAtTextBoundary():Result<Bool, TiqianError>
+        return QuotePairAnalyzerTestSupport.pairRole("classifiesPairAsCjkAtTextBoundary", "\u201C\u4F60\u597D\u201D", [0, 3], FontRole.CjkPunctuation);
 
-    @:test public static function classifiesTextStartLatinPairFromQuotedContent():Void
-        QuotePairAnalyzerTestSupport.pairRole("classifiesTextStartLatinPairFromQuotedContent", "\u201CHello\u201D world", [0, 6], FontRole.WesternText);
+    @:test public static function classifiesTextStartLatinPairFromQuotedContent():Result<Bool, TiqianError>
+        return QuotePairAnalyzerTestSupport.pairRole("classifiesTextStartLatinPairFromQuotedContent", "\u201CHello\u201D world", [0, 6], FontRole.WesternText);
 
-    @:test public static function skipsAsciiPunctuationWhenResolvingContext():Void
-        QuotePairAnalyzerTestSupport.pairRole("skipsAsciiPunctuationWhenResolvingContext", "English: \u201Chello\u201D", [9, 15], FontRole.WesternText);
+    @:test public static function skipsAsciiPunctuationWhenResolvingContext():Result<Bool, TiqianError>
+        return QuotePairAnalyzerTestSupport.pairRole("skipsAsciiPunctuationWhenResolvingContext", "English: \u201Chello\u201D", [9, 15], FontRole.WesternText);
 
-    @:test public static function skipsNeutralDashWhenResolvingContext():Void
-        QuotePairAnalyzerTestSupport.pairRole("skipsNeutralDashWhenResolvingContext", "English \u2014 \u201Chello\u201D", [10, 16], FontRole.WesternText);
+    @:test public static function skipsNeutralDashWhenResolvingContext():Result<Bool, TiqianError>
+        return QuotePairAnalyzerTestSupport.pairRole("skipsNeutralDashWhenResolvingContext", "English \u2014 \u201Chello\u201D", [10, 16], FontRole.WesternText);
 
-    @:test public static function endOfTextQuotePairClassifiedByOuterContext():Void
-        QuotePairAnalyzerTestSupport.pairRole("endOfTextQuotePairClassifiedByOuterContext", "he said \u201Chello\u201D", [8, 14], FontRole.WesternText);
+    @:test public static function endOfTextQuotePairClassifiedByOuterContext():Result<Bool, TiqianError>
+        return QuotePairAnalyzerTestSupport.pairRole("endOfTextQuotePairClassifiedByOuterContext", "he said \u201Chello\u201D", [8, 14], FontRole.WesternText);
 
-    @:test public static function whitespaceDelimitedLatinQuotePairOverridesCjkOuterContext():Void {
+    @:test public static function whitespaceDelimitedLatinQuotePairOverridesCjkOuterContext():Result<Bool, TiqianError> {
         QuotePairAnalyzerTestSupport.rec("whitespaceDelimitedLatinQuotePairOverridesCjkOuterContext");
         var t = "\uFF08\u5982 \u2018O\u2019, \u2018Q\u2019\uFF09";
-        var d = QuotePairAnalyzerTestSupport.decisions(t);
+        var d = ResultTools.propagate(QuotePairAnalyzerTestSupport.decisions(t));
         var indexes = new Array<Int>();
         var j = 0;
         while (j < d.length) {
@@ -180,15 +188,16 @@ class QuotePairAnalyzerTest {
         TracedAssertions.assertEqualsIntArray([3, 5, 8, 10], indexes);
         TracedAssertions.assertTrue(d.length == 4, QuotePairAnalyzerTestSupport.renderDecisions(d));
         TracedAssertions.assertTrue(d[0].source == "DelimitedWesternQuotationRun", QuotePairAnalyzerTestSupport.renderDecisions(d));
+            return Ok(true);
     }
 
-    @:test public static function adjacentQuotedListItemsDoNotUsePreviousItemContentAsOuterContext():Void {
+    @:test public static function adjacentQuotedListItemsDoNotUsePreviousItemContentAsOuterContext():Result<Bool, TiqianError> {
         QuotePairAnalyzerTestSupport.rec("adjacentQuotedListItemsDoNotUsePreviousItemContentAsOuterContext");
-        QuotePairAnalyzerTestSupport.role("CJK list item after mixed-script item",
+        ResultTools.propagate(QuotePairAnalyzerTestSupport.role("CJK list item after mixed-script item",
             "\u4FBF\u5EF6\u4F38\u51FA\u4E86\u201C\u4E43\u5B50\u201D\u201C\u5927\u6CE2\u201D\u201C\u5927\u706F\u201D\u201C\u5927\u96F7\u201D\u201C\u5927\u624E\u201D\u201C\u5BF9A\u201D\u201C\u6CE2\u9738\u201D\u8FD9\u4E9B\u8BCD",
-            "CCCCCCCCCCCCCC");
-        QuotePairAnalyzerTestSupport.role("Latin list item after Latin item in CJK prose",
-            "\u8FD9\u4E9B\u592A\u76F4\u767D\u4E86\u662F\u5427\uFF0C\n \u201C\u6B27\u6D3E\u201D\u201Cdouble\u201D\u201Cdouble may\u201D\u5462", "CCCCCC");
+            "CCCCCCCCCCCCCC"));
+        ResultTools.propagate(QuotePairAnalyzerTestSupport.role("Latin list item after Latin item in CJK prose",
+            "\u8FD9\u4E9B\u592A\u76F4\u767D\u4E86\u662F\u5427\uFF0C\n \u201C\u6B27\u6D3E\u201D\u201Cdouble\u201D\u201Cdouble may\u201D\u5462", "CCCCCC"));
         var texts = [
             "\u4FBF\u5EF6\u4F38\u51FA\u4E86\u201C\u4E43\u5B50\u201D\u201C\u5927\u6CE2\u201D\u201C\u5927\u706F\u201D\u201C\u5927\u96F7\u201D\u201C\u5927\u624E\u201D\u201C\u5BF9A\u201D\u201C\u6CE2\u9738\u201D\u8FD9\u4E9B\u8BCD",
             "\u8FD9\u4E9B\u592A\u76F4\u767D\u4E86\u662F\u5427\uFF0C\n \u201C\u6B27\u6D3E\u201D\u201Cdouble\u201D\u201Cdouble may\u201D\u5462"
@@ -207,7 +216,7 @@ class QuotePairAnalyzerTest {
                     finalClose = p;
                 p++;
             }
-            var fd = QuotePairAnalyzerTestSupport.decisions(tt);
+            var fd = ResultTools.propagate(QuotePairAnalyzerTestSupport.decisions(tt));
             var filtered = new Array<QuotePairAnalyzer.QuoteRoleDecision>();
             var fi = 0;
             while (fi < fd.length) {
@@ -226,46 +235,51 @@ class QuotePairAnalyzerTest {
             TracedAssertions.assertTrue(allSrc, tt + ": " + QuotePairAnalyzerTestSupport.renderDecisions(filtered));
             ti++;
         }
+            return Ok(true);
     }
 
-    @:test public static function mixedChineseQuestionAtParagraphStartUsesParagraphLanguage():Void {
+    @:test public static function mixedChineseQuestionAtParagraphStartUsesParagraphLanguage():Result<Bool, TiqianError> {
         QuotePairAnalyzerTestSupport.rec("mixedChineseQuestionAtParagraphStartUsesParagraphLanguage");
-        var d = QuotePairAnalyzerTestSupport.decisions("\u201CJson\u662F\u8C01\uFF1F\u201D");
+        var d = ResultTools.propagate(QuotePairAnalyzerTestSupport.decisions("\u201CJson\u662F\u8C01\uFF1F\u201D"));
         TracedAssertions.assertEqualsIntArray([0, 8], [d[0].index, d[1].index]);
         TracedAssertions.assertTrue(d[0].role == FontRole.CjkPunctuation, QuotePairAnalyzerTestSupport.renderDecisions(d));
         TracedAssertions.assertTrue(d[0].source == "ParagraphLanguageQuoteContext", QuotePairAnalyzerTestSupport.renderDecisions(d));
+            return Ok(true);
     }
 
-    @:test public static function explicitEnglishParagraphLanguageWinsForMixedQuotation():Void {
+    @:test public static function explicitEnglishParagraphLanguageWinsForMixedQuotation():Result<Bool, TiqianError> {
         QuotePairAnalyzerTestSupport.rec("explicitEnglishParagraphLanguageWinsForMixedQuotation");
         var t = "\u201CJson\u662F\u8C01\uFF1F\u201D";
-        var d = QuotePairAnalyzerTestSupport.classifyRolesOk(t, QuotePairAnalyzerTestSupport.analyzeOk(t), new FontRoleContext("en"));
+        var d = ResultTools.propagate(QuotePairAnalyzerTestSupport.a().classifyQuoteRoles(t, ResultTools.propagate(QuotePairAnalyzerTestSupport.a().analyze(t)), new FontRoleContext("en")));
         TracedAssertions.assertTrue(d[0].role == FontRole.WesternText, QuotePairAnalyzerTestSupport.renderDecisions(d));
         TracedAssertions.assertTrue(d[0].source == "ParagraphLanguageQuoteContext", QuotePairAnalyzerTestSupport.renderDecisions(d));
+            return Ok(true);
     }
 
-    @:test public static function commonDigitsDoNotChooseTheQuoteRole():Void {
+    @:test public static function commonDigitsDoNotChooseTheQuoteRole():Result<Bool, TiqianError> {
         QuotePairAnalyzerTestSupport.rec("commonDigitsDoNotChooseTheQuoteRole");
         var t = "\u201C2024\u201D";
-        var d = QuotePairAnalyzerTestSupport.decisions(t);
+        var d = ResultTools.propagate(QuotePairAnalyzerTestSupport.decisions(t));
         TracedAssertions.assertTrue(d[0].role == FontRole.CjkPunctuation, QuotePairAnalyzerTestSupport.renderDecisions(d));
         TracedAssertions.assertTrue(d[0].source == "ParagraphLanguageQuoteContext", QuotePairAnalyzerTestSupport.renderDecisions(d));
-        var e = QuotePairAnalyzerTestSupport.classifyRolesOk(t, QuotePairAnalyzerTestSupport.analyzeOk(t), new FontRoleContext("en"));
+        var e = ResultTools.propagate(QuotePairAnalyzerTestSupport.a().classifyQuoteRoles(t, ResultTools.propagate(QuotePairAnalyzerTestSupport.a().analyze(t)), new FontRoleContext("en")));
         TracedAssertions.assertTrue(e[0].role == FontRole.WesternText, QuotePairAnalyzerTestSupport.renderDecisions(e));
         TracedAssertions.assertTrue(e[0].source == "ParagraphLanguageQuoteContext", QuotePairAnalyzerTestSupport.renderDecisions(e));
+            return Ok(true);
     }
 
-    @:test public static function nonLatinWesternScriptsParticipateAsStrongScriptEvidence():Void {
+    @:test public static function nonLatinWesternScriptsParticipateAsStrongScriptEvidence():Result<Bool, TiqianError> {
         QuotePairAnalyzerTestSupport.rec("nonLatinWesternScriptsParticipateAsStrongScriptEvidence");
-        QuotePairAnalyzerTestSupport.role("standalone Cyrillic quotation", "\u201C\u041F\u0440\u0438\u0432\u0435\u0442\u201D", "LL");
-        QuotePairAnalyzerTestSupport.role("mixed Greek and Chinese quotation", "\u201C\u03C0\u8C01\uFF1F\u201D", "CC");
-        QuotePairAnalyzerTestSupport.role("CJK prose quoting Cyrillic", "\u4ED6\u8BF4\u201C\u041F\u0440\u0438\u0432\u0435\u0442\u201D", "CC");
+        ResultTools.propagate(QuotePairAnalyzerTestSupport.role("standalone Cyrillic quotation", "\u201C\u041F\u0440\u0438\u0432\u0435\u0442\u201D", "LL"));
+        ResultTools.propagate(QuotePairAnalyzerTestSupport.role("mixed Greek and Chinese quotation", "\u201C\u03C0\u8C01\uFF1F\u201D", "CC"));
+        ResultTools.propagate(QuotePairAnalyzerTestSupport.role("CJK prose quoting Cyrillic", "\u4ED6\u8BF4\u201C\u041F\u0440\u0438\u0432\u0435\u0442\u201D", "CC"));
+            return Ok(true);
     }
 
-    @:test public static function numberedCjkQuotePrefixUsesQuotedContent():Void {
+    @:test public static function numberedCjkQuotePrefixUsesQuotedContent():Result<Bool, TiqianError> {
         QuotePairAnalyzerTestSupport.rec("numberedCjkQuotePrefixUsesQuotedContent");
         var t = "1.\u201C\u4F60\u77E5\u9053\u674E\u767D\u662F\u600E\u4E48\u6B7B\u7684\u5417\uFF1F\u201D";
-        var d = QuotePairAnalyzerTestSupport.decisions(t);
+        var d = ResultTools.propagate(QuotePairAnalyzerTestSupport.decisions(t));
         var role2:FontRole = FontRole.CjkPunctuation;
         var roleLast:FontRole = FontRole.CjkPunctuation;
         var src2:String = "";
@@ -282,19 +296,20 @@ class QuotePairAnalyzerTest {
         TracedAssertions.assertEqualsFontRole(FontRole.CjkPunctuation, role2);
         TracedAssertions.assertEqualsFontRole(FontRole.CjkPunctuation, roleLast);
         TracedAssertions.assertEqualsString("PairedPunctuationContentScriptContext", src2);
+            return Ok(true);
     }
 
-    @:test public static function numberedLatinQuotePrefixStillUsesLatinContent():Void
-        QuotePairAnalyzerTestSupport.pairRole("numberedLatinQuotePrefixStillUsesLatinContent", "1.\u201CHello\u201D", [2, 8], FontRole.WesternText);
+    @:test public static function numberedLatinQuotePrefixStillUsesLatinContent():Result<Bool, TiqianError>
+        return QuotePairAnalyzerTestSupport.pairRole("numberedLatinQuotePrefixStillUsesLatinContent", "1.\u201CHello\u201D", [2, 8], FontRole.WesternText);
 
-    @:test public static function classifiesNestedPairsByOutermostContext():Void
-        QuotePairAnalyzerTestSupport.pairRole("classifiesNestedPairsByOutermostContext", "\u4ED6\u8BF4\uFF1A\u201C\u5979\u8BF4\u2018\u4F60\u597D\u2019\u3002\u201D", [3, 11, 6, 9],
+    @:test public static function classifiesNestedPairsByOutermostContext():Result<Bool, TiqianError>
+        return QuotePairAnalyzerTestSupport.pairRole("classifiesNestedPairsByOutermostContext", "\u4ED6\u8BF4\uFF1A\u201C\u5979\u8BF4\u2018\u4F60\u597D\u2019\u3002\u201D", [3, 11, 6, 9],
             FontRole.CjkPunctuation);
 
-    @:test public static function classifiesLatinNestedQuotesByOuterContext():Void
-        QuotePairAnalyzerTestSupport.pairRole("classifiesLatinNestedQuotesByOuterContext", "She said \u201Che said \u2018hello\u2019 today\u201D end", [9, 18, 24, 31], FontRole.WesternText);
+    @:test public static function classifiesLatinNestedQuotesByOuterContext():Result<Bool, TiqianError>
+        return QuotePairAnalyzerTestSupport.pairRole("classifiesLatinNestedQuotesByOuterContext", "She said \u201Che said \u2018hello\u2019 today\u201D end", [9, 18, 24, 31], FontRole.WesternText);
 
-    @:test public static function representativeQuoteContextMatrixRemainsStable():Void {
+    @:test public static function representativeQuoteContextMatrixRemainsStable():Result<Bool, TiqianError> {
         QuotePairAnalyzerTestSupport.rec("representativeQuoteContextMatrixRemainsStable");
         var xs = [
             "Latin content at text start|\u201CHello\u201D|LL",
@@ -320,12 +335,13 @@ class QuotePairAnalyzerTest {
         var i = 0;
         while (i < xs.length) {
             var z = xs[i].split("|");
-            QuotePairAnalyzerTestSupport.role(z[0], z[1], z[2]);
+            ResultTools.propagate(QuotePairAnalyzerTestSupport.role(z[0], z[1], z[2]));
             i++;
         }
+            return Ok(true);
     }
 
-    @:test public static function roleDecisionSourcesStayExplainableAcrossFallbackPaths():Void {
+    @:test public static function roleDecisionSourcesStayExplainableAcrossFallbackPaths():Result<Bool, TiqianError> {
         QuotePairAnalyzerTestSupport.rec("roleDecisionSourcesStayExplainableAcrossFallbackPaths");
         var xs = [
             "\u201CHello\u201D",
@@ -343,11 +359,12 @@ class QuotePairAnalyzerTest {
         ];
         var i = 0;
         while (i < xs.length) {
-            var d = QuotePairAnalyzerTestSupport.decisions(xs[i]);
+            var d = ResultTools.propagate(QuotePairAnalyzerTestSupport.decisions(xs[i]));
             TracedAssertions.assertTrue(d.length > 0, xs[i]);
             TracedAssertions.assertTrue(d[0].source.length > 0, xs[i] + ": " + QuotePairAnalyzerTestSupport.renderDecisions(d));
             i++;
         }
+            return Ok(true);
     }
 
     public static function flushTestTrace():Void {

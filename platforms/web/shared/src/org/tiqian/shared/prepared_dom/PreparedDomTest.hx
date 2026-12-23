@@ -2,6 +2,7 @@ package org.tiqian.shared.prepared_dom;
 
 import std.Result;
 import org.tiqian.test.trace.TracedAssertions;
+import std.Result;
 
 /**
  * Pins class 生成 + data-tq constants + spacing classification to the exact
@@ -201,53 +202,58 @@ class PreparedDomTest {
     }
 
     @:test
-    public static function renderRunTextOnlyMatchesTs():Void {
+    public static function renderRunTextOnlyMatchesTs():Result<Bool, PreparedDomError> {
         final run = PreparedDomTestSupport.input("字", "字", 0.0, 14.0, false, null, [], 0.0,
             { kind: "none", px: 0.0 }, null, false, null, null, null, null, null,
             null, null, null);
-        final node = PreparedDomTestSupport.expectOkRun(PreparedDom.renderRun(run, null), "renderRunTextOnlyMatchesTs");
+        final node = ResultTools.propagate(PreparedDom.renderRun(run, null));
         TracedAssertions.assertEqualsString("字", node.html, "renderRunTextOnlyMatchesTs html");
         TracedAssertions.assertEqualsString("[\"#\",\"字\"]", PreparedDomTestSupport.artifactToJson(node.artifact), "renderRunTextOnlyMatchesTs artifact");
+        return Ok(true);
     }
 
     @:test
-    public static function renderRunElementMatchesTs():Void {
+    public static function renderRunElementMatchesTs():Result<Bool, PreparedDomError> {
         final run = PreparedDomTestSupport.input("语", "a", 10.5, 12.0, true, ["pwid", "palt"],
             ["Noto Serif CJK SC", "serif"], 0.5, { kind: "letter", px: 1.25 },
             { fontSize: 16.0, fontWeight: 700.0, italic: false }, false,
             "spread", "zh-Hans", "face-1", "1,2,3", "ev", 2.0, 3.5, null);
-        final node = PreparedDomTestSupport.expectOkRun(PreparedDom.renderRun(run, null), "renderRunElementMatchesTs");
+        final node = ResultTools.propagate(PreparedDom.renderRun(run, null));
         TracedAssertions.assertEqualsString("<span data-tq-advance=\"12.5\" data-tq-dash-advance=\"12\" data-tq-dash-evidence=\"ev\" data-tq-dash-face=\"face-1\" data-tq-dash-glyph-ids=\"1,2,3\" data-tq-dash-strategy=\"spread\" data-tq-geometry=\"true\" data-tq-open-type-features=\"pwid,palt\" data-tq-punctuation-body-width=\"3.5\" data-tq-punctuation-ink-floor=\"2\" data-tq-render-font-projection=\"true\" data-tq-shaping-boundary data-tq-src=\"语\" data-tq-x=\"10.5\" lang=\"zh-Hans\" style=\"font-family:&quot;Noto Serif CJK SC&quot;,&quot;serif&quot;!important;font-size:16px!important;font-weight:700!important;font-style:normal!important;letter-spacing:1.25px!important\">a</span>", node.html, "renderRunElementMatchesTs html");
         TracedAssertions.assertEqualsString("[\"span\",[[\"data-tq-advance\",\"12.5\"],[\"data-tq-dash-advance\",\"12\"],[\"data-tq-dash-evidence\",\"ev\"],[\"data-tq-dash-face\",\"face-1\"],[\"data-tq-dash-glyph-ids\",\"1,2,3\"],[\"data-tq-dash-strategy\",\"spread\"],[\"data-tq-geometry\",\"true\"],[\"data-tq-open-type-features\",\"pwid,palt\"],[\"data-tq-punctuation-body-width\",\"3.5\"],[\"data-tq-punctuation-ink-floor\",\"2\"],[\"data-tq-render-font-projection\",\"true\"],[\"data-tq-shaping-boundary\",\"\"],[\"data-tq-src\",\"语\"],[\"data-tq-x\",\"10.5\"],[\"lang\",\"zh-Hans\"],[\"style\",\"font-family:\\\"Noto Serif CJK SC\\\",\\\"serif\\\"!important;font-size:16px!important;font-weight:700!important;font-style:normal!important;letter-spacing:1.25px!important\"]],[[\"#\",\"a\"]]]", PreparedDomTestSupport.artifactToJson(node.artifact), "renderRunElementMatchesTs artifact");
+        return Ok(true);
     }
 
     @:test
-    public static function renderRunTrailingLetterMatchesTs():Void {
+    public static function renderRunTrailingLetterMatchesTs():Result<Bool, PreparedDomError> {
         final run = PreparedDomTestSupport.input("a", "a", 0.0, 5.0, false, null, [], 0.0,
             { kind: "trailing-letter", px: 2.5 }, null, false, null, null, null,
             null, null, null, null, null);
-        final node = PreparedDomTestSupport.expectOkRun(PreparedDom.renderRun(run, null), "renderRunTrailingLetterMatchesTs");
+        final node = ResultTools.propagate(PreparedDom.renderRun(run, null));
         TracedAssertions.assertEqualsString("<span data-tq-advance=\"5\" data-tq-geometry=\"true\" data-tq-x=\"0\">a<span aria-hidden=\"true\" data-tq-copy-ignore=\"true\" data-tq-geometry=\"true\" data-tq-spacing-carrier=\"true\" style=\"display:inline-block!important;inline-size:2.5px!important;height:0!important;line-height:0!important;word-spacing:2.5px!important;overflow:hidden!important;vertical-align:baseline!important;white-space:pre!important\">\u00A0</span></span>", node.html, "renderRunTrailingLetterMatchesTs html");
         TracedAssertions.assertEqualsString("[\"span\",[[\"data-tq-advance\",\"5\"],[\"data-tq-geometry\",\"true\"],[\"data-tq-x\",\"0\"]],[[\"#\",\"a\"],[\"span\",[[\"aria-hidden\",\"true\"],[\"data-tq-copy-ignore\",\"true\"],[\"data-tq-geometry\",\"true\"],[\"data-tq-spacing-carrier\",\"true\"],[\"style\",\"display:inline-block!important;inline-size:2.5px!important;height:0!important;line-height:0!important;word-spacing:2.5px!important;overflow:hidden!important;vertical-align:baseline!important;white-space:pre!important\"]],[[\"#\",\"\u00A0\"]]]]]", PreparedDomTestSupport.artifactToJson(node.artifact), "renderRunTrailingLetterMatchesTs artifact");
+        return Ok(true);
     }
 
     @:test
-    public static function renderRunTrailingLetterInlineCarrierKeepsDecoration():Void {
+    public static function renderRunTrailingLetterInlineCarrierKeepsDecoration():Result<Bool, PreparedDomError> {
         final run = PreparedDomTestSupport.input("a", "a", 0.0, 5.0, false, null, [], 0.0,
             { kind: "trailing-letter", px: 2.5 }, null, false, null, null, null,
             null, null, null, null, null, 0.75);
-        final node = PreparedDomTestSupport.expectOkRun(PreparedDom.renderRun(run, null), "renderRunTrailingLetterInlineCarrierKeepsDecoration");
+        final node = ResultTools.propagate(PreparedDom.renderRun(run, null));
         TracedAssertions.assertEqualsString("<span data-tq-advance=\"5\" data-tq-geometry=\"true\" data-tq-x=\"0\">a<span aria-hidden=\"true\" data-tq-copy-ignore=\"true\" data-tq-geometry=\"true\" data-tq-spacing-carrier=\"true\" data-tq-spacing-carrier-inline style=\"word-spacing:1.75px!important\">\u00A0</span></span>", node.html, "inline carrier html");
+        return Ok(true);
     }
 
     @:test
-    public static function renderRunTrailingLetterAtSemanticEndKeepsBlockCarrier():Void {
+    public static function renderRunTrailingLetterAtSemanticEndKeepsBlockCarrier():Result<Bool, PreparedDomError> {
         final run = PreparedDomTestSupport.input("a", "a", 0.0, 5.0, false, null, [], 0.0,
             { kind: "trailing-letter", px: 2.5 }, null, false, null, null, null,
             null, null, null, null, null, 0.75);
-        final node = PreparedDomTestSupport.expectOkRun(PreparedDom.renderRun(run, null, "a"), "renderRunTrailingLetterAtSemanticEndKeepsBlockCarrier");
+        final node = ResultTools.propagate(PreparedDom.renderRun(run, null, "a"));
         TracedAssertions.assertTrue(node.html.indexOf("display:inline-block!important;inline-size:2.5px!important") >= 0, "semantic end carrier stays inline-block");
         TracedAssertions.assertTrue(node.html.indexOf("data-tq-spacing-carrier-inline") < 0, "semantic end carrier is not inline");
+        return Ok(true);
     }
 
     @:test

@@ -4,12 +4,15 @@ import org.tiqian.layout.QuotePairAnalyzer.QuotePair;
 import org.tiqian.layout.QuotePairAnalyzer.QuoteType;
 import org.tiqian.test.TestHelpers;
 import org.tiqian.test.trace.TestTraceRecorder;
+import org.tiqian.core.TiqianError;
 import org.tiqian.test.trace.TracedAssertions;
+import std.Result;
 
 class QuotePairAnalyzerSurrogateAdjacencyTest {
-    @:test public static function lowQuoteCodePointsTakeTheSwitchDefaultWithoutPairing():Void {
+    @:test public static function lowQuoteCodePointsTakeTheSwitchDefaultWithoutPairing():Result<Bool, TiqianError> {
         QuotePairAnalyzerSurrogateAdjacencyTestSupport.rec("lowQuoteCodePointsTakeTheSwitchDefaultWithoutPairing");
-        TracedAssertions.assertEqualsQuotePairArray([new QuotePair(2, 3, QuoteType.Double)], QuotePairAnalyzerTestSupport.analyzeOk("\u201A\u201B\u201C\u201D"));
+        TracedAssertions.assertEqualsQuotePairArray([new QuotePair(2, 3, QuoteType.Double)], ResultTools.propagate(new QuotePairAnalyzer().analyze("\u201A\u201B\u201C\u201D")));
+            return Ok(true);
     }
 
     @:test(except = ["swift", "rust"]) public static function apostropheAfterASurrogatePairWalksTheCombineArmBefore():Void {

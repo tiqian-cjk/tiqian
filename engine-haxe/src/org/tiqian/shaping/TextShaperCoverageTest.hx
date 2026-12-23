@@ -1,4 +1,5 @@
 package org.tiqian.shaping;
+import org.tiqian.shaping.TextShaper.ShapingErrors;
 import org.tiqian.shaping.TextShaper.ShapingIssue;
 
 import org.tiqian.font.FontRole;
@@ -73,16 +74,28 @@ class TextShaperCoverageTest {
     @:test public static function explainableStubNominalAdvanceBranches():Result<Bool, TiqianError> {
         new TestTraceRecorder("TextShaperCoverageTest").section("explainableStubNominalAdvanceBranches");
         var shaper = new ExplainableStubTextShaper();
-        TracedAssertions.assertEqualsFloat(32.0, TextShaperCoverageTestSupport.requireOk(shaper.shape(ResultTools.propagate(TextShaperCoverageTestSupport.input("\u2E3A", FontRole.CjkPunctuation)))).clusters[0].advance);
-        TracedAssertions.assertEqualsFloat(32.0,
-            TextShaperCoverageTestSupport.requireOk(shaper.shape(ResultTools.propagate(TextShaperCoverageTestSupport.input("——", FontRole.CjkPunctuation, "\u2E3A")))).clusters[0].advance);
-        TracedAssertions.assertEqualsFloat(8.0, TextShaperCoverageTestSupport.requireOk(shaper.shape(ResultTools.propagate(TextShaperCoverageTestSupport.input(" ")))).clusters[0].advance);
-        TracedAssertions.assertEqualsFloat(24.0, TextShaperCoverageTestSupport.requireOk(shaper.shape(ResultTools.propagate(TextShaperCoverageTestSupport.input("   ")))).clusters[0].advance);
-        var empty = TextShaperCoverageTestSupport.requireOk(shaper.shape(ResultTools.propagate(TextShaperCoverageTestSupport.input(""))));
+        var twoEmInput = ResultTools.propagate(TextShaperCoverageTestSupport.input("\u2E3A", FontRole.CjkPunctuation));
+        var twoEm = ResultTools.propagateWith(shaper.shape(twoEmInput), TextShaperCoverageTestSupport.mapShapingError);
+        TracedAssertions.assertEqualsFloat(32.0, twoEm.clusters[0].advance);
+        var dashInput = ResultTools.propagate(TextShaperCoverageTestSupport.input("——", FontRole.CjkPunctuation, "\u2E3A"));
+        var dash = ResultTools.propagateWith(shaper.shape(dashInput), TextShaperCoverageTestSupport.mapShapingError);
+        TracedAssertions.assertEqualsFloat(32.0, dash.clusters[0].advance);
+        var singleSpaceInput = ResultTools.propagate(TextShaperCoverageTestSupport.input(" "));
+        var singleSpace = ResultTools.propagateWith(shaper.shape(singleSpaceInput), TextShaperCoverageTestSupport.mapShapingError);
+        TracedAssertions.assertEqualsFloat(8.0, singleSpace.clusters[0].advance);
+        var tripleSpaceInput = ResultTools.propagate(TextShaperCoverageTestSupport.input("   "));
+        var tripleSpace = ResultTools.propagateWith(shaper.shape(tripleSpaceInput), TextShaperCoverageTestSupport.mapShapingError);
+        TracedAssertions.assertEqualsFloat(24.0, tripleSpace.clusters[0].advance);
+        var emptyInput = ResultTools.propagate(TextShaperCoverageTestSupport.input(""));
+        var empty = ResultTools.propagateWith(shaper.shape(emptyInput), TextShaperCoverageTestSupport.mapShapingError);
         TracedAssertions.assertEqualsFloat(0.0, empty.clusters[0].advance);
         TracedAssertions.assertEqualsInt(1, empty.glyphRuns[0].glyphs.length);
-        TracedAssertions.assertEqualsFloat(32.0, TextShaperCoverageTestSupport.requireOk(shaper.shape(ResultTools.propagate(TextShaperCoverageTestSupport.input(" a")))).clusters[0].advance);
-        TracedAssertions.assertEqualsFloat(32.0, TextShaperCoverageTestSupport.requireOk(shaper.shape(ResultTools.propagate(TextShaperCoverageTestSupport.input("a ")))).clusters[0].advance);
+        var leadingSpaceInput = ResultTools.propagate(TextShaperCoverageTestSupport.input(" a"));
+        var leadingSpace = ResultTools.propagateWith(shaper.shape(leadingSpaceInput), TextShaperCoverageTestSupport.mapShapingError);
+        TracedAssertions.assertEqualsFloat(32.0, leadingSpace.clusters[0].advance);
+        var trailingSpaceInput = ResultTools.propagate(TextShaperCoverageTestSupport.input("a "));
+        var trailingSpace = ResultTools.propagateWith(shaper.shape(trailingSpaceInput), TextShaperCoverageTestSupport.mapShapingError);
+        TracedAssertions.assertEqualsFloat(32.0, trailingSpace.clusters[0].advance);
     
         return Ok(true);
     }
@@ -90,16 +103,16 @@ class TextShaperCoverageTest {
     @:test(except = ["swift"]) public static function surrogatePairHandlingInCodePointCount():Result<Bool, TiqianError> {
         new TestTraceRecorder("TextShaperCoverageTest").section("surrogatePairHandlingInCodePointCount");
         var shaper = new ExplainableStubTextShaper();
-        var one = TextShaperCoverageTestSupport.requireOk(shaper.shape(ResultTools.propagate(TextShaperCoverageTestSupport.input(TextShaperCoverageTestSupport.surrogateText([0xD83D, 0xDE00])))));
+        var one = ResultTools.propagateWith(shaper.shape(ResultTools.propagate(TextShaperCoverageTestSupport.input(TextShaperCoverageTestSupport.surrogateText([0xD83D, 0xDE00])))), TextShaperCoverageTestSupport.mapShapingError);
         TracedAssertions.assertEqualsInt(1, one.decisions[0].glyphCount);
         TracedAssertions.assertEqualsFloat(16.0, one.clusters[0].advance);
-        var two = TextShaperCoverageTestSupport.requireOk(shaper.shape(ResultTools.propagate(TextShaperCoverageTestSupport.input(TextShaperCoverageTestSupport.surrogateText([0xD83D, 0xDE00, 0xD840, 0xDC0B])))));
+        var two = ResultTools.propagateWith(shaper.shape(ResultTools.propagate(TextShaperCoverageTestSupport.input(TextShaperCoverageTestSupport.surrogateText([0xD83D, 0xDE00, 0xD840, 0xDC0B])))), TextShaperCoverageTestSupport.mapShapingError);
         TracedAssertions.assertEqualsInt(2, two.decisions[0].glyphCount);
         TracedAssertions.assertEqualsFloat(32.0, two.clusters[0].advance);
-        var high = TextShaperCoverageTestSupport.requireOk(shaper.shape(ResultTools.propagate(TextShaperCoverageTestSupport.input(TextShaperCoverageTestSupport.surrogateText([0xD83D])))));
+        var high = ResultTools.propagateWith(shaper.shape(ResultTools.propagate(TextShaperCoverageTestSupport.input(TextShaperCoverageTestSupport.surrogateText([0xD83D])))), TextShaperCoverageTestSupport.mapShapingError);
         TracedAssertions.assertEqualsInt(1, high.decisions[0].glyphCount);
         TracedAssertions.assertEqualsFloat(16.0, high.clusters[0].advance);
-        var invalid = TextShaperCoverageTestSupport.requireOk(shaper.shape(ResultTools.propagate(TextShaperCoverageTestSupport.input(TextShaperCoverageTestSupport.surrogateText([0xD83D, 0x41])))));
+        var invalid = ResultTools.propagateWith(shaper.shape(ResultTools.propagate(TextShaperCoverageTestSupport.input(TextShaperCoverageTestSupport.surrogateText([0xD83D, 0x41])))), TextShaperCoverageTestSupport.mapShapingError);
         TracedAssertions.assertEqualsInt(2, invalid.decisions[0].glyphCount);
         TracedAssertions.assertEqualsFloat(32.0, invalid.clusters[0].advance);
         return Ok(true);
@@ -122,7 +135,7 @@ class TextShaperCoverageTest {
         var inputValue = ResultTools.propagate(TextShaperCoverageTestSupport.input("Test", null, null, ["fwid=1", "vert=1"]));
         TracedAssertions.assertEqualsStringArray(["fwid=1", "vert=1"], inputValue.openTypeFeatures);
         TracedAssertions.assertEqualsString("Test", inputValue.displayText);
-        var result = TextShaperCoverageTestSupport.requireOk(new ExplainableStubTextShaper().shape(inputValue));
+        var result = ResultTools.propagateWith(new ExplainableStubTextShaper().shape(inputValue), TextShaperCoverageTestSupport.mapShapingError);
         TracedAssertions.assertEqualsInt(4, result.decisions[0].glyphCount);
         TracedAssertions.assertEqualsInt(4, result.decisions[0].glyphsWithoutInkBounds);
         TracedAssertions.assertEqualsString("ExplainableStubTextShaper:nominal-em-advance", result.decisions[0].reason);
