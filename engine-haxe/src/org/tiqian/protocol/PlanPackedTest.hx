@@ -49,7 +49,10 @@ class PlanPackedTest {
         };
         final bytes = PlanPacked.encode(plan);
         final decoded = PlanPacked.decode(bytes);
-        // decoded != null is a structural assertion via cell count below
+        if (decoded == null) {
+            Test.fail("expected decoded Plan");
+            return;
+        }
         Test.equals(plan.lines.length, decoded.lines.length, "line count");
         Test.equals(plan.lines[0].cells.length, decoded.lines[0].cells.length, "cell count");
         Test.equals(plan.lines[0].cells[0].source, decoded.lines[0].cells[0].source, "cell source");

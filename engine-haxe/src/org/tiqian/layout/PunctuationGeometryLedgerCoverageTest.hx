@@ -307,7 +307,15 @@ using std.RecordCopy;
         var w = ResultTools.propagate(PunctuationGeometryLedger.from(ccs, wide, new PunctuationSpacingCompressionResult([]))
             .resolveAttachedInlinePunctuationBoundaries([InlineAttachment.None, InlineAttachment.Previous, InlineAttachment.None], wide,
                 PunctuationGeometryLedgerCoverageSupport.em));
-        Test.equals("{1=12}", PunctuationGeometryLedgerCoverageSupport.floatMapText(w.trailingGlueByCluster));
+        Test.equals(1, w.trailingGlueByCluster.size());
+        Test.equals(1, w.trailingGlueByCluster.keyAt(0));
+        final trailingGlue1 = w.trailingGlueByCluster.get(1);
+        if (trailingGlue1 != null) {
+            Test.equalsFloat(12.0, trailingGlue1, 0.001);
+        } else {
+            Test.fail("expected trailing glue at cluster 1");
+            return Ok(false);
+        }
         Test.equals(28.0, w.geometry.resolveClusters()[1].advance);
     
         return Ok(true);
@@ -345,6 +353,10 @@ using std.RecordCopy;
         Test.equals(8.0, r.decisions[0].naturalGlue);
         Test.equals("LineEndCenteredPunctuationPairedCompression", r.decisions[0].reason);
         var cap = r.geometry.glueCapacities().get(0);
+        if (cap == null) {
+            Test.fail("expected glue capacity at 0");
+            return Ok(false);
+        }
         Test.equals(0.0, cap.leading);
         Test.equals(4.0, cap.trailing);
     
@@ -360,14 +372,26 @@ using std.RecordCopy;
         ];
         Test.ok(PunctuationGeometryLedger.clusterIndexRangeFor([], ResultTools.propagate(TextRange.create(0, 3))) == null);
         var a = PunctuationGeometryLedger.clusterIndexRangeFor(cs, ResultTools.propagate(TextRange.create(0, 3)));
+        if (a == null) {
+            Test.fail("expected range a");
+            return Ok(false);
+        }
         Test.equals((new IntRange(0, 2)).start, a.start);
         Test.equals((new IntRange(0, 2)).end, a.end);
         var b = PunctuationGeometryLedger.clusterIndexRangeFor(cs, ResultTools.propagate(TextRange.create(1, 2)));
+        if (b == null) {
+            Test.fail("expected range b");
+            return Ok(false);
+        }
         Test.equals((new IntRange(1, 1)).start, b.start);
         Test.equals((new IntRange(1, 1)).end, b.end);
         var nil = PunctuationGeometryLedger.clusterIndexRangeFor(cs, ResultTools.propagate(TextRange.create(5, 6)));
         Test.equals("-", nil == null ? "-" : PunctuationGeometryLedgerCoverageSupport.intRangeText(nil));
         var d = PunctuationGeometryLedger.clusterIndexRangeFor(cs, ResultTools.propagate(TextRange.create(0, 1)));
+        if (d == null) {
+            Test.fail("expected range d");
+            return Ok(false);
+        }
         Test.equals((new IntRange(0, 0)).start, d.start);
         Test.equals((new IntRange(0, 0)).end, d.end);
     

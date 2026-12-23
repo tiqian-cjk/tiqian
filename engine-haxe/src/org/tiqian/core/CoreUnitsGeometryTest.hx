@@ -6,29 +6,35 @@ import org.tiqian.core.Units.IntIc;
 import org.tiqian.test.trace.TestTraceRecorder;
 import std.Test;
 
+class CoreUnitsGeometryTestSupport {
+    public static function icCount(v:Ic):Float
+        return v.count();
+}
+
 class CoreUnitsGeometryTest {
+
     @:test
     public static function icPlusReturnsSum():Void {
         new TestTraceRecorder("CoreUnitsGeometryTest").section("icPlusReturnsSum");
-        Test.equals((new Ic(5.0)).count(), (Ic.plus(new Ic(2.0), new Ic(3.0))).count());
+        Test.equals(CoreUnitsGeometryTestSupport.icCount(new Ic(5.0)), CoreUnitsGeometryTestSupport.icCount(Ic.plus(new Ic(2.0), new Ic(3.0))));
     }
 
     @:test
     public static function icUnaryMinusReturnsNegated():Void {
         new TestTraceRecorder("CoreUnitsGeometryTest").section("icUnaryMinusReturnsNegated");
-        Test.equals((new Ic(-3.0)).count(), (Ic.unaryMinus(new Ic(3.0))).count());
+        Test.equals(CoreUnitsGeometryTestSupport.icCount(new Ic(-3.0)), CoreUnitsGeometryTestSupport.icCount(Ic.unaryMinus(new Ic(3.0))));
     }
 
     @:test
     public static function floatIcExtensionCreatesIc():Void {
         new TestTraceRecorder("CoreUnitsGeometryTest").section("floatIcExtensionCreatesIc");
-        Test.equals((new Ic(2.0)).count(), FloatIc.ic(2.0).count());
+        Test.equals(CoreUnitsGeometryTestSupport.icCount(new Ic(2.0)), CoreUnitsGeometryTestSupport.icCount(FloatIc.ic(2.0)));
     }
 
     @:test
     public static function intIcExtensionCreatesIc():Void {
         new TestTraceRecorder("CoreUnitsGeometryTest").section("intIcExtensionCreatesIc");
-        Test.equals((new Ic(5.0)).count(), IntIc.ic(5).count());
+        Test.equals(CoreUnitsGeometryTestSupport.icCount(new Ic(5.0)), CoreUnitsGeometryTestSupport.icCount(IntIc.ic(5)));
     }
 
     @:test
@@ -92,11 +98,11 @@ class CoreUnitsGeometryTest {
     public static function layoutDebugInfoAcceptsMaxLinesDecision():Void {
         new TestTraceRecorder("CoreUnitsGeometryTest").section("layoutDebugInfoAcceptsMaxLinesDecision");
         final debug = new LayoutDebugInfo(new MaxLinesDecisionInfo(5, 3, "MaxLinesLineTruncation"), [], [], [], [], []);
-        if (debug.maxLinesDecision == null) {
+        final decision = debug.maxLinesDecision;
+        if (decision == null) {
             Test.fail("Assertion failed.");
             return;
         }
-        final decision:Null<MaxLinesDecisionInfo> = debug.maxLinesDecision;
         Test.equals(5, decision.laidOutLines);
         Test.equals(3, decision.visibleLines);
     }

@@ -134,8 +134,12 @@ class JustifierEngineTest {
                 }
             }
         }
-        Test.equals("[0, 5]", "[" + xs.join(", ") + "]");
-        Test.equals("[5, 5]", "[" + adv.join(", ") + "]");
+        Test.equals(2, xs.length);
+        Test.equalsFloat(0.0, xs[0], 0.001);
+        Test.equalsFloat(5.0, xs[1], 0.001);
+        Test.equals(2, adv.length);
+        Test.equalsFloat(5.0, adv[0], 0.001);
+        Test.equalsFloat(5.0, adv[1], 0.001);
     
         return Ok(true);
     }

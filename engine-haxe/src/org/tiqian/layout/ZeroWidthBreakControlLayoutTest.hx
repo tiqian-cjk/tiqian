@@ -24,6 +24,10 @@ class ZeroWidthBreakControlLayoutTest {
                 if (c.text == "\u200B")
                     control = c;
             }
+            if (control == null) {
+                Test.fail("expected zero-width space cluster");
+                return Ok(false);
+            }
             Test.equals("", control.displayText, breaker.strategyName);
             Test.equalsFloat(0.0, control.advance, 0.001, breaker.strategyName);
             var shaped = false;

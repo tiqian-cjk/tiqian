@@ -29,9 +29,17 @@ using std.RecordCopy;
         PunctuationGeometryBranchArmsCoverageTestSupport.t("haltAdvanceIsRejectedAtZeroAndAtFullWidth");
         var b = new PunctuationAtomBuilder();
         var z = b.build('，', ResultTools.propagate(TextRange.create(0, 1)), PunctuationGeometryBranchArmsCoverageTestSupport.E, new PunctuationInkInput(16, null, 0));
+        if (z == null) {
+            Test.fail("expected punctuation atom z");
+            return Ok(false);
+        }
         Test.equals(null, z.haltAdvance);
         Test.equals("ProfileGlueFallbackWithoutFontGeometry", z.geometrySource);
         var f = b.build('，', ResultTools.propagate(TextRange.create(0, 1)), PunctuationGeometryBranchArmsCoverageTestSupport.E, new PunctuationInkInput(16, null, 16));
+        if (f == null) {
+            Test.fail("expected punctuation atom f");
+            return Ok(false);
+        }
         Test.equals(null, f.haltAdvance);
         Test.equals("ProfileGlueFallbackWithoutFontGeometry", f.geometrySource);
     
@@ -43,8 +51,16 @@ using std.RecordCopy;
         var b = new PunctuationAtomBuilder();
         var a = b.build('·', ResultTools.propagate(TextRange.create(0, 1)), PunctuationGeometryBranchArmsCoverageTestSupport.E,
             new PunctuationInkInput(16, new Rect(8, 4, 16, 12), 8, Math.NaN));
+        if (a == null) {
+            Test.fail("expected punctuation atom a");
+            return Ok(false);
+        }
         Test.equals("FontHaltAdvanceWithInkBoundsFittedPlacement", a.geometrySource);
         var x = b.build('，', ResultTools.propagate(TextRange.create(0, 1)), PunctuationGeometryBranchArmsCoverageTestSupport.E, new PunctuationInkInput(16, null, 8, Math.NaN));
+        if (x == null) {
+            Test.fail("expected punctuation atom x");
+            return Ok(false);
+        }
         Test.equals("FontHaltAdvanceWithProfileFallback", x.geometrySource);
         Test.equals(8.0, x.trailingGlue.natural);
     

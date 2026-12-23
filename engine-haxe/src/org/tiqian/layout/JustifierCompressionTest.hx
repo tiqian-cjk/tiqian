@@ -29,8 +29,20 @@ class JustifierCompressionTest {
         ];
         final plan = justifier.compress(3.0, opps);
         Test.equalsFloat(0.0, plan.unfilledSurplus, 0.0001);
-        Test.equalsFloat(2.0, JustifierCompressionTestSupport.shrinkOf(plan, 0), 0.0001);
-        Test.equalsFloat(1.0, JustifierCompressionTestSupport.shrinkOf(plan, 1), 0.0001);
+        final s0 = JustifierCompressionTestSupport.shrinkOf(plan, 0);
+        final s1 = JustifierCompressionTestSupport.shrinkOf(plan, 1);
+        if (s0 != null) {
+            Test.equalsFloat(2.0, s0, 0.0001);
+        } else {
+            Test.fail("expected shrink allocation for cluster 0");
+            return;
+        }
+        if (s1 != null) {
+            Test.equalsFloat(1.0, s1, 0.0001);
+        } else {
+            Test.fail("expected shrink allocation for cluster 1");
+            return;
+        }
         Test.ok(JustifierCompressionTestSupport.shrinkOf(plan, 2) == null, "tier 3 must stay untouched while tier 2 has room");
     }
 
@@ -40,8 +52,20 @@ class JustifierCompressionTest {
             new ShrinkOpportunity(0, 2, 2, ShrinkChannel.TrailingGlue),
             new ShrinkOpportunity(1, 2, 6, ShrinkChannel.TrailingGlue)
         ]);
-        Test.equalsFloat(1, JustifierCompressionTestSupport.shrinkOf(p, 0), .0001);
-        Test.equalsFloat(3, JustifierCompressionTestSupport.shrinkOf(p, 1), .0001);
+        final s0 = JustifierCompressionTestSupport.shrinkOf(p, 0);
+        final s1 = JustifierCompressionTestSupport.shrinkOf(p, 1);
+        if (s0 != null) {
+            Test.equalsFloat(1, s0, .0001);
+        } else {
+            Test.fail("expected shrink allocation for cluster 0");
+            return;
+        }
+        if (s1 != null) {
+            Test.equalsFloat(3, s1, .0001);
+        } else {
+            Test.fail("expected shrink allocation for cluster 1");
+            return;
+        }
         Test.equalsFloat(0, p.unfilledSurplus, .0001);
     }
 

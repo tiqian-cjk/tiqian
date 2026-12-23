@@ -171,7 +171,14 @@ class TextModelCoverageTest {
         new TestTraceRecorder("TextModelCoverageTest").section("testRichTextSpansAndPatterns");
         final paint:RichTextPaint = ResultTools.propagate(RichTextPaint.create(-16777216, Solid.instance,
             ResultTools.propagate(RichTextBackgroundPaint.create(0.0, 0.0, 0.0, 0.0, RichTextBackgroundMetricPolicy.MarkedFaces, Fill.instance)), 1.5));
-        Test.equals(-16777216.0, paint.argb);
+        final paintArgb = paint.argb;
+        if (paintArgb != null) {
+            final actualArgb:Int = paintArgb;
+            Test.equals(-16777216, actualArgb);
+        } else {
+            Test.fail("expected paint.argb");
+            return Ok(false);
+        }
         Test.equals(1.5, paint.adjacentSameStyleClearance);
         TextModelCoverageTestHelpers.assertRendered(paint.toString());
 

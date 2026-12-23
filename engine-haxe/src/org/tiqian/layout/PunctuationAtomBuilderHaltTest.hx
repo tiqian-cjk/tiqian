@@ -76,6 +76,10 @@ class PunctuationAtomBuilderHaltTest {
     @:test public static function microsoftYaheiCentredCommaCompressesFromBothSides():Result<Bool, TiqianError> {
         PunctuationAtomBuilderHaltSupport.s("microsoftYaheiCentredCommaCompressesFromBothSides");
         final a = ResultTools.propagate(PunctuationAtomBuilderHaltSupport.unit("，", 2048, 821, 1130));
+        if (a == null) {
+            Test.fail("expected punctuation atom");
+            return Ok(false);
+        }
         Test.equalsFloat(8, a.bodyWidth, .001);
         Test.equalsFloat(4, a.leadingGlue.natural, .01);
         Test.equalsFloat(4, a.trailingGlue.natural, .01);
@@ -98,6 +102,10 @@ class PunctuationAtomBuilderHaltTest {
     @:test public static function founderHeitiCentredParenthesesStayMirrorImages():Result<Bool, TiqianError> {
         PunctuationAtomBuilderHaltSupport.s("founderHeitiCentredParenthesesStayMirrorImages");
         final o = ResultTools.propagate(PunctuationAtomBuilderHaltSupport.unit("（", 1000, 456, 647)), c = ResultTools.propagate(PunctuationAtomBuilderHaltSupport.unit("）", 1000, 353, 544));
+        if (o == null || c == null) {
+            Test.fail("expected parenthesis punctuation atoms");
+            return Ok(false);
+        }
         Test.equalsFloat(o.leadingGlue.natural, c.trailingGlue.natural, .001);
         Test.equalsFloat(o.trailingGlue.natural, c.leadingGlue.natural, .001);
         Test.ok(o.leadingGlue.natural > 0 && o.trailingGlue.natural > 0);

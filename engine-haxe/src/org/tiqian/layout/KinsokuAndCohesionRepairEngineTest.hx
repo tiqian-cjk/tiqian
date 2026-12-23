@@ -83,6 +83,10 @@ class KinsokuAndCohesionRepairEngineTest {
         Test.equals("CarryPrevious", result.debug.lineDecisions[1].repair);
         Test.equals(10, result.debug.lineDecisions[1].repairPenalty);
         final repairDecision = result.debug.lineDecisions[1].repairDecision;
+        if (repairDecision == null) {
+            Test.fail("expected repairDecision on line 1");
+            return Ok(false);
+        }
         Test.equals("CarryPrevious", repairDecision.kind);
         Test.equals("ForbiddenAtLineStart", repairDecision.reasonCode);
         Test.equals(4, repairDecision.offenderRange.start);
@@ -227,6 +231,10 @@ class KinsokuAndCohesionRepairEngineTest {
         Test.equals("PushIn", result.debug.lineDecisions[0].repair);
         Test.equals(2, result.debug.lineDecisions[0].repairPenalty);
         final repairDecision = result.debug.lineDecisions[0].repairDecision;
+        if (repairDecision == null) {
+            Test.fail("expected repairDecision on line 0");
+            return Ok(false);
+        }
         Test.equals("PushIn", repairDecision.kind);
         Test.equals("ForbiddenAtLineStart", repairDecision.reasonCode);
         Test.equals(3, repairDecision.offenderRange.start);

@@ -339,8 +339,12 @@ class PunctuationModelCoverageSupport {
      */
     public static function atomOrFail(c:String, ?s:Int, ?ink:PunctuationInkInput):Result<PunctuationAtom, TiqianError> {
         final a = ResultTools.propagate(atom(c, s, ink));
-        rejectMissingAtom(a);
-        return Ok(a);
+        if (a == null) {
+            Test.ok(false);
+            return Err(TiqianError.InvalidState("expected punctuation atom"));
+        }
+        final atomValue:PunctuationAtom = a;
+        return Ok(atomValue);
     }
 
     /**

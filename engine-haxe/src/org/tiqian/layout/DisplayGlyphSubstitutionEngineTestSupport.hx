@@ -60,9 +60,7 @@ class DisplayGlyphSubstitutionEngineTestSupport {
             }
             cells++;
         }
-        var out:Null<JustifiedDashHit> = null;
-        Test.ok(false, "findJustifiedDashHit failed: " + Std.string(TiqianError.InvalidState("no width produced a justified line containing the dash")));
-        return Ok(out);
+        return Err(TiqianError.InvalidState("no width produced a justified line containing the dash"));
     }
 
     public static function firstClusterWithText(r:LayoutResult, s:String):Cluster {

@@ -17,6 +17,10 @@ class RubyLayoutTest {
         Test.equalsFloat(plain.lines[0].bottom, ruby.lines[0].bottom, 0.001);
         Test.equalsFloat(plain.size.height, ruby.size.height, 0.001);
         var lineHeightDecision = ruby.debug.rubyLineHeightDecision;
+        if (lineHeightDecision == null) {
+            Test.fail("expected rubyLineHeightDecision");
+            return Ok(false);
+        }
         Test.equals("PerLine", lineHeightDecision.mode);
         Test.equalsFloat(0, lineHeightDecision.maxExtra, 0.001);
         var allZero = true;
@@ -70,6 +74,10 @@ class RubyLayoutTest {
         Test.equalsFloat(24, annotated.lines[1].baseline - annotated.lines[0].baseline, 0.001);
         Test.equalsFloat(18, annotated.lines[2].baseline - annotated.lines[1].baseline, 0.001);
         var decision = annotated.debug.rubyLineHeightDecision;
+        if (decision == null) {
+            Test.fail("expected rubyLineHeightDecision");
+            return Ok(false);
+        }
         Test.equals("PerLine", decision.mode);
         Test.equalsFloat(6, decision.maxExtra, 0.001);
         RubyLayoutTestSupport.assertFloatListEquals([0, 6, 0], decision.lineExtras);
@@ -91,6 +99,10 @@ class RubyLayoutTest {
         Test.equalsFloat(24, result.lines[2].baseline - result.lines[1].baseline, 0.001);
         Test.equalsFloat(72, result.size.height, 0.001);
         var decision = result.debug.rubyLineHeightDecision;
+        if (decision == null) {
+            Test.fail("expected rubyLineHeightDecision");
+            return Ok(false);
+        }
         Test.equals("UniformParagraph", decision.mode);
         Test.equalsFloat(6, decision.maxExtra, 0.001);
         RubyLayoutTestSupport.assertFloatListEquals([6, 6, 6], decision.lineExtras);
@@ -113,7 +125,13 @@ class RubyLayoutTest {
         Test.equalsFloat(shallowDecision.baselineY, extremeDecision.baselineY, 0.001);
         Test.equalsFloat(shallowDecision.ascent, extremeDecision.ascent, 0.001);
         Test.equalsFloat(shallowDecision.descent, extremeDecision.descent, 0.001);
-        Test.equalsFloat(shallowInk.debug.rubyLineHeightDecision.rubyExtent, extremeInk.debug.rubyLineHeightDecision.rubyExtent, 0.001);
+        final shallowLineHeight = shallowInk.debug.rubyLineHeightDecision;
+        final extremeLineHeight = extremeInk.debug.rubyLineHeightDecision;
+        if (shallowLineHeight == null || extremeLineHeight == null) {
+            Test.fail("expected rubyLineHeightDecision");
+            return Ok(false);
+        }
+        Test.equalsFloat(shallowLineHeight.rubyExtent, extremeLineHeight.rubyExtent, 0.001);
     
         return Ok(true);
     }
