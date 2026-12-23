@@ -15,7 +15,7 @@ import org.tiqian.core.SourceBoundaryBias;
 import org.tiqian.core.TextRange;
 import org.tiqian.test.TestHelpers;
 import org.tiqian.test.trace.TestTraceRecorder;
-import org.tiqian.test.trace.TracedAssertions;
+import std.Test;
 
 import org.tiqian.core.TiqianError;
 import std.Result;
@@ -24,9 +24,8 @@ class GraphemeClusterLayoutTest {
         final t = new TestTraceRecorder("GraphemeClusterLayoutTest");
         t.section("astralCombiningMarkStaysWithItsHanBaseWithoutAutospace");
         final r = ResultTools.propagate(GraphemeClusterLayoutTestHelpers.hanWithAstralCombiningMark());
-        TracedAssertions.assertTrue(r.debug.autoSpaceDecisions.length == 0,
-            AutoSpaceSingleGapTestSupport.renderAutoSpaceDecisions(r.debug.autoSpaceDecisions));
-        TracedAssertions.assertEqualsRendered(ResultTools.propagate(TextRange.create(0, 3)).toString(), r.clusters[0].range.toString());
+        Test.ok(r.debug.autoSpaceDecisions.length == 0, AutoSpaceSingleGapTestSupport.renderAutoSpaceDecisions(r.debug.autoSpaceDecisions));
+        Test.equals(ResultTools.propagate(TextRange.create(0, 3)).toString(), r.clusters[0].range.toString());
     
         return Ok(true);
     }
@@ -35,10 +34,10 @@ class GraphemeClusterLayoutTest {
         final t = new TestTraceRecorder("GraphemeClusterLayoutTest");
         t.section("selectionAndHitTestingNeverSplitAnAstralCombiningMark");
         final r = ResultTools.propagate(GraphemeClusterLayoutTestHelpers.hanWithAstralCombiningMark());
-        TracedAssertions.assertEqualsInt(0, LayoutQueries.coerceSelectionOffset(r, 1, SourceBoundaryBias.Backward));
-        TracedAssertions.assertEqualsInt(3, LayoutQueries.coerceSelectionOffset(r, 1, SourceBoundaryBias.Forward));
-        TracedAssertions.assertEqualsInt(0, LayoutQueries.coerceSelectionOffset(r, 2, SourceBoundaryBias.Backward));
-        TracedAssertions.assertEqualsInt(3, LayoutQueries.coerceSelectionOffset(r, 2, SourceBoundaryBias.Forward));
+        Test.equals(0, LayoutQueries.coerceSelectionOffset(r, 1, SourceBoundaryBias.Backward));
+        Test.equals(3, LayoutQueries.coerceSelectionOffset(r, 1, SourceBoundaryBias.Forward));
+        Test.equals(0, LayoutQueries.coerceSelectionOffset(r, 2, SourceBoundaryBias.Backward));
+        Test.equals(3, LayoutQueries.coerceSelectionOffset(r, 2, SourceBoundaryBias.Forward));
         final splits:Array<String> = [];
         var x = 0.0;
         while (x <= 64.0) {
@@ -47,7 +46,7 @@ class GraphemeClusterLayoutTest {
                 splits.push("x=" + Std.int(x) + " offset=" + offset);
             x += 1.0;
         }
-        TracedAssertions.assertEqualsRendered("", splits.join(", "));
+        Test.equals("", splits.join(", "));
     
         return Ok(true);
     }
@@ -56,8 +55,8 @@ class GraphemeClusterLayoutTest {
         final t = new TestTraceRecorder("GraphemeClusterLayoutTest");
         t.section("conjoiningJamoSequenceFormsOneCluster");
         final r = ResultTools.propagate(AutoSpaceSingleGapTestSupport.layout("\u1100\u1161\u11A8", []));
-        TracedAssertions.assertEqualsInt(1, r.clusters.length);
-        TracedAssertions.assertEqualsRendered(ResultTools.propagate(TextRange.create(0, 3)).toString(), r.clusters[0].range.toString());
+        Test.equals(1, r.clusters.length);
+        Test.equals(ResultTools.propagate(TextRange.create(0, 3)).toString(), r.clusters[0].range.toString());
     
         return Ok(true);
     }
@@ -67,25 +66,25 @@ class GraphemeClusterLayoutTest {
         final words = ["Việt", "мир", "κόσμος", "नमस्ते"];
         for (i in 0...words.length) {
             final r = ResultTools.propagate(AutoSpaceSingleGapTestSupport.layout(words[i], []));
-            TracedAssertions.assertEqualsInt(1, r.clusters.length);
-            TracedAssertions.assertEqualsRendered("latin-primary", r.debug.fontDecisions[0].fontKey);
-            TracedAssertions.assertEqualsRendered(words[i], r.clusters[0].text);
+            Test.equals(1, r.clusters.length);
+            Test.equals("latin-primary", r.debug.fontDecisions[0].fontKey);
+            Test.equals(words[i], r.clusters[0].text);
         }
         final russian = ResultTools.propagate(LineBreakRepairEngineTestSupport.layout("中文мир дома中文", 112));
-        TracedAssertions.assertEqualsInt(2, russian.lines.length);
-        TracedAssertions.assertTrue(LineBreakRepairEngineTestSupport.lineText(russian, 0).indexOf("мир") >= 0);
-        TracedAssertions.assertTrue(LineBreakRepairEngineTestSupport.lineText(russian, 1).indexOf("дома") >= 0);
+        Test.equals(2, russian.lines.length);
+        Test.ok(LineBreakRepairEngineTestSupport.lineText(russian, 0).indexOf("мир") >= 0);
+        Test.ok(LineBreakRepairEngineTestSupport.lineText(russian, 1).indexOf("дома") >= 0);
         final east = ResultTools.propagate(AutoSpaceSingleGapTestSupport.layout("𗀀𛅰𘬀𬺰𱍐丽あＡ", []));
-        TracedAssertions.assertEqualsInt(8, east.clusters.length);
+        Test.equals(8, east.clusters.length);
         for (i in 0...east.debug.fontDecisions.length)
-            TracedAssertions.assertEqualsRendered("cjk-primary", east.debug.fontDecisions[i].fontKey);
-        TracedAssertions.assertEqualsRendered(ResultTools.propagate(TextRange.create(0, 2)).toString(), LayoutQueries.getSelectionWordBoundary(east, 0).toString());
+            Test.equals("cjk-primary", east.debug.fontDecisions[i].fontKey);
+        Test.equals(ResultTools.propagate(TextRange.create(0, 2)).toString(), LayoutQueries.getSelectionWordBoundary(east, 0).toString());
         final rtl = ResultTools.propagate(AutoSpaceSingleGapTestSupport.layout("عبאב", []));
-        TracedAssertions.assertEqualsInt(4, rtl.clusters.length);
+        Test.equals(4, rtl.clusters.length);
         for (i in 0...rtl.debug.fontDecisions.length) {
             final d = rtl.debug.fontDecisions[i];
-            TracedAssertions.assertEqualsRendered("symbol-fallback", d.fontKey);
-            TracedAssertions.assertTrue(d.reason.indexOf("RightToLeftScriptPendingBidi") >= 0);
+            Test.equals("symbol-fallback", d.fontKey);
+            Test.ok(d.reason.indexOf("RightToLeftScriptPendingBidi") >= 0);
         }
     
         return Ok(true);
@@ -100,12 +99,12 @@ class GraphemeClusterLayoutTest {
             final text = "甲乙丙丁，" + marks[i] + "戊己";
             final input = new LayoutInput(new TiqianTextContent(text), null, null, ResultTools.propagate(LayoutConstraints.create(96)));
             final result = ResultTools.propagate(strict.layout(input));
-            TracedAssertions.assertTrue(result.lines[0].range.end < 5, text);
+            Test.ok(result.lines[0].range.end < 5, text);
             final relaxed = ResultTools.propagate(basic.layout(input));
             if (i == 0)
-                TracedAssertions.assertEqualsInt(5, relaxed.lines[0].range.end);
+                Test.equals(5, relaxed.lines[0].range.end);
             else
-                TracedAssertions.assertTrue(relaxed.lines[0].range.end < 5, text);
+                Test.ok(relaxed.lines[0].range.end < 5, text);
         }
     
         return Ok(true);
@@ -117,16 +116,16 @@ class GraphemeClusterLayoutTest {
         for (i in 0...words.length) {
             final text = words[i];
             final r = ResultTools.propagate(LineBreakRepairEngineTestSupport.layout(text, 320));
-            TracedAssertions.assertEqualsInt(i == 3 ? 1 : 2, r.clusters.length);
+            Test.equals(i == 3 ? 1 : 2, r.clusters.length);
             final first = UnicodeShapingScript.forRange(text, r.clusters[0].range, FontRole.WesternText);
-            TracedAssertions.assertEqualsRendered(i == 3 ? "Cyrl" : (i == 1 ? "Deva" : "Latn"), first);
+            Test.equals(i == 3 ? "Cyrl" : (i == 1 ? "Deva" : "Latn"), first);
             if (i < 3) {
                 final second = UnicodeShapingScript.forRange(text, r.clusters[1].range, FontRole.WesternText);
-                TracedAssertions.assertEqualsRendered(i == 2 ? "Grek" : (i == 1 ? "Latn" : "Deva"), second);
+                Test.equals(i == 2 ? "Grek" : (i == 1 ? "Latn" : "Deva"), second);
             }
         }
         final mixed = ResultTools.propagate(LineBreakRepairEngineTestSupport.layout("中文abcनमस्ते", 160));
-        TracedAssertions.assertEqualsString("abcनमस्ते", LineBreakRepairEngineTestSupport.lineText(mixed, 1));
+        Test.equals("abcनमस्ते", LineBreakRepairEngineTestSupport.lineText(mixed, 1));
     
         return Ok(true);
     }
@@ -144,12 +143,12 @@ class GraphemeClusterLayoutTest {
             ];
             for (j in 0...results.length) {
                 final result = results[j];
-                TracedAssertions.assertEqualsInt(2, result.clusters.length);
+                Test.equals(2, result.clusters.length);
                 final opportunities = result.debug.breakOpportunityDecisions;
                 for (k in 0...opportunities.length) {
                     final offsets = opportunities[k].breakOffsets;
                     for (n in 0...offsets.length)
-                        TracedAssertions.assertTrue(offsets[n] == 0 || offsets[n] == text.length, text);
+                        Test.ok(offsets[n] == 0 || offsets[n] == text.length, text);
                 }
             }
         }
@@ -164,7 +163,7 @@ class GraphemeClusterLayoutTest {
             final text = samples[i];
             final role = i == 5 ? FontRole.CjkPunctuation : FontRole.CjkText;
             final tag = UnicodeShapingScript.forRange(text, ResultTools.propagate(TextRange.create(0, text.length)), role);
-            TracedAssertions.assertEqualsRendered(i < 2 ? "Hang" : "Hani", tag);
+            Test.equals(i < 2 ? "Hang" : "Hani", tag);
         }
     
         return Ok(true);
@@ -174,12 +173,12 @@ class GraphemeClusterLayoutTest {
         new TestTraceRecorder("GraphemeClusterLayoutTest").section("longCyrillicWordsWrapAsWords");
         final word = "электроэнцефалографический";
         final result = ResultTools.propagate(LineBreakRepairEngineTestSupport.layout("测试中文" + word + "结束", 426));
-        TracedAssertions.assertTrue(LineBreakRepairEngineTestSupport.hasText(result, word));
-        TracedAssertions.assertEqualsString(word, LineBreakRepairEngineTestSupport.lineText(result, 1));
-        TracedAssertions.assertTrue(LineBreakRepairEngineTestSupport.noHyphen(result));
+        Test.ok(LineBreakRepairEngineTestSupport.hasText(result, word));
+        Test.equals(word, LineBreakRepairEngineTestSupport.lineText(result, 1));
+        Test.ok(LineBreakRepairEngineTestSupport.noHyphen(result));
         final narrow = ResultTools.propagate(LineBreakRepairEngineTestSupport.layout(word, 96));
-        TracedAssertions.assertTrue(narrow.lines.length > 1);
-        TracedAssertions.assertTrue(LineBreakRepairEngineTestSupport.noHyphen(narrow));
+        Test.ok(narrow.lines.length > 1);
+        Test.ok(LineBreakRepairEngineTestSupport.noHyphen(narrow));
     
         return Ok(true);
     }
@@ -189,8 +188,8 @@ class GraphemeClusterLayoutTest {
         final letter = TestHelpers.surrogateText([0xD837, 0xDF00]);
         final word = "a" + letter + "b";
         final narrow = ResultTools.propagate(LineBreakRepairEngineTestSupport.layout(word, 20));
-        TracedAssertions.assertTrue(narrow.lines.length == 3);
-        TracedAssertions.assertEqualsString(letter, LineBreakRepairEngineTestSupport.lineText(narrow, 1));
+        Test.ok(narrow.lines.length == 3);
+        Test.equals(letter, LineBreakRepairEngineTestSupport.lineText(narrow, 1));
         final badPoints = new SyllableHyphenator([-1, 0, 2, 4, 5]);
         // All three inputs contain four UTF-16 units. Offset 2 is inside the middle grapheme.
         final samples = [word, "a-\u0301b", "a.\u0301b"];
@@ -203,13 +202,13 @@ class GraphemeClusterLayoutTest {
                 final result = results[j];
                 for (k in 0...result.clusters.length) {
                     final range = result.clusters[k].range;
-                    TracedAssertions.assertTrue(range.start != 2 && range.end != 2);
+                    Test.ok(range.start != 2 && range.end != 2);
                 }
                 final opportunities = result.debug.breakOpportunityDecisions;
                 for (k in 0...opportunities.length) {
                     final offsets = opportunities[k].breakOffsets;
                     for (n in 0...offsets.length)
-                        TracedAssertions.assertTrue(offsets[n] >= 0 && offsets[n] != 2 && offsets[n] < 4);
+                        Test.ok(offsets[n] >= 0 && offsets[n] != 2 && offsets[n] < 4);
                 }
             }
         }
@@ -222,10 +221,10 @@ class GraphemeClusterLayoutTest {
         final letter = TestHelpers.surrogateText([0xD837, 0xDF00]);
         final lowercase = ["éééé", letter + letter + letter + letter];
         for (i in 0...lowercase.length)
-            TracedAssertions.assertEqualsInt(4, ResultTools.propagate(LineBreakRepairEngineTestSupport.layout(lowercase[i], 20)).lines.length);
+            Test.equals(4, ResultTools.propagate(LineBreakRepairEngineTestSupport.layout(lowercase[i], 20)).lines.length);
         final uppercase = ["NASA", "ÉÉÉÉ"];
         for (i in 0...uppercase.length)
-            TracedAssertions.assertEqualsInt(1, ResultTools.propagate(LineBreakRepairEngineTestSupport.layout(uppercase[i], 20)).lines.length);
+            Test.equals(1, ResultTools.propagate(LineBreakRepairEngineTestSupport.layout(uppercase[i], 20)).lines.length);
     
         return Ok(true);
     }
@@ -237,8 +236,8 @@ class GraphemeClusterLayoutTest {
         for (i in 0...tokens.length) {
             final token = tokens[i];
             final result = ResultTools.propagate(LineBreakRepairEngineTestSupport.layout("测试中文" + token + "结束", 448));
-            TracedAssertions.assertTrue(LineBreakRepairEngineTestSupport.lineText(result, 1).indexOf(word) >= 0, token);
-            TracedAssertions.assertTrue(LineBreakRepairEngineTestSupport.noHyphen(result));
+            Test.ok(LineBreakRepairEngineTestSupport.lineText(result, 1).indexOf(word) >= 0, token);
+            Test.ok(LineBreakRepairEngineTestSupport.noHyphen(result));
         }
     
         return Ok(true);

@@ -13,6 +13,7 @@ import org.tiqian.test.trace.TestTraceRecorder;
 import org.tiqian.core.TextRange;
 import org.tiqian.core.TiqianError;
 import std.Result;
+import std.Test;
 class ParagraphDpLineBreakerTest {
     @:test public static function compressedSameTierBoundaryIsNotReportedAsPromotion():Result<Bool, TiqianError> {
         ParagraphDpLineBreakerTestSupport.rec("compressedSameTierBoundaryIsNotReportedAsPromotion");
@@ -21,8 +22,9 @@ class ParagraphDpLineBreakerTest {
             ParagraphDpLineBreakerTestSupport.opportunities([2, 3], [ResultTools.propagate(TextRange.create(0, 5)), ResultTools.propagate(TextRange.create(0, 5))],
                 [ProgressiveBreakTier.Emergency, ProgressiveBreakTier.Emergency]),
             null, [], 8.0));
-        TracedAssertions.assertEqualsIntRange(new IntRange(0, 2), s.lines[0].clusterRange);
-        TracedAssertions.assertTrue(s.lines[0].repair != null
+        Test.equals((new IntRange(0, 2)).start, (s.lines[0].clusterRange).start);
+        Test.equals((new IntRange(0, 2)).end, (s.lines[0].clusterRange).end);
+        Test.ok(s.lines[0].repair != null
             && StringTools.startsWith(RepairOptions.reason(s.lines[0].repair), "LineAdjustmentPushIn"));
     
         return Ok(true);
@@ -32,7 +34,7 @@ class ParagraphDpLineBreakerTest {
         ParagraphDpLineBreakerTestSupport.rec("tilesAllClustersInOrder");
         var s = ResultTools.propagate(ParagraphDpLineBreakerTestSupport.solveTestDefaults(ResultTools.propagate(ParagraphDpLineBreakerTestSupport.han(23)), 100));
         ParagraphDpLineBreakerTestSupport.tiles(s, 23);
-        TracedAssertions.assertEqualsRendered("ParagraphEnd", Std.string(s.lines[s.lines.length - 1].endReason));
+        Test.equals("ParagraphEnd", Std.string(s.lines[s.lines.length - 1].endReason));
     
         return Ok(true);
     }
@@ -40,8 +42,8 @@ class ParagraphDpLineBreakerTest {
     @:test public static function singleLineWhenEverythingFits():Result<Bool, TiqianError> {
         ParagraphDpLineBreakerTestSupport.rec("singleLineWhenEverythingFits");
         var s = ResultTools.propagate(ParagraphDpLineBreakerTestSupport.solveTestDefaults(ResultTools.propagate(ParagraphDpLineBreakerTestSupport.han(4)), 400));
-        TracedAssertions.assertEqualsInt(1, s.lines.length);
-        TracedAssertions.assertEqualsRendered("ParagraphEnd", Std.string(s.lines[0].endReason));
+        Test.equals(1, s.lines.length);
+        Test.equals("ParagraphEnd", Std.string(s.lines[0].endReason));
     
         return Ok(true);
     }
@@ -51,10 +53,11 @@ class ParagraphDpLineBreakerTest {
         var cs = [ResultTools.propagate(ParagraphDpLineBreakerTestSupport.c(0, "中", 16)), ResultTools.propagate(ParagraphDpLineBreakerTestSupport.c(1, "中", 16)), ResultTools.propagate(ParagraphDpLineBreakerTestSupport.c(2, "\n", 0)), ResultTools.propagate(ParagraphDpLineBreakerTestSupport.c(3, "中", 16)), ResultTools.propagate(ParagraphDpLineBreakerTestSupport.c(4, "中", 16))];
         var s = ResultTools.propagate(ParagraphDpLineBreakerTestSupport.solveTestDefaults(cs, 200, null, [2]));
         ParagraphDpLineBreakerTestSupport.tiles(s, 5);
-        TracedAssertions.assertEqualsInt(2, s.lines.length);
-        TracedAssertions.assertEqualsRendered("MandatoryBreak", Std.string(s.lines[0].endReason));
-        TracedAssertions.assertEqualsIntRange(new IntRange(0, 2), s.lines[0].clusterRange);
-        TracedAssertions.assertEqualsRendered("ParagraphEnd", Std.string(s.lines[1].endReason));
+        Test.equals(2, s.lines.length);
+        Test.equals("MandatoryBreak", Std.string(s.lines[0].endReason));
+        Test.equals((new IntRange(0, 2)).start, (s.lines[0].clusterRange).start);
+        Test.equals((new IntRange(0, 2)).end, (s.lines[0].clusterRange).end);
+        Test.equals("ParagraphEnd", Std.string(s.lines[1].endReason));
     
         return Ok(true);
     }
@@ -62,9 +65,9 @@ class ParagraphDpLineBreakerTest {
     @:test public static function trailingMandatoryBreakEmitsParagraphEndLine():Result<Bool, TiqianError> {
         ParagraphDpLineBreakerTestSupport.rec("trailingMandatoryBreakEmitsParagraphEndLine");
         var s = ResultTools.propagate(ParagraphDpLineBreakerTestSupport.solveTestDefaults([ResultTools.propagate(ParagraphDpLineBreakerTestSupport.c(0, "中", 16)), ResultTools.propagate(ParagraphDpLineBreakerTestSupport.c(1, "\n", 0))], 200, null, [1]));
-        TracedAssertions.assertEqualsRendered("MandatoryBreak", Std.string(s.lines[0].endReason));
-        TracedAssertions.assertEqualsRendered("ParagraphEnd", Std.string(s.lines[s.lines.length - 1].endReason));
-        TracedAssertions.assertTrue(s.lines[s.lines.length - 1].clusterRange.start > s.lines[s.lines.length - 1].clusterRange.end);
+        Test.equals("MandatoryBreak", Std.string(s.lines[0].endReason));
+        Test.equals("ParagraphEnd", Std.string(s.lines[s.lines.length - 1].endReason));
+        Test.ok(s.lines[s.lines.length - 1].clusterRange.start > s.lines[s.lines.length - 1].clusterRange.end);
     
         return Ok(true);
     }
@@ -76,8 +79,7 @@ class ParagraphDpLineBreakerTest {
         ParagraphDpLineBreakerTestSupport.tiles(s, 10);
         for (l in s.lines)
             if (l.clusterRange.start <= l.clusterRange.end)
-                TracedAssertions.assertTrue(!(l.clusterRange.start >= 4 && l.clusterRange.start <= 6),
-                    "break inside unbreakable range: "
+                Test.ok(!(l.clusterRange.start >= 4 && l.clusterRange.start <= 6), "break inside unbreakable range: "
                     + l.clusterRange.start
                     + ".."
                     + l.clusterRange.end);
@@ -93,7 +95,7 @@ class ParagraphDpLineBreakerTest {
         ParagraphDpLineBreakerTestSupport.tiles(s, 7);
         for (l in s.lines)
             if (l.clusterRange.start <= l.clusterRange.end)
-                TracedAssertions.assertTrue(l.clusterRange.start != 6 || l.repair != null, "。 must not start a line without a recorded repair");
+                Test.ok(l.clusterRange.start != 6 || l.repair != null, "。 must not start a line without a recorded repair");
     
         return Ok(true);
     }
@@ -110,13 +112,13 @@ class ParagraphDpLineBreakerTest {
                 compressed = l;
         }
         if (compressed == null) {
-            TracedAssertions.assertTrue(false, "expected a PushIn-compressed line, got " + ParagraphDpLineBreakerTestSupport.repairsString(s));
+            Test.ok(false, "expected a PushIn-compressed line, got " + ParagraphDpLineBreakerTestSupport.repairsString(s));
             return Ok(true);
         }
-        TracedAssertions.assertEqualsIntRange(new IntRange(0, 3), compressed.clusterRange);
-        TracedAssertions.assertTrue(compressed.adjustedWidth <= 56.0 + 0.01, "compressed line must fit the measure");
-        TracedAssertions.assertTrue(StringTools.startsWith(ParagraphDpLineBreakerTestSupport.pushInReason(compressed.repair), "LineAdjustmentPushIn"),
-            "compression must be recorded as the fill-pass reason code");
+        Test.equals((new IntRange(0, 3)).start, compressed.clusterRange.start);
+        Test.equals((new IntRange(0, 3)).end, compressed.clusterRange.end);
+        Test.ok(compressed.adjustedWidth <= 56.0 + 0.01, "compressed line must fit the measure");
+        Test.ok(StringTools.startsWith(ParagraphDpLineBreakerTestSupport.pushInReason(compressed.repair), "LineAdjustmentPushIn"), "compression must be recorded as the fill-pass reason code");
     
         return Ok(true);
     }
@@ -133,7 +135,7 @@ class ParagraphDpLineBreakerTest {
             if (r != null && StringTools.startsWith(r, "LineAdjustmentPushIn"))
                 none = false;
         }
-        TracedAssertions.assertTrue(none, "PushOutOnly must not produce fill push-ins");
+        Test.ok(none, "PushOutOnly must not produce fill push-ins");
     
         return Ok(true);
     }

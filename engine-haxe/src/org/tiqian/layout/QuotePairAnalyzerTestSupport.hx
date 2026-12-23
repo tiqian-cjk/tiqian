@@ -9,7 +9,7 @@ import org.tiqian.font.FontRoleContext;
 import org.tiqian.layout.QuotePairAnalyzer.QuotePair;
 import org.tiqian.layout.QuotePairAnalyzer.QuoteType;
 import org.tiqian.test.trace.TestTraceRecorder;
-import org.tiqian.test.trace.TracedAssertions;
+import std.Test;
 
 class QuotePairAnalyzerTestSupport {
     public static function rec(name:String):Void
@@ -35,7 +35,7 @@ class QuotePairAnalyzerTestSupport {
     public static function role(label:String, text:String, expected:String):Result<Bool, TiqianError> {
         final pairs = ResultTools.propagate(a().analyze(text));
         final roles = ResultTools.propagate(a().classifyPairs(text, pairs));
-        TracedAssertions.assertEqualsString(expected, sig(text, roles), label);
+        Test.equals(expected, sig(text, roles), label);
         return Ok(true);
     }
 
@@ -62,7 +62,7 @@ class QuotePairAnalyzerTestSupport {
         final r = ResultTools.propagate(a().classifyPairs(text, pairs));
         var i = 0;
         while (i < indexes.length) {
-            TracedAssertions.assertEqualsFontRole(expected, r.get(indexes[i]));
+            Test.equals(expected, r.get(indexes[i]));
             i++;
         }
         return Ok(true);

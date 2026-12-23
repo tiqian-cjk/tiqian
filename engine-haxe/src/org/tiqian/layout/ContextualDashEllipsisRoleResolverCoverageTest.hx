@@ -3,7 +3,7 @@ package org.tiqian.layout;
 import org.tiqian.font.FontRole;
 import org.tiqian.font.FontRoleContext;
 import org.tiqian.test.trace.TestTraceRecorder;
-import org.tiqian.test.trace.TracedAssertions;
+import std.Test;
 
 class ContextualDashEllipsisRoleResolverCoverageSupport {
     public static function start(n:String):Void
@@ -39,11 +39,11 @@ class ContextualDashEllipsisRoleResolverCoverageTest {
         switch (new ContextualDashEllipsisRoleResolver().resolve("\u4E2D\u6587\u2014\u2014word\u2014\u2014", new FontRoleContext("zh-Hans"))) {
             case Ok(ds): d = ds;
             case Err(e):
-                TracedAssertions.fail(Std.string(e));
+                Test.fail(Std.string(e));
                 d = [];
         }
         if (!ContextualDashEllipsisRoleResolverCoverageSupport.valid(d, "ParentheticalDashPairContext", "only-left-outer-script"))
-            TracedAssertions.fail(Std.string(d));
+            Test.fail(Std.string(d));
     }
 
     @:test public static function parentheticalPairWithOnlyRightOuterScriptTakesTheRightRole():Void {
@@ -52,11 +52,11 @@ class ContextualDashEllipsisRoleResolverCoverageTest {
         switch (new ContextualDashEllipsisRoleResolver().resolve("\u2014\u2014word\u2014\u2014\u4E2D\u6587", new FontRoleContext("zh-Hans"))) {
             case Ok(ds): d = ds;
             case Err(e):
-                TracedAssertions.fail(Std.string(e));
+                Test.fail(Std.string(e));
                 d = [];
         }
         if (!ContextualDashEllipsisRoleResolverCoverageSupport.valid(d, "ParentheticalDashPairContext", "only-right-outer-script"))
-            TracedAssertions.fail(Std.string(d));
+            Test.fail(Std.string(d));
     }
 
     @:test public static function parentheticalPairWithoutOuterScriptFallsBackToParagraphLanguage():Void {
@@ -65,19 +65,19 @@ class ContextualDashEllipsisRoleResolverCoverageTest {
         switch (new ContextualDashEllipsisRoleResolver().resolve("\u2014\u2014word\u2014\u2014", new FontRoleContext("zh-Hans"))) {
             case Ok(ds): d = ds;
             case Err(e):
-                TracedAssertions.fail(Std.string(e));
+                Test.fail(Std.string(e));
                 d = [];
         }
         if (!ContextualDashEllipsisRoleResolverCoverageSupport.valid(d, "ParagraphLanguageDashEllipsisContext", "parenthetical-pair-no-outer-context"))
-            TracedAssertions.fail(Std.string(d));
+            Test.fail(Std.string(d));
     }
 
     @:test(except = ["swift", "rust"]) public static function forwardPassWalkerArmsRunBeforeTheClassifierRejectsLoneSurrogates():Void {
         ContextualDashEllipsisRoleResolverCoverageSupport.start("forwardPassWalkerArmsRunBeforeTheClassifierRejectsLoneSurrogates");
         final r = new ContextualDashEllipsisRoleResolver();
-        TracedAssertions.assertFailsWith(null, () -> r.resolve(ContextualDashEllipsisRoleResolverCoverageSupport.surrogateText([0x2014, 0xD83D])));
-        TracedAssertions.assertFailsWith(null, () -> r.resolve(ContextualDashEllipsisRoleResolverCoverageSupport.surrogateText([0xD83D, 0x2014])));
-        TracedAssertions.assertFailsWith(null, () -> r.resolve(ContextualDashEllipsisRoleResolverCoverageSupport.surrogateText([0xD83D, 0xFFFD, 0x2014])));
+        Test.expectErr(r.resolve(ContextualDashEllipsisRoleResolverCoverageSupport.surrogateText([0x2014, 0xD83D])));
+        Test.expectErr(r.resolve(ContextualDashEllipsisRoleResolverCoverageSupport.surrogateText([0xD83D, 0x2014])));
+        Test.expectErr(r.resolve(ContextualDashEllipsisRoleResolverCoverageSupport.surrogateText([0xD83D, 0xFFFD, 0x2014])));
     }
 
     public static function flushTestTrace():Void {

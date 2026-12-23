@@ -1,6 +1,6 @@
 package org.tiqian.protocol;
 
-import org.tiqian.test.trace.TracedAssertions;
+import std.Test;
 
 /**
  * Round-trip test for PlanPacked (Stage1-P3).  Encodes a Plan into packed
@@ -49,18 +49,21 @@ class PlanPackedTest {
         };
         final bytes = PlanPacked.encode(plan);
         final decoded = PlanPacked.decode(bytes);
-        // decoded != null is a structural assertion via cell count below
-        TracedAssertions.assertEquals(plan.lines.length, decoded.lines.length, "line count");
-        TracedAssertions.assertEquals(plan.lines[0].cells.length, decoded.lines[0].cells.length, "cell count");
-        TracedAssertions.assertEqualsString(plan.lines[0].cells[0].source, decoded.lines[0].cells[0].source, "cell source");
-        TracedAssertions.assertEqualsString(plan.lines[0].cells[0].display, decoded.lines[0].cells[0].display, "cell display");
-        TracedAssertions.assertEquals(1, decoded.spacingCarrierAdvances.length, "carrier advance count");
-        TracedAssertions.assertEquals(2, decoded.spacingCarrierAdvances[0].rangeEnd, "carrier advance range end");
-        TracedAssertions.assertTrue(decoded.spacingCarrierAdvances[0].advance == 3.75, "carrier advance value");
-        TracedAssertions.assertEquals(plan.emphasisRanges.length, decoded.emphasisRanges.length, "emphasis count");
-        TracedAssertions.assertEquals(plan.inlineEdges.length, decoded.inlineEdges.length, "inline edge count");
+        if (decoded == null) {
+            Test.fail("expected decoded Plan");
+            return;
+        }
+        Test.equals(plan.lines.length, decoded.lines.length, "line count");
+        Test.equals(plan.lines[0].cells.length, decoded.lines[0].cells.length, "cell count");
+        Test.equals(plan.lines[0].cells[0].source, decoded.lines[0].cells[0].source, "cell source");
+        Test.equals(plan.lines[0].cells[0].display, decoded.lines[0].cells[0].display, "cell display");
+        Test.equals(1, decoded.spacingCarrierAdvances.length, "carrier advance count");
+        Test.equals(2, decoded.spacingCarrierAdvances[0].rangeEnd, "carrier advance range end");
+        Test.ok(decoded.spacingCarrierAdvances[0].advance == 3.75, "carrier advance value");
+        Test.equals(plan.emphasisRanges.length, decoded.emphasisRanges.length, "emphasis count");
+        Test.equals(plan.inlineEdges.length, decoded.inlineEdges.length, "inline edge count");
         if (decoded.inlineEdges.length > 0) {
-            TracedAssertions.assertEquals(plan.inlineEdges[0].offset, decoded.inlineEdges[0].offset, "inline offset");
+            Test.equals(plan.inlineEdges[0].offset, decoded.inlineEdges[0].offset, "inline offset");
         }
     }
 }

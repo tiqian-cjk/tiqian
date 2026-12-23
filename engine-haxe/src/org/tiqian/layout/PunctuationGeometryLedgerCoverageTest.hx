@@ -17,6 +17,8 @@ import org.tiqian.core.TextRange;
 import org.tiqian.core.TiqianError;
 import org.tiqian.layout.LineOptimization.LineCandidate;
 import std.Result;
+import std.Test;
+import org.tiqian.test.TestHelpers;
 using std.RecordCopy;
 
 @:test class PunctuationGeometryLedgerCoverageTest {
@@ -24,10 +26,10 @@ using std.RecordCopy;
         PunctuationGeometryLedgerCoverageSupport.start("budgetsResolveAdvancesThroughRemainingGlue");
         var x = ResultTools.propagate(PunctuationGeometryLedgerCoverageSupport.ledger(["。", "「", "中"]));
         var resolved = x.resolveClusters();
-        TracedAssertions.assertEqualsFloat(8, resolved[0].advance);
-        TracedAssertions.assertEqualsFloat(16, resolved[1].advance);
-        TracedAssertions.assertEqualsFloat(16, resolved[2].advance);
-        TracedAssertions.assertTrue(resolved[2] == x.resolveClusters()[2]);
+        Test.equals(8.0, resolved[0].advance);
+        Test.equals(16.0, resolved[1].advance);
+        Test.equals(16.0, resolved[2].advance);
+        Test.ok(resolved[2] == x.resolveClusters()[2]);
     
         return Ok(true);
     }
@@ -40,10 +42,10 @@ using std.RecordCopy;
         var ak = SortedSet.builder();
         for (i in 0...m.size())
             ak.put(m.keyAt(i));
-        TracedAssertions.assertEqualsIntSet(ek.build(), ak.build());
-        TracedAssertions.assertEqualsFloat(8, m.get(1).leading);
-        TracedAssertions.assertEqualsFloat(0, m.get(1).trailing);
-        TracedAssertions.assertEqualsRendered("false", m.get(1).paired ? "true" : "false");
+        Test.equals(TestHelpers.intSetValues(ek.build()), TestHelpers.intSetValues(ak.build()));
+        Test.equals(8.0, m.get(1).leading);
+        Test.equals(0.0, m.get(1).trailing);
+        Test.equals("false", m.get(1).paired ? "true" : "false");
     
         return Ok(true);
     }
@@ -56,10 +58,10 @@ using std.RecordCopy;
             .consumeTrailingByCluster(PunctuationGeometryLedgerCoverageSupport.budgetAt([1], -1.0))
             .consumeLeadingByCluster(PunctuationGeometryLedgerCoverageSupport.budgetAt([99], 8.0))
             .glueCapacities();
-        TracedAssertions.assertEqualsFloat(4, x.get(1).leading);
+        Test.equals(4.0, x.get(1).leading);
         var y = ResultTools.propagate(PunctuationGeometryLedgerCoverageSupport.ledger(["。", "「"]))
             .consumeLeadingByCluster(PunctuationGeometryLedgerCoverageSupport.budgetAt([1], 100.0));
-        TracedAssertions.assertTrue(!y.glueCapacities().has(1));
+        Test.ok(!y.glueCapacities().has(1));
     
         return Ok(true);
     }
@@ -67,34 +69,34 @@ using std.RecordCopy;
     @:test public static function justificationDeltasAndStructuralChannelsFeedResolvedAdvance():Result<Bool, TiqianError> {
         PunctuationGeometryLedgerCoverageSupport.start("justificationDeltasAndStructuralChannelsFeedResolvedAdvance");
         var base = ResultTools.propagate(PunctuationGeometryLedgerCoverageSupport.ledger(["「", "中"]));
-        TracedAssertions.assertEqualsFloat(16, base.resolveClusters()[0].advance);
+        Test.equals(16.0, base.resolveClusters()[0].advance);
         var b = SortedMap.builder();
         b.put(0, 1.5);
         var justified = base.addJustificationDeltas(b.build());
-        TracedAssertions.assertEqualsFloat(17.5, justified.resolveClusters()[0].advance);
-        TracedAssertions.assertEqualsFloat(1.5, justified.toDecisionInfo()[0].justificationDelta);
-        TracedAssertions.assertEqualsFloat(0, base.toDecisionInfo()[0].justificationDelta);
+        Test.equals(17.5, justified.resolveClusters()[0].advance);
+        Test.equals(1.5, justified.toDecisionInfo()[0].justificationDelta);
+        Test.equals(0.0, base.toDecisionInfo()[0].justificationDelta);
         var s = SortedMap.builder();
         s.put(0, 2.0);
         var spread = base.withRubySpread(s.build());
-        TracedAssertions.assertEqualsFloat(18, spread.resolveClusters()[0].advance);
-        TracedAssertions.assertEqualsFloat(2, spread.toDecisionInfo()[0].rubySpread);
+        Test.equals(18.0, spread.resolveClusters()[0].advance);
+        Test.equals(2.0, spread.toDecisionInfo()[0].rubySpread);
         var r = SortedMap.builder();
         r.put(0, 3.0);
         var trimmed = base.withRawEdgeTrims(r.build());
-        TracedAssertions.assertEqualsFloat(13, trimmed.resolveClusters()[0].advance);
+        Test.equals(13.0, trimmed.resolveClusters()[0].advance);
         var r2 = SortedMap.builder();
         r2.put(0, 20.0);
         var trimmedTwice = trimmed.withRawEdgeTrims(r2.build());
-        TracedAssertions.assertEqualsFloat(0, trimmedTwice.resolveClusters()[0].advance);
+        Test.equals(0.0, trimmedTwice.resolveClusters()[0].advance);
         var empty = SortedMap.builder().build();
-        TracedAssertions.assertTrue(base.withRubySpread(empty) == base);
-        TracedAssertions.assertTrue(base.withRawEdgeTrims(empty) == base);
-        TracedAssertions.assertTrue(base.withInlineBoxAdvances(empty) == base);
+        Test.ok(base.withRubySpread(empty) == base);
+        Test.ok(base.withRawEdgeTrims(empty) == base);
+        Test.ok(base.withInlineBoxAdvances(empty) == base);
         var box = SortedMap.builder();
         box.put(0, 4.0);
         var boxed = base.withInlineBoxAdvances(box.build());
-        TracedAssertions.assertEqualsFloat(20, boxed.resolveClusters()[0].advance);
+        Test.equals(20.0, boxed.resolveClusters()[0].advance);
     
         return Ok(true);
     }
@@ -104,11 +106,11 @@ using std.RecordCopy;
         var x = ResultTools.propagate(PunctuationGeometryLedgerCoverageSupport.ledger(["「", "中"]));
         var e = SortedMap.builder().build();
         var y = new PunctuationGeometryLedger(x.naturalClusters, x.geometries, e);
-        TracedAssertions.assertEqualsFloat(8, y.resolveClusters()[0].advance);
+        Test.equals(8.0, y.resolveClusters()[0].advance);
         var d = y.addJustificationDeltas(PunctuationGeometryLedgerCoverageSupport.budgetAt([0], 1))
             .withRubySpread(PunctuationGeometryLedgerCoverageSupport.budgetAt([0], 2))
             .withRawEdgeTrims(PunctuationGeometryLedgerCoverageSupport.budgetAt([0], 1));
-        TracedAssertions.assertEqualsFloat(10, d.resolveClusters()[0].advance);
+        Test.equals(10.0, d.resolveClusters()[0].advance);
     
         return Ok(true);
     }
@@ -116,15 +118,15 @@ using std.RecordCopy;
     @:test public static function decisionInfoListsEveryGeometryWithBudgets():Result<Bool, TiqianError> {
         PunctuationGeometryLedgerCoverageSupport.start("decisionInfoListsEveryGeometryWithBudgets");
         var i = ResultTools.propagate(PunctuationGeometryLedgerCoverageSupport.ledger(["。", "中"])).toDecisionInfo()[0];
-        TracedAssertions.assertEqualsInt(1, ResultTools.propagate(PunctuationGeometryLedgerCoverageSupport.ledger(["。", "中"])).toDecisionInfo().length);
-        TracedAssertions.assertEqualsRendered("TextRange(start=0, end=1)", i.range.toString());
-        TracedAssertions.assertEqualsString("。", i.sourceText);
-        TracedAssertions.assertEqualsFloat(16, i.baseAdvance);
-        TracedAssertions.assertEqualsFloat(8, i.bodyWidth);
-        TracedAssertions.assertEqualsFloat(0, i.leadingGlueNatural);
-        TracedAssertions.assertEqualsFloat(8, i.trailingGlueNatural);
-        TracedAssertions.assertEqualsFloat(16, i.resolvedAdvance);
-        TracedAssertions.assertEqualsString("PunctuationGeometryLedger", i.source);
+        Test.equals(1, ResultTools.propagate(PunctuationGeometryLedgerCoverageSupport.ledger(["。", "中"])).toDecisionInfo().length);
+        Test.equals("TextRange(start=0, end=1)", i.range.toString());
+        Test.equals("。", i.sourceText);
+        Test.equals(16.0, i.baseAdvance);
+        Test.equals(8.0, i.bodyWidth);
+        Test.equals(0.0, i.leadingGlueNatural);
+        Test.equals(8.0, i.trailingGlueNatural);
+        Test.equals(16.0, i.resolvedAdvance);
+        Test.equals("PunctuationGeometryLedger", i.source);
     
         return Ok(true);
     }
@@ -148,11 +150,11 @@ using std.RecordCopy;
         var sm = PunctuationGeometryLedger.from(cs, aa, new PunctuationSpacingCompressionResult([stray])).glueCapacities();
         for (i in 0...sm.size())
             ak.put(sm.keyAt(i));
-        TracedAssertions.assertEqualsIntSet(ek.build(), ak.build());
+        Test.equals(TestHelpers.intSetValues(ek.build()), TestHelpers.intSetValues(ak.build()));
         var a = new PunctuationSpacingAdjustment(ResultTools.propagate(TextRange.create(0, 1)), ResultTools.propagate(TextRange.create(0, 1)), "「", "「", 8, 4, 4, "leading-side");
         var y = PunctuationGeometryLedger.from(cs, aa, new PunctuationSpacingCompressionResult([a]));
-        TracedAssertions.assertEqualsFloat(4, y.glueCapacities().get(0).leading);
-        TracedAssertions.assertEqualsFloat(8, y.glueCapacities().get(1).leading);
+        Test.equals(4.0, y.glueCapacities().get(0).leading);
+        Test.equals(8.0, y.glueCapacities().get(1).leading);
         var atom:PunctuationAtom = PunctuationGeometryLedgerCoverageSupport.requireAtom(PunctuationGeometryLedgerCoverageSupport.builder.build('·', ResultTools.propagate(TextRange.create(0, 1)), PunctuationGeometryLedgerCoverageSupport.em,
             new PunctuationInkInput(16, new Rect(2, 4, 10, 12), 8, -2)));
         var ca = [
@@ -162,9 +164,9 @@ using std.RecordCopy;
         var ct = new PunctuationSpacingAdjustment(ResultTools.propagate(TextRange.create(0, 1)), ResultTools.propagate(TextRange.create(0, 1)), "·", "中", 8, 2, 6, "centred");
         var cy = PunctuationGeometryLedger.from(ca, [atom], new PunctuationSpacingCompressionResult([ct]));
         var cap = cy.glueCapacities().get(0);
-        TracedAssertions.assertTrue(cap.paired);
-        TracedAssertions.assertEqualsFloat(0, cap.leading);
-        TracedAssertions.assertEqualsFloat(4, cap.trailing);
+        Test.ok(cap.paired);
+        Test.equals(0.0, cap.leading);
+        Test.equals(4.0, cap.trailing);
     
         return Ok(true);
     }
@@ -172,14 +174,13 @@ using std.RecordCopy;
     @:test public static function attachedInlineBoundariesRequireAlignmentAndRunOnlyWithAttachments():Result<Bool, TiqianError> {
         PunctuationGeometryLedgerCoverageSupport.start("attachedInlineBoundariesRequireAlignmentAndRunOnlyWithAttachments");
         var x = ResultTools.propagate(PunctuationGeometryLedgerCoverageSupport.ledger(["。", "中"]));
-        TracedAssertions.assertFailsWith(null,
-            function() return x.resolveAttachedInlinePunctuationBoundaries([InlineAttachment.None], [], PunctuationGeometryLedgerCoverageSupport.em));
+        Test.expectErr(x.resolveAttachedInlinePunctuationBoundaries([InlineAttachment.None], [], PunctuationGeometryLedgerCoverageSupport.em));
         var r = ResultTools.propagate(x.resolveAttachedInlinePunctuationBoundaries([InlineAttachment.None, InlineAttachment.None], [], PunctuationGeometryLedgerCoverageSupport.em));
-        TracedAssertions.assertTrue(r.decisions.length == 0);
-        TracedAssertions.assertTrue(r.trailingGlueByCluster.size() == 0);
+        Test.ok(r.decisions.length == 0);
+        Test.ok(r.trailingGlueByCluster.size() == 0);
         var p = ResultTools.propagate(ResultTools.propagate(PunctuationGeometryLedgerCoverageSupport.ledger(["中", "中"]))
             .resolveAttachedInlinePunctuationBoundaries([InlineAttachment.None, InlineAttachment.Previous], [], PunctuationGeometryLedgerCoverageSupport.em));
-        TracedAssertions.assertTrue(p.decisions.length == 0);
+        Test.ok(p.decisions.length == 0);
         return Ok(true);
     }
 
@@ -188,13 +189,13 @@ using std.RecordCopy;
         var x = ResultTools.propagate(PunctuationGeometryLedgerCoverageSupport.ledger(["」", "ref"]));
         var r = ResultTools.propagate(x.resolveAttachedInlinePunctuationBoundaries([InlineAttachment.None, InlineAttachment.Previous], [],
             PunctuationGeometryLedgerCoverageSupport.em));
-        TracedAssertions.assertEqualsRendered("TextRange(start=0, end=4)", r.decisions[0].range.toString());
-        TracedAssertions.assertEqualsString("」", r.decisions[0].leftChar);
-        TracedAssertions.assertEqualsString("\u0000", r.decisions[0].rightChar);
-        TracedAssertions.assertEqualsString("AttachedInlineVirtualPunctuationBoundary:line-end", r.decisions[0].reason);
-        TracedAssertions.assertEqualsFloat(8, r.decisions[0].reduction);
-        TracedAssertions.assertEqualsFloat(8, r.geometry.resolveClusters()[0].advance);
-        TracedAssertions.assertTrue(r.trailingGlueByCluster.size() == 0);
+        Test.equals("TextRange(start=0, end=4)", r.decisions[0].range.toString());
+        Test.equals("」", r.decisions[0].leftChar);
+        Test.equals("\u0000", r.decisions[0].rightChar);
+        Test.equals("AttachedInlineVirtualPunctuationBoundary:line-end", r.decisions[0].reason);
+        Test.equals(8.0, r.decisions[0].reduction);
+        Test.equals(8.0, r.geometry.resolveClusters()[0].advance);
+        Test.ok(r.trailingGlueByCluster.size() == 0);
     
         return Ok(true);
     }
@@ -214,19 +215,19 @@ using std.RecordCopy;
         var r = ResultTools.propagate(PunctuationGeometryLedger.from(cs, atoms, new PunctuationSpacingCompressionResult([]))
             .resolveAttachedInlinePunctuationBoundaries([InlineAttachment.None, InlineAttachment.Previous, InlineAttachment.None], atoms,
                 PunctuationGeometryLedgerCoverageSupport.em));
-        TracedAssertions.assertEqualsString("AttachedInlineVirtualPunctuationBoundary:adjacent-punctuation", r.decisions[0].reason);
-        TracedAssertions.assertEqualsFloat(16, r.decisions[0].naturalInnerGlue);
-        TracedAssertions.assertEqualsFloat(8, r.decisions[0].adjustedInnerGlue);
-        TracedAssertions.assertEqualsFloat(8, r.decisions[0].reduction);
-        TracedAssertions.assertEqualsRendered("TextRange(start=0, end=5)", r.decisions[0].range.toString());
+        Test.equals("AttachedInlineVirtualPunctuationBoundary:adjacent-punctuation", r.decisions[0].reason);
+        Test.equals(16.0, r.decisions[0].naturalInnerGlue);
+        Test.equals(8.0, r.decisions[0].adjustedInnerGlue);
+        Test.equals(8.0, r.decisions[0].reduction);
+        Test.equals("TextRange(start=0, end=5)", r.decisions[0].range.toString());
         var pre = PunctuationGeometryLedger.from(cs, atoms, new PunctuationSpacingCompressionResult([]))
             .consumeTrailingByCluster(PunctuationGeometryLedgerCoverageSupport.budgetAt([0], 4));
         var b = ResultTools.propagate(pre.resolveAttachedInlinePunctuationBoundaries([InlineAttachment.None, InlineAttachment.Previous, InlineAttachment.None], atoms,
             PunctuationGeometryLedgerCoverageSupport.em));
-        TracedAssertions.assertEqualsFloat(12, b.decisions[0].naturalInnerGlue);
-        TracedAssertions.assertEqualsFloat(4, b.decisions[0].adjustedInnerGlue);
-        TracedAssertions.assertTrue(b.trailingGlueByCluster.size() == 0);
-        TracedAssertions.assertEqualsFloat(4, b.geometry.glueCapacities().get(2).leading);
+        Test.equals(12.0, b.decisions[0].naturalInnerGlue);
+        Test.equals(4.0, b.decisions[0].adjustedInnerGlue);
+        Test.ok(b.trailingGlueByCluster.size() == 0);
+        Test.equals(4.0, b.geometry.glueCapacities().get(2).leading);
     
         return Ok(true);
     }
@@ -243,10 +244,10 @@ using std.RecordCopy;
         var r = ResultTools.propagate(PunctuationGeometryLedger.from(cs, atoms, new PunctuationSpacingCompressionResult([]))
             .resolveAttachedInlinePunctuationBoundaries([InlineAttachment.None, InlineAttachment.Previous, InlineAttachment.None], atoms,
                 PunctuationGeometryLedgerCoverageSupport.em));
-        TracedAssertions.assertEqualsString("AttachedInlineVirtualPunctuationBoundary:ascii-point-mark", r.decisions[0].reason);
-        TracedAssertions.assertEqualsFloat(8, r.decisions[0].naturalInnerGlue);
-        TracedAssertions.assertEqualsFloat(0, r.decisions[0].adjustedInnerGlue);
-        TracedAssertions.assertEqualsString(",", r.decisions[0].rightChar);
+        Test.equals("AttachedInlineVirtualPunctuationBoundary:ascii-point-mark", r.decisions[0].reason);
+        Test.equals(8.0, r.decisions[0].naturalInnerGlue);
+        Test.equals(0.0, r.decisions[0].adjustedInnerGlue);
+        Test.equals(",", r.decisions[0].rightChar);
     
         return Ok(true);
     }
@@ -263,7 +264,7 @@ using std.RecordCopy;
         var x = PunctuationGeometryLedger.from(cs, atoms, new PunctuationSpacingCompressionResult([]));
         var r = ResultTools.propagate(x.resolveAttachedInlinePunctuationBoundaries([InlineAttachment.None, InlineAttachment.Previous, InlineAttachment.None], atoms,
             PunctuationGeometryLedgerCoverageSupport.em));
-        TracedAssertions.assertEqualsString("AttachedInlineVirtualPunctuationBoundary:line-end", r.decisions[0].reason);
+        Test.equals("AttachedInlineVirtualPunctuationBoundary:line-end", r.decisions[0].reason);
     
         return Ok(true);
     }
@@ -283,7 +284,7 @@ using std.RecordCopy;
         var r = ResultTools.propagate(PunctuationGeometryLedger.from(cs, aa, new PunctuationSpacingCompressionResult([]))
             .resolveAttachedInlinePunctuationBoundaries([InlineAttachment.None, InlineAttachment.Previous, InlineAttachment.None], aa,
                 PunctuationGeometryLedgerCoverageSupport.em));
-        TracedAssertions.assertTrue(r.decisions.length == 0);
+        Test.ok(r.decisions.length == 0);
         var ccs = [
             ResultTools.propagate(PunctuationGeometryLedgerCoverageSupport.c("」", 0)),
             ResultTools.propagate(PunctuationGeometryLedgerCoverageSupport.c("ref", 1, 16, "latin")),
@@ -297,17 +298,25 @@ using std.RecordCopy;
         var n = ResultTools.propagate(PunctuationGeometryLedger.from(ccs, caa, new PunctuationSpacingCompressionResult([]))
             .resolveAttachedInlinePunctuationBoundaries([InlineAttachment.None, InlineAttachment.Previous, InlineAttachment.None], caa,
                 PunctuationGeometryLedgerCoverageSupport.em));
-        TracedAssertions.assertEqualsString("AttachedInlineVirtualPunctuationBoundary:natural", n.decisions[0].reason);
-        TracedAssertions.assertEqualsFloat(8, n.decisions[0].naturalInnerGlue);
-        TracedAssertions.assertEqualsFloat(8, n.decisions[0].adjustedInnerGlue);
+        Test.equals("AttachedInlineVirtualPunctuationBoundary:natural", n.decisions[0].reason);
+        Test.equals(8.0, n.decisions[0].naturalInnerGlue);
+        Test.equals(8.0, n.decisions[0].adjustedInnerGlue);
         var wide:Array<PunctuationAtom> = [];
         for (atom in caa)
             wide.push(atom.char == "」" ? atom.copy(trailingGlue = ResultTools.propagate(Glue.create(atom.trailingGlue.kind, atom.trailingGlue.min, 12, 12, atom.trailingGlue.priority, atom.trailingGlue.penalty))) : atom);
         var w = ResultTools.propagate(PunctuationGeometryLedger.from(ccs, wide, new PunctuationSpacingCompressionResult([]))
             .resolveAttachedInlinePunctuationBoundaries([InlineAttachment.None, InlineAttachment.Previous, InlineAttachment.None], wide,
                 PunctuationGeometryLedgerCoverageSupport.em));
-        TracedAssertions.assertEqualsRendered("{1=12}", PunctuationGeometryLedgerCoverageSupport.floatMapText(w.trailingGlueByCluster));
-        TracedAssertions.assertEqualsFloat(28, w.geometry.resolveClusters()[1].advance);
+        Test.equals(1, w.trailingGlueByCluster.size());
+        Test.equals(1, w.trailingGlueByCluster.keyAt(0));
+        final trailingGlue1 = w.trailingGlueByCluster.get(1);
+        if (trailingGlue1 != null) {
+            Test.equalsFloat(12.0, trailingGlue1, 0.001);
+        } else {
+            Test.fail("expected trailing glue at cluster 1");
+            return Ok(false);
+        }
+        Test.equals(28.0, w.geometry.resolveClusters()[1].advance);
     
         return Ok(true);
     }
@@ -315,20 +324,20 @@ using std.RecordCopy;
     @:test public static function lineEdgeTrimConsumesHalfWidthAtEdgesAndSkipsEmptyInputs():Result<Bool, TiqianError> {
         PunctuationGeometryLedgerCoverageSupport.start("lineEdgeTrimConsumesHalfWidthAtEdgesAndSkipsEmptyInputs");
         var x = ResultTools.propagate(PunctuationGeometryLedgerCoverageSupport.ledger(["」", "中"]));
-        TracedAssertions.assertTrue(x.consumeLineEdgeGlue([]).decisions.length == 0);
+        Test.ok(x.consumeLineEdgeGlue([]).decisions.length == 0);
         var plain = ResultTools.propagate(PunctuationGeometryLedgerCoverageSupport.ledger(["中", "中"]));
-        TracedAssertions.assertTrue(plain.consumeLineEdgeGlue([ResultTools.propagate(PunctuationGeometryLedgerCoverageSupport.line(0, 1))]).decisions.length == 0);
-        TracedAssertions.assertTrue(x.consumeLineEdgeGlue([ResultTools.propagate(PunctuationGeometryLedgerCoverageSupport.line(1, 0))]).decisions.length == 0);
+        Test.ok(plain.consumeLineEdgeGlue([ResultTools.propagate(PunctuationGeometryLedgerCoverageSupport.line(0, 1))]).decisions.length == 0);
+        Test.ok(x.consumeLineEdgeGlue([ResultTools.propagate(PunctuationGeometryLedgerCoverageSupport.line(1, 0))]).decisions.length == 0);
         var r = x.consumeLineEdgeGlue([ResultTools.propagate(PunctuationGeometryLedgerCoverageSupport.line(0, 0))]);
-        TracedAssertions.assertEqualsString("trailing", r.decisions[0].side);
-        TracedAssertions.assertEqualsFloat(8, r.decisions[0].trimAmount);
-        TracedAssertions.assertEqualsFloat(8, r.decisions[0].naturalGlue);
-        TracedAssertions.assertEqualsString("LineEndHalfWidthPunctuation", r.decisions[0].reason);
-        TracedAssertions.assertEqualsRendered("TextRange(start=0, end=1)", r.decisions[0].clusterRange.toString());
-        TracedAssertions.assertEqualsFloat(8, r.geometry.resolveClusters()[0].advance);
+        Test.equals("trailing", r.decisions[0].side);
+        Test.equals(8.0, r.decisions[0].trimAmount);
+        Test.equals(8.0, r.decisions[0].naturalGlue);
+        Test.equals("LineEndHalfWidthPunctuation", r.decisions[0].reason);
+        Test.equals("TextRange(start=0, end=1)", r.decisions[0].clusterRange.toString());
+        Test.equals(8.0, r.geometry.resolveClusters()[0].advance);
         var relaxed = x.consumeLineEdgeGlue([ResultTools.propagate(PunctuationGeometryLedgerCoverageSupport.line(0, 0))], false);
-        TracedAssertions.assertTrue(relaxed.decisions.length == 0);
-        TracedAssertions.assertEqualsFloat(16, relaxed.geometry.resolveClusters()[0].advance);
+        Test.ok(relaxed.decisions.length == 0);
+        Test.equals(16.0, relaxed.geometry.resolveClusters()[0].advance);
     
         return Ok(true);
     }
@@ -339,13 +348,17 @@ using std.RecordCopy;
             PunctuationGeometryLedgerCoverageSupport.em, new PunctuationInkInput(16, new Rect(2, 4, 10, 12), 8, -2)));
         var x = PunctuationGeometryLedger.from([ResultTools.propagate(PunctuationGeometryLedgerCoverageSupport.c("·", 0))], [atom], new PunctuationSpacingCompressionResult([]));
         var r = x.consumeLineEdgeGlue([ResultTools.propagate(PunctuationGeometryLedgerCoverageSupport.line(0, 0))]);
-        TracedAssertions.assertEqualsString("both", r.decisions[0].side);
-        TracedAssertions.assertEqualsFloat(4, r.decisions[0].trimAmount);
-        TracedAssertions.assertEqualsFloat(8, r.decisions[0].naturalGlue);
-        TracedAssertions.assertEqualsString("LineEndCenteredPunctuationPairedCompression", r.decisions[0].reason);
+        Test.equals("both", r.decisions[0].side);
+        Test.equals(4.0, r.decisions[0].trimAmount);
+        Test.equals(8.0, r.decisions[0].naturalGlue);
+        Test.equals("LineEndCenteredPunctuationPairedCompression", r.decisions[0].reason);
         var cap = r.geometry.glueCapacities().get(0);
-        TracedAssertions.assertEqualsFloat(0, cap.leading);
-        TracedAssertions.assertEqualsFloat(4, cap.trailing);
+        if (cap == null) {
+            Test.fail("expected glue capacity at 0");
+            return Ok(false);
+        }
+        Test.equals(0.0, cap.leading);
+        Test.equals(4.0, cap.trailing);
     
         return Ok(true);
     }
@@ -357,15 +370,30 @@ using std.RecordCopy;
             ResultTools.propagate(PunctuationGeometryLedgerCoverageSupport.c("中", 1)),
             ResultTools.propagate(PunctuationGeometryLedgerCoverageSupport.c("中", 2))
         ];
-        TracedAssertions.assertTrue(PunctuationGeometryLedger.clusterIndexRangeFor([], ResultTools.propagate(TextRange.create(0, 3))) == null);
+        Test.ok(PunctuationGeometryLedger.clusterIndexRangeFor([], ResultTools.propagate(TextRange.create(0, 3))) == null);
         var a = PunctuationGeometryLedger.clusterIndexRangeFor(cs, ResultTools.propagate(TextRange.create(0, 3)));
-        TracedAssertions.assertEqualsIntRange(new IntRange(0, 2), a);
+        if (a == null) {
+            Test.fail("expected range a");
+            return Ok(false);
+        }
+        Test.equals((new IntRange(0, 2)).start, a.start);
+        Test.equals((new IntRange(0, 2)).end, a.end);
         var b = PunctuationGeometryLedger.clusterIndexRangeFor(cs, ResultTools.propagate(TextRange.create(1, 2)));
-        TracedAssertions.assertEqualsIntRange(new IntRange(1, 1), b);
+        if (b == null) {
+            Test.fail("expected range b");
+            return Ok(false);
+        }
+        Test.equals((new IntRange(1, 1)).start, b.start);
+        Test.equals((new IntRange(1, 1)).end, b.end);
         var nil = PunctuationGeometryLedger.clusterIndexRangeFor(cs, ResultTools.propagate(TextRange.create(5, 6)));
-        TracedAssertions.assertEqualsRendered("-", nil == null ? "-" : PunctuationGeometryLedgerCoverageSupport.intRangeText(nil));
+        Test.equals("-", nil == null ? "-" : PunctuationGeometryLedgerCoverageSupport.intRangeText(nil));
         var d = PunctuationGeometryLedger.clusterIndexRangeFor(cs, ResultTools.propagate(TextRange.create(0, 1)));
-        TracedAssertions.assertEqualsIntRange(new IntRange(0, 0), d);
+        if (d == null) {
+            Test.fail("expected range d");
+            return Ok(false);
+        }
+        Test.equals((new IntRange(0, 0)).start, d.start);
+        Test.equals((new IntRange(0, 0)).end, d.end);
     
         return Ok(true);
     }
@@ -381,7 +409,7 @@ class PunctuationGeometryLedgerCoverageSupport {
     public static final builder = new PunctuationAtomBuilder();
 
     public static function requireAtom(atom:Null<PunctuationAtom>):PunctuationAtom {
-        TracedAssertions.assertTrue(atom != null);
+        Test.ok(atom != null);
         return atom;
     }
 

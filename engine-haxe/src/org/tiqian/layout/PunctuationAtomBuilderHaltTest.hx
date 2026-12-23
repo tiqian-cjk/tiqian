@@ -1,6 +1,6 @@
 package org.tiqian.layout;
 import org.tiqian.test.trace.TestTraceRecorder;
-import org.tiqian.test.trace.TracedAssertions;
+import std.Test;
 import org.tiqian.clreq.PunctuationGluePlacement;
 import org.tiqian.clreq.PunctuationWidthPolicy;
 import org.tiqian.clreq.InteriorPunctuationStyle;
@@ -57,7 +57,7 @@ class PunctuationAtomBuilderHaltTest {
         PunctuationAtomBuilderHaltSupport.f(0, a.trailingGlue.natural);
         PunctuationAtomBuilderHaltSupport.f(14, a.bodyWidth);
         PunctuationAtomBuilderHaltSupport.q("halt-trim-limited-by-default-ink-bounds", a.haltValidation);
-        TracedAssertions.assertTrue(a.inkContainmentApplied);
+        Test.ok(a.inkContainmentApplied);
     
         return Ok(true);
     }
@@ -76,9 +76,13 @@ class PunctuationAtomBuilderHaltTest {
     @:test public static function microsoftYaheiCentredCommaCompressesFromBothSides():Result<Bool, TiqianError> {
         PunctuationAtomBuilderHaltSupport.s("microsoftYaheiCentredCommaCompressesFromBothSides");
         final a = ResultTools.propagate(PunctuationAtomBuilderHaltSupport.unit("，", 2048, 821, 1130));
-        TracedAssertions.assertEqualsFloatTolerance(8, a.bodyWidth, .001);
-        TracedAssertions.assertEqualsFloatTolerance(4, a.leadingGlue.natural, .01);
-        TracedAssertions.assertEqualsFloatTolerance(4, a.trailingGlue.natural, .01);
+        if (a == null) {
+            Test.fail("expected punctuation atom");
+            return Ok(false);
+        }
+        Test.equalsFloat(8, a.bodyWidth, .001);
+        Test.equalsFloat(4, a.leadingGlue.natural, .01);
+        Test.equalsFloat(4, a.trailingGlue.natural, .01);
         PunctuationAtomBuilderHaltSupport.r(Std.string(PunctuationAnchor.Center), Std.string(a.anchor));
         PunctuationAtomBuilderHaltSupport.f(0, a.glyphInlineShift);
         return Ok(true);
@@ -98,9 +102,13 @@ class PunctuationAtomBuilderHaltTest {
     @:test public static function founderHeitiCentredParenthesesStayMirrorImages():Result<Bool, TiqianError> {
         PunctuationAtomBuilderHaltSupport.s("founderHeitiCentredParenthesesStayMirrorImages");
         final o = ResultTools.propagate(PunctuationAtomBuilderHaltSupport.unit("（", 1000, 456, 647)), c = ResultTools.propagate(PunctuationAtomBuilderHaltSupport.unit("）", 1000, 353, 544));
-        TracedAssertions.assertEqualsFloatTolerance(o.leadingGlue.natural, c.trailingGlue.natural, .001);
-        TracedAssertions.assertEqualsFloatTolerance(o.trailingGlue.natural, c.leadingGlue.natural, .001);
-        TracedAssertions.assertTrue(o.leadingGlue.natural > 0 && o.trailingGlue.natural > 0);
+        if (o == null || c == null) {
+            Test.fail("expected parenthesis punctuation atoms");
+            return Ok(false);
+        }
+        Test.equalsFloat(o.leadingGlue.natural, c.trailingGlue.natural, .001);
+        Test.equalsFloat(o.trailingGlue.natural, c.leadingGlue.natural, .001);
+        Test.ok(o.leadingGlue.natural > 0 && o.trailingGlue.natural > 0);
         PunctuationAtomBuilderHaltSupport.f(0, o.glyphInlineShift);
         PunctuationAtomBuilderHaltSupport.f(0, c.glyphInlineShift);
         return Ok(true);
@@ -111,7 +119,7 @@ class PunctuationAtomBuilderHaltTest {
         final a = ResultTools.propagate(PunctuationAtomBuilderHaltSupport.atom("“", new PunctuationInkInput(6, new Rect(1, -10, 5, 0))));
         PunctuationAtomBuilderHaltSupport.f(16, a.advance);
         PunctuationAtomBuilderHaltSupport.f(10, a.advanceExpansion);
-        TracedAssertions.assertEqualsFloatTolerance(8, a.bodyWidth, .001);
+        Test.equalsFloat(8, a.bodyWidth, .001);
         PunctuationAtomBuilderHaltSupport.f(8, a.leadingGlue.natural);
         PunctuationAtomBuilderHaltSupport.f(0, a.trailingGlue.natural);
         PunctuationAtomBuilderHaltSupport.f(10, a.glyphInlineShift);
@@ -142,7 +150,7 @@ class PunctuationAtomBuilderHaltTest {
         PunctuationAtomBuilderHaltSupport.f(6.5, a.leadingGlue.natural);
         PunctuationAtomBuilderHaltSupport.f(0, a.trailingGlue.natural);
         PunctuationAtomBuilderHaltSupport.f(0, a.glyphInlineShift);
-        TracedAssertions.assertTrue(a.inkContainmentApplied);
+        Test.ok(a.inkContainmentApplied);
     
         return Ok(true);
     }
@@ -161,16 +169,16 @@ class PunctuationAtomBuilderHaltSupport {
         new TestTraceRecorder("PunctuationAtomBuilderHaltTest").section(n);
 
     public static function f(e:Float, a:Float):Void
-        TracedAssertions.assertEqualsFloat(e, a);
+        Test.equals(e, a);
 
     public static function q(e:String, a:String):Void
-        TracedAssertions.assertEqualsString(e, a);
+        Test.equals(e, a);
 
     public static function r(e:String, a:String):Void
-        TracedAssertions.assertEqualsRendered(e, a);
+        Test.equals(e, a);
 
     public static function nul<T>(v:Null<T>):Void
-        TracedAssertions.assertNullRendered(v == null, "-");
+        Test.ok(v == null);
 
     public static function atom(c:String, ?input:Null<PunctuationInkInput>):Result<Null<PunctuationAtom>, TiqianError>
         return Ok(builder.build(c, ResultTools.propagate(TextRange.create(0, 1)), em, input));

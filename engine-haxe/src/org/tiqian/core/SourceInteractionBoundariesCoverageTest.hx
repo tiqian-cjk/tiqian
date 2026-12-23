@@ -2,7 +2,7 @@ package org.tiqian.core;
 
 import org.tiqian.test.TestHelpers;
 import org.tiqian.test.trace.TestTraceRecorder;
-import org.tiqian.test.trace.TracedAssertions;
+import std.Test;
 
 import std.Result;
 class SourceInteractionBoundariesCoverageTest {
@@ -125,22 +125,19 @@ class SourceInteractionBoundariesCoverageTest {
     @:test(except = ["swift", "rust"])
     public static function codePointAtCompatCoversEverySurrogateCase():Void {
         new TestTraceRecorder("SourceInteractionBoundariesCoverageTest").section("codePointAtCompatCoversEverySurrogateCase");
-        TracedAssertions.assertEqualsInt(97, SourceInteractionBoundaries.codePointAtCompat("a", 0, 1));
-        TracedAssertions.assertEqualsInt(0x1F600, SourceInteractionBoundaries.codePointAtCompat(TestHelpers.surrogateText([0xD83D, 0xDE00]), 0, 2));
-        TracedAssertions.assertEqualsInt(0xD800, SourceInteractionBoundaries.codePointAtCompat(TestHelpers.surrogateText([0x61, 0xD800]), 1, 2));
-        TracedAssertions.assertEqualsInt(0xD800, SourceInteractionBoundaries.codePointAtCompat(TestHelpers.surrogateText([0x61, 0xD800, 0x41]), 1, 3));
+        Test.equals(97, SourceInteractionBoundaries.codePointAtCompat("a", 0, 1));
+        Test.equals(0x1F600, SourceInteractionBoundaries.codePointAtCompat(TestHelpers.surrogateText([0xD83D, 0xDE00]), 0, 2));
+        Test.equals(0xD800, SourceInteractionBoundaries.codePointAtCompat(TestHelpers.surrogateText([0x61, 0xD800]), 1, 2));
+        Test.equals(0xD800, SourceInteractionBoundaries.codePointAtCompat(TestHelpers.surrogateText([0x61, 0xD800, 0x41]), 1, 3));
     }
 
     @:test
     public static function rangeBoundariesRespectTheRequestedWindow():Result<Bool, TiqianError> {
         new TestTraceRecorder("SourceInteractionBoundariesCoverageTest").section("rangeBoundariesRespectTheRequestedWindow");
-        TracedAssertions.assertEqualsRendered("[1, 2, 3]",
-            SourceInteractionBoundariesCoverageTestHelpers.renderInts(SourceInteractionBoundaries.interactionBoundaries("abcd", ResultTools.propagate(TextRange.create(1, 3)))));
-        TracedAssertions.assertEqualsRendered("[2]",
-            SourceInteractionBoundariesCoverageTestHelpers.renderInts(SourceInteractionBoundaries.interactionBoundaries("ab", ResultTools.propagate(TextRange.create(5, 9)))));
+        Test.equals("[1, 2, 3]", SourceInteractionBoundariesCoverageTestHelpers.renderInts(SourceInteractionBoundaries.interactionBoundaries("abcd", ResultTools.propagate(TextRange.create(1, 3)))));
+        Test.equals("[2]", SourceInteractionBoundariesCoverageTestHelpers.renderInts(SourceInteractionBoundaries.interactionBoundaries("ab", ResultTools.propagate(TextRange.create(5, 9)))));
         final emojiB:String = TestHelpers.surrogateText([0xD83D, 0xDE00]) + "b";
-        TracedAssertions.assertEqualsRendered("[0, 2, 3]",
-            SourceInteractionBoundariesCoverageTestHelpers.renderInts(SourceInteractionBoundaries.sourceGraphemeBoundaries(emojiB, ResultTools.propagate(TextRange.create(0, 3)))));
+        Test.equals("[0, 2, 3]", SourceInteractionBoundariesCoverageTestHelpers.renderInts(SourceInteractionBoundaries.sourceGraphemeBoundaries(emojiB, ResultTools.propagate(TextRange.create(0, 3)))));
     
         return Ok(true);
     }
@@ -151,16 +148,16 @@ class SourceInteractionBoundariesCoverageTest {
         final family:String = TestHelpers.surrogateText([
             0xD83D, 0xDC68, 0x200D, 0xD83D, 0xDC69, 0x200D, 0xD83D, 0xDC67, 0x200D, 0xD83D, 0xDC67
         ]);
-        TracedAssertions.assertEqualsInt(11, family.length);
+        Test.equals(11, family.length);
         final familyRange:TextRange = ResultTools.propagate(TextRange.create(0, 11));
-        TracedAssertions.assertEqualsInt(0, SourceInteractionBoundaries.coerceToInteractionBoundary(family, 2, familyRange, SourceBoundaryBias.Nearest));
-        TracedAssertions.assertEqualsInt(0, SourceInteractionBoundaries.coerceToInteractionBoundary(family, 2, familyRange, SourceBoundaryBias.Backward));
-        TracedAssertions.assertEqualsInt(11, SourceInteractionBoundaries.coerceToInteractionBoundary(family, 2, familyRange, SourceBoundaryBias.Forward));
+        Test.equals(0, SourceInteractionBoundaries.coerceToInteractionBoundary(family, 2, familyRange, SourceBoundaryBias.Nearest));
+        Test.equals(0, SourceInteractionBoundaries.coerceToInteractionBoundary(family, 2, familyRange, SourceBoundaryBias.Backward));
+        Test.equals(11, SourceInteractionBoundaries.coerceToInteractionBoundary(family, 2, familyRange, SourceBoundaryBias.Forward));
         final emojiB:String = TestHelpers.surrogateText([0xD83D, 0xDE00]) + "b";
         final emojiRange:TextRange = ResultTools.propagate(TextRange.create(0, 3));
-        TracedAssertions.assertEqualsInt(2, SourceInteractionBoundaries.coerceToInteractionBoundary(emojiB, 2, emojiRange, SourceBoundaryBias.Nearest));
-        TracedAssertions.assertEqualsInt(3, SourceInteractionBoundaries.coerceToInteractionBoundary(emojiB, 9, emojiRange, SourceBoundaryBias.Backward));
-        TracedAssertions.assertEqualsInt(0, SourceInteractionBoundaries.coerceToInteractionBoundary(emojiB, -1, emojiRange, SourceBoundaryBias.Forward));
+        Test.equals(2, SourceInteractionBoundaries.coerceToInteractionBoundary(emojiB, 2, emojiRange, SourceBoundaryBias.Nearest));
+        Test.equals(3, SourceInteractionBoundaries.coerceToInteractionBoundary(emojiB, 9, emojiRange, SourceBoundaryBias.Backward));
+        Test.equals(0, SourceInteractionBoundaries.coerceToInteractionBoundary(emojiB, -1, emojiRange, SourceBoundaryBias.Forward));
     
         return Ok(true);
     }
@@ -176,8 +173,7 @@ class SourceInteractionBoundariesCoverageTestHelpers {
     }
 
     public static function assertBoundaries(expected:String, text:String):Result<Bool, TiqianError> {
-        TracedAssertions.assertEqualsRendered(expected,
-            SourceInteractionBoundariesCoverageTestHelpers.renderInts(ResultTools.propagate(SourceInteractionBoundariesCoverageTestHelpers.boundaries(text))));
+        Test.equals(expected, SourceInteractionBoundariesCoverageTestHelpers.renderInts(ResultTools.propagate(SourceInteractionBoundariesCoverageTestHelpers.boundaries(text))));
     
         return Ok(true);
     }

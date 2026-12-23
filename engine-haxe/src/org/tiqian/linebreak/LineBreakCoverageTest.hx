@@ -5,7 +5,7 @@ import org.tiqian.linebreak.Uax14LineBreakAnalyzer;
 import org.tiqian.linebreak.UnicodePunctuationLineBreak.UnicodePunctuationLineBreakClass;
 import org.tiqian.linebreak.BreakOpportunity.ForbiddenBreak;
 import org.tiqian.linebreak.Hyphenator.NoHyphenator;
-import org.tiqian.test.trace.TracedAssertions;
+import std.Test;
 
 import org.tiqian.core.TiqianError;
 import std.Result;
@@ -13,36 +13,35 @@ class LineBreakCoverageTest {
     @:test public static function testBundledHyphenationResource():Void {
         new TestTraceRecorder("LineBreakCoverageTest").section("testBundledHyphenationResource");
         final table = EnglishHyphenationPatterns.table();
-        TracedAssertions.assertTrue(table.patternCount() > 0);
-        TracedAssertions.assertTrue(table.exceptionCount() > 0);
+        Test.ok(table.patternCount() > 0);
+        Test.ok(table.exceptionCount() > 0);
     }
 
     @:test public static function testLineBreakModelsAndEnums():Result<Bool, TiqianError> {
         new TestTraceRecorder("LineBreakCoverageTest").section("testLineBreakModelsAndEnums");
         final o = new BreakOpportunity(5, BreakKind.Allowed, "TestReason", 10);
-        TracedAssertions.assertEqualsInt(5, o.index);
-        TracedAssertions.assertEqualsRendered(Std.string(o.kind), Std.string(BreakKind.Allowed));
-        TracedAssertions.assertEqualsInt(10, o.penalty);
-        TracedAssertions.assertEqualsString("TestReason", o.reason);
+        Test.equals(5, o.index);
+        Test.equals(Std.string(o.kind), Std.string(BreakKind.Allowed));
+        Test.equals(10, o.penalty);
+        Test.equals("TestReason", o.reason);
         final c = new BreakOpportunity(5, BreakKind.Problematic, "TestReason", 10);
-        TracedAssertions.assertEqualsRendered(Std.string(c.kind), Std.string(BreakKind.Problematic));
+        Test.equals(Std.string(c.kind), Std.string(BreakKind.Problematic));
         final oc = new BreakOpportunity(5, BreakKind.Allowed, "TestReason", 10);
-        TracedAssertions.assertEqualsRendered(o.toString(), oc.toString());
-        TracedAssertions.assertTrue(o.toString() == oc.toString());
-        TracedAssertions.assertTrue(o.toString().indexOf("BreakOpportunity") >= 0);
+        Test.equals(o.toString(), oc.toString());
+        Test.ok(o.toString() == oc.toString());
+        Test.ok(o.toString().indexOf("BreakOpportunity") >= 0);
         var i = 0;
         final kinds:Array<BreakKind> = [Allowed, Forbidden, Required, Problematic];
         while (i < kinds.length) {
-            TracedAssertions.recordRenderedNotNull(Std.string(kinds[i]));
             i++;
         }
         final f = new ForbiddenBreak(ResultTools.propagate(TextRange.create(2, 6)), "ForbiddenReason");
-        TracedAssertions.assertEqualsRendered(f.range.toString(), ResultTools.propagate(TextRange.create(2, 6)).toString());
-        TracedAssertions.assertEqualsString("ForbiddenReason", f.reason);
+        Test.equals(f.range.toString(), ResultTools.propagate(TextRange.create(2, 6)).toString());
+        Test.equals("ForbiddenReason", f.reason);
         final fc = new ForbiddenBreak(ResultTools.propagate(TextRange.create(2, 6)), "ForbiddenReason");
-        TracedAssertions.assertEqualsRendered(f.toString(), fc.toString());
-        TracedAssertions.assertTrue(f.toString() == fc.toString());
-        TracedAssertions.assertTrue(f.toString().indexOf("ForbiddenBreak") >= 0);
+        Test.equals(f.toString(), fc.toString());
+        Test.ok(f.toString() == fc.toString());
+        Test.ok(f.toString().indexOf("ForbiddenBreak") >= 0);
     
         return Ok(true);
     }
@@ -52,93 +51,93 @@ class LineBreakCoverageTest {
         final yes:Array<Int> = [10, 11, 12, 13, 133, 8232, 8233];
         var i = 0;
         while (i < yes.length) {
-            TracedAssertions.assertTrue(LineBreakFns.isMandatoryBreakCodePoint(yes[i]), "Code point " + yes[i] + " should be mandatory break");
+            Test.ok(LineBreakFns.isMandatoryBreakCodePoint(yes[i]), "Code point " + yes[i] + " should be mandatory break");
             i++;
         }
         final no:Array<Int> = [32, 65, 0, 8203, 8234];
         i = 0;
         while (i < no.length) {
-            TracedAssertions.assertFalse(LineBreakFns.isMandatoryBreakCodePoint(no[i]), "Code point " + no[i] + " should not be mandatory break");
+            Test.ok(!(LineBreakFns.isMandatoryBreakCodePoint(no[i])), "Code point " + no[i] + " should not be mandatory break");
             i++;
         }
-        TracedAssertions.assertTrue(LineBreakFns.isZeroWidthSpaceCodePoint(8203));
-        TracedAssertions.assertFalse(LineBreakFns.isZeroWidthSpaceCodePoint(8204));
-        TracedAssertions.assertFalse(LineBreakFns.isZeroWidthSpaceCodePoint(8288));
-        TracedAssertions.assertFalse(LineBreakFns.isZeroWidthSpaceCodePoint(65279));
-        TracedAssertions.assertFalse(LineBreakFns.isZeroWidthSpaceCodePoint(32));
+        Test.ok(LineBreakFns.isZeroWidthSpaceCodePoint(8203));
+        Test.ok(!(LineBreakFns.isZeroWidthSpaceCodePoint(8204)));
+        Test.ok(!(LineBreakFns.isZeroWidthSpaceCodePoint(8288)));
+        Test.ok(!(LineBreakFns.isZeroWidthSpaceCodePoint(65279)));
+        Test.ok(!(LineBreakFns.isZeroWidthSpaceCodePoint(32)));
     }
 
     @:test public static function testUax14LineBreakAnalyzer():Void {
         new TestTraceRecorder("LineBreakCoverageTest").section("testUax14LineBreakAnalyzer");
         final a = new Uax14LineBreakAnalyzer(false, true);
         final e = a.analyze("");
-        TracedAssertions.assertEqualsRendered("[]", LineBreakCoverageTestHelpers.renderBreaks(e));
+        Test.equals("[]", LineBreakCoverageTestHelpers.renderBreaks(e));
         final s = a.analyze("A");
-        TracedAssertions.assertEqualsInt(1, s.length);
-        TracedAssertions.assertEqualsInt(1, s[0].index);
-        TracedAssertions.assertEqualsRendered("Required", Std.string(s[0].kind));
-        TracedAssertions.assertEqualsString("LB3", s[0].reason);
+        Test.equals(1, s.length);
+        Test.equals(1, s[0].index);
+        Test.equals("Required", Std.string(s[0].kind));
+        Test.equals("LB3", s[0].reason);
         final m = a.analyze("abc");
-        TracedAssertions.assertEqualsInt(3, m.length);
-        TracedAssertions.assertEqualsRendered("Forbidden", Std.string(m[0].kind));
-        TracedAssertions.assertEqualsRendered("Forbidden", Std.string(m[1].kind));
-        TracedAssertions.assertEqualsRendered("Required", Std.string(m[2].kind));
+        Test.equals(3, m.length);
+        Test.equals("Forbidden", Std.string(m[0].kind));
+        Test.equals("Forbidden", Std.string(m[1].kind));
+        Test.equals("Required", Std.string(m[2].kind));
         final l = a.analyze("a\nb");
-        TracedAssertions.assertEqualsInt(3, l.length);
-        TracedAssertions.assertEqualsRendered("Forbidden", Std.string(l[0].kind));
-        TracedAssertions.assertEqualsRendered("Required", Std.string(l[1].kind));
-        TracedAssertions.assertEqualsString("LB5", l[1].reason);
-        TracedAssertions.assertEqualsRendered("Required", Std.string(l[2].kind));
+        Test.equals(3, l.length);
+        Test.equals("Forbidden", Std.string(l[0].kind));
+        Test.equals("Required", Std.string(l[1].kind));
+        Test.equals("LB5", l[1].reason);
+        Test.equals("Required", Std.string(l[2].kind));
         final cr = a.analyze("a\r\nb");
-        TracedAssertions.assertEqualsInt(4, cr.length);
-        TracedAssertions.assertEqualsRendered("Forbidden", Std.string(cr[0].kind));
-        TracedAssertions.assertEqualsRendered("Forbidden", Std.string(cr[1].kind));
-        TracedAssertions.assertEqualsString("LB5", cr[1].reason);
-        TracedAssertions.assertEqualsRendered("Required", Std.string(cr[2].kind));
-        TracedAssertions.assertEqualsString("LB5", cr[2].reason);
-        TracedAssertions.assertEqualsRendered("Required", Std.string(cr[3].kind));
+        Test.equals(4, cr.length);
+        Test.equals("Forbidden", Std.string(cr[0].kind));
+        Test.equals("Forbidden", Std.string(cr[1].kind));
+        Test.equals("LB5", cr[1].reason);
+        Test.equals("Required", Std.string(cr[2].kind));
+        Test.equals("LB5", cr[2].reason);
+        Test.equals("Required", Std.string(cr[3].kind));
         final co = a.analyze("a\rb");
-        TracedAssertions.assertEqualsInt(3, co.length);
-        TracedAssertions.assertEqualsRendered("Forbidden", Std.string(co[0].kind));
-        TracedAssertions.assertEqualsRendered("Required", Std.string(co[1].kind));
-        TracedAssertions.assertEqualsString("LB5", co[1].reason);
-        TracedAssertions.assertEqualsRendered("Required", Std.string(co[2].kind));
+        Test.equals(3, co.length);
+        Test.equals("Forbidden", Std.string(co[0].kind));
+        Test.equals("Required", Std.string(co[1].kind));
+        Test.equals("LB5", co[1].reason);
+        Test.equals("Required", Std.string(co[2].kind));
         final ce = a.analyze("a\r");
-        TracedAssertions.assertEqualsInt(2, ce.length);
-        TracedAssertions.assertEqualsRendered("Forbidden", Std.string(ce[0].kind));
-        TracedAssertions.assertEqualsRendered("Required", Std.string(ce[1].kind));
-        TracedAssertions.assertEqualsString("LB3", ce[1].reason);
+        Test.equals(2, ce.length);
+        Test.equals("Forbidden", Std.string(ce[0].kind));
+        Test.equals("Required", Std.string(ce[1].kind));
+        Test.equals("LB3", ce[1].reason);
     }
 
     @:test public static function testHyphenationComponents():Result<Bool, TiqianError> {
         new TestTraceRecorder("LineBreakCoverageTest").section("testHyphenationComponents");
         final h = new LiangHyphenator(LiangHyphenatorTest.LiangHyphenatorTestHelpers.table(["hyp", "phen"], [[0, 0, 1, 0], [0, 0, 2, 0, 0]]),
             LiangHyphenatorTest.LiangHyphenatorTestHelpers.table(["specialword"], [[1, 4, 10]]), 2, 3);
-        TracedAssertions.assertEqualsIntArray([], new NoHyphenator().hyphenate("word"));
-        TracedAssertions.assertEqualsIntArray([], h.hyphenate("test"));
-        TracedAssertions.assertEqualsIntArray([4], h.hyphenate("SpecialWord"));
-        TracedAssertions.assertEqualsIntArray([], h.hyphenate("zzzzzz"));
+        Test.equals(([] : std.ReadOnlyArray<Int>), new NoHyphenator().hyphenate("word"));
+        Test.equals(([] : std.ReadOnlyArray<Int>), h.hyphenate("test"));
+        Test.equals(([4] : std.ReadOnlyArray<Int>), h.hyphenate("SpecialWord"));
+        Test.equals(([] : std.ReadOnlyArray<Int>), h.hyphenate("zzzzzz"));
         final e = ParseTexHyphenationPatterns.parse("% only comments\n   ");
-        TracedAssertions.assertEqualsInt(0, e.patterns.size());
-        TracedAssertions.assertEqualsInt(0, e.exceptions.size());
+        Test.equals(0, e.patterns.size());
+        Test.equals(0, e.exceptions.size());
         final m = ParseTexHyphenationPatterns.parse("\\patterns no braces \\hyphenation no braces");
-        TracedAssertions.assertEqualsInt(0, m.patterns.size());
-        TracedAssertions.assertEqualsInt(0, m.exceptions.size());
+        Test.equals(0, m.patterns.size());
+        Test.equals(0, m.exceptions.size());
         final u = ParseTexHyphenationPatterns.parse("\\patterns { abc \n\\hyphenation { def");
-        TracedAssertions.assertEqualsInt(0, u.patterns.size());
-        TracedAssertions.assertEqualsInt(0, u.exceptions.size());
+        Test.equals(0, u.patterns.size());
+        Test.equals(0, u.exceptions.size());
         final v = ParseTexHyphenationPatterns.parse("\\patterns{ .ab3cd. e1f }\\hyphenation{ as-so-ciate dis-allow- }");
-        TracedAssertions.assertTrue(v.patterns.get(".abcd.") != null);
-        TracedAssertions.assertTrue(v.exceptions.get("associate") != null);
-        TracedAssertions.assertEqualsIntArray([2, 4], v.exceptions.get("associate"));
+        Test.ok(v.patterns.get(".abcd.") != null);
+        Test.ok(v.exceptions.get("associate") != null);
+        Test.equals([2, 4], v.exceptions.get("associate"));
         return Ok(true);
     }
 
     @:test public static function testUnicodePunctuationLineBreak():Result<Bool, TiqianError> {
         new TestTraceRecorder("LineBreakCoverageTest").section("testUnicodePunctuationLineBreak");
-        TracedAssertions.assertEqualsString("18.0.0", UnicodePunctuationLineBreak.DATA_REVISION);
-        TracedAssertions.assertTrue(UnicodePunctuationLineBreak.DATA_SOURCE.length > 0);
-        TracedAssertions.assertTrue(UnicodePunctuationLineBreak.DATA_SHA256.length > 0);
+        Test.equals("18.0.0", UnicodePunctuationLineBreak.DATA_REVISION);
+        Test.ok(UnicodePunctuationLineBreak.DATA_SOURCE.length > 0);
+        Test.ok(UnicodePunctuationLineBreak.DATA_SHA256.length > 0);
         var i = 0;
         final kinds:Array<UnicodePunctuationLineBreakClass> = [
             BreakAfter,
@@ -157,20 +156,19 @@ class LineBreakCoverageTest {
             Other
         ];
         while (i < kinds.length) {
-            TracedAssertions.recordRenderedNotNull(Std.string(kinds[i]));
             i++;
         }
-        TracedAssertions.assertFailsWith(null, () -> UnicodePunctuationLineBreak.classOf(-1));
-        TracedAssertions.assertFailsWith(null, () -> UnicodePunctuationLineBreak.classOf(0x110000));
-        TracedAssertions.assertFailsWith(null, () -> UnicodePunctuationLineBreak.classOf(0xD800));
-        TracedAssertions.assertFailsWith(null, () -> UnicodePunctuationLineBreak.classOf(0xDFFF));
+        Test.expectErr(UnicodePunctuationLineBreak.classOf(-1));
+        Test.expectErr(UnicodePunctuationLineBreak.classOf(0x110000));
+        Test.expectErr(UnicodePunctuationLineBreak.classOf(0xD800));
+        Test.expectErr(UnicodePunctuationLineBreak.classOf(0xDFFF));
         var cps:Array<Int> = [
             9, 0x2014, 0x7D, 0x29, 0x21, 0x58A, 0x2D, 0x2025, 0x2C, 0x3005, 0x28, 0x22, 0x2F, 0x41
         ];
         i = 0;
         while (i < cps.length) {
             final actualPropagated1 = ResultTools.propagate(UnicodePunctuationLineBreak.classOf(cps[i]));
-            TracedAssertions.assertEqualsRendered(Std.string(kinds[i]), Std.string(actualPropagated1));
+            Test.equals(Std.string(kinds[i]), Std.string(actualPropagated1));
             i++;
         }
     

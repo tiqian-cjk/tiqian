@@ -12,6 +12,7 @@ import org.tiqian.layout.ParagraphLayoutEngine.ExplainableStubParagraphLayoutEng
 import org.tiqian.core.LayoutConstraints;
 import org.tiqian.core.TiqianError;
 import std.Result;
+import std.Test;
 class LineBreakRepairEngineTestSupport {
     public static function input(text:String, width:Float, ?spans:Array<LineBreakSpan>):Result<LayoutInput, TiqianError>
         return Ok(new LayoutInput(new TiqianTextContent(text, spans == null ? [] : spans), null, new ParagraphStyle(null, null, null, Ic.Zero),
@@ -75,9 +76,9 @@ class LineBreakRepairEngineTestSupport {
         final s = StringTools.lpad("", "s", 40) + "herstory";
         final r = ResultTools.propagate(LineBreakRepairEngineTestSupport.layout(p + s, 160, new LookaheadLineBreaker(), new TailHyphenator()));
         final x = LineBreakRepairEngineTestSupport.lineText(r, 0);
-        TracedAssertions.assertTrue(x.length > 7, "first line should carry part of the opaque letter blob: " + x);
-        TracedAssertions.assertTrue(LineBreakRepairEngineTestSupport.noHyphen(r));
-        TracedAssertions.assertTrue(!LineBreakRepairEngineTestSupport.hasText(r, s));
+        Test.ok(x.length > 7, "first line should carry part of the opaque letter blob: " + x);
+        Test.ok(LineBreakRepairEngineTestSupport.noHyphen(r));
+        Test.ok(!LineBreakRepairEngineTestSupport.hasText(r, s));
     
         return Ok(true);
     }
@@ -87,9 +88,9 @@ class LineBreakRepairEngineTestSupport {
         final s = StringTools.lpad("", "s", 40) + "herstory";
         final r = ResultTools.propagate(LineBreakRepairEngineTestSupport.layout(p + s, 800, new LookaheadLineBreaker(), new TailHyphenator()));
         final x = LineBreakRepairEngineTestSupport.lineText(r, 0);
-        TracedAssertions.assertTrue(x.length > 7, "first line should carry part of the long opaque token instead of stretching only '" + p + "': " + x);
-        TracedAssertions.assertTrue(!LineBreakRepairEngineTestSupport.hasText(r, s));
-        TracedAssertions.assertTrue(LineBreakRepairEngineTestSupport.noHyphen(r));
+        Test.ok(x.length > 7, "first line should carry part of the long opaque token instead of stretching only '" + p + "': " + x);
+        Test.ok(!LineBreakRepairEngineTestSupport.hasText(r, s));
+        Test.ok(LineBreakRepairEngineTestSupport.noHyphen(r));
     
         return Ok(true);
     }
@@ -99,8 +100,8 @@ class LineBreakRepairEngineTestSupport {
         final s = StringTools.lpad("", "s", 40) + "herstory";
         final r = ResultTools.propagate(LineBreakRepairEngineTestSupport.layout(p + s, 160, new LookaheadLineBreaker(), new NoHyphenator()));
         final x = LineBreakRepairEngineTestSupport.lineText(r, 0);
-        TracedAssertions.assertTrue(x.length > 7, "first line should carry part of the non-lexical letter run: " + x);
-        TracedAssertions.assertTrue(LineBreakRepairEngineTestSupport.noHyphen(r));
+        Test.ok(x.length > 7, "first line should carry part of the non-lexical letter run: " + x);
+        Test.ok(LineBreakRepairEngineTestSupport.noHyphen(r));
     
         return Ok(true);
     }
@@ -109,9 +110,9 @@ class LineBreakRepairEngineTestSupport {
         final p = "为什么历史是 ", s = StringTools.lpad("", "s", 40) + "herstory";
         final r = ResultTools.propagate(LineBreakRepairEngineTestSupport.layout(p + s, w, new LookaheadLineBreaker(), new NoHyphenator()));
         var x = LineBreakRepairEngineTestSupport.lineText(r, 0);
-        TracedAssertions.assertTrue(x.length > 7, "first line should carry part of the long opaque token instead of stretching only '" + p + "': " + x);
-        TracedAssertions.assertTrue(LineBreakRepairEngineTestSupport.noHyphen(r));
-        TracedAssertions.assertTrue(!LineBreakRepairEngineTestSupport.hasText(r, s));
+        Test.ok(x.length > 7, "first line should carry part of the long opaque token instead of stretching only '" + p + "': " + x);
+        Test.ok(LineBreakRepairEngineTestSupport.noHyphen(r));
+        Test.ok(!LineBreakRepairEngineTestSupport.hasText(r, s));
     
         return Ok(true);
     }

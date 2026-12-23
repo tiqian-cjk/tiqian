@@ -6,7 +6,7 @@ import org.tiqian.font.FontRoleContext;
 import org.tiqian.layout.QuotePairAnalyzer.QuotePair;
 import org.tiqian.layout.QuotePairAnalyzer.QuoteType;
 import org.tiqian.test.trace.TestTraceRecorder;
-import org.tiqian.test.trace.TracedAssertions;
+import std.Test;
 
 import org.tiqian.core.TiqianError;
 import std.Result;
@@ -14,23 +14,27 @@ class QuotePairAnalyzerTest {
     @:test public static function matchesDoubleQuotePair():Result<Bool, TiqianError> {
         QuotePairAnalyzerTestSupport.rec("matchesDoubleQuotePair");
         var p = ResultTools.propagate(QuotePairAnalyzerTestSupport.a().analyze("\u4ED6\u8BF4\u201C\u4F60\u597D\u201D"));
-        TracedAssertions.assertEquals(1, p.length);
-        TracedAssertions.assertEqualsQuotePair(new QuotePair(2, 5, QuoteType.Double), p[0]);
+        Test.equals(1, p.length);
+        Test.equals((new QuotePair(2, 5, QuoteType.Double)).openIndex, (p[0]).openIndex);
+        Test.equals((new QuotePair(2, 5, QuoteType.Double)).closeIndex, (p[0]).closeIndex);
+        Test.equals((new QuotePair(2, 5, QuoteType.Double)).quoteType, (p[0]).quoteType);
             return Ok(true);
     }
 
     @:test public static function matchesSingleQuotePair():Result<Bool, TiqianError> {
         QuotePairAnalyzerTestSupport.rec("matchesSingleQuotePair");
         var p = ResultTools.propagate(QuotePairAnalyzerTestSupport.a().analyze("\u4ED6\u8BF4\u2018\u4F60\u597D\u2019"));
-        TracedAssertions.assertEquals(1, p.length);
-        TracedAssertions.assertEqualsQuotePair(new QuotePair(2, 5, QuoteType.Single), p[0]);
+        Test.equals(1, p.length);
+        Test.equals((new QuotePair(2, 5, QuoteType.Single)).openIndex, (p[0]).openIndex);
+        Test.equals((new QuotePair(2, 5, QuoteType.Single)).closeIndex, (p[0]).closeIndex);
+        Test.equals((new QuotePair(2, 5, QuoteType.Single)).quoteType, (p[0]).quoteType);
             return Ok(true);
     }
 
     @:test public static function matchesNestedQuotePairs():Result<Bool, TiqianError> {
         QuotePairAnalyzerTestSupport.rec("matchesNestedQuotePairs");
         var p = ResultTools.propagate(QuotePairAnalyzerTestSupport.a().analyze("\u4ED6\u8BF4\uFF1A\u201C\u5979\u8BF4\u2018\u4F60\u597D\u2019\u3002\u201D"));
-        TracedAssertions.assertEquals(2, p.length);
+        Test.equals(2, p.length);
         var has6 = false;
         var has3 = false;
         var i = 0;
@@ -41,21 +45,32 @@ class QuotePairAnalyzerTest {
                 has3 = true;
             i++;
         }
-        TracedAssertions.assertTrue(has6);
-        TracedAssertions.assertTrue(has3);
+        Test.ok(has6);
+        Test.ok(has3);
             return Ok(true);
     }
 
     @:test public static function unmatchedQuotesProduceNoPairs():Result<Bool, TiqianError> {
         QuotePairAnalyzerTestSupport.rec("unmatchedQuotesProduceNoPairs");
-        TracedAssertions.assertEquals(0, ResultTools.propagate(QuotePairAnalyzerTestSupport.a().analyze("it\u2019s")).length);
+        Test.equals(0, ResultTools.propagate(QuotePairAnalyzerTestSupport.a().analyze("it\u2019s")).length);
             return Ok(true);
     }
 
     @:test public static function contractionApostropheDoesNotCloseOuterSingleQuote():Result<Bool, TiqianError> {
         QuotePairAnalyzerTestSupport.rec("contractionApostropheDoesNotCloseOuterSingleQuote");
         var t = "\u2018that\u2019s\u2019";
-        TracedAssertions.assertEqualsQuotePairArray([new QuotePair(0, 7, QuoteType.Single)], ResultTools.propagate(QuotePairAnalyzerTestSupport.a().analyze(t)));
+        {
+            final _exp = [new QuotePair(0, 7, QuoteType.Single)];
+            final _act = ResultTools.propagate(QuotePairAnalyzerTestSupport.a().analyze(t));
+            Test.equals(_exp.length, _act.length);
+            var _i = 0;
+            while (_i < _exp.length) {
+                Test.equals(_exp[_i].openIndex, _act[_i].openIndex);
+                Test.equals(_exp[_i].closeIndex, _act[_i].closeIndex);
+                Test.equals(_exp[_i].quoteType, _act[_i].quoteType);
+                _i += 1;
+            }
+        };
             return Ok(true);
     }
 
@@ -64,10 +79,10 @@ class QuotePairAnalyzerTest {
         var t = "\u4E2D\u2018that\u2019s\u2019\u4E2D";
         var r = ResultTools.propagate(QuotePairAnalyzerTestSupport.a().classifyPairs(t, ResultTools.propagate(QuotePairAnalyzerTestSupport.a().analyze(t))));
         var c = new CjkFontRoleClassifier();
-        TracedAssertions.assertEqualsFontRole(FontRole.CjkPunctuation, r.get(1));
-        TracedAssertions.assertEqualsFontRole(FontRole.CjkPunctuation, r.get(std.UString.count(t) - 2));
-        TracedAssertions.assertEqualsFontRole(FontRole.WesternText, r.get(6));
-        TracedAssertions.assertEqualsFontRole(FontRole.WesternText, c.classify(t, ResultTools.propagate(TextRange.create(6, 7))));
+        Test.equals(FontRole.CjkPunctuation, r.get(1));
+        Test.equals(FontRole.CjkPunctuation, r.get(std.UString.count(t) - 2));
+        Test.equals(FontRole.WesternText, r.get(6));
+        Test.equals(FontRole.WesternText, c.classify(t, ResultTools.propagate(TextRange.create(6, 7))));
     
         return Ok(true);
     }
@@ -87,7 +102,7 @@ class QuotePairAnalyzerTest {
         while (i < words.length) {
             var w = words[i];
             var d = ResultTools.propagate(QuotePairAnalyzerTestSupport.a().classifyQuoteRoles(w, []));
-            TracedAssertions.assertTrue(ResultTools.propagate(QuotePairAnalyzerTestSupport.a().analyze(w)).length == 0, w);
+            Test.ok(ResultTools.propagate(QuotePairAnalyzerTestSupport.a().analyze(w)).length == 0, w);
             var allLatin = true;
             var j = 0;
             while (j < d.length) {
@@ -95,7 +110,7 @@ class QuotePairAnalyzerTest {
                     allLatin = false;
                 j++;
             }
-            TracedAssertions.assertTrue(allLatin, w + ": " + QuotePairAnalyzerTestSupport.renderDecisions(d));
+            Test.ok(allLatin, w + ": " + QuotePairAnalyzerTestSupport.renderDecisions(d));
             var allSource = true;
             j = 0;
             while (j < d.length) {
@@ -103,9 +118,20 @@ class QuotePairAnalyzerTest {
                     allSource = false;
                 j++;
             }
-            TracedAssertions.assertTrue(allSource, w + ": " + QuotePairAnalyzerTestSupport.renderDecisions(d));
+            Test.ok(allSource, w + ": " + QuotePairAnalyzerTestSupport.renderDecisions(d));
             var q = "\u2018" + w + "\u2019";
-            TracedAssertions.assertEqualsQuotePairArray([new QuotePair(0, q.length - 1, QuoteType.Single)], ResultTools.propagate(QuotePairAnalyzerTestSupport.a().analyze(q)), q);
+            {
+                final _exp = [new QuotePair(0, q.length - 1, QuoteType.Single)];
+                final _act = ResultTools.propagate(QuotePairAnalyzerTestSupport.a().analyze(q));
+                Test.equals(_exp.length, _act.length, q);
+                var _i = 0;
+                while (_i < _exp.length) {
+                    Test.equals(_exp[_i].openIndex, _act[_i].openIndex, q);
+                    Test.equals(_exp[_i].closeIndex, _act[_i].closeIndex, q);
+                    Test.equals(_exp[_i].quoteType, _act[_i].quoteType, q);
+                    _i += 1;
+                }
+            };
             var curly = 0;
             var k = 0;
             while (k < q.length) {
@@ -120,7 +146,7 @@ class QuotePairAnalyzerTest {
                 exp += "L";
                 m++;
             }
-            TracedAssertions.assertEqualsString(exp, QuotePairAnalyzerTestSupport.sig(q, ResultTools.propagate(QuotePairAnalyzerTestSupport.a().classifyPairs(q, ResultTools.propagate(QuotePairAnalyzerTestSupport.a().analyze(q))))), q);
+            Test.equals(exp, QuotePairAnalyzerTestSupport.sig(q, ResultTools.propagate(QuotePairAnalyzerTestSupport.a().classifyPairs(q, ResultTools.propagate(QuotePairAnalyzerTestSupport.a().analyze(q))))), q);
             i++;
         }
             return Ok(true);
@@ -141,7 +167,7 @@ class QuotePairAnalyzerTest {
 
     @:test public static function mismatchedNestingLeavesQuotesUnmatched():Result<Bool, TiqianError> {
         QuotePairAnalyzerTestSupport.rec("mismatchedNestingLeavesQuotesUnmatched");
-        TracedAssertions.assertEquals(0, ResultTools.propagate(QuotePairAnalyzerTestSupport.a().analyze("\u201Chello\u2019")).length);
+        Test.equals(0, ResultTools.propagate(QuotePairAnalyzerTestSupport.a().analyze("\u201Chello\u2019")).length);
             return Ok(true);
     }
 
@@ -185,9 +211,9 @@ class QuotePairAnalyzerTest {
             indexes.push(d[j].index);
             j++;
         }
-        TracedAssertions.assertEqualsIntArray([3, 5, 8, 10], indexes);
-        TracedAssertions.assertTrue(d.length == 4, QuotePairAnalyzerTestSupport.renderDecisions(d));
-        TracedAssertions.assertTrue(d[0].source == "DelimitedWesternQuotationRun", QuotePairAnalyzerTestSupport.renderDecisions(d));
+        Test.equals([3, 5, 8, 10], indexes);
+        Test.ok(d.length == 4, QuotePairAnalyzerTestSupport.renderDecisions(d));
+        Test.ok(d[0].source == "DelimitedWesternQuotationRun", QuotePairAnalyzerTestSupport.renderDecisions(d));
             return Ok(true);
     }
 
@@ -224,7 +250,7 @@ class QuotePairAnalyzerTest {
                     filtered.push(fd[fi]);
                 fi++;
             }
-            TracedAssertions.assertEquals(2, filtered.length, tt);
+            Test.equals(2, filtered.length, tt);
             var allSrc = true;
             var si = 0;
             while (si < filtered.length) {
@@ -232,7 +258,7 @@ class QuotePairAnalyzerTest {
                     allSrc = false;
                 si++;
             }
-            TracedAssertions.assertTrue(allSrc, tt + ": " + QuotePairAnalyzerTestSupport.renderDecisions(filtered));
+            Test.ok(allSrc, tt + ": " + QuotePairAnalyzerTestSupport.renderDecisions(filtered));
             ti++;
         }
             return Ok(true);
@@ -241,9 +267,9 @@ class QuotePairAnalyzerTest {
     @:test public static function mixedChineseQuestionAtParagraphStartUsesParagraphLanguage():Result<Bool, TiqianError> {
         QuotePairAnalyzerTestSupport.rec("mixedChineseQuestionAtParagraphStartUsesParagraphLanguage");
         var d = ResultTools.propagate(QuotePairAnalyzerTestSupport.decisions("\u201CJson\u662F\u8C01\uFF1F\u201D"));
-        TracedAssertions.assertEqualsIntArray([0, 8], [d[0].index, d[1].index]);
-        TracedAssertions.assertTrue(d[0].role == FontRole.CjkPunctuation, QuotePairAnalyzerTestSupport.renderDecisions(d));
-        TracedAssertions.assertTrue(d[0].source == "ParagraphLanguageQuoteContext", QuotePairAnalyzerTestSupport.renderDecisions(d));
+        Test.equals([0, 8], [d[0].index, d[1].index]);
+        Test.ok(d[0].role == FontRole.CjkPunctuation, QuotePairAnalyzerTestSupport.renderDecisions(d));
+        Test.ok(d[0].source == "ParagraphLanguageQuoteContext", QuotePairAnalyzerTestSupport.renderDecisions(d));
             return Ok(true);
     }
 
@@ -251,8 +277,8 @@ class QuotePairAnalyzerTest {
         QuotePairAnalyzerTestSupport.rec("explicitEnglishParagraphLanguageWinsForMixedQuotation");
         var t = "\u201CJson\u662F\u8C01\uFF1F\u201D";
         var d = ResultTools.propagate(QuotePairAnalyzerTestSupport.a().classifyQuoteRoles(t, ResultTools.propagate(QuotePairAnalyzerTestSupport.a().analyze(t)), new FontRoleContext("en")));
-        TracedAssertions.assertTrue(d[0].role == FontRole.WesternText, QuotePairAnalyzerTestSupport.renderDecisions(d));
-        TracedAssertions.assertTrue(d[0].source == "ParagraphLanguageQuoteContext", QuotePairAnalyzerTestSupport.renderDecisions(d));
+        Test.ok(d[0].role == FontRole.WesternText, QuotePairAnalyzerTestSupport.renderDecisions(d));
+        Test.ok(d[0].source == "ParagraphLanguageQuoteContext", QuotePairAnalyzerTestSupport.renderDecisions(d));
             return Ok(true);
     }
 
@@ -260,11 +286,11 @@ class QuotePairAnalyzerTest {
         QuotePairAnalyzerTestSupport.rec("commonDigitsDoNotChooseTheQuoteRole");
         var t = "\u201C2024\u201D";
         var d = ResultTools.propagate(QuotePairAnalyzerTestSupport.decisions(t));
-        TracedAssertions.assertTrue(d[0].role == FontRole.CjkPunctuation, QuotePairAnalyzerTestSupport.renderDecisions(d));
-        TracedAssertions.assertTrue(d[0].source == "ParagraphLanguageQuoteContext", QuotePairAnalyzerTestSupport.renderDecisions(d));
+        Test.ok(d[0].role == FontRole.CjkPunctuation, QuotePairAnalyzerTestSupport.renderDecisions(d));
+        Test.ok(d[0].source == "ParagraphLanguageQuoteContext", QuotePairAnalyzerTestSupport.renderDecisions(d));
         var e = ResultTools.propagate(QuotePairAnalyzerTestSupport.a().classifyQuoteRoles(t, ResultTools.propagate(QuotePairAnalyzerTestSupport.a().analyze(t)), new FontRoleContext("en")));
-        TracedAssertions.assertTrue(e[0].role == FontRole.WesternText, QuotePairAnalyzerTestSupport.renderDecisions(e));
-        TracedAssertions.assertTrue(e[0].source == "ParagraphLanguageQuoteContext", QuotePairAnalyzerTestSupport.renderDecisions(e));
+        Test.ok(e[0].role == FontRole.WesternText, QuotePairAnalyzerTestSupport.renderDecisions(e));
+        Test.ok(e[0].source == "ParagraphLanguageQuoteContext", QuotePairAnalyzerTestSupport.renderDecisions(e));
             return Ok(true);
     }
 
@@ -293,9 +319,9 @@ class QuotePairAnalyzerTest {
                 roleLast = d[i].role;
             i++;
         }
-        TracedAssertions.assertEqualsFontRole(FontRole.CjkPunctuation, role2);
-        TracedAssertions.assertEqualsFontRole(FontRole.CjkPunctuation, roleLast);
-        TracedAssertions.assertEqualsString("PairedPunctuationContentScriptContext", src2);
+        Test.equals(FontRole.CjkPunctuation, role2);
+        Test.equals(FontRole.CjkPunctuation, roleLast);
+        Test.equals("PairedPunctuationContentScriptContext", src2);
             return Ok(true);
     }
 
@@ -360,8 +386,8 @@ class QuotePairAnalyzerTest {
         var i = 0;
         while (i < xs.length) {
             var d = ResultTools.propagate(QuotePairAnalyzerTestSupport.decisions(xs[i]));
-            TracedAssertions.assertTrue(d.length > 0, xs[i]);
-            TracedAssertions.assertTrue(d[0].source.length > 0, xs[i] + ": " + QuotePairAnalyzerTestSupport.renderDecisions(d));
+            Test.ok(d.length > 0, xs[i]);
+            Test.ok(d[0].source.length > 0, xs[i] + ": " + QuotePairAnalyzerTestSupport.renderDecisions(d));
             i++;
         }
             return Ok(true);

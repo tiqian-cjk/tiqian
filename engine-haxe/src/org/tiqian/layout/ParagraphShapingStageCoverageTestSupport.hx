@@ -15,7 +15,6 @@ import org.tiqian.linebreak.Hyphenator;
 import org.tiqian.font.FontRole;
 import org.tiqian.test.trace.TestTraceRecorder;
 import org.tiqian.test.trace.TestTraceRender;
-import org.tiqian.test.trace.TracedAssertions;
 import std.SortedMap;
 import std.SortedSet;
 import org.tiqian.font.FontPolicy.FontCandidate;
@@ -282,7 +281,6 @@ class ParagraphShapingStageCoverageTestSupport {
 
     public static function layout(e:ExplainableStubParagraphLayoutEngine, text:String, width:Float):Result<Bool, TiqianError> {
         var res = ResultTools.propagate(e.layout(new LayoutInput(new TiqianTextContent(text), null, null, ResultTools.propagate(LayoutConstraints.create(width)))));
-        TracedAssertions.recordRenderedNotNull(TestTraceRender.cap(res == null ? "null" : Std.string(res)));
     
         return Ok(true);
     }

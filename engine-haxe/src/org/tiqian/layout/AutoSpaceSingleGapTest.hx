@@ -1,7 +1,7 @@
 package org.tiqian.layout;
 import org.tiqian.core.*;
 import org.tiqian.test.trace.TestTraceRecorder;
-import org.tiqian.test.trace.TracedAssertions;
+import std.Test;
 
 import org.tiqian.core.TextRange;
 import org.tiqian.core.TiqianError;
@@ -13,7 +13,7 @@ class AutoSpaceSingleGapTest {
         final r = ResultTools.propagate(AutoSpaceSingleGapTestSupport.layout("正文1后文", [
             new TextSpan(ResultTools.propagate(TextRange.create(2, 3)), new TextStyle(null, null, null, null, null, null, InlineAttachment.Previous))
         ]));
-        TracedAssertions.assertTrue(r.debug.autoSpaceDecisions.length == 0, AutoSpaceSingleGapTestSupport.renderAutoSpaceDecisions(r.debug.autoSpaceDecisions));
+        Test.ok(r.debug.autoSpaceDecisions.length == 0, AutoSpaceSingleGapTestSupport.renderAutoSpaceDecisions(r.debug.autoSpaceDecisions));
     
         return Ok(true);
     }
@@ -25,9 +25,9 @@ class AutoSpaceSingleGapTest {
             new TextSpan(ResultTools.propagate(TextRange.create(2, 3)), new TextStyle(null, null, null, null, null, null, InlineAttachment.Previous))
         ]));
         final d = r.debug.autoSpaceDecisions[0];
-        TracedAssertions.assertEqualsString("trailing", d.side);
-        TracedAssertions.assertEqualsString("InlineAttachment.Previous", d.boundaryRole);
-        TracedAssertions.assertEqualsString("AttachedInlineVirtualAutoSpace:east-asian-spacing-W-N", d.reason);
+        Test.equals("trailing", d.side);
+        Test.equals("InlineAttachment.Previous", d.boundaryRole);
+        Test.equals("AttachedInlineVirtualAutoSpace:east-asian-spacing-W-N", d.reason);
     
         return Ok(true);
     }
@@ -38,7 +38,7 @@ class AutoSpaceSingleGapTest {
         final r = ResultTools.propagate(AutoSpaceSingleGapTestSupport.layout("正文1", [
             new TextSpan(ResultTools.propagate(TextRange.create(2, 3)), new TextStyle(null, null, null, null, null, null, InlineAttachment.Previous))
         ]));
-        TracedAssertions.assertTrue(r.debug.autoSpaceDecisions.length == 0, AutoSpaceSingleGapTestSupport.renderAutoSpaceDecisions(r.debug.autoSpaceDecisions));
+        Test.ok(r.debug.autoSpaceDecisions.length == 0, AutoSpaceSingleGapTestSupport.renderAutoSpaceDecisions(r.debug.autoSpaceDecisions));
     
         return Ok(true);
     }
@@ -48,13 +48,13 @@ class AutoSpaceSingleGapTest {
         t.section("oneTypedSpaceBecomesOneAutospaceGap");
         final r = ResultTools.propagate(AutoSpaceSingleGapTestSupport.layout("中文 CJK 段落", []));
         final s = AutoSpaceSingleGapTestSupport.clustersWithText(r, " ");
-        TracedAssertions.assertEqualsInt(2, s.length);
+        Test.equals(2, s.length);
         var all = true;
         for (i in 0...s.length)
             if (s[i].advance != 2.0)
                 all = false;
-        TracedAssertions.assertTrue(all);
-        TracedAssertions.assertEqualsFloat(48, AutoSpaceSingleGapTestSupport.clustersWithText(r, "CJK")[0].advance);
+        Test.ok(all);
+        Test.equals(48.0, AutoSpaceSingleGapTestSupport.clustersWithText(r, "CJK")[0].advance);
     
         return Ok(true);
     }
@@ -63,8 +63,8 @@ class AutoSpaceSingleGapTest {
         final t = new TestTraceRecorder("AutoSpaceSingleGapTest");
         t.section("twoTypedSpacesAtBoundaryStillCollapseToOneGap");
         final r = ResultTools.propagate(AutoSpaceSingleGapTestSupport.layout("中文  CJK 段落", []));
-        TracedAssertions.assertEqualsFloat(2, AutoSpaceSingleGapTestSupport.clustersWithText(r, "  ")[0].advance);
-        TracedAssertions.assertEqualsFloat(2, AutoSpaceSingleGapTestSupport.clustersWithText(r, " ")[0].advance);
+        Test.equals(2.0, AutoSpaceSingleGapTestSupport.clustersWithText(r, "  ")[0].advance);
+        Test.equals(2.0, AutoSpaceSingleGapTestSupport.clustersWithText(r, " ")[0].advance);
     
         return Ok(true);
     }
@@ -73,8 +73,8 @@ class AutoSpaceSingleGapTest {
         final t = new TestTraceRecorder("AutoSpaceSingleGapTest");
         t.section("threeTypedSpacesStillOneGap");
         final r = ResultTools.propagate(AutoSpaceSingleGapTestSupport.layout("中文   CJK段落", []));
-        TracedAssertions.assertEqualsFloat(2, AutoSpaceSingleGapTestSupport.clustersWithText(r, "   ")[0].advance);
-        TracedAssertions.assertEqualsFloat(50, AutoSpaceSingleGapTestSupport.clustersWithText(r, "CJK")[0].advance);
+        Test.equals(2.0, AutoSpaceSingleGapTestSupport.clustersWithText(r, "   ")[0].advance);
+        Test.equals(50.0, AutoSpaceSingleGapTestSupport.clustersWithText(r, "CJK")[0].advance);
     
         return Ok(true);
     }
@@ -83,8 +83,8 @@ class AutoSpaceSingleGapTest {
         final t = new TestTraceRecorder("AutoSpaceSingleGapTest");
         t.section("zeroSpacesGetInsertedGaps");
         final r = ResultTools.propagate(AutoSpaceSingleGapTestSupport.layout("中文CJK段落", []));
-        TracedAssertions.assertEqualsFloat(52, AutoSpaceSingleGapTestSupport.clustersWithText(r, "CJK")[0].advance);
-        TracedAssertions.assertEqualsInt(2, r.debug.autoSpaceDecisions.length);
+        Test.equals(52.0, AutoSpaceSingleGapTestSupport.clustersWithText(r, "CJK")[0].advance);
+        Test.equals(2, r.debug.autoSpaceDecisions.length);
         var modes = true;
         var reductions = true;
         var reasons = true;
@@ -97,9 +97,9 @@ class AutoSpaceSingleGapTest {
             if (x.reason.indexOf("TextAutoSpaceInsert") != 0)
                 reasons = false;
         }
-        TracedAssertions.assertTrue(modes);
-        TracedAssertions.assertTrue(reductions);
-        TracedAssertions.assertTrue(reasons);
+        Test.ok(modes);
+        Test.ok(reductions);
+        Test.ok(reasons);
     
         return Ok(true);
     }
@@ -111,8 +111,8 @@ class AutoSpaceSingleGapTest {
             final sample = ["α", "я", "ա"][si];
             final r = ResultTools.propagate(AutoSpaceSingleGapTestSupport.layout("中" + sample + "文", []));
             final n = AutoSpaceSingleGapTestSupport.clustersWithText(r, sample)[0];
-            TracedAssertions.assertEqualsFloat(20, n.advance, "sample=" + sample);
-            TracedAssertions.assertEqualsInt(2, r.debug.autoSpaceDecisions.length, "sample=" + sample);
+            Test.equals(20.0, n.advance, "sample=" + sample);
+            Test.equals(2, r.debug.autoSpaceDecisions.length, "sample=" + sample);
             var all = false;
             if (r.debug.autoSpaceDecisions.length > 0) {
                 all = true;
@@ -120,12 +120,12 @@ class AutoSpaceSingleGapTest {
                     if (!AutoSpaceSingleGapTestSupport.sameRange(r.debug.autoSpaceDecisions[i].clusterRange, n.range))
                         all = false;
             }
-            TracedAssertions.assertTrue(all, "sample=" + sample);
+            Test.ok(all, "sample=" + sample);
             var rr = true;
             for (i in 0...r.debug.autoSpaceDecisions.length)
                 if (r.debug.autoSpaceDecisions[i].reason != "TextAutoSpaceInsert:east-asian-spacing-W-N")
                     rr = false;
-            TracedAssertions.assertTrue(rr, "sample=" + sample);
+            Test.ok(rr, "sample=" + sample);
         }
     
         return Ok(true);
@@ -135,12 +135,12 @@ class AutoSpaceSingleGapTest {
         final t = new TestTraceRecorder("AutoSpaceSingleGapTest");
         t.section("conditionalPunctuationFollowsChineseLanguageResolution");
         final r = ResultTools.propagate(AutoSpaceSingleGapTestSupport.layout("中%文", []));
-        TracedAssertions.assertEqualsInt(2, r.debug.autoSpaceDecisions.length);
+        Test.equals(2, r.debug.autoSpaceDecisions.length);
         var ok = true;
         for (i in 0...r.debug.autoSpaceDecisions.length)
             if (r.debug.autoSpaceDecisions[i].boundaryRole != "EastAsianSpacing.Wide")
                 ok = false;
-        TracedAssertions.assertTrue(ok);
+        Test.ok(ok);
     
         return Ok(true);
     }
@@ -148,7 +148,7 @@ class AutoSpaceSingleGapTest {
     @:test public static function autospaceDoesNotFireBetweenLatinAndCjkPunctuation():Result<Bool, TiqianError> {
         final t = new TestTraceRecorder("AutoSpaceSingleGapTest");
         t.section("autospaceDoesNotFireBetweenLatinAndCjkPunctuation");
-        TracedAssertions.assertEqualsInt(0, ResultTools.propagate(AutoSpaceSingleGapTestSupport.layout("Tiqian ）说明", [])).debug.autoSpaceDecisions.length);
+        Test.equals(0, ResultTools.propagate(AutoSpaceSingleGapTestSupport.layout("Tiqian ）说明", [])).debug.autoSpaceDecisions.length);
     
         return Ok(true);
     }
@@ -163,8 +163,7 @@ class AutoSpaceSingleGapTest {
             if (AutoSpaceSingleGapTestSupport.sameRange(r.debug.autoSpaceDecisions[i].clusterRange, c.range)
                 && r.debug.autoSpaceDecisions[i].side == "leading")
                 saw = true;
-        TracedAssertions.assertTrue(!saw,
-            "slash-led Latin technical run must not receive leading autospace: " +
+        Test.ok(!saw, "slash-led Latin technical run must not receive leading autospace: " +
             AutoSpaceSingleGapTestSupport.renderAutoSpaceDecisions(r.debug.autoSpaceDecisions));
     
         return Ok(true);
@@ -174,7 +173,7 @@ class AutoSpaceSingleGapTest {
         final t = new TestTraceRecorder("AutoSpaceSingleGapTest");
         t.section("autospaceStillFiresBetweenLatinAndCjkTextEvenWithPunctuationNearby");
         final r = ResultTools.propagate(AutoSpaceSingleGapTestSupport.layout("中文 shaping 之后", []));
-        TracedAssertions.assertEqualsInt(2, r.debug.autoSpaceDecisions.length);
+        Test.equals(2, r.debug.autoSpaceDecisions.length);
         var role = true;
         var side = true;
         for (i in 0...r.debug.autoSpaceDecisions.length) {
@@ -183,8 +182,8 @@ class AutoSpaceSingleGapTest {
             if (r.debug.autoSpaceDecisions[i].side != "gap")
                 side = false;
         }
-        TracedAssertions.assertTrue(role);
-        TracedAssertions.assertTrue(side);
+        Test.ok(role);
+        Test.ok(side);
     
         return Ok(true);
     }
@@ -199,13 +198,12 @@ class AutoSpaceSingleGapTest {
         for (i in 0...r.debug.autoSpaceDecisions.length)
             if (!AutoSpaceSingleGapTestSupport.sameRange(r.debug.autoSpaceDecisions[i].clusterRange, a))
                 all = false;
-        TracedAssertions.assertTrue(r.debug.autoSpaceDecisions.length > 0 && all,
-            "only the letter fires: " + AutoSpaceSingleGapTestSupport.renderAutoSpaceDecisions(r.debug.autoSpaceDecisions));
+        Test.ok(r.debug.autoSpaceDecisions.length > 0 && all, "only the letter fires: " + AutoSpaceSingleGapTestSupport.renderAutoSpaceDecisions(r.debug.autoSpaceDecisions));
         var saw = false;
         for (i in 0...r.debug.autoSpaceDecisions.length)
             if (AutoSpaceSingleGapTestSupport.sameRange(r.debug.autoSpaceDecisions[i].clusterRange, n))
                 saw = true;
-        TracedAssertions.assertTrue(!saw, "digit boundary must not fire when cjkDigit disabled");
+        Test.ok(!saw, "digit boundary must not fire when cjkDigit disabled");
     
         return Ok(true);
     }

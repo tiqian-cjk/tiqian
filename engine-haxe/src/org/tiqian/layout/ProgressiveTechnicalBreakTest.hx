@@ -3,7 +3,7 @@ import org.tiqian.core.TextRange;
 import org.tiqian.layout.ProgressiveBreakDecisions.ProgressiveBreakOpportunity;
 import org.tiqian.layout.ProgressiveBreakDecisions.ProgressiveBreakTier;
 import org.tiqian.test.trace.TestTraceRecorder;
-import org.tiqian.test.trace.TracedAssertions;
+import std.Test;
 
 import org.tiqian.core.TiqianError;
 import std.Result;
@@ -25,7 +25,7 @@ class ProgressiveTechnicalBreakTest {
             new ProgressiveBreakOpportunity(ProgressiveBreakTier.Structural, span),
             new ProgressiveBreakOpportunity(ProgressiveBreakTier.Syllable, span)
         ]);
-        TracedAssertions.assertEqualsInt(4, ProgressiveBreakDecisions.decideProgressiveBreak(0, 5, o, c, 84, null, 8));
+        Test.equals(4, ProgressiveBreakDecisions.decideProgressiveBreak(0, 5, o, c, 84, null, 8));
     
         return Ok(true);
     }
@@ -42,8 +42,8 @@ class ProgressiveTechnicalBreakTest {
             new ProgressiveBreakOpportunity(ProgressiveBreakTier.Emergency, span),
             new ProgressiveBreakOpportunity(ProgressiveBreakTier.Emergency, span)
         ]);
-        TracedAssertions.assertFalse(ProgressiveBreakDecisions.progressiveCandidateAllowed(0, 4, 3, o, c, 90, null, 8));
-        TracedAssertions.assertTrue(ProgressiveBreakDecisions.progressiveCandidateAllowed(0, 4, 4, o, c, 90, null, 8));
+        Test.ok(!(ProgressiveBreakDecisions.progressiveCandidateAllowed(0, 4, 3, o, c, 90, null, 8)));
+        Test.ok(ProgressiveBreakDecisions.progressiveCandidateAllowed(0, 4, 4, o, c, 90, null, 8));
     
         return Ok(true);
     }

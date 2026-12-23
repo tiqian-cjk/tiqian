@@ -1,19 +1,19 @@
 package org.tiqian.layout.cache;
 
 import org.tiqian.test.trace.TestTraceRecorder;
-import org.tiqian.test.trace.TracedAssertions;
+import std.Test;
 
 class LayoutMemoSlotTest {
     @:test public static function slotIsEmptyUntilTheFirstWrite():Void {
         final t = new TestTraceRecorder("LayoutMemoSlotTest");
         t.section("slotIsEmptyUntilTheFirstWrite");
         final slot = LayoutMemoSlotTestSupport.newIntArraySlot();
-        TracedAssertions.assertTrue(slot.value == null);
+        Test.ok(slot.value == null);
         final stored:Array<Int> = [7];
         slot.value = stored;
         final cached = slot.value;
-        TracedAssertions.assertTrue(cached != null);
-        TracedAssertions.assertEquals(7, cached[0]);
+        Test.ok(cached != null);
+        Test.equals(7, cached[0]);
     }
 
     @:test public static function slotReplacesTheValueOnAnotherWrite():Void {
@@ -25,7 +25,7 @@ class LayoutMemoSlotTest {
         slot.value = first;
         slot.value = second;
         final cached = slot.value;
-        TracedAssertions.assertTrue(cached != null);
-        TracedAssertions.assertEquals(2, cached[0]);
+        Test.ok(cached != null);
+        Test.equals(2, cached[0]);
     }
 }

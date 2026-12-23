@@ -1,5 +1,7 @@
 package org.tiqian.test;
 
+import std.SortedSet;
+
 class TestHelpers {
     public static function f32Literal(value:Float):Float {
         return haxe.io.FPHelper.i32ToFloat(haxe.io.FPHelper.floatToI32(value));
@@ -30,5 +32,25 @@ class TestHelpers {
             }
         }
         return output;
+    }
+
+    public static function intSetValues(values:SortedSet<Int>):Array<Int> {
+        final out:Array<Int> = [];
+        var i = 0;
+        while (i < values.size()) {
+            out.push(values.at(i));
+            i += 1;
+        }
+        return out;
+    }
+
+    public static function sortedIntValues(values:Array<Int>):Array<Int> {
+        final builder = SortedSet.builder();
+        var i = 0;
+        while (i < values.length) {
+            builder.put(values[i]);
+            i += 1;
+        }
+        return intSetValues(builder.build());
     }
 }

@@ -1,5 +1,7 @@
 package org.tiqian.protocol;
 
+import std.Test;
+
 class CanonicalTestSupport {
     public static function bytesOf(result:EncodeResult):Null<haxe.io.Bytes> {
         return switch (result) {
@@ -134,6 +136,6 @@ class CanonicalTestSupport {
 
     public static function assertHex(recorder:org.tiqian.test.trace.TestTraceRecorder, label:String, expected:String, result:EncodeResult):Void {
         recorder.record(label);
-        org.tiqian.test.trace.TracedAssertions.assertEqualsString(expected, hexOf(result), label);
+        Test.equals(expected, hexOf(result), label);
     }
 }

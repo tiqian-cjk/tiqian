@@ -13,20 +13,21 @@ import org.tiqian.core.LayoutConstraints;
 import org.tiqian.core.TextRange;
 import org.tiqian.core.TiqianError;
 import std.Result;
+import std.Test;
 class JustifierEngineTest {
     @:test public static function connectorBoundariesAvoidStretchUnderJustification():Result<Bool, TiqianError> {
         var t = JustifierEngineTestSupport.start("connectorBoundariesAvoidStretchUnderJustification");
         var r = ResultTools.propagate(JustifierEngineTestSupport.engine()
             .layout(new LayoutInput(new TiqianTextContent("中～文中Example"), null, new ParagraphStyle(null, null, null, Ic.Zero), ResultTools.propagate(LayoutConstraints.create(80)))));
-        TracedAssertions.assertTrue(r.lines.length >= 2);
+        Test.ok(r.lines.length >= 2);
         var d = r.debug.justificationDecisions[0];
-        TracedAssertions.assertEqualsFloat(0, d.deficitAfter);
+        Test.equals(0.0, d.deficitAfter);
         var a:Array<Int> = [];
         for (x in d.allocations)
             if (x.kind == "CjkInterChar")
                 a.push(x.clusterRange.start);
-        TracedAssertions.assertEqualsRendered("[2]", Std.string(a));
-        TracedAssertions.assertEqualsFloat(16, d.allocations[0].delta);
+        Test.equals("[2]", Std.string(a));
+        Test.equals(16.0, d.allocations[0].delta);
     
         return Ok(true);
     }
@@ -47,14 +48,14 @@ class JustifierEngineTest {
             if (ur.start >= c.range.start && ur.end <= c.range.end)
                 u = c;
         }
-        TracedAssertions.assertTrue(n != u);
+        Test.ok(n != u);
         var d = r.debug.justificationDecisions[0];
         var bad = false;
         for (a in d.allocations)
             if (a.clusterRange == n.range && (a.kind == "CjkLatinSpace" || a.kind == "CjkInterChar"))
                 bad = true;
-        TracedAssertions.assertTrue(!bad, "50|℃ must stay closed: " + JustifierEngineTestSupport.allocationsText(d.allocations));
-        TracedAssertions.assertEqualsFloat(0, d.deficitAfter);
+        Test.ok(!bad, "50|℃ must stay closed: " + JustifierEngineTestSupport.allocationsText(d.allocations));
+        Test.equals(0.0, d.deficitAfter);
     
         return Ok(true);
     }
@@ -66,13 +67,13 @@ class JustifierEngineTest {
                 .layout(new LayoutInput(new TiqianTextContent("中文中文中文中文中"), null,
                     new ParagraphStyle(a, null, null, Ic.Zero, null, null, new LineLengthGrid(false)), ResultTools.propagate(LayoutConstraints.create(100))))));
         var s = ResultTools.propagate(l(LastLineAlignment.Start));
-        TracedAssertions.assertEqualsFloat(100, s.lines[0].visualWidth);
-        TracedAssertions.assertEqualsFloat(0, s.lines[1].indent);
+        Test.equals(100.0, s.lines[0].visualWidth);
+        Test.equals(0.0, s.lines[1].indent);
         var c = ResultTools.propagate(l(LastLineAlignment.Center));
-        TracedAssertions.assertEqualsFloat(26, c.lines[1].indent);
-        TracedAssertions.assertEqualsFloat(0, c.lines[0].indent);
+        Test.equals(26.0, c.lines[1].indent);
+        Test.equals(0.0, c.lines[0].indent);
         var x = ResultTools.propagate(l(LastLineAlignment.End));
-        TracedAssertions.assertEqualsFloat(52, x.lines[1].indent);
+        Test.equals(52.0, x.lines[1].indent);
     
         return Ok(true);
     }
@@ -82,10 +83,10 @@ class JustifierEngineTest {
         var r = ResultTools.propagate(JustifierEngineTestSupport.engine()
             .layout(new LayoutInput(new TiqianTextContent("中文中\n中文中文中文中"), null,
                 new ParagraphStyle(LastLineAlignment.Center, null, null, Ic.Zero, null, null, new LineLengthGrid(false)), ResultTools.propagate(LayoutConstraints.create(100)))));
-        TracedAssertions.assertEqualsInt(3, r.lines.length);
-        TracedAssertions.assertEqualsFloat(26, r.lines[0].indent);
-        TracedAssertions.assertEqualsFloat(0, r.lines[1].indent);
-        TracedAssertions.assertEqualsFloat(42, r.lines[2].indent);
+        Test.equals(3.0, r.lines.length);
+        Test.equals(26.0, r.lines[0].indent);
+        Test.equals(0.0, r.lines[1].indent);
+        Test.equals(42.0, r.lines[2].indent);
     
         return Ok(true);
     }
@@ -94,9 +95,9 @@ class JustifierEngineTest {
         var t = JustifierEngineTestSupport.start("lastLineIsNeverJustified");
         var r = ResultTools.propagate(JustifierEngineTestSupport.engine()
             .layout(new LayoutInput(new TiqianTextContent("中文中"), null, new ParagraphStyle(null, null, null, Ic.Zero), ResultTools.propagate(LayoutConstraints.create(80)))));
-        TracedAssertions.assertEqualsFloat(48, r.lines[0].adjustedWidth);
-        TracedAssertions.assertEqualsFloat(48, r.lines[0].visualWidth);
-        TracedAssertions.assertEqualsInt(0, r.debug.justificationDecisions.length);
+        Test.equals(48.0, r.lines[0].adjustedWidth);
+        Test.equals(48.0, r.lines[0].visualWidth);
+        Test.equals(0, r.debug.justificationDecisions.length);
     
         return Ok(true);
     }
@@ -110,7 +111,7 @@ class JustifierEngineTest {
         for (x in r.clusters)
             if (x.text == "AV")
                 c = x;
-        TracedAssertions.assertTrue(c.advance > 10, "autospace/justification should widen the cluster as trailing layout space: " + Std.string(c));
+        Test.ok(c.advance > 10, "autospace/justification should widen the cluster as trailing layout space: " + Std.string(c));
         var ok = false;
         for (di in 0...r.debug.justificationDecisions.length) {
             var d = r.debug.justificationDecisions[di];
@@ -120,7 +121,7 @@ class JustifierEngineTest {
                     ok = true;
             }
         }
-        TracedAssertions.assertTrue(ok, "the test must exercise a justify delta on the Latin cluster");
+        Test.ok(ok, "the test must exercise a justify delta on the Latin cluster");
         var xs:Array<Float> = [];
         var adv:Array<Float> = [];
         for (ri in 0...r.glyphRuns.length) {
@@ -133,8 +134,12 @@ class JustifierEngineTest {
                 }
             }
         }
-        TracedAssertions.assertEqualsRendered("[0, 5]", "[" + xs.join(", ") + "]");
-        TracedAssertions.assertEqualsRendered("[5, 5]", "[" + adv.join(", ") + "]");
+        Test.equals(2, xs.length);
+        Test.equalsFloat(0.0, xs[0], 0.001);
+        Test.equalsFloat(5.0, xs[1], 0.001);
+        Test.equals(2, adv.length);
+        Test.equalsFloat(5.0, adv[0], 0.001);
+        Test.equalsFloat(5.0, adv[1], 0.001);
     
         return Ok(true);
     }
@@ -143,12 +148,12 @@ class JustifierEngineTest {
         var t = JustifierEngineTestSupport.start("justifiesNonLastLineUsingCjkInterCharGapsAsLastResort");
         var r = ResultTools.propagate(JustifierEngineTestSupport.engine()
             .layout(new LayoutInput(new TiqianTextContent("中文中文中文"), null, new ParagraphStyle(null, null, null, Ic.Zero), ResultTools.propagate(LayoutConstraints.create(80)))));
-        TracedAssertions.assertEqualsInt(2, r.lines.length);
-        TracedAssertions.assertEqualsFloat(80, r.lines[0].adjustedWidth);
-        TracedAssertions.assertEqualsFloat(80, r.lines[0].visualWidth);
-        TracedAssertions.assertEqualsFloat(16, r.lines[1].adjustedWidth);
-        TracedAssertions.assertEqualsFloat(16, r.lines[1].visualWidth);
-        TracedAssertions.assertEqualsInt(0, r.debug.justificationDecisions.length);
+        Test.equals(2, r.lines.length);
+        Test.equals(80.0, r.lines[0].adjustedWidth);
+        Test.equals(80.0, r.lines[0].visualWidth);
+        Test.equals(16.0, r.lines[1].adjustedWidth);
+        Test.equals(16.0, r.lines[1].visualWidth);
+        Test.equals(0, r.debug.justificationDecisions.length);
     
         return Ok(true);
     }
@@ -157,8 +162,8 @@ class JustifierEngineTest {
         var t = JustifierEngineTestSupport.start("usesPunctuationGlueFirstWhenDeficitMatchesCompression");
         var r = ResultTools.propagate(JustifierEngineTestSupport.engine()
             .layout(new LayoutInput(new TiqianTextContent("中，。文"), null, new ParagraphStyle(null, null, null, Ic.Zero), ResultTools.propagate(LayoutConstraints.create(64)))));
-        TracedAssertions.assertEqualsInt(1, r.lines.length);
-        TracedAssertions.assertEqualsInt(0, r.debug.justificationDecisions.length);
+        Test.equals(1, r.lines.length);
+        Test.equals(0, r.debug.justificationDecisions.length);
     
         return Ok(true);
     }
@@ -167,11 +172,11 @@ class JustifierEngineTest {
         var t = JustifierEngineTestSupport.start("justifyDistributesDeficitAcrossPriorityChain");
         var r = ResultTools.propagate(JustifierEngineTestSupport.engine()
             .layout(new LayoutInput(new TiqianTextContent("中」。文中文中文中"), null, new ParagraphStyle(null, null, null, Ic.Zero), ResultTools.propagate(LayoutConstraints.create(80)))));
-        TracedAssertions.assertTrue(r.lines.length >= 2);
+        Test.ok(r.lines.length >= 2);
         var d = r.debug.justificationDecisions[0];
-        TracedAssertions.assertEqualsFloat(8, d.deficitBefore);
-        TracedAssertions.assertEqualsFloat(0, d.deficitAfter);
-        TracedAssertions.assertEqualsInt(4, d.allocations.length);
+        Test.equals(8.0, d.deficitBefore);
+        Test.equals(0.0, d.deficitAfter);
+        Test.equals(4, d.allocations.length);
         var kinds = true;
         var deltas = true;
         for (a in d.allocations) {
@@ -180,20 +185,20 @@ class JustifierEngineTest {
             if (a.delta != 2)
                 deltas = false;
         }
-        TracedAssertions.assertTrue(kinds);
-        TracedAssertions.assertTrue(deltas);
+        Test.ok(kinds);
+        Test.ok(deltas);
         var starts:Array<Int> = [];
         for (a in d.allocations)
             starts.push(a.clusterRange.start);
-        TracedAssertions.assertEqualsIntArray([0, 1, 2, 3], starts);
-        TracedAssertions.assertEqualsFloat(80, r.lines[0].visualWidth);
+        Test.equals([0, 1, 2, 3], starts);
+        Test.equals(80.0, r.lines[0].visualWidth);
         var g:ClusterGeometryDecisionInfo = null;
         for (x in r.debug.geometryDecisions)
             if (x.sourceText == "」")
                 g = x;
-        TracedAssertions.assertEqualsFloat(8, g.trailingGlueConsumed);
-        TracedAssertions.assertEqualsFloat(2, g.justificationDelta);
-        TracedAssertions.assertEqualsFloat(10, g.resolvedAdvance);
+        Test.equals(8.0, g.trailingGlueConsumed);
+        Test.equals(2.0, g.justificationDelta);
+        Test.equals(10.0, g.resolvedAdvance);
     
         return Ok(true);
     }
@@ -203,19 +208,19 @@ class JustifierEngineTest {
         var r = ResultTools.propagate(JustifierEngineTestSupport.engine()
             .layout(new LayoutInput(new TiqianTextContent("中文中文中文中文中文中文"), null,
                 new ParagraphStyle(null, null, null, Ic.Zero, null, null, new LineLengthGrid(false)), ResultTools.propagate(LayoutConstraints.create(100)))));
-        TracedAssertions.assertEqualsInt(2, r.lines.length);
+        Test.equals(2, r.lines.length);
         var d = r.debug.justificationDecisions[0];
-        TracedAssertions.assertEqualsFloat(4, d.deficitBefore);
-        TracedAssertions.assertEqualsFloat(0, d.deficitAfter);
+        Test.equals(4.0, d.deficitBefore);
+        Test.equals(0.0, d.deficitAfter);
         var kinds = true;
         for (a in d.allocations)
             if (a.kind != "CjkInterChar")
                 kinds = false;
-        TracedAssertions.assertTrue(kinds);
-        TracedAssertions.assertEqualsInt(5, d.allocations.length);
+        Test.ok(kinds);
+        Test.equals(5, d.allocations.length);
         for (a in d.allocations)
-            TracedAssertions.assertEqualsFloat(.8, a.delta);
-        TracedAssertions.assertEqualsFloat(100, r.lines[0].visualWidth);
+            Test.equals(.8, a.delta);
+        Test.equals(100.0, r.lines[0].visualWidth);
     
         return Ok(true);
     }
@@ -225,20 +230,20 @@ class JustifierEngineTest {
         var r = ResultTools.propagate(JustifierEngineTestSupport.engine()
             .layout(new LayoutInput(new TiqianTextContent("中（中文）文中文中文中"), null,
                 new ParagraphStyle(null, null, null, Ic.Zero, null, null, new LineLengthGrid(false)), ResultTools.propagate(LayoutConstraints.create(100)))));
-        TracedAssertions.assertEqualsInt(2, r.lines.length);
+        Test.equals(2, r.lines.length);
         var d = r.debug.justificationDecisions[0];
-        TracedAssertions.assertEqualsFloat(0, d.deficitAfter);
+        Test.equals(0.0, d.deficitAfter);
         var starts:Array<Int> = [];
         for (a in d.allocations)
             starts.push(a.clusterRange.start);
-        TracedAssertions.assertEqualsIntArray([0, 1, 2, 3, 4], starts);
+        Test.equals([0, 1, 2, 3, 4], starts);
         var kinds = true;
         for (a in d.allocations)
             if (a.kind != "CjkInterChar")
                 kinds = false;
-        TracedAssertions.assertTrue(kinds);
+        Test.ok(kinds);
         for (a in d.allocations)
-            TracedAssertions.assertEqualsFloatTolerance(.8, a.delta, .01);
+            Test.equalsFloat(.8, a.delta, .01);
     
         return Ok(true);
     }
@@ -248,7 +253,7 @@ class JustifierEngineTest {
         var r = ResultTools.propagate(JustifierEngineTestSupport.engine()
             .layout(new LayoutInput(new TiqianTextContent("中文（Hello）中文中文"), null,
                 new ParagraphStyle(null, null, null, Ic.Zero, null, null, new LineLengthGrid(false)), ResultTools.propagate(LayoutConstraints.create(170)))));
-        TracedAssertions.assertEqualsInt(2, r.lines.length);
+        Test.equals(2, r.lines.length);
         var d = r.debug.justificationDecisions[0];
         var latin = false;
         var left = false;
@@ -261,9 +266,9 @@ class JustifierEngineTest {
             if (a.kind == "CjkInterChar" && a.clusterRange.start == 3)
                 right = true;
         }
-        TracedAssertions.assertTrue(!latin);
-        TracedAssertions.assertTrue(left);
-        TracedAssertions.assertTrue(right);
+        Test.ok(!latin);
+        Test.ok(left);
+        Test.ok(right);
     
         return Ok(true);
     }
@@ -273,7 +278,7 @@ class JustifierEngineTest {
         var r = ResultTools.propagate(JustifierEngineTestSupport.engine()
             .layout(new LayoutInput(new TiqianTextContent("在所谓中文语境下——不如说中文"), null,
                 new ParagraphStyle(null, null, null, Ic.Zero, null, null, new LineLengthGrid(false)), ResultTools.propagate(LayoutConstraints.create(180)))));
-        TracedAssertions.assertTrue(r.lines.length >= 2);
+        Test.ok(r.lines.length >= 2);
         var dash:Cluster = null;
         for (c in r.clusters)
             if (c.text == "——")
@@ -291,8 +296,8 @@ class JustifierEngineTest {
             if (a.kind == "CjkInterChar" && a.clusterRange == dash.range)
                 badAfter = true;
         }
-        TracedAssertions.assertTrue(!badBefore, "boundary before dash must stay closed: " + JustifierEngineTestSupport.allocationsText(d.allocations));
-        TracedAssertions.assertTrue(!badAfter, "boundary after dash must stay closed: " + JustifierEngineTestSupport.allocationsText(d.allocations));
+        Test.ok(!badBefore, "boundary before dash must stay closed: " + JustifierEngineTestSupport.allocationsText(d.allocations));
+        Test.ok(!badAfter, "boundary after dash must stay closed: " + JustifierEngineTestSupport.allocationsText(d.allocations));
     
         return Ok(true);
     }
@@ -301,13 +306,13 @@ class JustifierEngineTest {
         var t = JustifierEngineTestSupport.start("typedSinoWesternSpacesStretchInTierTwo");
         var r = ResultTools.propagate(JustifierEngineTestSupport.engine()
             .layout(new LayoutInput(new TiqianTextContent("中文 Hello 中文中文中文"), null, new ParagraphStyle(null, null, null, Ic.Zero), ResultTools.propagate(LayoutConstraints.create(180)))));
-        TracedAssertions.assertTrue(r.lines.length >= 2);
+        Test.ok(r.lines.length >= 2);
         var d = r.debug.justificationDecisions[0];
         var a:Array<JustificationAllocationInfo> = [];
         for (x in d.allocations)
             if (x.kind == "CjkLatinSpace")
                 a.push(x);
-        TracedAssertions.assertEqualsInt(2, a.length);
+        Test.equals(2, a.length);
         var spaced = true;
         for (ai in 0...a.length) {
             var x = a[ai];
@@ -320,8 +325,8 @@ class JustifierEngineTest {
             if (c.text != " ")
                 spaced = false;
         }
-        TracedAssertions.assertTrue(spaced, "every 中西 stretch lands on a typed space cluster, not a boundary");
-        TracedAssertions.assertTrue(a[0].delta == a[1].delta, "同时、同等量");
+        Test.ok(spaced, "every 中西 stretch lands on a typed space cluster, not a boundary");
+        Test.ok(a[0].delta == a[1].delta, "同时、同等量");
     
         return Ok(true);
     }
@@ -343,7 +348,7 @@ class JustifierEngineTest {
             if (al.kind == "CjkInterChar" && c.text == "「")
                 ok = true;
         }
-        TracedAssertions.assertTrue(ok, "标点↔西文 boundary must stretch in tier ③");
+        Test.ok(ok, "标点↔西文 boundary must stretch in tier ③");
     
         return Ok(true);
     }
@@ -358,7 +363,7 @@ class JustifierEngineTest {
                 if (c.range.start < r.lines[i].range.end)
                     edge = c;
             if (edge.text == " ")
-                TracedAssertions.assertEqualsFloat(0, edge.advance, "line-edge sino-western space must stay collapsed");
+                Test.equals(0.0, edge.advance, "line-edge sino-western space must stay collapsed");
         }
     
         return Ok(true);

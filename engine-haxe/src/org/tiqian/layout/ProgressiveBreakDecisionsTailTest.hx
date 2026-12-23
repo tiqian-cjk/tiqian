@@ -3,7 +3,7 @@ package org.tiqian.layout;
 import org.tiqian.core.Cluster;
 import org.tiqian.core.TextRange;
 import org.tiqian.test.trace.TestTraceRecorder;
-import org.tiqian.test.trace.TracedAssertions;
+import std.Test;
 import std.SortedMap;
 import org.tiqian.layout.ProgressiveBreakDecisions.ProgressiveBreakOpportunity;
 import org.tiqian.layout.ProgressiveBreakDecisions.ProgressiveBreakTier;
@@ -14,14 +14,14 @@ class ProgressiveBreakDecisionsTailTest {
     @:test public static function infiniteLineLimitWithClustersAdmitsTheCleanestTier():Result<Bool, TiqianError>
         return ProgressiveBreakDecisionsTailTestSupport.t("infiniteLineLimitWithClustersAdmitsTheCleanestTier", function() {
             final cs = [ResultTools.propagate(ProgressiveBreakDecisionsTailTestSupport.c(0)), ResultTools.propagate(ProgressiveBreakDecisionsTailTestSupport.c(1)), ResultTools.propagate(ProgressiveBreakDecisionsTailTestSupport.c(2)), ResultTools.propagate(ProgressiveBreakDecisionsTailTestSupport.c(3)), ResultTools.propagate(ProgressiveBreakDecisionsTailTestSupport.c(4))];
-            TracedAssertions.assertEqualsInt(2, ProgressiveBreakDecisions.decideProgressiveBreak(0, 4, ResultTools.propagate(ProgressiveBreakDecisionsTailTestSupport.o()), cs));
+            Test.equals(2, ProgressiveBreakDecisions.decideProgressiveBreak(0, 4, ResultTools.propagate(ProgressiveBreakDecisionsTailTestSupport.o()), cs));
             return Ok(true);
         });
 
     @:test public static function infiniteStretchCeilingWithFiniteLineLimitAdmitsTheCleanestTier():Result<Bool, TiqianError>
         return ProgressiveBreakDecisionsTailTestSupport.t("infiniteStretchCeilingWithFiniteLineLimitAdmitsTheCleanestTier", function() {
             final cs = [ResultTools.propagate(ProgressiveBreakDecisionsTailTestSupport.c(0)), ResultTools.propagate(ProgressiveBreakDecisionsTailTestSupport.c(1)), ResultTools.propagate(ProgressiveBreakDecisionsTailTestSupport.c(2)), ResultTools.propagate(ProgressiveBreakDecisionsTailTestSupport.c(3)), ResultTools.propagate(ProgressiveBreakDecisionsTailTestSupport.c(4))];
-            TracedAssertions.assertEqualsInt(2, ProgressiveBreakDecisions.decideProgressiveBreak(0, 4, ResultTools.propagate(ProgressiveBreakDecisionsTailTestSupport.o()), cs, 200));
+            Test.equals(2, ProgressiveBreakDecisions.decideProgressiveBreak(0, 4, ResultTools.propagate(ProgressiveBreakDecisionsTailTestSupport.o()), cs, 200));
             return Ok(true);
         });
 

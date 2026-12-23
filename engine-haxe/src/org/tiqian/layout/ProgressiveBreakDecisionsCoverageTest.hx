@@ -2,7 +2,7 @@ package org.tiqian.layout;
 import org.tiqian.core.Cluster;
 import org.tiqian.core.TextRange;
 import org.tiqian.test.trace.TestTraceRecorder;
-import org.tiqian.test.trace.TracedAssertions;
+import std.Test;
 import std.SortedMap;
 import std.SortedSet;
 import org.tiqian.layout.ProgressiveBreakDecisions.ProgressiveBreakOpportunity;
@@ -17,8 +17,8 @@ class ProgressiveBreakDecisionsCoverageTest {
             bo.put(1, ProgressiveBreakDecisionsCoverageTestSupport.op(ProgressiveBreakTier.Whitespace, ResultTools.propagate(ProgressiveBreakDecisionsCoverageTestSupport.span())));
             bo.put(2, ProgressiveBreakDecisionsCoverageTestSupport.op(ProgressiveBreakTier.Emergency, ResultTools.propagate(ProgressiveBreakDecisionsCoverageTestSupport.span())));
             final o = bo.build();
-            TracedAssertions.assertEqualsInt(1, ProgressiveBreakDecisions.decideProgressiveBreak(0, 2, o));
-            TracedAssertions.assertTrue(ProgressiveBreakDecisions.progressiveCandidateAllowed(0, 2, 3, o));
+            Test.equals(1, ProgressiveBreakDecisions.decideProgressiveBreak(0, 2, o));
+            Test.ok(ProgressiveBreakDecisions.progressiveCandidateAllowed(0, 2, 3, o));
             return Ok(true);
         });
 
@@ -27,7 +27,7 @@ class ProgressiveBreakDecisionsCoverageTest {
             final bo = SortedMap.builder();
             bo.put(2, ProgressiveBreakDecisionsCoverageTestSupport.op(ProgressiveBreakTier.Emergency, ResultTools.propagate(ProgressiveBreakDecisionsCoverageTestSupport.span())));
             final o = bo.build();
-            TracedAssertions.assertEqualsInt(2, ProgressiveBreakDecisions.decideProgressiveBreak(2, 2, o));
+            Test.equals(2, ProgressiveBreakDecisions.decideProgressiveBreak(2, 2, o));
             return Ok(true);
         });
 
@@ -37,7 +37,7 @@ class ProgressiveBreakDecisionsCoverageTest {
             bo.put(2, ProgressiveBreakDecisionsCoverageTestSupport.op(ProgressiveBreakTier.Whitespace, ResultTools.propagate(ProgressiveBreakDecisionsCoverageTestSupport.span())));
             bo.put(4, ProgressiveBreakDecisionsCoverageTestSupport.op(ProgressiveBreakTier.Whitespace, ResultTools.propagate(ProgressiveBreakDecisionsCoverageTestSupport.span())));
             final o = bo.build();
-            TracedAssertions.assertEqualsInt(4, ProgressiveBreakDecisions.decideProgressiveBreak(0, 4, o, [ResultTools.propagate(ProgressiveBreakDecisionsCoverageTestSupport.c(0)), ResultTools.propagate(ProgressiveBreakDecisionsCoverageTestSupport.c(1)), ResultTools.propagate(ProgressiveBreakDecisionsCoverageTestSupport.c(2)), ResultTools.propagate(ProgressiveBreakDecisionsCoverageTestSupport.c(3)), ResultTools.propagate(ProgressiveBreakDecisionsCoverageTestSupport.c(4))], 64, null, 8));
+            Test.equals(4, ProgressiveBreakDecisions.decideProgressiveBreak(0, 4, o, [ResultTools.propagate(ProgressiveBreakDecisionsCoverageTestSupport.c(0)), ResultTools.propagate(ProgressiveBreakDecisionsCoverageTestSupport.c(1)), ResultTools.propagate(ProgressiveBreakDecisionsCoverageTestSupport.c(2)), ResultTools.propagate(ProgressiveBreakDecisionsCoverageTestSupport.c(3)), ResultTools.propagate(ProgressiveBreakDecisionsCoverageTestSupport.c(4))], 64, null, 8));
             return Ok(true);
         });
 
@@ -47,7 +47,7 @@ class ProgressiveBreakDecisionsCoverageTest {
             bo.put(2, ProgressiveBreakDecisionsCoverageTestSupport.op(ProgressiveBreakTier.Whitespace, ResultTools.propagate(ProgressiveBreakDecisionsCoverageTestSupport.span())));
             bo.put(4, ProgressiveBreakDecisionsCoverageTestSupport.op(ProgressiveBreakTier.Emergency, ResultTools.propagate(ProgressiveBreakDecisionsCoverageTestSupport.span())));
             final o = bo.build();
-            TracedAssertions.assertEqualsInt(4, ProgressiveBreakDecisions.decideProgressiveBreak(0, 4, o, [ResultTools.propagate(ProgressiveBreakDecisionsCoverageTestSupport.c(0)), ResultTools.propagate(ProgressiveBreakDecisionsCoverageTestSupport.c(1)), ResultTools.propagate(ProgressiveBreakDecisionsCoverageTestSupport.c(2)), ResultTools.propagate(ProgressiveBreakDecisionsCoverageTestSupport.c(3)), ResultTools.propagate(ProgressiveBreakDecisionsCoverageTestSupport.c(4))], 200, null, 8));
+            Test.equals(4, ProgressiveBreakDecisions.decideProgressiveBreak(0, 4, o, [ResultTools.propagate(ProgressiveBreakDecisionsCoverageTestSupport.c(0)), ResultTools.propagate(ProgressiveBreakDecisionsCoverageTestSupport.c(1)), ResultTools.propagate(ProgressiveBreakDecisionsCoverageTestSupport.c(2)), ResultTools.propagate(ProgressiveBreakDecisionsCoverageTestSupport.c(3)), ResultTools.propagate(ProgressiveBreakDecisionsCoverageTestSupport.c(4))], 200, null, 8));
             return Ok(true);
         });
 
@@ -57,7 +57,7 @@ class ProgressiveBreakDecisionsCoverageTest {
             bo.put(2, ProgressiveBreakDecisionsCoverageTestSupport.op(ProgressiveBreakTier.Emergency, ResultTools.propagate(ProgressiveBreakDecisionsCoverageTestSupport.span())));
             bo.put(4, ProgressiveBreakDecisionsCoverageTestSupport.op(ProgressiveBreakTier.Whitespace, ResultTools.propagate(ProgressiveBreakDecisionsCoverageTestSupport.span())));
             final o = bo.build();
-            TracedAssertions.assertEqualsInt(4, ProgressiveBreakDecisions.decideProgressiveBreak(0, 4, o, [ResultTools.propagate(ProgressiveBreakDecisionsCoverageTestSupport.c(0)), ResultTools.propagate(ProgressiveBreakDecisionsCoverageTestSupport.c(1)), ResultTools.propagate(ProgressiveBreakDecisionsCoverageTestSupport.c(2)), ResultTools.propagate(ProgressiveBreakDecisionsCoverageTestSupport.c(3)), ResultTools.propagate(ProgressiveBreakDecisionsCoverageTestSupport.c(4))], 200, null, 8));
+            Test.equals(4, ProgressiveBreakDecisions.decideProgressiveBreak(0, 4, o, [ResultTools.propagate(ProgressiveBreakDecisionsCoverageTestSupport.c(0)), ResultTools.propagate(ProgressiveBreakDecisionsCoverageTestSupport.c(1)), ResultTools.propagate(ProgressiveBreakDecisionsCoverageTestSupport.c(2)), ResultTools.propagate(ProgressiveBreakDecisionsCoverageTestSupport.c(3)), ResultTools.propagate(ProgressiveBreakDecisionsCoverageTestSupport.c(4))], 200, null, 8));
             return Ok(true);
         });
 
@@ -68,8 +68,7 @@ class ProgressiveBreakDecisionsCoverageTest {
             bo.put(2, ProgressiveBreakDecisionsCoverageTestSupport.op(ProgressiveBreakTier.Whitespace, s));
             bo.put(3, ProgressiveBreakDecisionsCoverageTestSupport.op(ProgressiveBreakTier.Emergency, s));
             final o = bo.build();
-            TracedAssertions.assertEqualsInt(3,
-                ProgressiveBreakDecisions.decideProgressiveBreak(0, 3, o, [ResultTools.propagate(ProgressiveBreakDecisionsCoverageTestSupport.c(0)), ResultTools.propagate(ProgressiveBreakDecisionsCoverageTestSupport.c(1, " ")), ResultTools.propagate(ProgressiveBreakDecisionsCoverageTestSupport.c(2, "a")), ResultTools.propagate(ProgressiveBreakDecisionsCoverageTestSupport.c(3, "b"))], 200, null, 8));
+            Test.equals(3, ProgressiveBreakDecisions.decideProgressiveBreak(0, 3, o, [ResultTools.propagate(ProgressiveBreakDecisionsCoverageTestSupport.c(0)), ResultTools.propagate(ProgressiveBreakDecisionsCoverageTestSupport.c(1, " ")), ResultTools.propagate(ProgressiveBreakDecisionsCoverageTestSupport.c(2, "a")), ResultTools.propagate(ProgressiveBreakDecisionsCoverageTestSupport.c(3, "b"))], 200, null, 8));
             return Ok(true);
         });
 
@@ -80,7 +79,7 @@ class ProgressiveBreakDecisionsCoverageTest {
             bo.put(1, ProgressiveBreakDecisionsCoverageTestSupport.op(ProgressiveBreakTier.Whitespace, s));
             bo.put(2, ProgressiveBreakDecisionsCoverageTestSupport.op(ProgressiveBreakTier.Emergency, s));
             final o = bo.build();
-            TracedAssertions.assertEqualsInt(2, ProgressiveBreakDecisions.decideProgressiveBreak(0, 2, o, [ResultTools.propagate(ProgressiveBreakDecisionsCoverageTestSupport.c(0, "a")), ResultTools.propagate(ProgressiveBreakDecisionsCoverageTestSupport.c(1, "b")), ResultTools.propagate(ProgressiveBreakDecisionsCoverageTestSupport.c(2, "c"))], 200, ProgressiveBreakDecisionsCoverageTestSupport.m([1]), 8));
+            Test.equals(2, ProgressiveBreakDecisions.decideProgressiveBreak(0, 2, o, [ResultTools.propagate(ProgressiveBreakDecisionsCoverageTestSupport.c(0, "a")), ResultTools.propagate(ProgressiveBreakDecisionsCoverageTestSupport.c(1, "b")), ResultTools.propagate(ProgressiveBreakDecisionsCoverageTestSupport.c(2, "c"))], 200, ProgressiveBreakDecisionsCoverageTestSupport.m([1]), 8));
             return Ok(true);
         });
 
@@ -89,7 +88,7 @@ class ProgressiveBreakDecisionsCoverageTest {
             final bo = SortedMap.builder();
             bo.put(1, ProgressiveBreakDecisionsCoverageTestSupport.op(ProgressiveBreakTier.Emergency, ResultTools.propagate(ProgressiveBreakDecisionsCoverageTestSupport.span())));
             final o = bo.build();
-            TracedAssertions.assertTrue(ProgressiveBreakDecisions.progressiveCandidateAllowed(0, 1, 5, o, [ResultTools.propagate(ProgressiveBreakDecisionsCoverageTestSupport.c(0))]));
+            Test.ok(ProgressiveBreakDecisions.progressiveCandidateAllowed(0, 1, 5, o, [ResultTools.propagate(ProgressiveBreakDecisionsCoverageTestSupport.c(0))]));
             return Ok(true);
         });
 
@@ -100,15 +99,15 @@ class ProgressiveBreakDecisionsCoverageTest {
             final bo = SortedMap.builder();
             bo.put(1, ProgressiveBreakDecisionsCoverageTestSupport.op(ProgressiveBreakTier.Emergency, a));
             final o = bo.build();
-            TracedAssertions.assertTrue(ProgressiveBreakDecisions.progressiveCandidateAllowed(0, 1, 2, o, cs));
+            Test.ok(ProgressiveBreakDecisions.progressiveCandidateAllowed(0, 1, 2, o, cs));
             final bt = SortedMap.builder();
             bt.put(1, ProgressiveBreakDecisionsCoverageTestSupport.op(ProgressiveBreakTier.Emergency, ResultTools.propagate(TextRange.create(0, 2))));
             final t = bt.build();
-            TracedAssertions.assertTrue(ProgressiveBreakDecisions.progressiveCandidateAllowed(0, 1, 2, t, cs));
+            Test.ok(ProgressiveBreakDecisions.progressiveCandidateAllowed(0, 1, 2, t, cs));
             final bz = SortedMap.builder();
             bz.put(1, ProgressiveBreakDecisionsCoverageTestSupport.op(ProgressiveBreakTier.Emergency, ResultTools.propagate(TextRange.create(0, 4))));
             final z = bz.build();
-            TracedAssertions.assertFalse(ProgressiveBreakDecisions.progressiveCandidateAllowed(0, 1, 2, z, cs));
+            Test.ok(!(ProgressiveBreakDecisions.progressiveCandidateAllowed(0, 1, 2, z, cs)));
             return Ok(true);
         });
 
@@ -118,7 +117,7 @@ class ProgressiveBreakDecisionsCoverageTest {
             bo.put(1, ProgressiveBreakDecisionsCoverageTestSupport.op(ProgressiveBreakTier.Emergency, ResultTools.propagate(TextRange.create(0, 2))));
             bo.put(3, ProgressiveBreakDecisionsCoverageTestSupport.op(ProgressiveBreakTier.Whitespace, ResultTools.propagate(TextRange.create(2, 6))));
             final o = bo.build();
-            TracedAssertions.assertTrue(ProgressiveBreakDecisions.progressiveCandidateAllowed(0, 1, 3, o));
+            Test.ok(ProgressiveBreakDecisions.progressiveCandidateAllowed(0, 1, 3, o));
             return Ok(true);
         });
 
@@ -129,8 +128,8 @@ class ProgressiveBreakDecisionsCoverageTest {
             bo.put(3, ProgressiveBreakDecisionsCoverageTestSupport.op(ProgressiveBreakTier.Whitespace, ResultTools.propagate(ProgressiveBreakDecisionsCoverageTestSupport.span())));
             bo.put(4, ProgressiveBreakDecisionsCoverageTestSupport.op(ProgressiveBreakTier.Emergency, ResultTools.propagate(ProgressiveBreakDecisionsCoverageTestSupport.span())));
             final o = bo.build();
-            TracedAssertions.assertTrue(ProgressiveBreakDecisions.progressiveCandidateAllowed(0, 2, 3, o));
-            TracedAssertions.assertFalse(ProgressiveBreakDecisions.progressiveCandidateAllowed(0, 2, 4, o));
+            Test.ok(ProgressiveBreakDecisions.progressiveCandidateAllowed(0, 2, 3, o));
+            Test.ok(!(ProgressiveBreakDecisions.progressiveCandidateAllowed(0, 2, 4, o)));
             return Ok(true);
         });
 
@@ -141,40 +140,40 @@ class ProgressiveBreakDecisionsCoverageTest {
             bo.put(2, ProgressiveBreakDecisionsCoverageTestSupport.op(ProgressiveBreakTier.Whitespace, ResultTools.propagate(ProgressiveBreakDecisionsCoverageTestSupport.span())));
             bo.put(3, ProgressiveBreakDecisionsCoverageTestSupport.op(ProgressiveBreakTier.Emergency, ResultTools.propagate(ProgressiveBreakDecisionsCoverageTestSupport.span())));
             final o = bo.build();
-            TracedAssertions.assertTrue(ProgressiveBreakDecisions.progressiveCandidateAllowed(0, 3, 2, o));
-            TracedAssertions.assertFalse(ProgressiveBreakDecisions.progressiveCandidateAllowed(0, 3, 1, o));
+            Test.ok(ProgressiveBreakDecisions.progressiveCandidateAllowed(0, 3, 2, o));
+            Test.ok(!(ProgressiveBreakDecisions.progressiveCandidateAllowed(0, 3, 1, o)));
             return Ok(true);
         });
 
     @:test public static function hyphenBreakReturnsOverflowAtPlainWordBoundaries():Result<Bool, TiqianError>
         return ProgressiveBreakDecisionsCoverageTestSupport.run("hyphenBreakReturnsOverflowAtPlainWordBoundaries", function() {
-            TracedAssertions.assertEqualsInt(1, ProgressiveBreakDecisions.decideHyphenBreak(0, 1, [ResultTools.propagate(ProgressiveBreakDecisionsCoverageTestSupport.c(0)), ResultTools.propagate(ProgressiveBreakDecisionsCoverageTestSupport.c(1)), ResultTools.propagate(ProgressiveBreakDecisionsCoverageTestSupport.c(2))], 16, ProgressiveBreakDecisionsCoverageTestSupport.m([]), ProgressiveBreakDecisionsCoverageTestSupport.m([]), 8));
+            Test.equals(1, ProgressiveBreakDecisions.decideHyphenBreak(0, 1, [ResultTools.propagate(ProgressiveBreakDecisionsCoverageTestSupport.c(0)), ResultTools.propagate(ProgressiveBreakDecisionsCoverageTestSupport.c(1)), ResultTools.propagate(ProgressiveBreakDecisionsCoverageTestSupport.c(2))], 16, ProgressiveBreakDecisionsCoverageTestSupport.m([]), ProgressiveBreakDecisionsCoverageTestSupport.m([]), 8));
             return Ok(true);
         });
 
     @:test public static function overLongWordsMustHyphenateFromTheLineStart():Result<Bool, TiqianError>
         return ProgressiveBreakDecisionsCoverageTestSupport.run("overLongWordsMustHyphenateFromTheLineStart", function() {
-            TracedAssertions.assertEqualsInt(2, ProgressiveBreakDecisions.decideHyphenBreak(0, 2, [ResultTools.propagate(ProgressiveBreakDecisionsCoverageTestSupport.c(0)), ResultTools.propagate(ProgressiveBreakDecisionsCoverageTestSupport.c(1)), ResultTools.propagate(ProgressiveBreakDecisionsCoverageTestSupport.c(2))], 48, ProgressiveBreakDecisionsCoverageTestSupport.m([0, 1, 2]), ProgressiveBreakDecisionsCoverageTestSupport.m([]), 8));
+            Test.equals(2, ProgressiveBreakDecisions.decideHyphenBreak(0, 2, [ResultTools.propagate(ProgressiveBreakDecisionsCoverageTestSupport.c(0)), ResultTools.propagate(ProgressiveBreakDecisionsCoverageTestSupport.c(1)), ResultTools.propagate(ProgressiveBreakDecisionsCoverageTestSupport.c(2))], 48, ProgressiveBreakDecisionsCoverageTestSupport.m([0, 1, 2]), ProgressiveBreakDecisionsCoverageTestSupport.m([]), 8));
             return Ok(true);
         });
 
     @:test public static function aFittingWholeWordBreaksThere():Result<Bool, TiqianError>
         return ProgressiveBreakDecisionsCoverageTestSupport.run("aFittingWholeWordBreaksThere", function() {
-            TracedAssertions.assertEqualsInt(1, ProgressiveBreakDecisions.decideHyphenBreak(0, 2, [ResultTools.propagate(ProgressiveBreakDecisionsCoverageTestSupport.c(0)), ResultTools.propagate(ProgressiveBreakDecisionsCoverageTestSupport.c(1)), ResultTools.propagate(ProgressiveBreakDecisionsCoverageTestSupport.c(2))], 16, ProgressiveBreakDecisionsCoverageTestSupport.m([2]), ProgressiveBreakDecisionsCoverageTestSupport.m([]), 8));
+            Test.equals(1, ProgressiveBreakDecisions.decideHyphenBreak(0, 2, [ResultTools.propagate(ProgressiveBreakDecisionsCoverageTestSupport.c(0)), ResultTools.propagate(ProgressiveBreakDecisionsCoverageTestSupport.c(1)), ResultTools.propagate(ProgressiveBreakDecisionsCoverageTestSupport.c(2))], 16, ProgressiveBreakDecisionsCoverageTestSupport.m([2]), ProgressiveBreakDecisionsCoverageTestSupport.m([]), 8));
             return Ok(true);
         });
 
     @:test public static function sinoWesternGapsAbsorbingTheDeficitKeepTheWholeWord():Result<Bool, TiqianError>
         return ProgressiveBreakDecisionsCoverageTestSupport.run("sinoWesternGapsAbsorbingTheDeficitKeepTheWholeWord", function() {
-            TracedAssertions.assertEqualsInt(2, ResultTools.propagate(ProgressiveBreakDecisionsCoverageTestSupport.hy("x", 40, ProgressiveBreakDecisionsCoverageTestSupport.m([1]), ProgressiveBreakDecisionsCoverageTestSupport.m([1]), 8)));
+            Test.equals(2, ResultTools.propagate(ProgressiveBreakDecisionsCoverageTestSupport.hy("x", 40, ProgressiveBreakDecisionsCoverageTestSupport.m([1]), ProgressiveBreakDecisionsCoverageTestSupport.m([1]), 8)));
             return Ok(true);
         });
 
     @:test public static function gaplessOrTooLooseLinesHyphenateInstead():Result<Bool, TiqianError>
         return ProgressiveBreakDecisionsCoverageTestSupport.run("gaplessOrTooLooseLinesHyphenateInstead", function() {
-            TracedAssertions.assertEqualsInt(3, ResultTools.propagate(ProgressiveBreakDecisionsCoverageTestSupport.hy("x", 60, ProgressiveBreakDecisionsCoverageTestSupport.m([2]))));
-            TracedAssertions.assertEqualsInt(3, ResultTools.propagate(ProgressiveBreakDecisionsCoverageTestSupport.hy("x", 100, ProgressiveBreakDecisionsCoverageTestSupport.m([1]))));
-            TracedAssertions.assertEqualsInt(2, ProgressiveBreakDecisions.decideHyphenBreak(0, 3, [ResultTools.propagate(ProgressiveBreakDecisionsCoverageTestSupport.c(0)), ResultTools.propagate(ProgressiveBreakDecisionsCoverageTestSupport.c(1)), ResultTools.propagate(ProgressiveBreakDecisionsCoverageTestSupport.c(2)), ResultTools.propagate(ProgressiveBreakDecisionsCoverageTestSupport.c(3))], 36, ProgressiveBreakDecisionsCoverageTestSupport.m([3]), ProgressiveBreakDecisionsCoverageTestSupport.m([1]), 8));
+            Test.equals(3, ResultTools.propagate(ProgressiveBreakDecisionsCoverageTestSupport.hy("x", 60, ProgressiveBreakDecisionsCoverageTestSupport.m([2]))));
+            Test.equals(3, ResultTools.propagate(ProgressiveBreakDecisionsCoverageTestSupport.hy("x", 100, ProgressiveBreakDecisionsCoverageTestSupport.m([1]))));
+            Test.equals(2, ProgressiveBreakDecisions.decideHyphenBreak(0, 3, [ResultTools.propagate(ProgressiveBreakDecisionsCoverageTestSupport.c(0)), ResultTools.propagate(ProgressiveBreakDecisionsCoverageTestSupport.c(1)), ResultTools.propagate(ProgressiveBreakDecisionsCoverageTestSupport.c(2)), ResultTools.propagate(ProgressiveBreakDecisionsCoverageTestSupport.c(3))], 36, ProgressiveBreakDecisionsCoverageTestSupport.m([3]), ProgressiveBreakDecisionsCoverageTestSupport.m([1]), 8));
             return Ok(true);
         });
 

@@ -2,7 +2,7 @@ package org.tiqian.layout;
 
 import org.tiqian.core.*;
 import org.tiqian.test.trace.TestTraceRecorder;
-import org.tiqian.test.trace.TracedAssertions;
+import std.Test;
 
 import org.tiqian.core.TiqianError;
 import std.Result;
@@ -15,11 +15,11 @@ class InlineBoxLayoutTest {
         final p = plain.clusters[1];
         final b = boxed.clusters[1];
         final positioned = LayoutQueries.positionedClusters(boxed)[1];
-        TracedAssertions.assertEqualsFloatTolerance(p.advance + 8, b.advance, 0.001);
-        TracedAssertions.assertEqualsFloatTolerance(3, b.leadingLayoutAdvance, 0.001);
-        TracedAssertions.assertEqualsFloatTolerance(positioned.left + 3, positioned.drawX, 0.001);
-        TracedAssertions.assertEqualsInt(1, boxed.debug.inlineBoxDecisions.length);
-        TracedAssertions.assertEqualsString("InlineBoxBoundaryAdvance", boxed.debug.inlineBoxDecisions[0].reason);
+        Test.equalsFloat(p.advance + 8, b.advance, 0.001);
+        Test.equalsFloat(3, b.leadingLayoutAdvance, 0.001);
+        Test.equalsFloat(positioned.left + 3, positioned.drawX, 0.001);
+        Test.equals(1, boxed.debug.inlineBoxDecisions.length);
+        Test.equals("InlineBoxBoundaryAdvance", boxed.debug.inlineBoxDecisions[0].reason);
     
         return Ok(true);
     }
@@ -35,12 +35,12 @@ class InlineBoxLayoutTest {
             if (d.boundaryRole != "InlineBox.Narrow")
                 roles = false;
         }
-        TracedAssertions.assertEqualsStringArray(["InlineBoxOuterAutoSpace:leading-W-N", "InlineBoxOuterAutoSpace:trailing-N-W"], reasons);
-        TracedAssertions.assertTrue(roles);
-        TracedAssertions.assertEqualsString("Narrow", boxed.debug.inlineBoxDecisions[0].outerSpacing);
+        Test.equals(["InlineBoxOuterAutoSpace:leading-W-N", "InlineBoxOuterAutoSpace:trailing-N-W"], reasons);
+        Test.ok(roles);
+        Test.equals("Narrow", boxed.debug.inlineBoxDecisions[0].outerSpacing);
         final source = ResultTools.propagate(InlineBoxLayoutTestSupport.layout(InlineBoxOuterSpacing.Source));
-        TracedAssertions.assertTrue(source.debug.autoSpaceDecisions.length == 0);
-        TracedAssertions.assertEqualsString("Source", source.debug.inlineBoxDecisions[0].outerSpacing);
+        Test.ok(source.debug.autoSpaceDecisions.length == 0);
+        Test.equals("Source", source.debug.inlineBoxDecisions[0].outerSpacing);
     
         return Ok(true);
     }

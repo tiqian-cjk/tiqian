@@ -1,6 +1,6 @@
 package org.tiqian.layout;
 import org.tiqian.test.trace.TestTraceRecorder;
-import org.tiqian.test.trace.TracedAssertions;
+import std.Test;
 import org.tiqian.test.trace.TestTraceRender;
 import org.tiqian.clreq.GlueSide;
 import org.tiqian.clreq.InteriorPunctuationStyle;
@@ -28,8 +28,8 @@ using std.RecordCopy;
 class PunctuationModelCoverageTest {
     @:test public static function glueRejectsInvertedBounds():Void {
         PunctuationModelCoverageSupport.start("glueRejectsInvertedBounds");
-        TracedAssertions.assertFailsWith(null, function() return Glue.create(PunctuationTrailing, 2, 1, 3, 0, 0));
-        TracedAssertions.assertFailsWith(null, function() return Glue.create(PunctuationTrailing, 0, 3, 1, 0, 0));
+        Test.expectErr(Glue.create(PunctuationTrailing, 2, 1, 3, 0, 0));
+        Test.expectErr(Glue.create(PunctuationTrailing, 0, 3, 1, 0, 0));
     }
 
     @:test public static function adjustmentOpportunityCarriesRangeAndGlue():Result<Bool, TiqianError> {
@@ -58,7 +58,7 @@ class PunctuationModelCoverageTest {
         PunctuationModelCoverageSupport.start("adjacentPunctuationInnerGlueCollapsesByHalfEm");
         final stop = ResultTools.propagate(PunctuationModelCoverageSupport.atom("。", 0)), opening = ResultTools.propagate(PunctuationModelCoverageSupport.atom("「", 1));
         final r = new PunctuationSpacingCompressor().compress([stop, opening], PunctuationModelCoverageSupport.em);
-        TracedAssertions.assertEqualsInt(1, r.adjustments.length);
+        Test.equals(1, r.adjustments.length);
         final a = r.adjustments[0];
         PunctuationModelCoverageSupport.eqf(16, a.naturalInnerGlue);
         PunctuationModelCoverageSupport.eqf(8, a.adjustedInnerGlue);
@@ -86,11 +86,11 @@ class PunctuationModelCoverageTest {
     @:test public static function adjacentPunctuationSkipsNonAdjacentZeroGlueAndZeroEm():Result<Bool, TiqianError> {
         PunctuationModelCoverageSupport.start("adjacentPunctuationSkipsNonAdjacentZeroGlueAndZeroEm");
         final stop = ResultTools.propagate(PunctuationModelCoverageSupport.atomOrFail("。", 0)), opening = ResultTools.propagate(PunctuationModelCoverageSupport.atomOrFail("「", 2));
-        TracedAssertions.assertTrue(new PunctuationSpacingCompressor().compress([stop, opening], PunctuationModelCoverageSupport.em).adjustments.length == 0);
+        Test.ok(new PunctuationSpacingCompressor().compress([stop, opening], PunctuationModelCoverageSupport.em).adjustments.length == 0);
         final c = stop.copy(trailingGlueInitiallyConsumed = 8), ao = ResultTools.propagate(PunctuationModelCoverageSupport.atomOrFail("「", 1)).copy(leadingGlueInitiallyConsumed = 8);
-        TracedAssertions.assertTrue(new PunctuationSpacingCompressor().compress([c, ao], PunctuationModelCoverageSupport.em).adjustments.length == 0);
-        TracedAssertions.assertTrue(new PunctuationSpacingCompressor().compress([stop], PunctuationModelCoverageSupport.em).adjustments.length == 0);
-        TracedAssertions.assertTrue(new PunctuationSpacingCompressor().compress([
+        Test.ok(new PunctuationSpacingCompressor().compress([c, ao], PunctuationModelCoverageSupport.em).adjustments.length == 0);
+        Test.ok(new PunctuationSpacingCompressor().compress([stop], PunctuationModelCoverageSupport.em).adjustments.length == 0);
+        Test.ok(new PunctuationSpacingCompressor().compress([
             ResultTools.propagate(PunctuationModelCoverageSupport.atomOrFail("。", 0)),
             ResultTools.propagate(PunctuationModelCoverageSupport.atomOrFail("「", 1))
         ], 0).adjustments.length == 0);
@@ -117,13 +117,13 @@ class PunctuationModelCoverageTest {
     @:test public static function cjkClosingCompressionRejectsNonMatchingNeighbours():Result<Bool, TiqianError> {
         PunctuationModelCoverageSupport.start("cjkClosingCompressionRejectsNonMatchingNeighbours");
         final x = new PunctuationSpacingCompressor(), o = ResultTools.propagate(PunctuationModelCoverageSupport.atomOrFail("「", 0)), c = ResultTools.propagate(PunctuationModelCoverageSupport.atomOrFail("」", 0));
-        TracedAssertions.assertTrue(x.compressCjkClosingBeforeAsciiPointMark([o], "「, x", PunctuationModelCoverageSupport.em).adjustments.length == 0);
-        TracedAssertions.assertTrue(x.compressCjkClosingBeforeAsciiPointMark([c], "」", PunctuationModelCoverageSupport.em).adjustments.length == 0);
-        TracedAssertions.assertTrue(x.compressCjkClosingBeforeAsciiPointMark([c], "」中", PunctuationModelCoverageSupport.em).adjustments.length == 0);
-        TracedAssertions.assertTrue(x.compressCjkClosingBeforeAsciiPointMark([c.copy(trailingGlueInitiallyConsumed = 8)], "」,x",
+        Test.ok(x.compressCjkClosingBeforeAsciiPointMark([o], "「, x", PunctuationModelCoverageSupport.em).adjustments.length == 0);
+        Test.ok(x.compressCjkClosingBeforeAsciiPointMark([c], "」", PunctuationModelCoverageSupport.em).adjustments.length == 0);
+        Test.ok(x.compressCjkClosingBeforeAsciiPointMark([c], "」中", PunctuationModelCoverageSupport.em).adjustments.length == 0);
+        Test.ok(x.compressCjkClosingBeforeAsciiPointMark([c.copy(trailingGlueInitiallyConsumed = 8)], "」,x",
             PunctuationModelCoverageSupport.em)
             .adjustments.length == 0);
-        TracedAssertions.assertTrue(x.compressCjkClosingBeforeAsciiPointMark([c], "」,x", 0).adjustments.length == 0);
+        Test.ok(x.compressCjkClosingBeforeAsciiPointMark([c], "」,x", 0).adjustments.length == 0);
     
         return Ok(true);
     }
@@ -158,7 +158,7 @@ class PunctuationModelCoverageTest {
         PunctuationModelCoverageSupport.eqs("ProfileGlueFallbackWithoutFontGeometry", s.geometrySource);
         PunctuationModelCoverageSupport.nul(s.haltAdvance);
         PunctuationModelCoverageSupport.nul(s.inkContainmentBodyFloor);
-        TracedAssertions.assertFalse(s.inkContainmentApplied);
+        Test.ok(!(s.inkContainmentApplied));
         PunctuationModelCoverageSupport.nul(s.inkBoundsFallback);
         PunctuationModelCoverageSupport.nul(s.haltValidation);
         final o = ResultTools.propagate(PunctuationModelCoverageSupport.atom("「"));
@@ -206,8 +206,8 @@ class PunctuationModelCoverageTest {
         PunctuationModelCoverageSupport.eqr(Std.string(PunctuationAnchor.Center), Std.string(a.anchor));
         PunctuationModelCoverageSupport.eqf(8, a.haltAdvance);
         PunctuationModelCoverageSupport.nul(a.haltValidation);
-        TracedAssertions.assertFalse(a.inkContainmentApplied);
-        TracedAssertions.assertNotNullRendered(a.inkContainmentBodyFloor != null, PunctuationModelCoverageSupport.renderNullableBodyFloor(a.inkContainmentBodyFloor));
+        Test.ok(!(a.inkContainmentApplied));
+        Test.ok(a.inkContainmentBodyFloor != null);
     
         return Ok(true);
     }
@@ -217,7 +217,7 @@ class PunctuationModelCoverageTest {
         final a = ResultTools.propagate(PunctuationModelCoverageSupport.atom("·", 0, new PunctuationInkInput(16, new Rect(2, 4, 14, 12), 8, -2)));
         PunctuationModelCoverageSupport.eqf(2, a.leadingGlue.natural);
         PunctuationModelCoverageSupport.eqf(2, a.trailingGlue.natural);
-        TracedAssertions.assertTrue(a.inkContainmentApplied);
+        Test.ok(a.inkContainmentApplied);
         PunctuationModelCoverageSupport.eqs("halt-trim-limited-by-default-ink-bounds", a.haltValidation);
     
         return Ok(true);
@@ -252,13 +252,13 @@ class PunctuationModelCoverageTest {
         PunctuationModelCoverageSupport.eqf(8, r.leadingGlue.natural);
         PunctuationModelCoverageSupport.eqf(0, r.trailingGlue.natural);
         PunctuationModelCoverageSupport.eqs("InkBoundsFittedBodyCompression", r.geometrySource);
-        TracedAssertions.assertFalse(r.inkContainmentApplied);
+        Test.ok(!(r.inkContainmentApplied));
         final l = ResultTools.propagate(PunctuationModelCoverageSupport.atom("「", 0, new PunctuationInkInput(16, new Rect(0, 4, 8, 12))));
         PunctuationModelCoverageSupport.eqr(Std.string(PunctuationAnchor.Leading), Std.string(l.anchor));
         PunctuationModelCoverageSupport.eqf(0, l.leadingGlue.natural);
         PunctuationModelCoverageSupport.eqf(8, l.trailingGlue.natural);
         final w = ResultTools.propagate(PunctuationModelCoverageSupport.atom("」", 0, new PunctuationInkInput(16, new Rect(1, 4, 15, 12))));
-        TracedAssertions.assertTrue(w.inkContainmentApplied);
+        Test.ok(w.inkContainmentApplied);
         PunctuationModelCoverageSupport.eqf(14, w.inkContainmentBodyFloor);
     
         return Ok(true);
@@ -269,21 +269,21 @@ class PunctuationModelCoverageTest {
         final h = ResultTools.propagate(PunctuationModelCoverageSupport.atom("-"));
         PunctuationModelCoverageSupport.eqf(8, h.advance);
         PunctuationModelCoverageSupport.eqf(8, h.bodyWidth);
-        TracedAssertions.assertTrue(StringTools.endsWith(h.geometrySource, "FixedHalfWidth"));
+        Test.ok(StringTools.endsWith(h.geometrySource, "FixedHalfWidth"));
         PunctuationModelCoverageSupport.eqf(0, h.leadingGlueInitiallyConsumed);
         PunctuationModelCoverageSupport.eqf(0, h.trailingGlueInitiallyConsumed);
         final d = PunctuationModelCoverageSupport.builder.build("·", ResultTools.propagate(TextRange.create(0, 1)), PunctuationModelCoverageSupport.em, null, null,
             new PunctuationWidthPolicy(null, true));
-        TracedAssertions.assertTrue(StringTools.endsWith(d.geometrySource, "FixedHalfWidth"));
+        Test.ok(StringTools.endsWith(d.geometrySource, "FixedHalfWidth"));
         PunctuationModelCoverageSupport.eqf(4, d.leadingGlueInitiallyConsumed);
         PunctuationModelCoverageSupport.eqf(4, d.trailingGlueInitiallyConsumed);
         final k = PunctuationModelCoverageSupport.builder.build("，", ResultTools.propagate(TextRange.create(0, 1)), PunctuationModelCoverageSupport.em, null, null,
             new PunctuationWidthPolicy(Kaiming));
-        TracedAssertions.assertTrue(StringTools.endsWith(k.geometrySource, "FixedHalfWidth"));
+        Test.ok(StringTools.endsWith(k.geometrySource, "FixedHalfWidth"));
         PunctuationModelCoverageSupport.eqf(8, k.trailingGlueInitiallyConsumed);
         final ks = PunctuationModelCoverageSupport.builder.build("。", ResultTools.propagate(TextRange.create(0, 1)), PunctuationModelCoverageSupport.em, null, null,
             new PunctuationWidthPolicy(Kaiming));
-        TracedAssertions.assertFalse(StringTools.endsWith(ks.geometrySource, "FixedHalfWidth"));
+        Test.ok(!(StringTools.endsWith(ks.geometrySource, "FixedHalfWidth")));
     
         return Ok(true);
     }
@@ -339,8 +339,12 @@ class PunctuationModelCoverageSupport {
      */
     public static function atomOrFail(c:String, ?s:Int, ?ink:PunctuationInkInput):Result<PunctuationAtom, TiqianError> {
         final a = ResultTools.propagate(atom(c, s, ink));
-        rejectMissingAtom(a);
-        return Ok(a);
+        if (a == null) {
+            Test.ok(false);
+            return Err(TiqianError.InvalidState("expected punctuation atom"));
+        }
+        final atomValue:PunctuationAtom = a;
+        return Ok(atomValue);
     }
 
     /**
@@ -350,14 +354,14 @@ class PunctuationModelCoverageSupport {
      */
     public static function rejectMissingAtom(v:Null<PunctuationAtom>):Void {
         if (v == null)
-            TracedAssertions.assertNotNullRendered(false, "-");
+            Test.ok(false);
     }
 
     public static function nul<T>(v:Null<T>):Void
-        TracedAssertions.assertNullRendered(v == null, "-");
+        Test.ok(v == null);
 
     public static function nn(v:Null<PunctuationAtom>):Void
-        TracedAssertions.assertNotNullRendered(v != null, v == null ? "-" : PunctuationModelCoverageSupport.renderPunctuationAtom(v));
+        Test.ok(v != null);
 
     public static function renderNullableBodyFloor(v:Null<Float>):String
         return v == null ? "null" : renderBodyFloorText(v);
@@ -369,11 +373,11 @@ class PunctuationModelCoverageSupport {
         return TestTraceRender.cap(Std.string(v));
 
     public static function eqf(e:Float, a:Float):Void
-        TracedAssertions.assertEqualsFloat(e, a);
+        Test.equals(e, a);
 
     public static function eqs(e:String, a:String):Void
-        TracedAssertions.assertEqualsString(e, a);
+        Test.equals(e, a);
 
     public static function eqr(e:String, a:String):Void
-        TracedAssertions.assertEqualsRendered(e, a);
+        Test.equals(e, a);
 }

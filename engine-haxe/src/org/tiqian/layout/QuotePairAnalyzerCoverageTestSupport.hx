@@ -10,7 +10,7 @@ import org.tiqian.font.FontRoleContext;
 import org.tiqian.layout.QuotePairAnalyzer.QuoteType;
 import org.tiqian.test.TestHelpers;
 import org.tiqian.test.trace.TestTraceRecorder;
-import org.tiqian.test.trace.TracedAssertions;
+import std.Test;
 
 class QuotePairAnalyzerCoverageTestSupport {
     public static function rec(n:String):Void
@@ -21,10 +21,10 @@ class QuotePairAnalyzerCoverageTestSupport {
 
     public static function nonEmpty(t:String):Result<Bool, TiqianError> {
         final d = ResultTools.propagate(a().classifyQuoteRoles(t, []));
-        TracedAssertions.assertTrue(d.length > 0);
+        Test.ok(d.length > 0);
         return Ok(true);
     }
 
     public static function failLow(t:String):Void
-        TracedAssertions.assertFailsWith(null, () -> a().classifyQuoteRoles(t, []));
+        Test.expectErr(a().classifyQuoteRoles(t, []));
 }

@@ -1,6 +1,7 @@
 package org.tiqian.protocol;
 
 import haxe.io.Bytes;
+import std.Test;
 
 /**
  * The snapshot-table binary inverse properties, closed in Haxe (research doc
@@ -26,7 +27,7 @@ class SnapshotTableBinaryTest {
         final encoded = SnapshotTableBinary.encode(SnapshotTableTestSupport.goldenInput());
         final data = new TableData();
         final issue = SnapshotTableBinary.decodeInto(encoded, data);
-        org.tiqian.test.trace.TracedAssertions.assertEqualsString("", issue);
+        Test.equals("", issue);
         SnapshotTableTestSupport.assertHexBytes(recorder, "reencode", SnapshotTableTestSupport.hexBytes(encoded),
             SnapshotTableBinary.encodeData(data));
     }
@@ -37,23 +38,23 @@ class SnapshotTableBinaryTest {
         recorder.section("writeThenReadRestoresTheContent");
         final data = new TableData();
         final issue = SnapshotTableBinary.decodeInto(SnapshotTableBinary.encode(SnapshotTableTestSupport.goldenInput()), data);
-        org.tiqian.test.trace.TracedAssertions.assertEqualsString("", issue);
-                org.tiqian.test.trace.TracedAssertions.assertEqualsInt(1, data.replayStringCount);
-                org.tiqian.test.trace.TracedAssertions.assertEqualsInt(10, data.strings.length);
-                org.tiqian.test.trace.TracedAssertions.assertEqualsString("replay-a", data.strings[0]);
-                org.tiqian.test.trace.TracedAssertions.assertEqualsString("宋体", data.strings[4]);
-                org.tiqian.test.trace.TracedAssertions.assertEqualsInt(2, data.metricRows.length);
-                org.tiqian.test.trace.TracedAssertions.assertEqualsInt(1, data.metricRows[0].familiesRef);
-                org.tiqian.test.trace.TracedAssertions.assertEqualsInt(1, data.metricRows[1].italic);
-                org.tiqian.test.trace.TracedAssertions.assertEqualsInt(1, data.valuePool.length);
-                org.tiqian.test.trace.TracedAssertions.assertEqualsInt(2, data.probeTextRefs.length);
-                org.tiqian.test.trace.TracedAssertions.assertEqualsInt(1, data.advancePool.length);
-                org.tiqian.test.trace.TracedAssertions.assertEqualsInt(1, data.styleFontSize.length);
-                org.tiqian.test.trace.TracedAssertions.assertEqualsInt(1, data.featuresPool.length);
-                org.tiqian.test.trace.TracedAssertions.assertEqualsInt(1, data.featuresPool[0].length);
-                org.tiqian.test.trace.TracedAssertions.assertEqualsString("{\"family\":\"F\"}", data.faceTexts[0]);
-                org.tiqian.test.trace.TracedAssertions.assertEqualsString("vs-0", data.valueStyleTexts[0]);
-                org.tiqian.test.trace.TracedAssertions.assertEqualsString("{\"backendRevision\":\"r1\"}", data.revisionText);
+        Test.equals("", issue);
+                Test.equals(1, data.replayStringCount);
+                Test.equals(10, data.strings.length);
+                Test.equals("replay-a", data.strings[0]);
+                Test.equals("宋体", data.strings[4]);
+                Test.equals(2, data.metricRows.length);
+                Test.equals(1, data.metricRows[0].familiesRef);
+                Test.equals(1, data.metricRows[1].italic);
+                Test.equals(1, data.valuePool.length);
+                Test.equals(2, data.probeTextRefs.length);
+                Test.equals(1, data.advancePool.length);
+                Test.equals(1, data.styleFontSize.length);
+                Test.equals(1, data.featuresPool.length);
+                Test.equals(1, data.featuresPool[0].length);
+                Test.equals("{\"family\":\"F\"}", data.faceTexts[0]);
+                Test.equals("vs-0", data.valueStyleTexts[0]);
+                Test.equals("{\"backendRevision\":\"r1\"}", data.revisionText);
     }
 
     @:test
@@ -62,13 +63,13 @@ class SnapshotTableBinaryTest {
         recorder.section("poolDeduplicationCollapsesEqualRows");
         final data = new TableData();
         final issue = SnapshotTableBinary.decodeInto(SnapshotTableBinary.encode(SnapshotTableTestSupport.goldenInput()), data);
-        org.tiqian.test.trace.TracedAssertions.assertEqualsString("", issue);
-                org.tiqian.test.trace.TracedAssertions.assertEqualsInt(1, data.valuePool.length);
-                org.tiqian.test.trace.TracedAssertions.assertEqualsInt(1, data.advancePool.length);
-                org.tiqian.test.trace.TracedAssertions.assertEqualsInt(1, data.styleFontSize.length);
-                org.tiqian.test.trace.TracedAssertions.assertEqualsInt(1, data.featuresPool.length);
-                org.tiqian.test.trace.TracedAssertions.assertEqualsInt(0, data.probeStyleRefs[0]);
-                org.tiqian.test.trace.TracedAssertions.assertEqualsInt(0, data.probeStyleRefs[1]);
+        Test.equals("", issue);
+                Test.equals(1, data.valuePool.length);
+                Test.equals(1, data.advancePool.length);
+                Test.equals(1, data.styleFontSize.length);
+                Test.equals(1, data.featuresPool.length);
+                Test.equals(0, data.probeStyleRefs[0]);
+                Test.equals(0, data.probeStyleRefs[1]);
     }
 
     @:test
@@ -76,13 +77,11 @@ class SnapshotTableBinaryTest {
         final recorder = new org.tiqian.test.trace.TestTraceRecorder("SnapshotTableBinaryTest");
         recorder.section("damagedFilesComeBackAsTheNamedIssue");
         final short = new TableData();
-        org.tiqian.test.trace.TracedAssertions.assertEqualsString("SnapshotTablesInvalid",
-            SnapshotTableBinary.decodeInto(Bytes.ofString("TIQ"), short));
+        Test.equals("SnapshotTablesInvalid", SnapshotTableBinary.decodeInto(Bytes.ofString("TIQ"), short));
         final corrupted = SnapshotTableBinary.encode(SnapshotTableTestSupport.goldenInput());
         corrupted.set(3, 0x58);
         final badMagic = new TableData();
-        org.tiqian.test.trace.TracedAssertions.assertEqualsString("SnapshotTablesInvalid",
-            SnapshotTableBinary.decodeInto(corrupted, badMagic));
+        Test.equals("SnapshotTablesInvalid", SnapshotTableBinary.decodeInto(corrupted, badMagic));
     }
 
 
@@ -101,10 +100,10 @@ class SnapshotTableBinaryTest {
         final bytes = SnapshotTableBinary.encode(input);
         final data = new TableData();
         final issue = SnapshotTableBinary.decodeInto(bytes, data);
-        org.tiqian.test.trace.TracedAssertions.assertEqualsString("", issue);
-        org.tiqian.test.trace.TracedAssertions.assertEqualsInt(2, data.valuePool.length);
-        org.tiqian.test.trace.TracedAssertions.assertEqualsInt(0, data.metricRows[0].valuePoolRef);
-        org.tiqian.test.trace.TracedAssertions.assertEqualsInt(1, data.metricRows[1].valuePoolRef);
+        Test.equals("", issue);
+        Test.equals(2, data.valuePool.length);
+        Test.equals(0, data.metricRows[0].valuePoolRef);
+        Test.equals(1, data.metricRows[1].valuePoolRef);
         SnapshotTableTestSupport.assertHexBytes(recorder, "refreeze",
             SnapshotTableTestSupport.hexBytes(bytes),
             SnapshotTableBinary.encodeData(data));

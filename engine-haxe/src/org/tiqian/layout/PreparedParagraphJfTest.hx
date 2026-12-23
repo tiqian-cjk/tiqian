@@ -4,7 +4,7 @@ import org.tiqian.protocol.PlanJsonNumber;
 import org.tiqian.layout.PreparedParagraph.PreparedParagraphFns;
 import org.tiqian.test.TestHelpers;
 import org.tiqian.test.trace.TestTraceRecorder;
-import org.tiqian.test.trace.TracedAssertions;
+import std.Test;
 
 import org.tiqian.core.Glyph;
 import org.tiqian.core.LayoutConstraints;
@@ -25,9 +25,9 @@ class PreparedParagraphJfTest {
                     "DashTwoEmLigature")
             ]));
         final json = PreparedParagraphFns.toPreparedParagraphJson(r, true);
-        TracedAssertions.assertTrue(json.indexOf("\"glyphIds\":\"42\"") >= 0);
-        TracedAssertions.assertTrue(json.indexOf("\"shapingLanguage\":\"zh\"") >= 0);
-        TracedAssertions.assertTrue(json.indexOf("\"resolvedFace\":\"NotoSansCJK\"") >= 0);
+        Test.ok(json.indexOf("\"glyphIds\":\"42\"") >= 0);
+        Test.ok(json.indexOf("\"shapingLanguage\":\"zh\"") >= 0);
+        Test.ok(json.indexOf("\"resolvedFace\":\"NotoSansCJK\"") >= 0);
     
         return Ok(true);
     }
@@ -35,9 +35,9 @@ class PreparedParagraphJfTest {
     @:test public static function ecmaJsonNumberEdgeCases():Void {
         final t = new TestTraceRecorder("PreparedParagraphJfTest");
         t.section("ecmaJsonNumberEdgeCases");
-        TracedAssertions.assertTrue(PlanJsonNumber.ecmaJsonNumber(TestHelpers.f32Bits(1)).length > 0);
-        TracedAssertions.assertTrue(PlanJsonNumber.ecmaJsonNumber(TestHelpers.f32Bits(0x007FFFFF)).length > 0);
-        TracedAssertions.assertEqualsString("8.999999688540309e-17", PlanJsonNumber.ecmaJsonNumber(TestHelpers.f32Literal(9.000000000000001e-17)));
+        Test.ok(PlanJsonNumber.ecmaJsonNumber(TestHelpers.f32Bits(1)).length > 0);
+        Test.ok(PlanJsonNumber.ecmaJsonNumber(TestHelpers.f32Bits(0x007FFFFF)).length > 0);
+        Test.equals("8.999999688540309e-17", PlanJsonNumber.ecmaJsonNumber(TestHelpers.f32Literal(9.000000000000001e-17)));
         for (i in 1...2001) {
             PlanJsonNumber.ecmaJsonNumber(TestHelpers.f32Literal(i * 1e-17));
             PlanJsonNumber.ecmaJsonNumber(TestHelpers.f32Literal(i * 1e-15));
@@ -45,11 +45,11 @@ class PreparedParagraphJfTest {
         }
         for (shift in 1...61) {
             final v = TestHelpers.f32Literal(Math.pow(2, shift));
-            TracedAssertions.assertTrue(PlanJsonNumber.ecmaJsonNumber(v).length > 0);
-            TracedAssertions.assertTrue(PlanJsonNumber.ecmaJsonNumber(-v).length > 0);
+            Test.ok(PlanJsonNumber.ecmaJsonNumber(v).length > 0);
+            Test.ok(PlanJsonNumber.ecmaJsonNumber(-v).length > 0);
             final inv = TestHelpers.f32Literal(1.0 / v);
-            TracedAssertions.assertTrue(PlanJsonNumber.ecmaJsonNumber(inv).length > 0);
-            TracedAssertions.assertTrue(PlanJsonNumber.ecmaJsonNumber(-inv).length > 0);
+            Test.ok(PlanJsonNumber.ecmaJsonNumber(inv).length > 0);
+            Test.ok(PlanJsonNumber.ecmaJsonNumber(-inv).length > 0);
         }
         final edgeValues = [
             0.9999999999999999,
@@ -69,8 +69,8 @@ class PreparedParagraphJfTest {
         ];
         for (raw in edgeValues) {
             final v = TestHelpers.f32Literal(raw);
-            TracedAssertions.assertTrue(PlanJsonNumber.ecmaJsonNumber(v).length > 0);
-            TracedAssertions.assertTrue(PlanJsonNumber.ecmaJsonNumber(-v).length > 0);
+            Test.ok(PlanJsonNumber.ecmaJsonNumber(v).length > 0);
+            Test.ok(PlanJsonNumber.ecmaJsonNumber(-v).length > 0);
         }
     }
 
@@ -96,9 +96,9 @@ class PreparedParagraphJfTest {
         ],
             [PreparedParagraphJfTestSupport.line(ResultTools.propagate(TextRange.create(0, 2)), new IntRange(0, 1), 32)], null, presentation);
         final json = PreparedParagraphFns.toPreparedParagraphJson(r, true);
-        TracedAssertions.assertTrue(json.indexOf("\"inlineStart\":4") >= 0);
-        TracedAssertions.assertTrue(json.indexOf("\"inlineEnd\":6") >= 0);
-        TracedAssertions.assertTrue(json.indexOf("\"emphasisDots\":") >= 0);
+        Test.ok(json.indexOf("\"inlineStart\":4") >= 0);
+        Test.ok(json.indexOf("\"inlineEnd\":6") >= 0);
+        Test.ok(json.indexOf("\"emphasisDots\":") >= 0);
     
         return Ok(true);
     }
@@ -122,10 +122,10 @@ class PreparedParagraphJfTest {
                 PreparedParagraphJfTestSupport.line(ResultTools.propagate(TextRange.create(0, 6)), new IntRange(0, 5), 100)
             ], null, new LayoutPresentationDecisions());
         final json = PreparedParagraphFns.toPreparedParagraphJson(r, true);
-        TracedAssertions.assertTrue(json.indexOf("\"openTypeFeatures\":[\"liga\",\"dlig\"]") >= 0);
-        TracedAssertions.assertTrue(json.indexOf("\"fontSize\":20") >= 0);
-        TracedAssertions.assertTrue(json.indexOf("\"fontWeight\":700") >= 0);
-        TracedAssertions.assertTrue(json.indexOf("\"italic\":true") >= 0);
+        Test.ok(json.indexOf("\"openTypeFeatures\":[\"liga\",\"dlig\"]") >= 0);
+        Test.ok(json.indexOf("\"fontSize\":20") >= 0);
+        Test.ok(json.indexOf("\"fontWeight\":700") >= 0);
+        Test.ok(json.indexOf("\"italic\":true") >= 0);
     
         return Ok(true);
     }

@@ -4,7 +4,7 @@ import org.tiqian.font.FontRole;
 import org.tiqian.layout.PreparedParagraph.PreparedParagraphFns;
 import org.tiqian.test.TestHelpers;
 import org.tiqian.test.trace.TestTraceRecorder;
-import org.tiqian.test.trace.TracedAssertions;
+import std.Test;
 
 import org.tiqian.core.Glyph;
 import org.tiqian.core.LayoutConstraints;
@@ -217,21 +217,21 @@ class PreparedParagraphPlanConstructionTestSupport {
     public static function runEvidence(name:String, r:LayoutResult):Void {
         final t = begin(name);
         final j = PreparedParagraphFns.toPreparedParagraphJson(r, true);
-        TracedAssertions.assertTrue(j.indexOf("\"dashStrategy\":\"PairedEmDash\"") >= 0, j);
-        TracedAssertions.assertTrue(j.indexOf("\"shapingLanguage\":\"zh-Hans\"") >= 0, j);
-        TracedAssertions.assertTrue(j.indexOf("\"resolvedFace\":\"NotoSansCJK\"") >= 0, j);
-        TracedAssertions.assertTrue(j.indexOf("\"glyphIds\":\"9,10\"") >= 0, j);
-        TracedAssertions.assertTrue(j.indexOf("\"shapingEvidence\":\"dash-reason\"") >= 0, j);
-        TracedAssertions.assertTrue(j.indexOf("\"naturalWidth\":32") >= 0, j);
+        Test.ok(j.indexOf("\"dashStrategy\":\"PairedEmDash\"") >= 0, j);
+        Test.ok(j.indexOf("\"shapingLanguage\":\"zh-Hans\"") >= 0, j);
+        Test.ok(j.indexOf("\"resolvedFace\":\"NotoSansCJK\"") >= 0, j);
+        Test.ok(j.indexOf("\"glyphIds\":\"9,10\"") >= 0, j);
+        Test.ok(j.indexOf("\"shapingEvidence\":\"dash-reason\"") >= 0, j);
+        Test.ok(j.indexOf("\"naturalWidth\":32") >= 0, j);
     }
 
     public static function runPunctuation():Result<Bool, TiqianError> {
         final t = begin("punctuationInkFloorAndLatinRoleMarkCells");
         final j = PreparedParagraphFns.toPreparedParagraphJson(ResultTools.propagate(punctuationInkFloorAndLatinRoleMarkCells()), true);
-        TracedAssertions.assertTrue(j.indexOf("\"punctuationInkFloor\":6") >= 0, j);
-        TracedAssertions.assertTrue(j.indexOf("\"punctuationBodyWidth\":16") >= 0, j);
-        TracedAssertions.assertEquals(1, j.split("\"punctuationInkFloor\":").length - 1);
-        TracedAssertions.assertTrue(j.indexOf("\"latin\":true") >= 0, j);
+        Test.ok(j.indexOf("\"punctuationInkFloor\":6") >= 0, j);
+        Test.ok(j.indexOf("\"punctuationBodyWidth\":16") >= 0, j);
+        Test.equals(1, j.split("\"punctuationInkFloor\":").length - 1);
+        Test.ok(j.indexOf("\"latin\":true") >= 0, j);
     
         return Ok(true);
     }
@@ -240,14 +240,14 @@ class PreparedParagraphPlanConstructionTestSupport {
         final t = begin("zeroWidthBreakClusterSurvivesEmptyDisplayText");
         final r = ResultTools.propagate(zeroWidthBreakClusterSurvivesEmptyDisplayText());
         final j = PreparedParagraphFns.toPreparedParagraphJson(r);
-        TracedAssertions.assertTrue(j.indexOf("\"display\":\"\",\"drawX\":16") >= 0, j);
-        TracedAssertions.assertEquals(3, j.split("\"source\":").length - 1);
+        Test.ok(j.indexOf("\"display\":\"\",\"drawX\":16") >= 0, j);
+        Test.equals(3, j.split("\"source\":").length - 1);
         final e = PreparedParagraphFns.toPreparedParagraphJson(r, true);
-        TracedAssertions.assertTrue(e.indexOf("\"dashStrategy\":\"ZeroWidthNoShape\"") >= 0, e);
-        TracedAssertions.assertTrue(e.indexOf("\"shapingEvidence\":\"no-shape\"") >= 0, e);
-        TracedAssertions.assertFalse(e.indexOf("shapingLanguage") >= 0, e);
-        TracedAssertions.assertFalse(e.indexOf("resolvedFace") >= 0, e);
-        TracedAssertions.assertFalse(e.indexOf("glyphIds") >= 0, e);
+        Test.ok(e.indexOf("\"dashStrategy\":\"ZeroWidthNoShape\"") >= 0, e);
+        Test.ok(e.indexOf("\"shapingEvidence\":\"no-shape\"") >= 0, e);
+        Test.ok(!(e.indexOf("shapingLanguage") >= 0), e);
+        Test.ok(!(e.indexOf("resolvedFace") >= 0), e);
+        Test.ok(!(e.indexOf("glyphIds") >= 0), e);
     
         return Ok(true);
     }
@@ -255,21 +255,21 @@ class PreparedParagraphPlanConstructionTestSupport {
     public static function runParagraphEvidence():Result<Bool, TiqianError> {
         final t = begin("paragraphEvidenceEmitsEverySection");
         final j = PreparedParagraphFns.toPreparedParagraphJson(ResultTools.propagate(paragraphEvidenceEmitsEverySection()), true);
-        TracedAssertions.assertTrue(j.indexOf("\"emphasisRanges\":[[0,1],[1,2]]") >= 0, j);
-        TracedAssertions.assertTrue(j.indexOf("\"inlineEdges\":[{\"offset\":0,\"inlineStart\":2.5},{\"offset\":2,\"inlineEnd\":4.5}]") >= 0, j);
-        TracedAssertions.assertTrue(j.indexOf("\"rubyDecisions\":[{\"baseRangeStart\":0") >= 0, j);
-        TracedAssertions.assertTrue(j.indexOf("\"ascent\":6") >= 0, j);
-        TracedAssertions.assertTrue(j.indexOf("\"fontFamilies\":[\"RubyKai\",\"RubyLatin\"]") >= 0, j);
-        TracedAssertions.assertTrue(j.indexOf("\"bopomofoDecisions\":[{\"baseRangeStart\":1") >= 0, j);
-        TracedAssertions.assertTrue(j.indexOf("\"role\":\"Symbol\"") >= 0, j);
-        TracedAssertions.assertTrue(j.indexOf("\"role\":\"Tone\"") >= 0, j);
-        TracedAssertions.assertTrue(j.indexOf("\"fontFamilies\":[\"BopomofoKai\",\"BopomofoLatin\"]") >= 0, j);
-        TracedAssertions.assertTrue(j.indexOf("\"decorationSegments\":[{\"kind\":\"ProperNoun\"") >= 0, j);
-        TracedAssertions.assertTrue(j.indexOf("\"kind\":\"BookTitle\"") >= 0, j);
-        TracedAssertions.assertFalse(j.indexOf("Emphasis") >= 0, j);
-        TracedAssertions.assertTrue(j.indexOf("\"emphasisDots\":[{\"clusterRangeStart\":0,\"anchorX\":8,\"anchorY\":22,\"dotDiameter\":2}]") >= 0, j);
-        TracedAssertions.assertTrue(j.indexOf("\"fontSize\":16") >= 0, j);
-        TracedAssertions.assertTrue(j.indexOf("\"overlayWidth\":480") >= 0, j);
+        Test.ok(j.indexOf("\"emphasisRanges\":[[0,1],[1,2]]") >= 0, j);
+        Test.ok(j.indexOf("\"inlineEdges\":[{\"offset\":0,\"inlineStart\":2.5},{\"offset\":2,\"inlineEnd\":4.5}]") >= 0, j);
+        Test.ok(j.indexOf("\"rubyDecisions\":[{\"baseRangeStart\":0") >= 0, j);
+        Test.ok(j.indexOf("\"ascent\":6") >= 0, j);
+        Test.ok(j.indexOf("\"fontFamilies\":[\"RubyKai\",\"RubyLatin\"]") >= 0, j);
+        Test.ok(j.indexOf("\"bopomofoDecisions\":[{\"baseRangeStart\":1") >= 0, j);
+        Test.ok(j.indexOf("\"role\":\"Symbol\"") >= 0, j);
+        Test.ok(j.indexOf("\"role\":\"Tone\"") >= 0, j);
+        Test.ok(j.indexOf("\"fontFamilies\":[\"BopomofoKai\",\"BopomofoLatin\"]") >= 0, j);
+        Test.ok(j.indexOf("\"decorationSegments\":[{\"kind\":\"ProperNoun\"") >= 0, j);
+        Test.ok(j.indexOf("\"kind\":\"BookTitle\"") >= 0, j);
+        Test.ok(!(j.indexOf("Emphasis") >= 0), j);
+        Test.ok(j.indexOf("\"emphasisDots\":[{\"clusterRangeStart\":0,\"anchorX\":8,\"anchorY\":22,\"dotDiameter\":2}]") >= 0, j);
+        Test.ok(j.indexOf("\"fontSize\":16") >= 0, j);
+        Test.ok(j.indexOf("\"overlayWidth\":480") >= 0, j);
     
         return Ok(true);
     }
@@ -277,10 +277,10 @@ class PreparedParagraphPlanConstructionTestSupport {
     public static function runNegativeZero():Result<Bool, TiqianError> {
         final t = begin("negativeZeroAndExponentWidthsNormalize");
         final j = PreparedParagraphFns.toPreparedParagraphJson(ResultTools.propagate(negativeZeroAndExponentWidthsNormalize()));
-        TracedAssertions.assertTrue(j.indexOf("\"width\":1.0000000200408773e+21") >= 0, j);
-        TracedAssertions.assertTrue(j.indexOf("\"height\":0") >= 0, j);
-        TracedAssertions.assertTrue(j.indexOf("\"indent\":0") >= 0, j);
-        TracedAssertions.assertTrue(j.indexOf("\"hyphenAdvance\":0") >= 0, j);
+        Test.ok(j.indexOf("\"width\":1.0000000200408773e+21") >= 0, j);
+        Test.ok(j.indexOf("\"height\":0") >= 0, j);
+        Test.ok(j.indexOf("\"indent\":0") >= 0, j);
+        Test.ok(j.indexOf("\"hyphenAdvance\":0") >= 0, j);
     
         return Ok(true);
     }
@@ -291,7 +291,7 @@ class PreparedParagraphPlanConstructionTestSupport {
         final ss = ["\\\"", "\\\\", "\\b", "\\f", "\\n", "\\r", "\\t", "\\u0001"];
         for (i in 0...ss.length) {
             final s = ss[i];
-            TracedAssertions.assertTrue(j.indexOf(s) >= 0, j);
+            Test.ok(j.indexOf(s) >= 0, j);
         }
     
         return Ok(true);
@@ -311,9 +311,9 @@ class PreparedParagraphPlanConstructionTestSupport {
             "\"advance\":\"NaN\"",
             "\"advance\":\"Infinity\""
         ])
-            TracedAssertions.assertTrue(d.indexOf(s) >= 0, j);
-        TracedAssertions.assertFalse(d.indexOf("\"advance\":\"32\"") >= 0, j);
-        TracedAssertions.assertTrue(j.indexOf("{\"plan\":\"") == 0, j.substr(0, 20));
+            Test.ok(d.indexOf(s) >= 0, j);
+        Test.ok(!(d.indexOf("\"advance\":\"32\"") >= 0), j);
+        Test.ok(j.indexOf("{\"plan\":\"") == 0, j.substr(0, 20));
     
         return Ok(true);
     }

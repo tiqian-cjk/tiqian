@@ -11,7 +11,7 @@ import org.tiqian.layout.ProgressiveBreakDecisions.ProgressiveBreakTier;
 import org.tiqian.layout.LineBreakPlanningStage.ParagraphLayoutPrep;
 import org.tiqian.test.trace.TestTraceRecorder;
 import org.tiqian.test.trace.TestTraceRecorder;
-import org.tiqian.test.trace.TracedAssertions;
+import std.Test;
 
 import org.tiqian.core.TextRange;
 import std.Result;
@@ -22,7 +22,7 @@ class LineBreakPlanningStageCoverage2Test {
         final p = ResultTools.propagate(LineBreakPlanningStageCoverage2TestSupport.prep("中文字符排版"));
         final r = ResultTools.propagate(LineBreakPlanningStageCoverage2TestSupport.plan(LineBreakPlanningStageCoverage2TestSupport.withPrep(p, null, null, null, null, null,
             LineBreakPlanningStageCoverage2TestSupport.setUniform(), ResultTools.propagate(LineBreakPlanningStageCoverage2TestSupport.mapAtom()))));
-        TracedAssertions.assertTrue(r.lineSolution.lines.length > 0);
+        Test.ok(r.lineSolution.lines.length > 0);
     
         return Ok(true);
     }
@@ -30,7 +30,7 @@ class LineBreakPlanningStageCoverage2Test {
     @:test public static function testAsciiPointMarkKinsokuLineStart():Result<Bool, TiqianError> {
         final t = new TestTraceRecorder("LineBreakPlanningStageCoverage2Test");
         t.section("testAsciiPointMarkKinsokuLineStart");
-        TracedAssertions.assertTrue(ResultTools.propagate(LineBreakPlanningStageCoverage2TestSupport.layout("hello, world", 50)).lines.length > 0);
+        Test.ok(ResultTools.propagate(LineBreakPlanningStageCoverage2TestSupport.layout("hello, world", 50)).lines.length > 0);
     
         return Ok(true);
     }
@@ -41,12 +41,11 @@ class LineBreakPlanningStageCoverage2Test {
         final p = ResultTools.propagate(LineBreakPlanningStageCoverage2TestSupport.prep("abcdef"));
         final c = new Cluster(ResultTools.propagate(TextRange.create(0, 5)), "abcde", "test", 50);
         final d = new FontDecision(ResultTools.propagate(TextRange.create(0, 3)), new FontCandidate("test", "test", FontRole.WesternText), FontRole.WesternText, "test");
-        final e = TracedAssertions.assertFailsWith(null,
-            () -> LineBreakPlanningStageCoverage2TestSupport.plan(LineBreakPlanningStageCoverage2TestSupport.withPrep(p, [c], [c], [d])));
+        final e = Test.expectErr(LineBreakPlanningStageCoverage2TestSupport.plan(LineBreakPlanningStageCoverage2TestSupport.withPrep(p, [c], [c], [d])));
         var eMsg = "null";
         if (e != null)
             eMsg = TiqianErrors.message(e);
-        TracedAssertions.assertTrue(e != null && eMsg.indexOf("crosses font decision") >= 0, eMsg);
+        Test.ok(e != null && eMsg.indexOf("crosses font decision") >= 0, eMsg);
     
         return Ok(true);
     }
@@ -62,7 +61,7 @@ class LineBreakPlanningStageCoverage2Test {
             new Cluster(ResultTools.propagate(TextRange.create(1, 2)), "b", "test", 10)
         ];
         final e = new EmergencyTrackingEligibilityDecisionInfo(ResultTools.propagate(TextRange.create(0, 2)), "ab", "reason");
-        TracedAssertions.assertTrue(ResultTools.propagate(LineBreakPlanningStageCoverage2TestSupport.plan(LineBreakPlanningStageCoverage2TestSupport.withPrep(p, cs, cs, null, null,
+        Test.ok(ResultTools.propagate(LineBreakPlanningStageCoverage2TestSupport.plan(LineBreakPlanningStageCoverage2TestSupport.withPrep(p, cs, cs, null, null,
             [e])))
             .lineSolution.lines.length > 0);
     
@@ -78,7 +77,7 @@ class LineBreakPlanningStageCoverage2Test {
             new EmergencyTrackingEligibilityDecisionInfo(ResultTools.propagate(TextRange.create(0, 4)), "中文字符", "validReason"),
             new EmergencyTrackingEligibilityDecisionInfo(ResultTools.propagate(TextRange.create(0, 4)), "中文字符", "duplicateReason")
         ];
-        TracedAssertions.assertTrue(ResultTools.propagate(LineBreakPlanningStageCoverage2TestSupport.plan(LineBreakPlanningStageCoverage2TestSupport.withPrep(p, null, null, null,
+        Test.ok(ResultTools.propagate(LineBreakPlanningStageCoverage2TestSupport.plan(LineBreakPlanningStageCoverage2TestSupport.withPrep(p, null, null, null,
             null, es)))
             .lineSolution.lines.length > 0);
     
@@ -92,8 +91,8 @@ class LineBreakPlanningStageCoverage2Test {
         final d = new FontDecision(ResultTools.propagate(TextRange.create(4, 6)), new FontCandidate("test", "test", FontRole.WesternText), FontRole.WesternText, "test");
         final c = new Cluster(ResultTools.propagate(TextRange.create(0, 2)), "ab", "test", 20);
         final r = ResultTools.propagate(LineBreakPlanningStageCoverage2TestSupport.plan(LineBreakPlanningStageCoverage2TestSupport.withPrep(p, [c], [c], [d])));
-        TracedAssertions.assertEquals(1, r.metricDecisions.length);
-        TracedAssertions.assertEqualsString("ef", r.metricDecisions[0].request.faceSelectionText);
+        Test.equals(1, r.metricDecisions.length);
+        Test.equals("ef", r.metricDecisions[0].request.faceSelectionText);
     
         return Ok(true);
     }
@@ -101,7 +100,7 @@ class LineBreakPlanningStageCoverage2Test {
     @:test public static function testInlineObjectKinsokuLineStart():Result<Bool, TiqianError> {
         final t = new TestTraceRecorder("LineBreakPlanningStageCoverage2Test");
         t.section("testInlineObjectKinsokuLineStart");
-        TracedAssertions.assertTrue(ResultTools.propagate(LineBreakPlanningStageCoverage2TestSupport.layout("\uFFFChello", 50, [new InlineObjectSpan(ResultTools.propagate(TextRange.create(0, 1)), 16, 8, 8)]))
+        Test.ok(ResultTools.propagate(LineBreakPlanningStageCoverage2TestSupport.layout("\uFFFChello", 50, [new InlineObjectSpan(ResultTools.propagate(TextRange.create(0, 1)), 16, 8, 8)]))
             .lines.length > 0);
     
         return Ok(true);
@@ -113,7 +112,7 @@ class LineBreakPlanningStageCoverage2Test {
         final p = ResultTools.propagate(LineBreakPlanningStageCoverage2TestSupport.prep("abc"));
         final r = ResultTools.propagate(LineBreakPlanningStageCoverage2TestSupport.plan(LineBreakPlanningStageCoverage2TestSupport.withPrep(p, null, null, null,
             ResultTools.propagate(LineBreakPlanningStageCoverage2TestSupport.mapOpp()))));
-        TracedAssertions.assertTrue(r.progressiveBreakOpportunities.size() == 0);
+        Test.ok(r.progressiveBreakOpportunities.size() == 0);
     
         return Ok(true);
     }

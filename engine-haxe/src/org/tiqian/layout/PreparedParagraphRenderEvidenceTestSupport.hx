@@ -1,6 +1,6 @@
 package org.tiqian.layout;
 import org.tiqian.core.*;
-import org.tiqian.test.trace.TracedAssertions;
+import std.Test;
 import org.tiqian.layout.ParagraphLayoutEngine.ExplainableStubParagraphLayoutEngine;
 import org.tiqian.layout.LineBreaker.LookaheadLineBreaker;
 import org.tiqian.layout.PreparedParagraph.PreparedParagraphFns;
@@ -23,5 +23,5 @@ class PreparedParagraphRenderEvidenceTestSupport {
 
     public static function contains(s:String, x:String, msg:String):Void
         if (s.indexOf(x) < 0)
-            TracedAssertions.fail(msg);
+            Test.fail(msg);
 }

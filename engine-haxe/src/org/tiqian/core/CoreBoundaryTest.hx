@@ -2,15 +2,14 @@ package org.tiqian.core;
 
 import org.tiqian.test.TestHelpers;
 import org.tiqian.test.trace.TestTraceRecorder;
-import org.tiqian.test.trace.TracedAssertions;
+import std.Test;
 
 import std.Result;
 class CoreBoundaryTest {
     @:test
     public static function coerceToInteractionBoundaryBackwardReturnsBoundaryWhenAtEnd():Result<Bool, TiqianError> {
         new TestTraceRecorder("CoreBoundaryTest").section("coerceToInteractionBoundaryBackwardReturnsBoundaryWhenAtEnd");
-        TracedAssertions.assertEqualsInt(3,
-            SourceInteractionBoundaries.coerceToInteractionBoundary("abc", 3, ResultTools.propagate(TextRange.create(0, 3)), SourceBoundaryBias.Backward));
+        Test.equals(3, SourceInteractionBoundaries.coerceToInteractionBoundary("abc", 3, ResultTools.propagate(TextRange.create(0, 3)), SourceBoundaryBias.Backward));
     
         return Ok(true);
     }
@@ -18,7 +17,7 @@ class CoreBoundaryTest {
     @:test
     public static function coerceToInteractionBoundaryForwardReturnsNextBoundary():Result<Bool, TiqianError> {
         new TestTraceRecorder("CoreBoundaryTest").section("coerceToInteractionBoundaryForwardReturnsNextBoundary");
-        TracedAssertions.assertEqualsInt(3, SourceInteractionBoundaries.coerceToInteractionBoundary("abc", 3, ResultTools.propagate(TextRange.create(0, 3)), SourceBoundaryBias.Forward));
+        Test.equals(3, SourceInteractionBoundaries.coerceToInteractionBoundary("abc", 3, ResultTools.propagate(TextRange.create(0, 3)), SourceBoundaryBias.Forward));
     
         return Ok(true);
     }
@@ -26,8 +25,7 @@ class CoreBoundaryTest {
     @:test
     public static function coerceToInteractionBoundaryNearestChoosesCloser():Result<Bool, TiqianError> {
         new TestTraceRecorder("CoreBoundaryTest").section("coerceToInteractionBoundaryNearestChoosesCloser");
-        TracedAssertions.assertEqualsInt(3,
-            SourceInteractionBoundaries.coerceToInteractionBoundary("abcdef", 3, ResultTools.propagate(TextRange.create(0, 6)), SourceBoundaryBias.Nearest));
+        Test.equals(3, SourceInteractionBoundaries.coerceToInteractionBoundary("abcdef", 3, ResultTools.propagate(TextRange.create(0, 6)), SourceBoundaryBias.Nearest));
     
         return Ok(true);
     }
@@ -37,8 +35,7 @@ class CoreBoundaryTest {
         new TestTraceRecorder("CoreBoundaryTest").section("coerceToInteractionBoundaryWithSurrogatePair");
         final emoji:String = TestHelpers.surrogateText([0xD83D, 0xDE00]);
         final text:String = "a" + emoji + "b";
-        TracedAssertions.assertEqualsInt(3,
-            SourceInteractionBoundaries.coerceToInteractionBoundary(text, 3, ResultTools.propagate(TextRange.create(0, text.length)), SourceBoundaryBias.Nearest));
+        Test.equals(3, SourceInteractionBoundaries.coerceToInteractionBoundary(text, 3, ResultTools.propagate(TextRange.create(0, text.length)), SourceBoundaryBias.Nearest));
     
         return Ok(true);
     }
@@ -47,8 +44,7 @@ class CoreBoundaryTest {
     public static function coerceToInteractionBoundaryWithInvalidSurrogatePair():Result<Bool, TiqianError> {
         new TestTraceRecorder("CoreBoundaryTest").section("coerceToInteractionBoundaryWithInvalidSurrogatePair");
         final text:String = TestHelpers.surrogateText([0xD800]) + "A";
-        TracedAssertions.assertEqualsInt(1,
-            SourceInteractionBoundaries.coerceToInteractionBoundary(text, 1, ResultTools.propagate(TextRange.create(0, text.length)), SourceBoundaryBias.Nearest));
+        Test.equals(1, SourceInteractionBoundaries.coerceToInteractionBoundary(text, 1, ResultTools.propagate(TextRange.create(0, text.length)), SourceBoundaryBias.Nearest));
     
         return Ok(true);
     }
@@ -58,7 +54,7 @@ class CoreBoundaryTest {
         new TestTraceRecorder("CoreBoundaryTest").section("sourceGraphemeBoundariesWithHangulLeadingJamo");
         final text:String = "\u1100\u1161\u11A8";
         final boundaries:Array<Int> = SourceInteractionBoundaries.sourceGraphemeBoundaries(text, ResultTools.propagate(TextRange.create(0, 3)));
-        TracedAssertions.assertTrue(boundaries.indexOf(3) >= 0);
+        Test.ok(boundaries.indexOf(3) >= 0);
     
         return Ok(true);
     }
@@ -68,9 +64,9 @@ class CoreBoundaryTest {
         new TestTraceRecorder("CoreBoundaryTest").section("sourceGraphemeBoundariesWithHangulSyllable");
         final text:String = "\uAC00";
         final boundaries:Array<Int> = SourceInteractionBoundaries.sourceGraphemeBoundaries(text, ResultTools.propagate(TextRange.create(0, 1)));
-        TracedAssertions.assertEqualsInt(2, boundaries.length);
-        TracedAssertions.assertEqualsInt(0, boundaries[0]);
-        TracedAssertions.assertEqualsInt(1, boundaries[boundaries.length - 1]);
+        Test.equals(2, boundaries.length);
+        Test.equals(0, boundaries[0]);
+        Test.equals(1, boundaries[boundaries.length - 1]);
     
         return Ok(true);
     }
@@ -80,7 +76,7 @@ class CoreBoundaryTest {
         new TestTraceRecorder("CoreBoundaryTest").section("sourceGraphemeBoundariesWithRegionalIndicator");
         final text:String = TestHelpers.surrogateText([0xD83C, 0xDDE8, 0xD83C, 0xDDE6]);
         final boundaries:Array<Int> = SourceInteractionBoundaries.sourceGraphemeBoundaries(text, ResultTools.propagate(TextRange.create(0, text.length)));
-        TracedAssertions.assertTrue(boundaries.indexOf(text.length) >= 0);
+        Test.ok(boundaries.indexOf(text.length) >= 0);
     
         return Ok(true);
     }
@@ -90,8 +86,8 @@ class CoreBoundaryTest {
         new TestTraceRecorder("CoreBoundaryTest").section("sourceGraphemeBoundariesWithEmojiZwjSequence");
         final text:String = TestHelpers.surrogateText([0xD83D, 0xDC69, 0x200D, 0xD83D, 0xDC69]);
         final boundaries:Array<Int> = SourceInteractionBoundaries.sourceGraphemeBoundaries(text, ResultTools.propagate(TextRange.create(0, text.length)));
-        TracedAssertions.assertEqualsInt(2, boundaries.length);
-        TracedAssertions.assertEqualsInt(0, boundaries[0]);
+        Test.equals(2, boundaries.length);
+        Test.equals(0, boundaries[0]);
     
         return Ok(true);
     }
@@ -101,7 +97,7 @@ class CoreBoundaryTest {
         new TestTraceRecorder("CoreBoundaryTest").section("sourceGraphemeBoundariesWithEmojiModifier");
         final text:String = TestHelpers.surrogateText([0xD83D, 0xDC69, 0xD83C, 0xDFFB]);
         final boundaries:Array<Int> = SourceInteractionBoundaries.sourceGraphemeBoundaries(text, ResultTools.propagate(TextRange.create(0, text.length)));
-        TracedAssertions.assertTrue(boundaries.indexOf(text.length) >= 0);
+        Test.ok(boundaries.indexOf(text.length) >= 0);
     
         return Ok(true);
     }
@@ -110,8 +106,8 @@ class CoreBoundaryTest {
     public static function sourceGraphemeBoundariesReturnsSingleBoundaryForEmptyText():Result<Bool, TiqianError> {
         new TestTraceRecorder("CoreBoundaryTest").section("sourceGraphemeBoundariesReturnsSingleBoundaryForEmptyText");
         final boundaries:Array<Int> = SourceInteractionBoundaries.sourceGraphemeBoundaries("", ResultTools.propagate(TextRange.create(0, 0)));
-        TracedAssertions.assertEqualsInt(1, boundaries.length);
-        TracedAssertions.assertEqualsInt(0, boundaries[0]);
+        Test.equals(1, boundaries.length);
+        Test.equals(0, boundaries[0]);
     
         return Ok(true);
     }
@@ -120,7 +116,7 @@ class CoreBoundaryTest {
     public static function interactionBoundariesWithTextRange():Result<Bool, TiqianError> {
         new TestTraceRecorder("CoreBoundaryTest").section("interactionBoundariesWithTextRange");
         final boundaries:Array<Int> = SourceInteractionBoundaries.interactionBoundaries("abc", ResultTools.propagate(TextRange.create(1, 2)));
-        TracedAssertions.assertEqualsRendered("[1, 2]", CoreBoundaryTestHelpers.renderInts(boundaries));
+        Test.equals("[1, 2]", CoreBoundaryTestHelpers.renderInts(boundaries));
     
         return Ok(true);
     }
@@ -129,9 +125,9 @@ class CoreBoundaryTest {
     public static function getSelectionOffsetForPositionReturnsStartOfFirstCluster():Result<Bool, TiqianError> {
         new TestTraceRecorder("CoreBoundaryTest").section("getSelectionOffsetForPositionReturnsStartOfFirstCluster");
         final value:LayoutResult = ResultTools.propagate(CoreBoundaryTestHelpers.interactionResult("abc"));
-        TracedAssertions.assertEqualsInt(0, LayoutQueries.getSelectionOffsetForPosition(value, 0.0, 10.0));
-        TracedAssertions.assertEqualsInt(1, LayoutQueries.getSelectionOffsetForPosition(value, 10.0, 10.0));
-        TracedAssertions.assertEqualsInt(2, LayoutQueries.getSelectionOffsetForPosition(value, 20.0, 10.0));
+        Test.equals(0, LayoutQueries.getSelectionOffsetForPosition(value, 0.0, 10.0));
+        Test.equals(1, LayoutQueries.getSelectionOffsetForPosition(value, 10.0, 10.0));
+        Test.equals(2, LayoutQueries.getSelectionOffsetForPosition(value, 20.0, 10.0));
     
         return Ok(true);
     }
@@ -148,7 +144,7 @@ class CoreBoundaryTest {
         final line:LineBox = new LineBox(ResultTools.propagate(TextRange.create(0, 0)), new IntRange(0, -1), 15.0, 0.0, 20.0, 0.0, 0.0, 0.0, 0.0, 0.0, LineEndReason.ParagraphEnd, 0.0,
             [], new LineDebugInfo(null, []));
         final value:LayoutResult = new LayoutResult(input, new Size(0.0, 20.0), [], [], [line], new LayoutDebugInfo(null, [], [], [], [], []));
-        TracedAssertions.assertEqualsInt(0, LayoutQueries.getSelectionOffsetForPosition(value, 5.0, 10.0));
+        Test.equals(0, LayoutQueries.getSelectionOffsetForPosition(value, 5.0, 10.0));
     
         return Ok(true);
     }

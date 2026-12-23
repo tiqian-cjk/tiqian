@@ -8,7 +8,7 @@ import org.tiqian.core.InlineObjectPreferredStretch;
 import org.tiqian.core.InlineObjectPreferredStretchKind;
 import org.tiqian.font.FontRole;
 import org.tiqian.test.trace.TestTraceRecorder;
-import org.tiqian.test.trace.TracedAssertions;
+import std.Test;
 import std.SortedSet;
 import std.SortedMap;
 import org.tiqian.layout.Justifier.JustificationPlan;
@@ -78,7 +78,7 @@ class JustifierJfTest {
             JustifierJfTestSupport.e(EastAsianSpacingValue.Narrow, EastAsianSpacingValue.Narrow)
         ];
         var v = JustifierJfTestSupport.intMap([-1, 2, 5], [-2, 1, 4]);
-        TracedAssertions.assertTrue(ResultTools.propagate(JustifierJfTestSupport.justify(c, r, e, new IntRange(0, 2), 60, JustifierJfTestSupport.em, false, null, true, .25, .5,
+        Test.ok(ResultTools.propagate(JustifierJfTestSupport.justify(c, r, e, new IntRange(0, 2), 60, JustifierJfTestSupport.em, false, null, true, .25, .5,
             null, null, null, null, v, JustifierJfTestSupport.set([-1, 2, 5])))
             .allocations.length > 0);
     
@@ -110,8 +110,8 @@ class JustifierJfTest {
                 hasInter = true;
             i++;
         }
-        TracedAssertions.assertTrue(!hasCjkLatin);
-        TracedAssertions.assertTrue(hasInter);
+        Test.ok(!hasCjkLatin);
+        Test.ok(hasInter);
     
         return Ok(true);
     }
@@ -140,9 +140,9 @@ class JustifierJfTest {
                 la.push(p.allocations[i]);
             i++;
         }
-        TracedAssertions.assertEquals(1, la.length);
-        TracedAssertions.assertEquals(1, la[0].targetClusterIndex);
-        TracedAssertions.assertEqualsFloat(4, la[0].delta);
+        Test.equals(1.0, la.length);
+        Test.equals(1, la[0].targetClusterIndex);
+        Test.equals(4.0, la[0].delta);
         var q = ResultTools.propagate(JustifierJfTestSupport.justify(c, r, e, new IntRange(0, 3), 60, 16, false, null, true, .5, .5, null, null, null, null,
             JustifierJfTestSupport.intMap([2], [0]), JustifierJfTestSupport.set([2])));
         var lz = [];
@@ -152,9 +152,9 @@ class JustifierJfTest {
                 lz.push(q.allocations[j]);
             j++;
         }
-        TracedAssertions.assertEquals(1, lz.length);
-        TracedAssertions.assertEquals(1, lz[0].targetClusterIndex);
-        TracedAssertions.assertEqualsFloat(6, lz[0].delta);
+        Test.equals(1.0, lz.length);
+        Test.equals(1, lz[0].targetClusterIndex);
+        Test.equals(6.0, lz[0].delta);
     
         return Ok(true);
     }
@@ -173,7 +173,7 @@ class JustifierJfTest {
             JustifierJfTestSupport.e(EastAsianSpacingValue.Narrow, EastAsianSpacingValue.Narrow)
         ];
         var p = ResultTools.propagate(JustifierJfTestSupport.justify(c, r, e, new IntRange(0, 2), 60, 16, false, null, true, .25, .5, JustifierJfTestSupport.set([2])));
-        TracedAssertions.assertTrue(p.allocations.length == 0 || p.allocations[0].targetClusterIndex != 1);
+        Test.ok(p.allocations.length == 0 || p.allocations[0].targetClusterIndex != 1);
     
         return Ok(true);
     }
@@ -192,7 +192,7 @@ class JustifierJfTest {
             JustifierJfTestSupport.e(EastAsianSpacingValue.Narrow, EastAsianSpacingValue.Narrow)
         ];
         var p = ResultTools.propagate(JustifierJfTestSupport.justify(c, r, e, new IntRange(0, 2), 60, 16, false, null, true, .25, .5, JustifierJfTestSupport.set([0])));
-        TracedAssertions.assertTrue(p.allocations.length == 0 || p.allocations[0].targetClusterIndex != 1);
+        Test.ok(p.allocations.length == 0 || p.allocations[0].targetClusterIndex != 1);
     
         return Ok(true);
     }
@@ -200,21 +200,21 @@ class JustifierJfTest {
     @:test public static function compressSubnormalUnderflowShrinkZero():Void {
         JustifierJfTestSupport.sec("compressSubnormalUnderflowShrinkZero");
         var p = new Justifier().compress(1e-300, [new ShrinkOpportunity(0, 1, 1e300, ShrinkChannel.TrailingGlue)]);
-        TracedAssertions.assertEquals(0, p.allocations.length);
-        TracedAssertions.assertEqualsFloat(1e-300, p.surplusBefore);
+        Test.equals(0.0, p.allocations.length);
+        Test.equals(1e-300, p.surplusBefore);
     }
 
     @:test public static function compressionWithZeroSurplusAndZeroCapacity():Void {
         JustifierJfTestSupport.sec("compressionWithZeroSurplusAndZeroCapacity");
         var j = new Justifier();
         var a = j.compress(0, []);
-        TracedAssertions.assertEqualsFloat(0, a.surplusBefore);
-        TracedAssertions.assertEqualsFloat(0, a.unfilledSurplus);
-        TracedAssertions.assertTrue(a.allocations.length == 0);
+        Test.equals(0.0, a.surplusBefore);
+        Test.equals(0.0, a.unfilledSurplus);
+        Test.ok(a.allocations.length == 0);
         var b = j.compress(10, [new ShrinkOpportunity(0, 1, 0, ShrinkChannel.TrailingGlue)]);
-        TracedAssertions.assertEqualsFloat(10, b.surplusBefore);
-        TracedAssertions.assertEqualsFloat(10, b.unfilledSurplus);
-        TracedAssertions.assertTrue(b.allocations.length == 0);
+        Test.equals(10.0, b.surplusBefore);
+        Test.equals(10.0, b.unfilledSurplus);
+        Test.ok(b.allocations.length == 0);
     }
 
     @:test public static function emptyLineClusterRangeSkipsUniformSpaceLoop():Result<Bool, TiqianError> {
@@ -226,8 +226,8 @@ class JustifierJfTest {
             JustifierJfTestSupport.e(EastAsianSpacingValue.Wide, EastAsianSpacingValue.Wide, true)
         ];
         var p = ResultTools.propagate(JustifierJfTestSupport.justify(c, r, e, new IntRange(1, 0), 50));
-        TracedAssertions.assertEquals(0, p.allocations.length);
-        TracedAssertions.assertEqualsFloat(50, p.unfilledDeficit);
+        Test.equals(0.0, p.allocations.length);
+        Test.equals(50.0, p.unfilledDeficit);
     
         return Ok(true);
     }
@@ -261,8 +261,8 @@ class JustifierJfTest {
                 none = false;
             i3++;
         }
-        TracedAssertions.assertTrue(none);
-        TracedAssertions.assertTrue(p.allocations.length > 0);
+        Test.ok(none);
+        Test.ok(p.allocations.length > 0);
     
         return Ok(true);
     }
@@ -272,7 +272,7 @@ class JustifierJfTest {
         var p = ResultTools.propagate(JustifierJfTestSupport.justify([ResultTools.propagate(JustifierJfTestSupport.c("\u4E2D", 0))], [FontRole.CjkText], [
             JustifierJfTestSupport.e(EastAsianSpacingValue.Wide, EastAsianSpacingValue.Wide, true)
         ], new IntRange(0, 0), 30));
-        TracedAssertions.assertEquals(0, p.allocations.length);
+        Test.equals(0, p.allocations.length);
     
         return Ok(true);
     }
@@ -303,7 +303,7 @@ class JustifierJfTest {
             JustifierJfTestSupport.e(EastAsianSpacingValue.Narrow, EastAsianSpacingValue.Narrow),
             JustifierJfTestSupport.e(EastAsianSpacingValue.Wide, EastAsianSpacingValue.Wide, true)
         ];
-        TracedAssertions.assertTrue(ResultTools.propagate(JustifierJfTestSupport.justify(c, r, e, new IntRange(0, 5), 150)).allocations.length > 0);
+        Test.ok(ResultTools.propagate(JustifierJfTestSupport.justify(c, r, e, new IntRange(0, 5), 150)).allocations.length > 0);
     
         return Ok(true);
     }
@@ -340,7 +340,7 @@ class JustifierJfTest {
                 ok = true;
             i4++;
         }
-        TracedAssertions.assertTrue(ok);
+        Test.ok(ok);
     
         return Ok(true);
     }
@@ -377,7 +377,7 @@ class JustifierJfTest {
                 ok = false;
             i5++;
         }
-        TracedAssertions.assertTrue(ok);
+        Test.ok(ok);
     
         return Ok(true);
     }
@@ -398,7 +398,7 @@ class JustifierJfTest {
                 ok = false;
             i6++;
         }
-        TracedAssertions.assertTrue(ok);
+        Test.ok(ok);
     
         return Ok(true);
     }

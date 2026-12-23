@@ -9,7 +9,7 @@ import org.tiqian.shaping.TextShaper.ShapingInput;
 import org.tiqian.shaping.TextShaper.ShapingResult;
 import org.tiqian.test.trace.TestTrace;
 import org.tiqian.test.trace.TestTraceRender;
-import org.tiqian.test.trace.TracedAssertions;
+import std.Test;
 import org.tiqian.layout.ParagraphLayoutEngine.ExplainableStubParagraphLayoutEngine;
 
 import org.tiqian.core.LayoutConstraints;
@@ -95,7 +95,7 @@ class EmergencyGraphemeTrackingTestSupport {
         if (recorder != null)
             recorder.record("eq expected=" + e + " actual=" + a);
         if (expected.start != actual.start || expected.end != actual.end)
-            TracedAssertions.fail("TextRange mismatch");
+            Test.fail("TextRange mismatch");
     }
 }
 

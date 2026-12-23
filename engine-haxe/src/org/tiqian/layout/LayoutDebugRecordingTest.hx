@@ -8,6 +8,7 @@ import org.tiqian.core.LayoutConstraints;
 import org.tiqian.core.TextRange;
 import org.tiqian.core.TiqianError;
 import std.Result;
+import std.Test;
 /**
  * `ExplainableStubParagraphLayoutEngine.recordsDebugInfo`: an engine that does not record debug
  * information returns `LayoutDebugInfo.Default` and otherwise the same result, including the
@@ -19,11 +20,10 @@ class LayoutDebugRecordingTest {
         new TestTraceRecorder("LayoutDebugRecordingTest").section("disabledDebugRecordingKeepsEveryOtherField");
         final recorded = ResultTools.propagate(LayoutDebugRecordingTestSupport.layout(true));
         final skipped = ResultTools.propagate(LayoutDebugRecordingTestSupport.layout(false));
-        TracedAssertions.assertEqualsString(LayoutDebugInfo.Default.toString(), skipped.debug.toString());
-        TracedAssertions.assertEqualsString(LayoutDebugRecordingTestSupport.withoutDebug(recorded).toString(),
-            LayoutDebugRecordingTestSupport.withoutDebug(skipped).toString());
-        TracedAssertions.assertTrue(recorded.presentation.fontDecisions.length > 0);
-        TracedAssertions.assertTrue(recorded.debug.lineDecisions.length > 0);
+        Test.equals(LayoutDebugInfo.Default.toString(), skipped.debug.toString());
+        Test.equals(LayoutDebugRecordingTestSupport.withoutDebug(recorded).toString(), LayoutDebugRecordingTestSupport.withoutDebug(skipped).toString());
+        Test.ok(recorded.presentation.fontDecisions.length > 0);
+        Test.ok(recorded.debug.lineDecisions.length > 0);
     
         return Ok(true);
     }
@@ -33,18 +33,12 @@ class LayoutDebugRecordingTest {
         final result = ResultTools.propagate(LayoutDebugRecordingTestSupport.layout(true));
         final p = result.presentation;
         final d = result.debug;
-        TracedAssertions.assertEqualsString(LayoutDebugRecordingTestSupport.joinFontDecisions(p.fontDecisions),
-            LayoutDebugRecordingTestSupport.joinFontDecisions(d.fontDecisions));
-        TracedAssertions.assertEqualsString(LayoutDebugRecordingTestSupport.joinMetricDecisions(p.metricDecisions),
-            LayoutDebugRecordingTestSupport.joinMetricDecisions(d.metricDecisions));
-        TracedAssertions.assertEqualsString(LayoutDebugRecordingTestSupport.joinPunctuationDecisions(p.punctuationDecisions),
-            LayoutDebugRecordingTestSupport.joinPunctuationDecisions(d.punctuationDecisions));
-        TracedAssertions.assertEqualsString(LayoutDebugRecordingTestSupport.joinGeometryDecisions(p.geometryDecisions),
-            LayoutDebugRecordingTestSupport.joinGeometryDecisions(d.geometryDecisions));
-        TracedAssertions.assertEqualsString(LayoutDebugRecordingTestSupport.joinShapingDecisions(p.shapingDecisions),
-            LayoutDebugRecordingTestSupport.joinShapingDecisions(d.shapingDecisions));
-        TracedAssertions.assertEqualsString(LayoutDebugRecordingTestSupport.lineSpacingText(p.lineSpacingDecision),
-            LayoutDebugRecordingTestSupport.lineSpacingText(d.lineSpacingDecision));
+        Test.equals(LayoutDebugRecordingTestSupport.joinFontDecisions(p.fontDecisions), LayoutDebugRecordingTestSupport.joinFontDecisions(d.fontDecisions));
+        Test.equals(LayoutDebugRecordingTestSupport.joinMetricDecisions(p.metricDecisions), LayoutDebugRecordingTestSupport.joinMetricDecisions(d.metricDecisions));
+        Test.equals(LayoutDebugRecordingTestSupport.joinPunctuationDecisions(p.punctuationDecisions), LayoutDebugRecordingTestSupport.joinPunctuationDecisions(d.punctuationDecisions));
+        Test.equals(LayoutDebugRecordingTestSupport.joinGeometryDecisions(p.geometryDecisions), LayoutDebugRecordingTestSupport.joinGeometryDecisions(d.geometryDecisions));
+        Test.equals(LayoutDebugRecordingTestSupport.joinShapingDecisions(p.shapingDecisions), LayoutDebugRecordingTestSupport.joinShapingDecisions(d.shapingDecisions));
+        Test.equals(LayoutDebugRecordingTestSupport.lineSpacingText(p.lineSpacingDecision), LayoutDebugRecordingTestSupport.lineSpacingText(d.lineSpacingDecision));
     
         return Ok(true);
     }
@@ -59,7 +53,7 @@ class LayoutDebugRecordingTest {
         final noDebugEngine = new ExplainableStubParagraphLayoutEngine(null, null, null, null, null, null, null, null, null, null, null, null,
             sharedCache, null, false);
         final skipped = ResultTools.propagate(noDebugEngine.layout(input));
-        TracedAssertions.assertEqualsString(LayoutDebugInfo.Default.toString(), skipped.debug.toString());
+        Test.equals(LayoutDebugInfo.Default.toString(), skipped.debug.toString());
 
         final debugEngine = new ExplainableStubParagraphLayoutEngine(null, null, null, null, null, null, null, null, null, null, null, null,
             sharedCache, null, true);
@@ -69,9 +63,9 @@ class LayoutDebugRecordingTest {
             null, null, true);
         final freshDebug = ResultTools.propagate(freshDebugEngine.layout(input));
 
-        TracedAssertions.assertTrue(freshDebug.debug.inlineObjectPunctuationAttachmentDecisions.length > 0);
-        TracedAssertions.assertEqualsString(freshDebug.debug.toString(), afterNoDebug.debug.toString());
-        TracedAssertions.assertEqualsString(freshDebug.toString(), afterNoDebug.toString());
+        Test.ok(freshDebug.debug.inlineObjectPunctuationAttachmentDecisions.length > 0);
+        Test.equals(freshDebug.debug.toString(), afterNoDebug.debug.toString());
+        Test.equals(freshDebug.toString(), afterNoDebug.toString());
     
         return Ok(true);
     }

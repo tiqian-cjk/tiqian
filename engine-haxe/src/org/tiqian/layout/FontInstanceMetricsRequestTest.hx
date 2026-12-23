@@ -7,7 +7,7 @@ import org.tiqian.font.FontMetrics.StubFontMetricsResolver;
 import org.tiqian.layout.ParagraphLayoutEngine.ExplainableStubParagraphLayoutEngine;
 import org.tiqian.font.FontRole;
 import org.tiqian.test.trace.TestTraceRecorder;
-import org.tiqian.test.trace.TracedAssertions;
+import std.Test;
 
 import org.tiqian.core.LayoutConstraints;
 import org.tiqian.core.TextRange;
@@ -32,8 +32,8 @@ class FontInstanceMetricsRequestTest {
                 latin = true;
             i++;
         }
-        TracedAssertions.assertTrue(cjk);
-        TracedAssertions.assertTrue(latin);
+        Test.ok(cjk);
+        Test.ok(latin);
     
         return Ok(true);
     }
@@ -51,7 +51,7 @@ class FontInstanceMetricsRequestTest {
                 found = true;
             i++;
         }
-        TracedAssertions.assertTrue(found);
+        Test.ok(found);
     
         return Ok(true);
     }
@@ -70,7 +70,7 @@ class FontInstanceMetricsRequestTest {
                 found = true;
             i++;
         }
-        TracedAssertions.assertTrue(found);
+        Test.ok(found);
     
         return Ok(true);
     }

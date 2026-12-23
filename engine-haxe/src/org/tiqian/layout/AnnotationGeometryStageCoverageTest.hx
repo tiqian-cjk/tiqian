@@ -16,7 +16,7 @@ import org.tiqian.layout.AnnotationGeometryStageCoverageTestSupport.MultiGlyphMi
 import org.tiqian.layout.ParagraphLayoutEngine.ExplainableStubParagraphLayoutEngine;
 import org.tiqian.test.trace.TestTraceRecorder;
 import org.tiqian.test.trace.TestTraceRender;
-import org.tiqian.test.trace.TracedAssertions;
+import std.Test;
 import std.SortedMap;
 import std.UString;
 
@@ -41,8 +41,7 @@ class AnnotationGeometryStageCoverageTest {
         final input = new LayoutInput(new TiqianTextContent(text), null, null, ResultTools.propagate(LayoutConstraints.create(300.0)), null, null, null, null,
             [objWithStretch, objFixed]);
         final result = ResultTools.propagate(engine.layout(input));
-        TracedAssertions.recordRenderedNotNull(result == null ? "null" : TestTraceRender.cap(Std.string(result)));
-        TracedAssertions.assertTrue(result.lines.length > 0);
+        Test.ok(result.lines.length > 0);
     
         return Ok(true);
     }
@@ -56,7 +55,6 @@ class AnnotationGeometryStageCoverageTest {
             new ParagraphStyle(null, null, null, null, null, null, null, null, null, 0.2), ResultTools.propagate(LayoutConstraints.create(300.0)), null,
             [new DecorationSpan(ResultTools.propagate(TextRange.create(0, 11)), DecorationKind.Emphasis)]);
         final result = ResultTools.propagate(engine.layout(input));
-        TracedAssertions.recordRenderedNotNull(result == null ? "null" : TestTraceRender.cap(Std.string(result)));
     
         return Ok(true);
     }
@@ -76,7 +74,6 @@ class AnnotationGeometryStageCoverageTest {
                 new DecorationSpan(ResultTools.propagate(TextRange.create(0, 16)), DecorationKind.Mourning)
             ]);
         final result = ResultTools.propagate(engine.layout(input));
-        TracedAssertions.recordRenderedNotNull(result == null ? "null" : TestTraceRender.cap(Std.string(result)));
     
         return Ok(true);
     }
@@ -90,7 +87,6 @@ class AnnotationGeometryStageCoverageTest {
             new DecorationSpan(ResultTools.propagate(TextRange.create(0, UString.count(text))), DecorationKind.ProperNoun)
         ]);
         final result = ResultTools.propagate(engine.layout(input));
-        TracedAssertions.recordRenderedNotNull(result == null ? "null" : TestTraceRender.cap(Std.string(result)));
     
         return Ok(true);
     }
@@ -106,7 +102,6 @@ class AnnotationGeometryStageCoverageTest {
             new RubySpan(ResultTools.propagate(TextRange.create(6, 12)), "ch\u00E1ngdedu\u00E0nlu\u00F2", null, RubyKind.Pinyin, null)
         ]);
         final result = ResultTools.propagate(engine.layout(input));
-        TracedAssertions.recordRenderedNotNull(result == null ? "null" : TestTraceRender.cap(Std.string(result)));
     
         return Ok(true);
     }
@@ -135,7 +130,6 @@ class AnnotationGeometryStageCoverageTest {
         ];
         final input = new LayoutInput(new TiqianTextContent(text), null, null, ResultTools.propagate(LayoutConstraints.create(300.0)), null, null, rubySpans);
         final result = ResultTools.propagate(engine.layout(input));
-        TracedAssertions.recordRenderedNotNull(result == null ? "null" : TestTraceRender.cap(Std.string(result)));
     
         return Ok(true);
     }
@@ -200,9 +194,8 @@ class AnnotationGeometryStageCoverageTest {
             justifyMap, spreadMap, [], [pinyinA, pinyinB], clusters, rfgMap, 0.0, 16.0, 8.0, 400, 4.0, function(_:Int) return 400,
             AnnotationGeometryStage.shapeBopomofoPlacements(engine, LineAdjustmentStage.bopomofoSpansOf(input.rubySpans), 16.0, function(_:Int) return 400,
                 input.textStyle));
-        TracedAssertions.recordRenderedNotNull(res1 == null ? "null" : TestTraceRender.cap(Std.string(res1)));
-        TracedAssertions.assertEquals(3, res1.inlineObjectDecisions.length);
-        TracedAssertions.assertEquals(-1, res1.inlineObjectDecisions[res1.inlineObjectDecisions.length - 1].lineIndex);
+        Test.equals(3, res1.inlineObjectDecisions.length);
+        Test.equals(-1, res1.inlineObjectDecisions[res1.inlineObjectDecisions.length - 1].lineIndex);
         final metricDecision = new ClusterMetricDecision(ResultTools.propagate(TextRange.create(0, 2)), "\u6C49\u5B57", new FontMetricsRequest("k", 16.0, FontRole.CjkText, "zh-Hans"),
             new RawFontMetrics(14.0, 4.0), new LayoutFontMetrics(14.0, 4.0, 0.0, FontMetricsPolicy.Raw, BaselinePolicy.Alphabetic));
         final pinyinC = new RubySpan(ResultTools.propagate(TextRange.create(0, 2)), "h\u00E0nz\u00EC", null, RubyKind.Pinyin, null);
@@ -215,7 +208,6 @@ class AnnotationGeometryStageCoverageTest {
             function(_:Int) return 400,
             AnnotationGeometryStage.shapeBopomofoPlacements(engine, LineAdjustmentStage.bopomofoSpansOf(input.rubySpans), 16.0, function(_:Int) return 400,
                 input.textStyle));
-        TracedAssertions.recordRenderedNotNull(res2 == null ? "null" : TestTraceRender.cap(Std.string(res2)));
         return Ok(true);
     }
 
@@ -234,7 +226,6 @@ class AnnotationGeometryStageCoverageTest {
         ];
         final input = new LayoutInput(new TiqianTextContent(text), null, null, ResultTools.propagate(LayoutConstraints.create(300.0)), null, null, rubySpans);
         final result = ResultTools.propagate(engine.layout(input));
-        TracedAssertions.recordRenderedNotNull(result == null ? "null" : TestTraceRender.cap(Std.string(result)));
     
         return Ok(true);
     }
@@ -300,7 +291,6 @@ class AnnotationGeometryStageCoverageTest {
             16.0, 8.0, 400, 4.0, function(_:Int) return 400,
             AnnotationGeometryStage.shapeBopomofoPlacements(engine, LineAdjustmentStage.bopomofoSpansOf(input.rubySpans), 16.0, function(_:Int) return 400,
                 input.textStyle));
-        TracedAssertions.recordRenderedNotNull(res == null ? "null" : TestTraceRender.cap(Std.string(res)));
         return Ok(true);
     }
 
@@ -319,7 +309,6 @@ class AnnotationGeometryStageCoverageTest {
             new RubySpan(ResultTools.propagate(TextRange.create(0, 1)), "", null, RubyKind.Bopomofo, "zh-TW")
         ]);
         final res = ResultTools.propagate(engine.layout(input));
-        TracedAssertions.recordRenderedNotNull(res == null ? "null" : TestTraceRender.cap(Std.string(res)));
         final inputNarrow = new LayoutInput(new TiqianTextContent(text), null, null, ResultTools.propagate(LayoutConstraints.create(30.0)), null, [
             new DecorationSpan(ResultTools.propagate(TextRange.create(0, 7)), DecorationKind.ProperNoun),
             new DecorationSpan(ResultTools.propagate(TextRange.create(2, 7)), DecorationKind.ProperNoun)
@@ -329,7 +318,6 @@ class AnnotationGeometryStageCoverageTest {
             new RubySpan(ResultTools.propagate(TextRange.create(0, 1)), "", null, RubyKind.Bopomofo, "zh-TW")
         ]);
         final resNarrow = ResultTools.propagate(engine.layout(inputNarrow));
-        TracedAssertions.recordRenderedNotNull(resNarrow == null ? "null" : TestTraceRender.cap(Std.string(resNarrow)));
     
         return Ok(true);
     }
@@ -344,7 +332,6 @@ class AnnotationGeometryStageCoverageTest {
             new RubySpan(ResultTools.propagate(TextRange.create(3, 4)), "\u3106", null, RubyKind.Bopomofo, "zh-TW")
         ]);
         final res = ResultTools.propagate(engine.layout(input));
-        TracedAssertions.recordRenderedNotNull(res == null ? "null" : TestTraceRender.cap(Std.string(res)));
     
         return Ok(true);
     }

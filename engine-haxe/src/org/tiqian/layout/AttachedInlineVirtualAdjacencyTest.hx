@@ -1,7 +1,7 @@
 package org.tiqian.layout;
 import org.tiqian.core.*;
 import org.tiqian.test.trace.TestTraceRecorder;
-import org.tiqian.test.trace.TracedAssertions;
+import std.Test;
 
 import org.tiqian.core.TextRange;
 import org.tiqian.core.TiqianError;
@@ -27,9 +27,10 @@ class AttachedInlineVirtualAdjacencyTest {
             InlineAttachment.Previous,
             InlineAttachment.None
         ]);
-        TracedAssertions.assertEquals(1, result[0].previousClusterIndex);
-        TracedAssertions.assertEqualsIntRange(new IntRange(2, 4), result[0].attachedClusterRange);
-        TracedAssertions.assertEquals(5, result[0].nextClusterIndex);
+        Test.equals(1, result[0].previousClusterIndex);
+        Test.equals((new IntRange(2, 4)).start, (result[0].attachedClusterRange).start);
+        Test.equals((new IntRange(2, 4)).end, (result[0].attachedClusterRange).end);
+        Test.equals(5, result[0].nextClusterIndex);
     }
 
     @:test public static function attachedRunAtParagraphEndHasNoVirtualRightNeighbor():Void {
@@ -42,7 +43,7 @@ class AttachedInlineVirtualAdjacencyTest {
             InlineAttachment.Previous,
             InlineAttachment.Previous
         ]);
-        TracedAssertions.assertNullRendered(result[0].nextClusterIndex == null, result[0].nextClusterIndex == null ? "-" : "" + result[0].nextClusterIndex);
+        Test.ok(result[0].nextClusterIndex == null);
     }
 
     @:test public static function punctuationAfterFootnoteIsJudgedAgainstThePrecedingPunctuation():Result<Bool, TiqianError> {
@@ -50,9 +51,9 @@ class AttachedInlineVirtualAdjacencyTest {
         t.section("punctuationAfterFootnoteIsJudgedAgainstThePrecedingPunctuation");
         var result = ResultTools.propagate(AttachedInlineVirtualAdjacencyTestSupport.layoutAttachedReference("\u6B63\u6587\uFF1A\u201C\u5185\u5BB9\u3002\u201D[1]\uFF0C\u540E\u6587"));
         var virtualBoundary = AttachedInlineVirtualAdjacencyTestSupport.virtualBoundary(result);
-        TracedAssertions.assertEqualsString("AttachedInlineVirtualPunctuationBoundary:adjacent-punctuation", virtualBoundary.reason);
-        TracedAssertions.assertTrue(virtualBoundary.naturalInnerGlue > 0);
-        TracedAssertions.assertEqualsFloat(0, virtualBoundary.adjustedInnerGlue);
+        Test.equals("AttachedInlineVirtualPunctuationBoundary:adjacent-punctuation", virtualBoundary.reason);
+        Test.ok(virtualBoundary.naturalInnerGlue > 0);
+        Test.equals(0.0, virtualBoundary.adjustedInnerGlue);
     
         return Ok(true);
     }
@@ -62,9 +63,9 @@ class AttachedInlineVirtualAdjacencyTest {
         t.section("closingQuoteBeforeFootnoteAndBodyKeepsItsNaturalTrailingGlue");
         var result = ResultTools.propagate(AttachedInlineVirtualAdjacencyTestSupport.layoutAttachedReference("\u6B63\u6587\uFF1A\u201C\u5185\u5BB9\u3002\u201D[1]\u540E\u6587"));
         var virtualBoundary = AttachedInlineVirtualAdjacencyTestSupport.virtualBoundary(result);
-        TracedAssertions.assertEqualsString("AttachedInlineVirtualPunctuationBoundary:natural", virtualBoundary.reason);
-        TracedAssertions.assertEqualsFloat(virtualBoundary.naturalInnerGlue, virtualBoundary.adjustedInnerGlue);
-        TracedAssertions.assertTrue(virtualBoundary.adjustedInnerGlue > 0);
+        Test.equals("AttachedInlineVirtualPunctuationBoundary:natural", virtualBoundary.reason);
+        Test.equals(virtualBoundary.naturalInnerGlue, virtualBoundary.adjustedInnerGlue);
+        Test.ok(virtualBoundary.adjustedInnerGlue > 0);
     
         return Ok(true);
     }
@@ -74,8 +75,8 @@ class AttachedInlineVirtualAdjacencyTest {
         t.section("closingQuoteBeforeParagraphEndFootnoteHasNoTrailingGlue");
         var result = ResultTools.propagate(AttachedInlineVirtualAdjacencyTestSupport.layoutAttachedReference("\u6B63\u6587\uFF1A\u201C\u5185\u5BB9\u3002\u201D[1]"));
         var virtualBoundary = AttachedInlineVirtualAdjacencyTestSupport.virtualBoundary(result);
-        TracedAssertions.assertEqualsString("AttachedInlineVirtualPunctuationBoundary:line-end", virtualBoundary.reason);
-        TracedAssertions.assertEqualsFloat(0, virtualBoundary.adjustedInnerGlue);
+        Test.equals("AttachedInlineVirtualPunctuationBoundary:line-end", virtualBoundary.reason);
+        Test.equals(0.0, virtualBoundary.adjustedInnerGlue);
     
         return Ok(true);
     }
@@ -89,24 +90,21 @@ class AttachedInlineVirtualAdjacencyTest {
         for (bi in 0...breakers.length) {
             var choice = breakers[bi];
             var result = ResultTools.propagate(AttachedInlineVirtualAdjacencyTestSupport.layoutWithBreaker(text, choice.breaker));
-            TracedAssertions.assertTrue(result.lines.length > 1,
-                choice.breaker.strategyName + ": test must wrap: " + AttachedInlineVirtualAdjacencyTestSupport.renderLines(result.lines));
+            Test.ok(result.lines.length > 1, choice.breaker.strategyName + ": test must wrap: " + AttachedInlineVirtualAdjacencyTestSupport.renderLines(result.lines));
             var started = false;
             for (i in 0...result.lines.length) {
                 var s = result.lines[i].range.start;
                 if (s >= referenceRange.start && s < referenceRange.end)
                     started = true;
             }
-            TracedAssertions.assertTrue(!started,
-                choice.breaker.strategyName + ": attached reference started a line: " + AttachedInlineVirtualAdjacencyTestSupport.renderRanges(result.lines));
+            Test.ok(!started, choice.breaker.strategyName + ": attached reference started a line: " + AttachedInlineVirtualAdjacencyTestSupport.renderRanges(result.lines));
             var attached = false;
             for (i in 0...result.lines.length) {
                 var line = result.lines[i];
                 if (line.range.start < referenceRange.start && line.range.end >= referenceRange.end)
                     attached = true;
             }
-            TracedAssertions.assertTrue(attached,
-                choice.breaker.strategyName + ": reference detached from prose: " + AttachedInlineVirtualAdjacencyTestSupport.renderRanges(result.lines));
+            Test.ok(attached, choice.breaker.strategyName + ": reference detached from prose: " + AttachedInlineVirtualAdjacencyTestSupport.renderRanges(result.lines));
         }
     
         return Ok(true);

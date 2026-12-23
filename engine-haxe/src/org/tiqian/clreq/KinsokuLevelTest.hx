@@ -1,7 +1,7 @@
 package org.tiqian.clreq;
 
 import org.tiqian.test.trace.TestTraceRecorder;
-import org.tiqian.test.trace.TracedAssertions;
+import std.Test;
 
 /**
  * CLREQ section 6 kinsoku levels, one test per tightening step: None /
@@ -15,8 +15,8 @@ class KinsokuLevelTest {
         var index:Int = 0;
         while (index < chars.length) {
             final c = chars[index];
-            TracedAssertions.assertFalse(KinsokuLevelTestHelpers.start(c, KinsokuLevel.None), c + " start@None");
-            TracedAssertions.assertFalse(KinsokuLevelTestHelpers.end(c, KinsokuLevel.None), c + " end@None");
+            Test.ok(!(KinsokuLevelTestHelpers.start(c, KinsokuLevel.None)), c + " start@None");
+            Test.ok(!(KinsokuLevelTestHelpers.end(c, KinsokuLevel.None)), c + " end@None");
             index += 1;
         }
     }
@@ -30,7 +30,7 @@ class KinsokuLevelTest {
         var index:Int = 0;
         while (index < startChars.length) {
             final c = startChars[index];
-            TracedAssertions.assertTrue(KinsokuLevelTestHelpers.start(c, KinsokuLevel.Basic), c + " start@Basic");
+            Test.ok(KinsokuLevelTestHelpers.start(c, KinsokuLevel.Basic), c + " start@Basic");
             index += 1;
         }
         // Opening brackets are forbidden at line end.
@@ -38,43 +38,43 @@ class KinsokuLevelTest {
         index = 0;
         while (index < endChars.length) {
             final c = endChars[index];
-            TracedAssertions.assertTrue(KinsokuLevelTestHelpers.end(c, KinsokuLevel.Basic), c + " end@Basic");
+            Test.ok(KinsokuLevelTestHelpers.end(c, KinsokuLevel.Basic), c + " end@Basic");
             index += 1;
         }
         // Dashes and ellipses may open a line under Basic; separators may
         // close a line.
-        TracedAssertions.assertFalse(KinsokuLevelTestHelpers.start("—", KinsokuLevel.Basic));
-        TracedAssertions.assertFalse(KinsokuLevelTestHelpers.start("…", KinsokuLevel.Basic));
-        TracedAssertions.assertFalse(KinsokuLevelTestHelpers.end("／", KinsokuLevel.Basic));
+        Test.ok(!(KinsokuLevelTestHelpers.start("—", KinsokuLevel.Basic)));
+        Test.ok(!(KinsokuLevelTestHelpers.start("…", KinsokuLevel.Basic)));
+        Test.ok(!(KinsokuLevelTestHelpers.end("／", KinsokuLevel.Basic)));
     }
 
     @:test
     public static function gbStyleAddsSeparatorAtLineEnd():Void {
         new TestTraceRecorder("KinsokuLevelTest").section("gbStyleAddsSeparatorAtLineEnd");
         // GbStyle = Basic + separators also forbidden at line end.
-        TracedAssertions.assertFalse(KinsokuLevelTestHelpers.end("／", KinsokuLevel.Basic));
-        TracedAssertions.assertTrue(KinsokuLevelTestHelpers.end("／", KinsokuLevel.GbStyle));
+        Test.ok(!(KinsokuLevelTestHelpers.end("／", KinsokuLevel.Basic)));
+        Test.ok(KinsokuLevelTestHelpers.end("／", KinsokuLevel.GbStyle));
         // Dashes and ellipses may still open a line under GbStyle.
-        TracedAssertions.assertFalse(KinsokuLevelTestHelpers.start("—", KinsokuLevel.GbStyle));
-        TracedAssertions.assertFalse(KinsokuLevelTestHelpers.start("…", KinsokuLevel.GbStyle));
+        Test.ok(!(KinsokuLevelTestHelpers.start("—", KinsokuLevel.GbStyle)));
+        Test.ok(!(KinsokuLevelTestHelpers.start("…", KinsokuLevel.GbStyle)));
     }
 
     @:test
     public static function strictAddsDashAndEllipsisAtLineStart():Void {
         new TestTraceRecorder("KinsokuLevelTest").section("strictAddsDashAndEllipsisAtLineStart");
         // Strict = GbStyle + dashes and ellipses forbidden at line start.
-        TracedAssertions.assertFalse(KinsokuLevelTestHelpers.start("—", KinsokuLevel.GbStyle));
-        TracedAssertions.assertTrue(KinsokuLevelTestHelpers.start("—", KinsokuLevel.Strict));
-        TracedAssertions.assertTrue(KinsokuLevelTestHelpers.start("…", KinsokuLevel.Strict));
-        TracedAssertions.assertTrue(KinsokuLevelTestHelpers.start("⋯", KinsokuLevel.Strict));
+        Test.ok(!(KinsokuLevelTestHelpers.start("—", KinsokuLevel.GbStyle)));
+        Test.ok(KinsokuLevelTestHelpers.start("—", KinsokuLevel.Strict));
+        Test.ok(KinsokuLevelTestHelpers.start("…", KinsokuLevel.Strict));
+        Test.ok(KinsokuLevelTestHelpers.start("⋯", KinsokuLevel.Strict));
         // The GbStyle separator rule at line end stays.
-        TracedAssertions.assertTrue(KinsokuLevelTestHelpers.end("／", KinsokuLevel.Strict));
+        Test.ok(KinsokuLevelTestHelpers.end("／", KinsokuLevel.Strict));
     }
 
     @:test
     public static function profileDefaultsToMeasureAdaptive():Void {
         new TestTraceRecorder("KinsokuLevelTest").section("profileDefaultsToMeasureAdaptive");
-        TracedAssertions.assertTrue(KinsokuLevelTestHelpers.isMeasureAdaptive(ClreqProfile.MainlandHorizontal.kinsokuMode));
+        Test.ok(KinsokuLevelTestHelpers.isMeasureAdaptive(ClreqProfile.MainlandHorizontal.kinsokuMode));
     }
 
     @:test
@@ -83,13 +83,13 @@ class KinsokuLevelTest {
         final opening:Array<String> = ["【", "〔", "〖", "〘", "〚"];
         var index:Int = 0;
         while (index < opening.length) {
-            TracedAssertions.assertEqualsPunctuationClass(PunctuationClass.Opening, ClreqPunctuationPolicies.classify(opening[index]), opening[index]);
+            Test.equals(PunctuationClass.Opening, ClreqPunctuationPolicies.classify(opening[index]), opening[index]);
             index += 1;
         }
         final closing:Array<String> = ["】", "〕", "〗", "〙", "〛"];
         index = 0;
         while (index < closing.length) {
-            TracedAssertions.assertEqualsPunctuationClass(PunctuationClass.Closing, ClreqPunctuationPolicies.classify(closing[index]), closing[index]);
+            Test.equals(PunctuationClass.Closing, ClreqPunctuationPolicies.classify(closing[index]), closing[index]);
             index += 1;
         }
     }
@@ -100,13 +100,13 @@ class KinsokuLevelTest {
         final included:Array<String> = [",", ".", ":", ";", "!", "?"];
         var index:Int = 0;
         while (index < included.length) {
-            TracedAssertions.assertTrue(ClreqPunctuationPolicies.isAsciiPointMark(included[index]), included[index] + " point mark");
+            Test.ok(ClreqPunctuationPolicies.isAsciiPointMark(included[index]), included[index] + " point mark");
             index += 1;
         }
         final excluded:Array<String> = ["\"", "'", "-", "/", "~", "%"];
         index = 0;
         while (index < excluded.length) {
-            TracedAssertions.assertFalse(ClreqPunctuationPolicies.isAsciiPointMark(excluded[index]), excluded[index] + " excluded");
+            Test.ok(!(ClreqPunctuationPolicies.isAsciiPointMark(excluded[index])), excluded[index] + " excluded");
             index += 1;
         }
     }
@@ -117,16 +117,16 @@ class KinsokuLevelTest {
         final m = KinsokuMode.MeasureAdaptive(14.0, 24.0, 32.0);
         // Below 14 em: Basic + hanging.
         final narrow = KinsokuModes.resolve(m, 10.0);
-        TracedAssertions.assertEqualsKinsokuLevel(KinsokuLevel.Basic, narrow.level);
-        TracedAssertions.assertEqualsHangingPunctuationStyle(HangingPunctuationStyle.PauseStops, narrow.hanging);
+        Test.equals(KinsokuLevel.Basic, narrow.level);
+        Test.equals(HangingPunctuationStyle.PauseStops, narrow.hanging);
         // 14-24 em: Basic, no hanging.
         final medium = KinsokuModes.resolve(m, 20.0);
-        TracedAssertions.assertEqualsKinsokuLevel(KinsokuLevel.Basic, medium.level);
-        TracedAssertions.assertEqualsHangingPunctuationStyle(HangingPunctuationStyle.Disabled, medium.hanging);
+        Test.equals(KinsokuLevel.Basic, medium.level);
+        Test.equals(HangingPunctuationStyle.Disabled, medium.hanging);
         // Above 24 em: GbStyle.
-        TracedAssertions.assertEqualsKinsokuLevel(KinsokuLevel.GbStyle, KinsokuModes.resolve(m, 28.0).level);
+        Test.equals(KinsokuLevel.GbStyle, KinsokuModes.resolve(m, 28.0).level);
         // Above 32 em: Strict.
-        TracedAssertions.assertEqualsKinsokuLevel(KinsokuLevel.Strict, KinsokuModes.resolve(m, 40.0).level);
+        Test.equals(KinsokuLevel.Strict, KinsokuModes.resolve(m, 40.0).level);
     }
 
     public static function flushTestTrace():Void {

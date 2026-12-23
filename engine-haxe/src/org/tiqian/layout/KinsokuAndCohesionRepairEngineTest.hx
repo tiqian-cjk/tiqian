@@ -9,6 +9,7 @@ import org.tiqian.core.LayoutConstraints;
 import org.tiqian.core.TextRange;
 import org.tiqian.core.TiqianError;
 import std.Result;
+import std.Test;
 class KinsokuAndCohesionRepairEngineTest {
     @:test public static function bibliographicNumericLocatorExposesStructuralBreaks():Result<Bool, TiqianError> {
         final t = LineBreakRepairEngineTestSupport.kinsokuStart("bibliographicNumericLocatorExposesStructuralBreaks");
@@ -17,26 +18,25 @@ class KinsokuAndCohesionRepairEngineTest {
             new ParagraphStyle(null, null, null, Ic.Zero, null, null, new LineLengthGrid(false)), ResultTools.propagate(LayoutConstraints.create(224)))));
         final decision = result.debug.breakOpportunityDecisions[0];
         final expectedRange:TextRange = ResultTools.propagate(TextRange.create(6, 19));
-        TracedAssertions.assertEqualsRendered(Std.string(expectedRange), Std.string(decision.range));
-        TracedAssertions.assertEqualsString("44(10):21-38.", decision.sourceText);
-        TracedAssertions.assertEqualsIntArray([8, 13], decision.breakOffsets);
-        TracedAssertions.assertEqualsString("BibliographicNumericLocatorBreak", decision.reason);
+        Test.equals(Std.string(expectedRange), Std.string(decision.range));
+        Test.equals("44(10):21-38.", decision.sourceText);
+        Test.equals(([8, 13] : std.ReadOnlyArray<Int>), decision.breakOffsets);
+        Test.equals("BibliographicNumericLocatorBreak", decision.reason);
         final lineTexts:Array<String> = [];
         for (i in 0...result.lines.length)
             lineTexts.push(LineBreakRepairEngineTestSupport.lineText(result, i));
-        TracedAssertions.assertTrue(StringTools.endsWith(lineTexts[0], "44(10):"),
-            "locator should fill the preceding line: " + LineBreakRepairEngineTestSupport.renderStrings(lineTexts));
-        TracedAssertions.assertEqualsString("21-38.", lineTexts[lineTexts.length - 1]);
+        Test.ok(StringTools.endsWith(lineTexts[0], "44(10):"), "locator should fill the preceding line: " + LineBreakRepairEngineTestSupport.renderStrings(lineTexts));
+        Test.equals("21-38.", lineTexts[lineTexts.length - 1]);
         var noEndOpen = true;
         for (i in 0...lineTexts.length)
             if (StringTools.endsWith(lineTexts[i], "("))
                 noEndOpen = false;
-        TracedAssertions.assertTrue(noEndOpen, "opening bracket cannot end a line: " + LineBreakRepairEngineTestSupport.renderStrings(lineTexts));
+        Test.ok(noEndOpen, "opening bracket cannot end a line: " + LineBreakRepairEngineTestSupport.renderStrings(lineTexts));
         var noStartClose = true;
         for (i in 0...lineTexts.length)
             if (StringTools.startsWith(lineTexts[i], ")"))
                 noStartClose = false;
-        TracedAssertions.assertTrue(noStartClose, "closing bracket cannot start a line: " + LineBreakRepairEngineTestSupport.renderStrings(lineTexts));
+        Test.ok(noStartClose, "closing bracket cannot start a line: " + LineBreakRepairEngineTestSupport.renderStrings(lineTexts));
     
         return Ok(true);
     }
@@ -45,26 +45,26 @@ class KinsokuAndCohesionRepairEngineTest {
         final t = LineBreakRepairEngineTestSupport.kinsokuStart("hangingPunctuationFillsLineToMeasureAndOverflowsVisual");
         final engine = LineBreakRepairEngineTestSupport.fixed(KinsokuLevel.Basic, HangingPunctuationStyle.PauseStops);
         final result = ResultTools.propagate(engine.layout(ResultTools.propagate(LineBreakRepairEngineTestSupport.input("中文中文，中文。", 64))));
-        TracedAssertions.assertTrue(result.lines.length >= 2);
+        Test.ok(result.lines.length >= 2);
         final line0 = result.lines[0];
-        TracedAssertions.assertEqualsInt(0, line0.range.start);
-        TracedAssertions.assertEqualsInt(5, line0.range.end);
-        TracedAssertions.assertEqualsFloat(64, line0.adjustedWidth);
-        TracedAssertions.assertTrue(line0.visualWidth > 64, "hung mark must overflow: " + line0.visualWidth);
-        TracedAssertions.assertEqualsFloat(line0.visualWidth - line0.adjustedWidth, line0.hangingPunctuationAdvance);
-        TracedAssertions.assertEqualsString("Hang", result.debug.lineDecisions[0].repair);
+        Test.equals(0, line0.range.start);
+        Test.equals(5, line0.range.end);
+        Test.equals(64.0, line0.adjustedWidth);
+        Test.ok(line0.visualWidth > 64, "hung mark must overflow: " + line0.visualWidth);
+        Test.equals(line0.visualWidth - line0.adjustedWidth, line0.hangingPunctuationAdvance);
+        Test.equals("Hang", result.debug.lineDecisions[0].repair);
         final plain = ResultTools.propagate(LineBreakRepairEngineTestSupport.fixed(KinsokuLevel.Basic, HangingPunctuationStyle.Disabled)
             .layout(ResultTools.propagate(LineBreakRepairEngineTestSupport.input("中文中文，中文。", 64))));
         var noneOverflow = true;
         for (i in 0...plain.lines.length)
             if (plain.lines[i].visualWidth > 64)
                 noneOverflow = false;
-        TracedAssertions.assertTrue(noneOverflow);
+        Test.ok(noneOverflow);
         var noneHang = true;
         for (i in 0...plain.debug.lineDecisions.length)
             if (plain.debug.lineDecisions[i].repair == "Hang")
                 noneHang = false;
-        TracedAssertions.assertTrue(noneHang);
+        Test.ok(noneHang);
     
         return Ok(true);
     }
@@ -72,29 +72,33 @@ class KinsokuAndCohesionRepairEngineTest {
     @:test public static function kinsokuCarriesPreviousClusterWhenLineWouldStartWithForbiddenPunctuation():Result<Bool, TiqianError> {
         final t = LineBreakRepairEngineTestSupport.kinsokuStart("kinsokuCarriesPreviousClusterWhenLineWouldStartWithForbiddenPunctuation");
         final result = ResultTools.propagate(LineBreakRepairEngineTestSupport.fixed().layout(ResultTools.propagate(LineBreakRepairEngineTestSupport.input("中文中文。", 64))));
-        TracedAssertions.assertEqualsInt(2, result.lines.length);
-        TracedAssertions.assertEqualsInt(0, result.lines[0].range.start);
-        TracedAssertions.assertEqualsInt(3, result.lines[0].range.end);
-        TracedAssertions.assertEqualsInt(3, result.lines[1].range.start);
-        TracedAssertions.assertEqualsInt(5, result.lines[1].range.end);
-        TracedAssertions.assertEqualsFloat(48, result.lines[0].adjustedWidth);
-        TracedAssertions.assertEqualsFloat(24, result.lines[1].adjustedWidth);
-        TracedAssertions.assertEqualsNullableString(null, result.debug.lineDecisions[0].repair);
-        TracedAssertions.assertEqualsString("CarryPrevious", result.debug.lineDecisions[1].repair);
-        TracedAssertions.assertEqualsInt(10, result.debug.lineDecisions[1].repairPenalty);
+        Test.equals(2, result.lines.length);
+        Test.equals(0, result.lines[0].range.start);
+        Test.equals(3, result.lines[0].range.end);
+        Test.equals(3, result.lines[1].range.start);
+        Test.equals(5, result.lines[1].range.end);
+        Test.equals(48.0, result.lines[0].adjustedWidth);
+        Test.equals(24.0, result.lines[1].adjustedWidth);
+        Test.equals(null, result.debug.lineDecisions[0].repair);
+        Test.equals("CarryPrevious", result.debug.lineDecisions[1].repair);
+        Test.equals(10, result.debug.lineDecisions[1].repairPenalty);
         final repairDecision = result.debug.lineDecisions[1].repairDecision;
-        TracedAssertions.assertEqualsString("CarryPrevious", repairDecision.kind);
-        TracedAssertions.assertEqualsString("ForbiddenAtLineStart", repairDecision.reasonCode);
-        TracedAssertions.assertEqualsInt(4, repairDecision.offenderRange.start);
-        TracedAssertions.assertEqualsInt(5, repairDecision.offenderRange.end);
-        TracedAssertions.assertEqualsInt(3, repairDecision.carriedClusterIndex);
+        if (repairDecision == null) {
+            Test.fail("expected repairDecision on line 1");
+            return Ok(false);
+        }
+        Test.equals("CarryPrevious", repairDecision.kind);
+        Test.equals("ForbiddenAtLineStart", repairDecision.reasonCode);
+        Test.equals(4, repairDecision.offenderRange.start);
+        Test.equals(5, repairDecision.offenderRange.end);
+        Test.equals(3, repairDecision.carriedClusterIndex);
         final repairCandidates = result.debug.lineDecisions[1].repairCandidates;
-        TracedAssertions.assertEqualsInt(2, repairCandidates.length);
-        TracedAssertions.assertEqualsString("PushIn", repairCandidates[0].kind);
-        TracedAssertions.assertEqualsBool(false, repairCandidates[0].accepted);
-        TracedAssertions.assertEqualsString("insufficient-capacity", repairCandidates[0].rejectionReason);
-        TracedAssertions.assertEqualsString("CarryPrevious", repairCandidates[1].kind);
-        TracedAssertions.assertEqualsBool(true, repairCandidates[1].accepted);
+        Test.equals(2, repairCandidates.length);
+        Test.equals("PushIn", repairCandidates[0].kind);
+        Test.equals(false, repairCandidates[0].accepted);
+        Test.equals("insufficient-capacity", repairCandidates[0].rejectionReason);
+        Test.equals("CarryPrevious", repairCandidates[1].kind);
+        Test.equals(true, repairCandidates[1].accepted);
         var notesMatch = false;
         final notes = result.debug.lineDecisions[1].notes;
         for (i in 0...notes.length) {
@@ -103,7 +107,7 @@ class KinsokuAndCohesionRepairEngineTest {
                 break;
             }
         }
-        TracedAssertions.assertTrue(notesMatch);
+        Test.ok(notesMatch);
     
         return Ok(true);
     }
@@ -111,14 +115,14 @@ class KinsokuAndCohesionRepairEngineTest {
     @:test public static function kinsokuFallsBackToLeaveRaggedWhenPreviousLineCannotSpareACluster():Result<Bool, TiqianError> {
         final t = LineBreakRepairEngineTestSupport.kinsokuStart("kinsokuFallsBackToLeaveRaggedWhenPreviousLineCannotSpareACluster");
         final result = ResultTools.propagate(LineBreakRepairEngineTestSupport.fixed().layout(ResultTools.propagate(LineBreakRepairEngineTestSupport.input("Coffee。", 96))));
-        TracedAssertions.assertEqualsInt(2, result.lines.length);
+        Test.equals(2, result.lines.length);
         var coffeeText = "";
         for (i in 0...result.clusters.length)
             if (result.clusters[i].text == "Coffee")
                 coffeeText = result.clusters[i].text;
-        TracedAssertions.assertEqualsString("Coffee", coffeeText);
-        TracedAssertions.assertEqualsString("LeaveRagged", result.debug.lineDecisions[1].repair);
-        TracedAssertions.assertEqualsInt(20, result.debug.lineDecisions[1].repairPenalty);
+        Test.equals("Coffee", coffeeText);
+        Test.equals("LeaveRagged", result.debug.lineDecisions[1].repair);
+        Test.equals(20, result.debug.lineDecisions[1].repairPenalty);
         var notesMatch = false;
         final notes = result.debug.lineDecisions[1].notes;
         for (i in 0...notes.length) {
@@ -127,7 +131,7 @@ class KinsokuAndCohesionRepairEngineTest {
                 break;
             }
         }
-        TracedAssertions.assertTrue(notesMatch);
+        Test.ok(notesMatch);
     
         return Ok(true);
     }
@@ -135,13 +139,13 @@ class KinsokuAndCohesionRepairEngineTest {
     @:test public static function kinsokuLeavesGreedyBreakAloneWhenNoForbiddenPunctAtLineStart():Result<Bool, TiqianError> {
         final t = LineBreakRepairEngineTestSupport.kinsokuStart("kinsokuLeavesGreedyBreakAloneWhenNoForbiddenPunctAtLineStart");
         final result = ResultTools.propagate(LineBreakRepairEngineTestSupport.fixed().layout(ResultTools.propagate(LineBreakRepairEngineTestSupport.input("中文中文哈哈", 64))));
-        TracedAssertions.assertEqualsInt(2, result.lines.length);
-        TracedAssertions.assertEqualsInt(0, result.lines[0].range.start);
-        TracedAssertions.assertEqualsInt(4, result.lines[0].range.end);
-        TracedAssertions.assertEqualsInt(4, result.lines[1].range.start);
-        TracedAssertions.assertEqualsInt(6, result.lines[1].range.end);
-        TracedAssertions.assertEqualsNullableString(null, result.debug.lineDecisions[0].repair);
-        TracedAssertions.assertEqualsNullableString(null, result.debug.lineDecisions[1].repair);
+        Test.equals(2, result.lines.length);
+        Test.equals(0, result.lines[0].range.start);
+        Test.equals(4, result.lines[0].range.end);
+        Test.equals(4, result.lines[1].range.start);
+        Test.equals(6, result.lines[1].range.end);
+        Test.equals(null, result.debug.lineDecisions[0].repair);
+        Test.equals(null, result.debug.lineDecisions[1].repair);
     
         return Ok(true);
     }
@@ -154,18 +158,18 @@ class KinsokuAndCohesionRepairEngineTest {
         for (i in 0...none.debug.lineDecisions.length)
             if (none.debug.lineDecisions[i].repair != null)
                 allNull = false;
-        TracedAssertions.assertTrue(allNull);
+        Test.ok(allNull);
         var anyStart3 = false;
         for (i in 0...none.lines.length)
             if (none.lines[i].range.start == 3)
                 anyStart3 = true;
-        TracedAssertions.assertTrue(anyStart3);
+        Test.ok(anyStart3);
         final basic = ResultTools.propagate(LineBreakRepairEngineTestSupport.fixed(KinsokuLevel.Basic, HangingPunctuationStyle.Disabled).layout(input));
         var anyRepair = false;
         for (i in 0...basic.debug.lineDecisions.length)
             if (basic.debug.lineDecisions[i].repair != null)
                 anyRepair = true;
-        TracedAssertions.assertTrue(anyRepair);
+        Test.ok(anyRepair);
     
         return Ok(true);
     }
@@ -178,13 +182,13 @@ class KinsokuAndCohesionRepairEngineTest {
         for (i in 0...basic.debug.lineDecisions.length)
             if (basic.debug.lineDecisions[i].repair != null)
                 allNull = false;
-        TracedAssertions.assertTrue(allNull);
+        Test.ok(allNull);
         final strict = ResultTools.propagate(LineBreakRepairEngineTestSupport.fixed(KinsokuLevel.Strict, HangingPunctuationStyle.Disabled).layout(input));
         var anyRepair = false;
         for (i in 0...strict.debug.lineDecisions.length)
             if (strict.debug.lineDecisions[i].repair != null)
                 anyRepair = true;
-        TracedAssertions.assertTrue(anyRepair);
+        Test.ok(anyRepair);
     
         return Ok(true);
     }
@@ -193,26 +197,26 @@ class KinsokuAndCohesionRepairEngineTest {
         final t = LineBreakRepairEngineTestSupport.kinsokuStart("kinsokuPushesLineStartPunctuationIntoPreviousLineWhenTrailingGlueCanShrink");
         final result = ResultTools.propagate(new ExplainableStubParagraphLayoutEngine().layout(new LayoutInput(new TiqianTextContent("中文中。"), null,
             new ParagraphStyle(null, null, null, Ic.Zero, null, null, new LineLengthGrid(false)), ResultTools.propagate(LayoutConstraints.create(60)))));
-        TracedAssertions.assertEqualsInt(1, result.lines.length);
+        Test.equals(1, result.lines.length);
         final line = result.lines[0];
-        TracedAssertions.assertEqualsInt(0, line.range.start);
-        TracedAssertions.assertEqualsInt(4, line.range.end);
-        TracedAssertions.assertEqualsFloat(64, line.naturalWidth);
-        TracedAssertions.assertEqualsFloat(56, line.adjustedWidth);
-        TracedAssertions.assertEqualsFloat(56, line.visualWidth);
+        Test.equals(0.0, line.range.start);
+        Test.equals(4, line.range.end);
+        Test.equals(64.0, line.naturalWidth);
+        Test.equals(56.0, line.adjustedWidth);
+        Test.equals(56.0, line.visualWidth);
         var cSum = 0.0;
         for (i in 0...result.clusters.length)
             cSum += result.clusters[i].advance;
-        TracedAssertions.assertEqualsFloat(56, cSum);
+        Test.equals(56.0, cSum);
         var gSum = 0.0;
         for (i in 0...result.glyphRuns.length)
             gSum += result.glyphRuns[i].advance;
-        TracedAssertions.assertEqualsFloat(56, gSum);
+        Test.equals(56.0, gSum);
         var stopAdvance = 0.0;
         for (i in 0...result.clusters.length)
             if (result.clusters[i].text == "。")
                 stopAdvance = result.clusters[i].advance;
-        TracedAssertions.assertEqualsFloat(8, stopAdvance);
+        Test.equals(8.0, stopAdvance);
         var trailingGlueConsumed = 0.0;
         var resolvedAdvance = 0.0;
         for (i in 0...result.debug.geometryDecisions.length) {
@@ -221,25 +225,29 @@ class KinsokuAndCohesionRepairEngineTest {
                 resolvedAdvance = result.debug.geometryDecisions[i].resolvedAdvance;
             }
         }
-        TracedAssertions.assertEqualsFloat(8, trailingGlueConsumed);
-        TracedAssertions.assertEqualsFloat(8, resolvedAdvance);
-        TracedAssertions.assertEqualsInt(1, result.debug.lineEdgeTrimDecisions.length);
-        TracedAssertions.assertEqualsString("PushIn", result.debug.lineDecisions[0].repair);
-        TracedAssertions.assertEqualsInt(2, result.debug.lineDecisions[0].repairPenalty);
+        Test.equals(8.0, trailingGlueConsumed);
+        Test.equals(8.0, resolvedAdvance);
+        Test.equals(1, result.debug.lineEdgeTrimDecisions.length);
+        Test.equals("PushIn", result.debug.lineDecisions[0].repair);
+        Test.equals(2, result.debug.lineDecisions[0].repairPenalty);
         final repairDecision = result.debug.lineDecisions[0].repairDecision;
-        TracedAssertions.assertEqualsString("PushIn", repairDecision.kind);
-        TracedAssertions.assertEqualsString("ForbiddenAtLineStart", repairDecision.reasonCode);
-        TracedAssertions.assertEqualsInt(3, repairDecision.offenderRange.start);
-        TracedAssertions.assertEqualsInt(4, repairDecision.offenderRange.end);
-        TracedAssertions.assertEqualsInt(3, repairDecision.targetClusterIndex);
-        TracedAssertions.assertEqualsFloat(4, repairDecision.shrink);
-        TracedAssertions.assertEqualsFloat(8, repairDecision.availableCapacity);
+        if (repairDecision == null) {
+            Test.fail("expected repairDecision on line 0");
+            return Ok(false);
+        }
+        Test.equals("PushIn", repairDecision.kind);
+        Test.equals("ForbiddenAtLineStart", repairDecision.reasonCode);
+        Test.equals(3, repairDecision.offenderRange.start);
+        Test.equals(4, repairDecision.offenderRange.end);
+        Test.equals(3, repairDecision.targetClusterIndex);
+        Test.equals(4.0, repairDecision.shrink);
+        Test.equals(8.0, repairDecision.availableCapacity);
         final repairCandidates = result.debug.lineDecisions[0].repairCandidates;
-        TracedAssertions.assertEqualsInt(1, repairCandidates.length);
-        TracedAssertions.assertEqualsString("PushIn", repairCandidates[0].kind);
-        TracedAssertions.assertEqualsBool(true, repairCandidates[0].accepted);
-        TracedAssertions.assertEqualsFloat(4, repairCandidates[0].requiredShrink);
-        TracedAssertions.assertEqualsFloat(8, repairCandidates[0].availableCapacity);
+        Test.equals(1.0, repairCandidates.length);
+        Test.equals("PushIn", repairCandidates[0].kind);
+        Test.equals(true, repairCandidates[0].accepted);
+        Test.equals(4.0, repairCandidates[0].requiredShrink);
+        Test.equals(8.0, repairCandidates[0].availableCapacity);
         var notesMatch = false;
         final notes = result.debug.lineDecisions[0].notes;
         for (i in 0...notes.length) {
@@ -248,7 +256,7 @@ class KinsokuAndCohesionRepairEngineTest {
                 break;
             }
         }
-        TracedAssertions.assertTrue(notesMatch);
+        Test.ok(notesMatch);
     
         return Ok(true);
     }
@@ -263,13 +271,13 @@ class KinsokuAndCohesionRepairEngineTest {
                 if (result.clusters[j].range.end <= line.range.end)
                     lastCluster = result.clusters[j];
             }
-            TracedAssertions.assertTrue(lastCluster.text != "（", "line must not end on 开括号: " + LineBreakRepairEngineTestSupport.renderList(result.clusters));
+            Test.ok(lastCluster.text != "（", "line must not end on 开括号: " + LineBreakRepairEngineTestSupport.renderList(result.clusters));
         }
         var anyCarryNext = false;
         for (i in 0...result.debug.lineDecisions.length)
             if (result.debug.lineDecisions[i].repair == "CarryNext")
                 anyCarryNext = true;
-        TracedAssertions.assertTrue(anyCarryNext);
+        Test.ok(anyCarryNext);
     
         return Ok(true);
     }
@@ -277,7 +285,7 @@ class KinsokuAndCohesionRepairEngineTest {
     @:test public static function longLatinSentenceWrapsAtWordBoundaries():Result<Bool, TiqianError> {
         final t = LineBreakRepairEngineTestSupport.kinsokuStart("longLatinSentenceWrapsAtWordBoundaries");
         final result = ResultTools.propagate(LineBreakRepairEngineTestSupport.layout("The quick brown fox", 160));
-        TracedAssertions.assertTrue(result.lines.length > 1, "long Latin must wrap at word boundaries");
+        Test.ok(result.lines.length > 1, "long Latin must wrap at word boundaries");
         for (i in 0...result.lines.length) {
             final line = result.lines[i];
             final lineClusters:Array<Cluster> = [];
@@ -293,13 +301,13 @@ class KinsokuAndCohesionRepairEngineTest {
                 if (first.text.charAt(j) != " ")
                     firstAllSpace = false;
             if (firstAllSpace)
-                TracedAssertions.assertEqualsFloat(0, first.advance);
+                Test.equals(0.0, first.advance);
             var lastAllSpace = last.text.length > 0;
             for (j in 0...last.text.length)
                 if (last.text.charAt(j) != " ")
                     lastAllSpace = false;
             if (lastAllSpace)
-                TracedAssertions.assertEqualsFloat(0, last.advance);
+                Test.equals(0.0, last.advance);
         }
     
         return Ok(true);
@@ -317,12 +325,12 @@ class KinsokuAndCohesionRepairEngineTest {
         for (i in 0...lineTexts.length)
             if (lineTexts[i].indexOf("50%") >= 0)
                 any50 = true;
-        TracedAssertions.assertTrue(any50, "50% must stay together: " + LineBreakRepairEngineTestSupport.renderStrings(lineTexts));
+        Test.ok(any50, "50% must stay together: " + LineBreakRepairEngineTestSupport.renderStrings(lineTexts));
         var noneEnd50 = true;
         for (i in 0...lineTexts.length)
             if (StringTools.endsWith(lineTexts[i], "50"))
                 noneEnd50 = false;
-        TracedAssertions.assertTrue(noneEnd50, "no line may end mid-number: " + LineBreakRepairEngineTestSupport.renderStrings(lineTexts));
+        Test.ok(noneEnd50, "no line may end mid-number: " + LineBreakRepairEngineTestSupport.renderStrings(lineTexts));
     
         return Ok(true);
     }
@@ -335,8 +343,7 @@ class KinsokuAndCohesionRepairEngineTest {
             final result = ResultTools.propagate(new ExplainableStubParagraphLayoutEngine().layout(new LayoutInput(new TiqianTextContent("中文" + token), null,
                 new ParagraphStyle(null, null, null, Ic.Zero, null, null, new LineLengthGrid(false)), ResultTools.propagate(LayoutConstraints.create(320)))));
             for (i in 0...result.debug.breakOpportunityDecisions.length)
-                TracedAssertions.assertTrue(StringTools.startsWith(result.debug.breakOpportunityDecisions[i].reason, "Uax14BaseBoundary:"),
-                token + " must keep its existing numeric/token policy: " + LineBreakRepairEngineTestSupport.renderList(result.debug.breakOpportunityDecisions));
+                Test.ok(StringTools.startsWith(result.debug.breakOpportunityDecisions[i].reason, "Uax14BaseBoundary:"), token + " must keep its existing numeric/token policy: " + LineBreakRepairEngineTestSupport.renderList(result.debug.breakOpportunityDecisions));
         }
     
         return Ok(true);

@@ -13,7 +13,7 @@ import org.tiqian.layout.WidthIndependentAnnotationCache.WidthIndependentParagra
 import org.tiqian.test.trace.TestTrace;
 import org.tiqian.test.trace.TestTraceRender;
 import org.tiqian.test.TestHelpers;
-import org.tiqian.test.trace.TracedAssertions;
+import std.Test;
 
 import org.tiqian.core.LayoutConstraints;
 import org.tiqian.core.TiqianError;
@@ -73,7 +73,7 @@ class WidthIndependentAnnotationCacheTestSupport {
             recorder.record(line);
         }
         if (expected != actual)
-            TracedAssertions.fail(message == null ? "Annotation mismatch" : message);
+            Test.fail(message == null ? "Annotation mismatch" : message);
     }
 
     public static function assertEqualsTextRange(expected:TextRange, actual:TextRange, ?message:String):Void {
@@ -87,6 +87,6 @@ class WidthIndependentAnnotationCacheTestSupport {
             recorder.record(line);
         }
         if (expected.start != actual.start || expected.end != actual.end)
-            TracedAssertions.fail(message == null ? "TextRange mismatch" : message);
+            Test.fail(message == null ? "TextRange mismatch" : message);
     }
 }

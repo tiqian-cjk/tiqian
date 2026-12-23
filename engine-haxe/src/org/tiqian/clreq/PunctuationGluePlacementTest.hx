@@ -1,7 +1,7 @@
 package org.tiqian.clreq;
 
 import org.tiqian.test.trace.TestTraceRecorder;
-import org.tiqian.test.trace.TracedAssertions;
+import std.Test;
 
 /**
  * Regional glue placement per CLREQ 3.1.3 (Punctuation Position):
@@ -13,24 +13,24 @@ class PunctuationGluePlacementTest {
     public static function mainlandAnchorsClosingAndPauseStopToTrailing():Void {
         new TestTraceRecorder("PunctuationGluePlacementTest").section("mainlandAnchorsClosingAndPauseStopToTrailing");
         final placement = PunctuationGluePlacement.MainlandSimplified;
-        TracedAssertions.assertEqualsGlueSide(GlueSide.TrailingOnly, PunctuationGluePlacements.glueSideFor(placement, PunctuationClass.Closing));
-        TracedAssertions.assertEqualsGlueSide(GlueSide.TrailingOnly, PunctuationGluePlacements.glueSideFor(placement, PunctuationClass.PauseOrStop));
+        Test.equals(GlueSide.TrailingOnly, PunctuationGluePlacements.glueSideFor(placement, PunctuationClass.Closing));
+        Test.equals(GlueSide.TrailingOnly, PunctuationGluePlacements.glueSideFor(placement, PunctuationClass.PauseOrStop));
     }
 
     @:test
     public static function mainlandAnchorsOpeningToLeading():Void {
         new TestTraceRecorder("PunctuationGluePlacementTest").section("mainlandAnchorsOpeningToLeading");
         final placement = PunctuationGluePlacement.MainlandSimplified;
-        TracedAssertions.assertEqualsGlueSide(GlueSide.LeadingOnly, PunctuationGluePlacements.glueSideFor(placement, PunctuationClass.Opening));
+        Test.equals(GlueSide.LeadingOnly, PunctuationGluePlacements.glueSideFor(placement, PunctuationClass.Opening));
     }
 
     @:test
     public static function mainlandSplitsSymmetricPunctuationOnBothSides():Void {
         new TestTraceRecorder("PunctuationGluePlacementTest").section("mainlandSplitsSymmetricPunctuationOnBothSides");
         final placement = PunctuationGluePlacement.MainlandSimplified;
-        TracedAssertions.assertEqualsGlueSide(GlueSide.BothSides, PunctuationGluePlacements.glueSideFor(placement, PunctuationClass.MiddleDot));
-        TracedAssertions.assertEqualsGlueSide(GlueSide.BothSides, PunctuationGluePlacements.glueSideFor(placement, PunctuationClass.Ellipsis));
-        TracedAssertions.assertEqualsGlueSide(GlueSide.BothSides, PunctuationGluePlacements.glueSideFor(placement, PunctuationClass.Dash));
+        Test.equals(GlueSide.BothSides, PunctuationGluePlacements.glueSideFor(placement, PunctuationClass.MiddleDot));
+        Test.equals(GlueSide.BothSides, PunctuationGluePlacements.glueSideFor(placement, PunctuationClass.Ellipsis));
+        Test.equals(GlueSide.BothSides, PunctuationGluePlacements.glueSideFor(placement, PunctuationClass.Dash));
     }
 
     @:test
@@ -39,35 +39,33 @@ class PunctuationGluePlacementTest {
         // The key regional distinction: Traditional centres the pause marks,
         // so glue splits on BOTH sides instead of all trailing.
         final placement = PunctuationGluePlacement.Traditional;
-        TracedAssertions.assertEqualsGlueSide(GlueSide.BothSides, PunctuationGluePlacements.glueSideFor(placement, PunctuationClass.PauseOrStop));
-        TracedAssertions.assertEqualsGlueSide(GlueSide.BothSides, PunctuationGluePlacements.glueSideFor(placement, PunctuationClass.Closing));
+        Test.equals(GlueSide.BothSides, PunctuationGluePlacements.glueSideFor(placement, PunctuationClass.PauseOrStop));
+        Test.equals(GlueSide.BothSides, PunctuationGluePlacements.glueSideFor(placement, PunctuationClass.Closing));
     }
 
     @:test
     public static function traditionalCentresOpening():Void {
         new TestTraceRecorder("PunctuationGluePlacementTest").section("traditionalCentresOpening");
         final placement = PunctuationGluePlacement.Traditional;
-        TracedAssertions.assertEqualsGlueSide(GlueSide.BothSides, PunctuationGluePlacements.glueSideFor(placement, PunctuationClass.Opening));
+        Test.equals(GlueSide.BothSides, PunctuationGluePlacements.glueSideFor(placement, PunctuationClass.Opening));
     }
 
     @:test
     public static function forRegionMapsClreqRegionsToCorrectPlacement():Void {
         new TestTraceRecorder("PunctuationGluePlacementTest").section("forRegionMapsClreqRegionsToCorrectPlacement");
-        TracedAssertions.assertEqualsPunctuationGluePlacement(PunctuationGluePlacement.MainlandSimplified,
-            PunctuationGluePlacements.forRegion(ClreqRegion.Mainland));
-        TracedAssertions.assertEqualsPunctuationGluePlacement(PunctuationGluePlacement.Traditional, PunctuationGluePlacements.forRegion(ClreqRegion.Taiwan));
-        TracedAssertions.assertEqualsPunctuationGluePlacement(PunctuationGluePlacement.Traditional, PunctuationGluePlacements.forRegion(ClreqRegion.HongKong));
+        Test.equals(PunctuationGluePlacement.MainlandSimplified, PunctuationGluePlacements.forRegion(ClreqRegion.Mainland));
+        Test.equals(PunctuationGluePlacement.Traditional, PunctuationGluePlacements.forRegion(ClreqRegion.Taiwan));
+        Test.equals(PunctuationGluePlacement.Traditional, PunctuationGluePlacements.forRegion(ClreqRegion.HongKong));
         // Custom defaults to Mainland Simplified until overridden by profile.
-        TracedAssertions.assertEqualsPunctuationGluePlacement(PunctuationGluePlacement.MainlandSimplified,
-            PunctuationGluePlacements.forRegion(ClreqRegion.Custom));
+        Test.equals(PunctuationGluePlacement.MainlandSimplified, PunctuationGluePlacements.forRegion(ClreqRegion.Custom));
     }
 
     @:test
     public static function builtInTaiwanAndHongKongProfilesUseTraditionalPlacement():Void {
         new TestTraceRecorder("PunctuationGluePlacementTest").section("builtInTaiwanAndHongKongProfilesUseTraditionalPlacement");
-        TracedAssertions.assertEqualsPunctuationGluePlacement(PunctuationGluePlacement.Traditional, ClreqProfile.TaiwanHorizontal.gluePlacement);
-        TracedAssertions.assertEqualsPunctuationGluePlacement(PunctuationGluePlacement.Traditional, ClreqProfile.HongKongHorizontal.gluePlacement);
-        TracedAssertions.assertEqualsPunctuationGluePlacement(PunctuationGluePlacement.MainlandSimplified, ClreqProfile.MainlandHorizontal.gluePlacement);
+        Test.equals(PunctuationGluePlacement.Traditional, ClreqProfile.TaiwanHorizontal.gluePlacement);
+        Test.equals(PunctuationGluePlacement.Traditional, ClreqProfile.HongKongHorizontal.gluePlacement);
+        Test.equals(PunctuationGluePlacement.MainlandSimplified, ClreqProfile.MainlandHorizontal.gluePlacement);
     }
 
     public static function flushTestTrace():Void {

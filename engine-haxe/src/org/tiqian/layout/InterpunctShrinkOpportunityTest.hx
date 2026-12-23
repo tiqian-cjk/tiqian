@@ -6,7 +6,7 @@ import org.tiqian.core.ParagraphStyle;
 import org.tiqian.core.TiqianTextContent;
 import org.tiqian.layout.ParagraphLayoutEngine.ExplainableStubParagraphLayoutEngine;
 import org.tiqian.test.trace.TestTraceRecorder;
-import org.tiqian.test.trace.TracedAssertions;
+import std.Test;
 
 import org.tiqian.core.TiqianError;
 import std.Result;
@@ -22,17 +22,17 @@ class InterpunctShrinkOpportunityTest {
         for (i in 0...result.debug.punctuationDecisions.length)
             if (result.debug.punctuationDecisions[i].char == "·")
                 dots.push(result.debug.punctuationDecisions[i]);
-        TracedAssertions.assertEqualsInt(2, dots.length);
+        Test.equals(2, dots.length);
         for (dot in dots) {
-            TracedAssertions.assertTrue(dot.leadingGlueNatural > 0.0, "leading glue: " + dot.leadingGlueNatural);
-            TracedAssertions.assertTrue(dot.trailingGlueNatural > 0.0, "trailing glue: " + dot.trailingGlueNatural);
-            TracedAssertions.assertEqualsString("Center", dot.anchor);
-            TracedAssertions.assertEqualsString("FontHaltFittedBodyCompression", dot.geometrySource);
+            Test.ok(dot.leadingGlueNatural > 0.0, "leading glue: " + dot.leadingGlueNatural);
+            Test.ok(dot.trailingGlueNatural > 0.0, "trailing glue: " + dot.trailingGlueNatural);
+            Test.equals("Center", dot.anchor);
+            Test.equals("FontHaltFittedBodyCompression", dot.geometrySource);
         }
         final ellipsis = result.debug.punctuationDecisions[result.debug.punctuationDecisions.length - 1];
-        TracedAssertions.assertEqualsFloat(0.0, ellipsis.leadingGlueNatural);
-        TracedAssertions.assertTrue(ellipsis.trailingGlueNatural > 0.0, "trailing glue: " + ellipsis.trailingGlueNatural);
-        TracedAssertions.assertTrue(result.lines.length > 0);
+        Test.equals(0.0, ellipsis.leadingGlueNatural);
+        Test.ok(ellipsis.trailingGlueNatural > 0.0, "trailing glue: " + ellipsis.trailingGlueNatural);
+        Test.ok(result.lines.length > 0);
     
         return Ok(true);
     }
@@ -52,13 +52,13 @@ class InterpunctShrinkOpportunityTest {
         final chars = [];
         for (dot in interpuncts)
             chars.push(dot.char);
-        TracedAssertions.assertEqualsStringArray(["・", "・"], chars);
+        Test.equals(["・", "・"], chars);
         for (dot in interpuncts) {
-            TracedAssertions.assertTrue(dot.leadingGlueNatural > 0.0, "leading glue: " + dot.leadingGlueNatural);
-            TracedAssertions.assertTrue(dot.trailingGlueNatural > 0.0, "trailing glue: " + dot.trailingGlueNatural);
-            TracedAssertions.assertEqualsString("Center", dot.anchor);
+            Test.ok(dot.leadingGlueNatural > 0.0, "leading glue: " + dot.leadingGlueNatural);
+            Test.ok(dot.trailingGlueNatural > 0.0, "trailing glue: " + dot.trailingGlueNatural);
+            Test.equals("Center", dot.anchor);
         }
-        TracedAssertions.assertTrue(result.lines.length > 0);
+        Test.ok(result.lines.length > 0);
     
         return Ok(true);
     }

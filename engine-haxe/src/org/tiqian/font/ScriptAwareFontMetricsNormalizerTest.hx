@@ -1,7 +1,7 @@
 package org.tiqian.font;
 
 import org.tiqian.test.trace.TestTraceRecorder;
-import org.tiqian.test.trace.TracedAssertions;
+import std.Test;
 import org.tiqian.font.FontMetrics.FontMetricsRequest;
 import org.tiqian.font.FontMetrics.StubFontMetricsResolver;
 import org.tiqian.font.FontMetrics.ScriptAwareFontMetricsNormalizer;
@@ -13,22 +13,22 @@ class ScriptAwareFontMetricsNormalizerTest {
         var r = ScriptAwareFontMetricsNormalizerTestSupport.req("cjk-primary", CjkText);
         var raw = new StubFontMetricsResolver().resolve(r);
         var l = new ScriptAwareFontMetricsNormalizer().normalize(new FontMetricsNormalizationInput(r, raw));
-        TracedAssertions.assertEqualsFloat(14.08, raw.typoAscent);
-        TracedAssertions.assertEqualsFloat(1.92, raw.typoDescent);
-        TracedAssertions.assertEqualsFloat(14.08, l.ascent);
-        TracedAssertions.assertEqualsFloat(1.92, l.descent);
-        TracedAssertions.assertEqualsRendered("IdeographicLow", Std.string(l.baselineClass));
-        TracedAssertions.assertEqualsRendered("IdeographicEmBox", Std.string(l.metricBox));
-        TracedAssertions.assertEqualsRendered("RawTables", Std.string(l.source));
+        Test.equals(14.08, raw.typoAscent);
+        Test.equals(1.92, raw.typoDescent);
+        Test.equals(14.08, l.ascent);
+        Test.equals(1.92, l.descent);
+        Test.equals("IdeographicLow", Std.string(l.baselineClass));
+        Test.equals("IdeographicEmBox", Std.string(l.metricBox));
+        Test.equals("RawTables", Std.string(l.source));
     }
 
     @:test public static function cjkTextFallsBackToHheaWhenFontHasNoTypoMetrics():Void {
         new TestTraceRecorder("ScriptAwareFontMetricsNormalizerTest").section("cjkTextFallsBackToHheaWhenFontHasNoTypoMetrics");
         var r = ScriptAwareFontMetricsNormalizerTestSupport.req("cjk-bad", CjkText);
         var l = new ScriptAwareFontMetricsNormalizer().normalize(new FontMetricsNormalizationInput(r, new RawFontMetrics(18.4, 4)));
-        TracedAssertions.assertEqualsFloat(18.4, l.ascent);
-        TracedAssertions.assertEqualsFloat(4, l.descent);
-        TracedAssertions.assertEqualsRendered("Raw", Std.string(l.policy));
+        Test.equals(18.4, l.ascent);
+        Test.equals(4.0, l.descent);
+        Test.equals("Raw", Std.string(l.policy));
     }
 
     @:test public static function westernTextKeepsRomanRawMetrics():Void {
@@ -36,10 +36,10 @@ class ScriptAwareFontMetricsNormalizerTest {
         var r = ScriptAwareFontMetricsNormalizerTestSupport.req("latin-primary", WesternText);
         var raw = new StubFontMetricsResolver().resolve(r);
         var l = new ScriptAwareFontMetricsNormalizer().normalize(new FontMetricsNormalizationInput(r, raw));
-        TracedAssertions.assertEqualsFloat(raw.ascent, l.ascent);
-        TracedAssertions.assertEqualsFloat(raw.descent, l.descent);
-        TracedAssertions.assertEqualsRendered("Roman", Std.string(l.baselineClass));
-        TracedAssertions.assertEqualsRendered("RawFontBox", Std.string(l.metricBox));
+        Test.equals(raw.ascent, l.ascent);
+        Test.equals(raw.descent, l.descent);
+        Test.equals("Roman", Std.string(l.baselineClass));
+        Test.equals("RawFontBox", Std.string(l.metricBox));
     }
 
     public static function flushTestTrace():Void {

@@ -4,7 +4,6 @@ import org.tiqian.core.TextRange;
 import org.tiqian.layout.LineOptimization.RepairOption;
 import org.tiqian.layout.LineOptimization.RepairCandidate;
 import org.tiqian.layout.LineOptimization.PushInAllocation;
-import org.tiqian.test.trace.TracedAssertions;
 import org.tiqian.test.trace.TestTraceRender;
 
 import org.tiqian.core.TiqianError;

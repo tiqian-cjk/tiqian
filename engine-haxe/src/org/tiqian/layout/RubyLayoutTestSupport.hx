@@ -6,7 +6,7 @@ import org.tiqian.shaping.TextShaper.ExplainableStubTextShaper;
 import org.tiqian.shaping.TextShaper;
 import org.tiqian.shaping.TextShaper.ShapingInput;
 import org.tiqian.shaping.TextShaper.ShapingResult;
-import org.tiqian.test.trace.TracedAssertions;
+import std.Test;
 import std.ReadOnlyArray;
 
 import org.tiqian.core.Glyph;
@@ -68,7 +68,7 @@ class RubyLayoutTestSupport {
         final a:Array<Int> = [];
         for (i in 0...actual.length)
             a.push(Std.int(actual[i]));
-        TracedAssertions.assertEqualsIntArray(e, a);
+        Test.equals(e, a);
     }
 }
 

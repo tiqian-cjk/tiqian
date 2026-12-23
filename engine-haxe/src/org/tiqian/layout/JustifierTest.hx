@@ -14,10 +14,11 @@ import org.tiqian.layout.Justifier.JustificationPlan;
 import org.tiqian.layout.Justifier.JustificationOpportunity;
 import org.tiqian.test.trace.TestTraceRecorder;
 import org.tiqian.test.trace.TestTraceRender;
-import org.tiqian.test.trace.TracedAssertions;
+import std.Test;
 
 import org.tiqian.core.TiqianError;
 import std.Result;
+import org.tiqian.test.TestHelpers;
 class JustifierTestSupport {
     public static var em:Float = 16.0;
 
@@ -167,9 +168,9 @@ class JustifierTest {
             }
             ai++;
         }
-        TracedAssertions.assertTrue(noneCjkInterChar);
-        TracedAssertions.assertEqualsFloatTolerance(2.0 * JustifierTestSupport.em, plan.unfilledDeficit, 0.001);
-        TracedAssertions.assertEqualsString("WesternDominantLineNaturalSpacing", plan.fallbackReason);
+        Test.ok(noneCjkInterChar);
+        Test.equalsFloat(2.0 * JustifierTestSupport.em, plan.unfilledDeficit, 0.001);
+        Test.equals("WesternDominantLineNaturalSpacing", plan.fallbackReason);
     
         return Ok(true);
     }
@@ -183,11 +184,11 @@ class JustifierTest {
         b.put(1);
         var p = ResultTools.propagate(new Justifier().justify(c, [FontRole.Unknown, FontRole.Unknown, FontRole.Unknown], ResultTools.propagate(S.spacingEdges(c)), new IntRange(0, 2), S.natural(c) + S.em,
             S.em, false, null, true, .25, .5, null, null, null, null, null, null, b.build()));
-        TracedAssertions.assertEqualsFloatTolerance(0, p.unfilledDeficit, .001);
-        TracedAssertions.assertEqualsRendered("[0, 1]", S.renderTargetIndexes(p, GlueKind.InlineObjectBoundary));
-        TracedAssertions.assertTrue(p.allocations.length == 2);
-        TracedAssertions.assertEqualsFloatTolerance(8, p.allocations[0].delta, .001);
-        TracedAssertions.assertEqualsFloatTolerance(8, p.allocations[1].delta, .001);
+        Test.equalsFloat(0, p.unfilledDeficit, .001);
+        Test.equals("[0, 1]", S.renderTargetIndexes(p, GlueKind.InlineObjectBoundary));
+        Test.ok(p.allocations.length == 2);
+        Test.equalsFloat(8, p.allocations[0].delta, .001);
+        Test.equalsFloat(8, p.allocations[1].delta, .001);
     
         return Ok(true);
     }
@@ -212,17 +213,15 @@ class JustifierTest {
         b.put(5, ResultTools.propagate(InlineObjectPreferredStretch.create(InlineObjectPreferredStretchKind.BinaryOperator, 3, 8)));
         var p = ResultTools.propagate(new Justifier().justify(c, S.roles(7, FontRole.Unknown), ResultTools.propagate(S.spacingEdges(c)), new IntRange(0, 6), S.natural(c) + 24, S.em, false, null, true,
             .25, .5, null, null, null, null, null, null, null, b.build()));
-        TracedAssertions.assertEqualsRendered("[InlineObjectPunctuationTrailing, InlineObjectRelation, InlineObjectRelation, InlineObjectBinaryOperator, InlineObjectBinaryOperator]",
-            S.renderKinds(p));
-        TracedAssertions.assertEqualsRendered("[7, 6, 6, 2.500000, 2.500000]", S.renderDeltas(p));
+        Test.equals("[InlineObjectPunctuationTrailing, InlineObjectRelation, InlineObjectRelation, InlineObjectBinaryOperator, InlineObjectBinaryOperator]", S.renderKinds(p));
+        Test.equals("[7, 6, 6, 2.500000, 2.500000]", S.renderDeltas(p));
         var i = 0;
         while (i < 3) {
-            TracedAssertions.assertEqualsFloatTolerance(8, p.allocations[i].delta + ((i == 0) ? 1 : 2), .001);
+            Test.equalsFloat(8, p.allocations[i].delta + ((i == 0) ? 1 : 2), .001);
             i++;
         }
-        TracedAssertions.assertEqualsFloatTolerance(p.allocations[1].delta, p.allocations[2].delta, .001,
-            "both relation sides must stretch by exactly the same amount");
-        TracedAssertions.assertEqualsFloat(0, p.unfilledDeficit);
+        Test.equalsFloat(p.allocations[1].delta, p.allocations[2].delta, .001, "both relation sides must stretch by exactly the same amount");
+        Test.equals(0.0, p.unfilledDeficit);
         var q = ResultTools.propagate(new Justifier().justify(c, S.roles(7, FontRole.Unknown), ResultTools.propagate(S.spacingEdges(c)), new IntRange(0, 6), S.natural(c) + 34, S.em, false, null, true,
             .25, .5, null, null, null, null, null, null, S.setInts([1, 2, 3, 4, 5]), b.build()));
         var sum = 0.0;
@@ -231,7 +230,7 @@ class JustifierTest {
             sum += q.allocations[i].delta;
             i++;
         }
-        TracedAssertions.assertEqualsFloat(29, sum);
+        Test.equals(29.0, sum);
         var u:Array<Int> = [];
         i = 0;
         while (i < q.allocations.length) {
@@ -239,10 +238,10 @@ class JustifierTest {
                 u.push(q.allocations[i].targetClusterIndex);
             i++;
         }
-        TracedAssertions.assertEqualsIntSetUnordered([1, 2, 3, 4, 5], u);
+        Test.equals(TestHelpers.sortedIntValues([1, 2, 3, 4, 5]), TestHelpers.sortedIntValues(u));
         i = 0;
         while (i < u.length) {
-            TracedAssertions.assertEqualsFloatTolerance(1, q.allocations[5 + i].delta, .001);
+            Test.equalsFloat(1, q.allocations[5 + i].delta, .001);
             i++;
         }
         var widths = [1, 2, 2, 3, 3];
@@ -255,10 +254,10 @@ class JustifierTest {
                     total += q.allocations[j].delta;
                 j++;
             }
-            TracedAssertions.assertEqualsFloatTolerance(9, widths[i] + total, .001);
+            Test.equalsFloat(9, widths[i] + total, .001);
             i++;
         }
-        TracedAssertions.assertEqualsFloat(0, q.unfilledDeficit);
+        Test.equals(0.0, q.unfilledDeficit);
     
         return Ok(true);
     }
@@ -276,10 +275,10 @@ class JustifierTest {
                 has = true;
             i++;
         }
-        TracedAssertions.assertTrue(has, "mixed CJK lines retain punctuation-western tier-3 tracking");
-        TracedAssertions.assertEqualsFloat(0, p.unfilledDeficit);
+        Test.ok(has, "mixed CJK lines retain punctuation-western tier-3 tracking");
+        Test.equals(0.0, p.unfilledDeficit);
         final fallbackReason = p.fallbackReason;
-        TracedAssertions.assertEqualsRendered("-", fallbackReason == null ? "-" : fallbackReason);
+        Test.equals("-", fallbackReason == null ? "-" : fallbackReason);
     
         return Ok(true);
     }
@@ -290,11 +289,11 @@ class JustifierTest {
         var c = [ResultTools.propagate(S.cjk(0)), ResultTools.propagate(S.space(1)), ResultTools.propagate(S.latin(2, 2 * S.em))];
         var p = ResultTools.propagate(new Justifier().justify(c, [FontRole.CjkText, FontRole.WesternText, FontRole.WesternText], ResultTools.propagate(S.spacingEdges(c)), new IntRange(0, 2),
             S.natural(c) + .2 * S.em, S.em, false, null, true, .25, .5));
-        TracedAssertions.assertEqualsFloat(0, p.unfilledDeficit);
+        Test.equals(0.0, p.unfilledDeficit);
         var a = p.allocations[0];
-        TracedAssertions.assertEquals(1, a.targetClusterIndex);
-        TracedAssertions.assertEqualsRendered("CjkLatinSpace", Std.string(a.kind));
-        TracedAssertions.assertEqualsFloatTolerance(.2 * S.em, a.delta, .001);
+        Test.equals(1, a.targetClusterIndex);
+        Test.equals("CjkLatinSpace", Std.string(a.kind));
+        Test.equalsFloat(.2 * S.em, a.delta, .001);
     
         return Ok(true);
     }
@@ -318,11 +317,11 @@ class JustifierTest {
                 sinoIdx.push(p.allocations[si].targetClusterIndex);
             si++;
         }
-        TracedAssertions.assertEqualsIntSetUnordered([1, 2], sinoIdx);
+        Test.equals(TestHelpers.sortedIntValues([1, 2]), TestHelpers.sortedIntValues(sinoIdx));
         si = 0;
         while (si < p.allocations.length) {
             if (p.allocations[si].kind == GlueKind.CjkLatinSpace)
-                TracedAssertions.assertEqualsFloatTolerance(.25 * S.em, p.allocations[si].delta, .001);
+                Test.equalsFloat(.25 * S.em, p.allocations[si].delta, .001);
             si++;
         }
         var uniformCount = 0;
@@ -332,7 +331,7 @@ class JustifierTest {
                 uniformCount++;
             ui++;
         }
-        TracedAssertions.assertEquals(3, uniformCount);
+        Test.equals(3, uniformCount);
         var uniformIdx:Array<Int> = [];
         ui = 0;
         while (ui < p.allocations.length) {
@@ -340,14 +339,14 @@ class JustifierTest {
                 uniformIdx.push(p.allocations[ui].targetClusterIndex);
             ui++;
         }
-        TracedAssertions.assertEqualsIntSetUnordered([1, 2, 3], uniformIdx);
+        Test.equals(TestHelpers.sortedIntValues([1, 2, 3]), TestHelpers.sortedIntValues(uniformIdx));
         ui = 0;
         while (ui < p.allocations.length) {
             if (p.allocations[ui].kind == GlueKind.CjkInterChar)
-                TracedAssertions.assertEqualsFloatTolerance(.5 * S.em, p.allocations[ui].delta, .001);
+                Test.equalsFloat(.5 * S.em, p.allocations[ui].delta, .001);
             ui++;
         }
-        TracedAssertions.assertEqualsFloat(0, p.unfilledDeficit);
+        Test.equals(0.0, p.unfilledDeficit);
     
         return Ok(true);
     }
@@ -379,8 +378,8 @@ class JustifierTest {
                 a.push(p.allocations[i].targetClusterIndex);
             i++;
         }
-        TracedAssertions.assertEqualsRendered("[2]", S.renderTargetIndexes(p, GlueKind.WordSpace));
-        TracedAssertions.assertEqualsFloatTolerance(.25 * S.em, p.allocations[0].delta, .001);
+        Test.equals("[2]", S.renderTargetIndexes(p, GlueKind.WordSpace));
+        Test.equalsFloat(.25 * S.em, p.allocations[0].delta, .001);
         var s:Array<Int> = [];
         i = 0;
         while (i < p.allocations.length) {
@@ -388,10 +387,10 @@ class JustifierTest {
                 s.push(p.allocations[i].targetClusterIndex);
             i++;
         }
-        TracedAssertions.assertEqualsIntSetUnordered([0, 3], s);
+        Test.equals(TestHelpers.sortedIntValues([0, 3]), TestHelpers.sortedIntValues(s));
         i = 0;
         while (i < s.length) {
-            TracedAssertions.assertEqualsFloatTolerance(.25 * S.em, p.allocations[1 + i].delta, .001);
+            Test.equalsFloat(.25 * S.em, p.allocations[1 + i].delta, .001);
             i++;
         }
         var u:Array<Int> = [];
@@ -401,13 +400,13 @@ class JustifierTest {
                 u.push(p.allocations[i].targetClusterIndex);
             i++;
         }
-        TracedAssertions.assertEqualsRendered("[0, 3, 4, 2]", S.renderTargetIndexes(p, GlueKind.CjkInterChar));
+        Test.equals("[0, 3, 4, 2]", S.renderTargetIndexes(p, GlueKind.CjkInterChar));
         i = 0;
         while (i < u.length) {
-            TracedAssertions.assertEqualsFloatTolerance(.375 * S.em, p.allocations[3 + i].delta, .001);
+            Test.equalsFloat(.375 * S.em, p.allocations[3 + i].delta, .001);
             i++;
         }
-        TracedAssertions.assertEqualsFloat(0, p.unfilledDeficit);
+        Test.equals(0.0, p.unfilledDeficit);
     
         return Ok(true);
     }
@@ -437,14 +436,14 @@ class JustifierTest {
                 a.push(p.allocations[i].targetClusterIndex);
             i++;
         }
-        TracedAssertions.assertEqualsIntSetUnordered([0, 1, 2, 3], a);
+        Test.equals(TestHelpers.sortedIntValues([0, 1, 2, 3]), TestHelpers.sortedIntValues(a));
         i = 0;
         while (i < a.length) {
-            TracedAssertions.assertEqualsString("WesternBracketCjkInterChar", p.allocations[i].reason);
-            TracedAssertions.assertEqualsFloatTolerance(.25 * S.em, p.allocations[i].delta, .001);
+            Test.equals("WesternBracketCjkInterChar", p.allocations[i].reason);
+            Test.equalsFloat(.25 * S.em, p.allocations[i].delta, .001);
             i++;
         }
-        TracedAssertions.assertEqualsFloat(0, p.unfilledDeficit);
+        Test.equals(0.0, p.unfilledDeficit);
     
         return Ok(true);
     }
@@ -469,9 +468,9 @@ class JustifierTest {
             FontRole.CjkText
         ], ResultTools.propagate(S.spacingEdges(c)),
             new IntRange(0, 4), S.natural(c) + S.em, S.em, false, null, true, .25, .5, null, null, null, null, b.build()));
-        TracedAssertions.assertEquals(3, p.allocations[0].targetClusterIndex);
-        TracedAssertions.assertEqualsString("AttachedInlineVirtualInterChar", p.allocations[0].reason);
-        TracedAssertions.assertEqualsFloatTolerance(S.em, p.allocations[0].delta, .001);
+        Test.equals(3, p.allocations[0].targetClusterIndex);
+        Test.equals("AttachedInlineVirtualInterChar", p.allocations[0].reason);
+        Test.equalsFloat(S.em, p.allocations[0].delta, .001);
         var q = ResultTools.propagate(new Justifier().justify(c, [
             FontRole.CjkText,
             FontRole.WesternText,
@@ -480,7 +479,7 @@ class JustifierTest {
             FontRole.CjkText
         ],
             ResultTools.propagate(S.spacingEdges(c)), new IntRange(0, 3), S.natural(c) - c[4].advance + S.em, S.em, false, null, true, .25, .5, null, null, null, null, b.build()));
-        TracedAssertions.assertTrue(q.allocations.length == 0);
+        Test.ok(q.allocations.length == 0);
     
         return Ok(true);
     }
@@ -499,7 +498,7 @@ class JustifierTest {
             FontRole.CjkText
         ], ResultTools.propagate(S.spacingEdges(c)), new IntRange(0, 4),
             S.natural(c) + S.em, S.em, false, null, true, .25, .5, null, b.build()));
-        TracedAssertions.assertTrue(p.allocations.length > 0);
+        Test.ok(p.allocations.length > 0);
         var ok = true;
         var i = 0;
         while (i < p.allocations.length) {
@@ -514,8 +513,8 @@ class JustifierTest {
         final allocationParts:Array<String> = [];
         for (allocation in p.allocations)
             allocationParts.push(Std.string(allocation));
-        TracedAssertions.assertTrue(ok, "50|% must stay closed: " + TestTraceRender.legacyListText(allocationParts));
-        TracedAssertions.assertEqualsFloat(0, p.unfilledDeficit);
+        Test.ok(ok, "50|% must stay closed: " + TestTraceRender.legacyListText(allocationParts));
+        Test.equals(0.0, p.unfilledDeficit);
     
         return Ok(true);
     }
@@ -526,11 +525,11 @@ class JustifierTest {
         var c = [ResultTools.propagate(S.cjk(0)), ResultTools.propagate(S.latin(1, 2 * S.em)), ResultTools.propagate(S.cjk(3)), ResultTools.propagate(S.cjk(4))];
         var p = ResultTools.propagate(new Justifier().justify(c, [FontRole.CjkText, FontRole.WesternText, FontRole.CjkText, FontRole.CjkText], ResultTools.propagate(S.spacingEdges(c)), new IntRange(0, 3),
             S.natural(c) + S.em, S.em, false, null, false, .25, .5));
-        TracedAssertions.assertEquals(1, p.allocations.length);
-        TracedAssertions.assertEqualsRendered("CjkInterChar", Std.string(p.allocations[0].kind));
-        TracedAssertions.assertEquals(2, p.allocations[0].targetClusterIndex);
-        TracedAssertions.assertEqualsFloatTolerance(S.em, p.allocations[0].delta, .001);
-        TracedAssertions.assertEqualsFloat(0, p.unfilledDeficit);
+        Test.equals(1.0, p.allocations.length);
+        Test.equals("CjkInterChar", Std.string(p.allocations[0].kind));
+        Test.equals(2, p.allocations[0].targetClusterIndex);
+        Test.equalsFloat(S.em, p.allocations[0].delta, .001);
+        Test.equals(0.0, p.unfilledDeficit);
     
         return Ok(true);
     }
@@ -541,7 +540,7 @@ class JustifierTest {
         var c = [ResultTools.propagate(S.cjk(0)), ResultTools.propagate(S.slashLatin(1, 2 * S.em)), ResultTools.propagate(S.cjk(4))];
         var p = ResultTools.propagate(new Justifier().justify(c, [FontRole.CjkText, FontRole.WesternText, FontRole.CjkText], ResultTools.propagate(S.spacingEdges(c)), new IntRange(0, 2),
             S.natural(c) + .2 * S.em, S.em, false, null, true, .25, .5));
-        TracedAssertions.assertEqualsRendered("[1]", S.renderTargetIndexes(p, GlueKind.CjkLatinSpace));
+        Test.equals("[1]", S.renderTargetIndexes(p, GlueKind.CjkLatinSpace));
     
         return Ok(true);
     }
@@ -559,7 +558,7 @@ class JustifierTest {
                 ok = false;
             i++;
         }
-        TracedAssertions.assertTrue(ok);
+        Test.ok(ok);
     
         return Ok(true);
     }
@@ -570,7 +569,7 @@ class JustifierTest {
         var c = [ResultTools.propagate(S.cjk(0)), ResultTools.propagate(S.space(1)), ResultTools.propagate(S.latin(2, 2 * S.em))];
         var p = ResultTools.propagate(new Justifier().justify(c, [FontRole.CjkText, FontRole.WesternText, FontRole.WesternText], ResultTools.propagate(S.spacingEdges(c)), new IntRange(0, 2),
             S.natural(c) + S.em, S.em, false, null, true, .25, 1.0 / 3.0));
-        TracedAssertions.assertEqualsFloatTolerance((1.0 / 3.0 - .25) * S.em, p.allocations[0].delta, .001);
+        Test.equalsFloat((1.0 / 3.0 - .25) * S.em, p.allocations[0].delta, .001);
     
         return Ok(true);
     }
