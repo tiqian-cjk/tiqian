@@ -53,6 +53,11 @@ sin/cos/pow 在不同运行时的末位差按偏离处理，不作为豁免项�
 
 ## 历史测量（2026-09-05，vendored boring 副本 5034e98）
 
+> **历史记录说明**：下表及其中提到的 `packages/compiler/reflaxe/**` 路径均为
+> 2026-09-05 的历史快照，已不再适用。当前跨目标语义与浮点精度策略以
+> `boring/packages/brbr/src/brbr/policy/` 与
+> `boring/docs/specs/brbr-two-layer-target-ast-architecture.md` 为准。
+
 | 目标 | 生成 | 编译 | 运行 |
 |---|---|---|---|
 | kotlin（f32） | 通过 | 3569 错 / 168 文件 | 未达（编译未过） |
