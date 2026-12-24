@@ -11,7 +11,6 @@ import org.tiqian.core.TiqianError;
 import org.tiqian.core.TiqianIllegalArgumentException;
 import org.tiqian.font.FontMetricSource;
 import org.tiqian.font.FontMetrics.FontMetricsRequest;
-import org.tiqian.font.FontMetrics.FontMetricsResolver;
 import org.tiqian.font.RawFontMetrics;
 import org.tiqian.shaping.TextShaper.ShapingError;
 import org.tiqian.shaping.TextShaper.ShapingInput;
@@ -337,7 +336,7 @@ class RecordedEvidenceTextShaper implements TextShaper {
     }
 }
 
-class RecordedEvidenceFontMetricsResolver implements FontMetricsResolver {
+class RecordedEvidenceFontMetricsResolver {
     private final evidence:ShapingEvidence;
 
     public function new(evidence:ShapingEvidence) {

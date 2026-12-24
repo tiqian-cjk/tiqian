@@ -80,7 +80,19 @@ class LayoutDumpFormat {
         out.add("\n");
         final shaper:TextShaper = textShaper == null ? new ExplainableStubTextShaper() : textShaper;
         for (n in 0...3) {
-            final breaker:LineBreaker = n == 0 ? new GreedyLineBreaker() : n == 1 ? new LookaheadLineBreaker() : new ParagraphDpLineBreaker();
+            final breaker:Null<LineBreaker> = switch (n) {
+                case 0: new GreedyLineBreaker();
+                case 1: new LookaheadLineBreaker();
+                case _:
+                    switch (ParagraphDpLineBreaker.create()) {
+                        case Ok(b): b;
+                        case Err(e):
+                            out.add("ERROR: " + TiqianErrors.message(e) + "\n");
+                            null;
+                    }
+            };
+            if (breaker == null)
+                continue;
             final hyphenator = f.useEnglishHyphenation ? EnglishHyphenation.enUs() : new NoHyphenator();
             final resolver:Null<ClreqProfileResolver> = f.pinBasicNoHang ? new BasicProfileResolver() : null;
             final engine = new ExplainableStubParagraphLayoutEngine(null, null, resolver,
