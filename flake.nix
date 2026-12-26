@@ -176,7 +176,6 @@
               fi
               printf '%s\n' "${boring}" > "$boring_git/.boring-flake-source"
               haxelib dev boring "$boring_git" >/dev/null
-              haxelib dev reflaxe "${boring.inputs.reflaxe}" >/dev/null
               install_haxelib() {
                 local name="$1" version="$2" attempt
                 for attempt in 1 2 3; do
