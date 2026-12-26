@@ -6,24 +6,23 @@
           "nixpkgs"
         ],
         "nixpkgs-libxml2": "nixpkgs-libxml2",
-        "reflaxe": "reflaxe",
         "rust-overlay": [
           "rust-overlay"
         ],
         "swift-system": "swift-system"
       },
       "locked": {
-        "lastModified": 1798010938,
-        "narHash": "sha256-nMP2XTrnK1s9fFn6pARAsKExTkk9JB2uEzjJ1r41LqE=",
+        "lastModified": 1798302521,
+        "narHash": "sha256-In3I7qFzgYUHBTWamJwhVcH8QYtTmc9PeReOJJAp23g=",
         "owner": "Losses",
         "repo": "boring",
-        "rev": "44b07bd176aa192404013a86d6fd149b2e4071bd",
+        "rev": "03481661c95e4af94f862623a642e07c0a6b1039",
         "type": "github"
       },
       "original": {
         "owner": "Losses",
         "repo": "boring",
-        "rev": "44b07bd176aa192404013a86d6fd149b2e4071bd",
+        "rev": "03481661c95e4af94f862623a642e07c0a6b1039",
         "type": "github"
       }
     },
@@ -54,23 +53,6 @@
         "owner": "NixOS",
         "ref": "nixos-24.05",
         "repo": "nixpkgs",
-        "type": "github"
-      }
-    },
-    "reflaxe": {
-      "flake": false,
-      "locked": {
-        "lastModified": 1695723412,
-        "narHash": "sha256-UcBYX/5iNmI0XoMCOD8d2HRBr/B3k5wRabODT0jhaK0=",
-        "owner": "SomeRanDev",
-        "repo": "reflaxe",
-        "rev": "9fa459a0b4436d1706db6495823b81f2947ff7a0",
-        "type": "github"
-      },
-      "original": {
-        "owner": "SomeRanDev",
-        "ref": "v3.0.0",
-        "repo": "reflaxe",
         "type": "github"
       }
     },
