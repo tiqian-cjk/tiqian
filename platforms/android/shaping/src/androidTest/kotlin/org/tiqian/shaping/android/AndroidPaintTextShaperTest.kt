@@ -5,6 +5,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SdkSuppress
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.tiqian.boring.runtime.BoringResult
 import org.tiqian.core.TextRange
 import org.tiqian.core.TextStyle
 import org.tiqian.font.FontCandidate
@@ -42,7 +43,7 @@ class AndroidPaintTextShaperTest {
     @Test
     fun fullWidthPunctuationMeasuresOneEm() {
         for (ch in listOf("。", "，", "、", "（", "）", "「", "」")) {
-            val cluster = shaper.shape(input(ch, FontRole.CjkPunctuation)).clusters.single()
+            val cluster = unwrapShape(shaper.shape(input(ch, FontRole.CjkPunctuation))).clusters.single()
             assertEquals(16f, cluster.advance, 0.51f)
         }
     }
@@ -50,14 +51,14 @@ class AndroidPaintTextShaperTest {
     @Test
     fun haltProvidesHalfWidthBodyWithSideCorrectPlacement() {
         // Trailing-trimmed stop: halt advance 0.5em, placement 0.
-        val stop = shaper.shape(input("。", FontRole.CjkPunctuation))
+        val stop = unwrapShape(shaper.shape(input("。", FontRole.CjkPunctuation)))
             .glyphRuns.single().glyphs.single()
         assertNotNull(stop.haltAdvance)
         assertEquals(8f, stop.haltAdvance!!, 0.51f)
         assertEquals(0f, stop.haltPlacementX!!, 0.51f)
 
         // Leading-trimmed opening bracket: placement shifts by -0.5em.
-        val open = shaper.shape(input("（", FontRole.CjkPunctuation))
+        val open = unwrapShape(shaper.shape(input("（", FontRole.CjkPunctuation)))
             .glyphRuns.single().glyphs.single()
         assertNotNull(open.haltAdvance)
         assertEquals(8f, open.haltAdvance!!, 0.51f)
@@ -70,14 +71,14 @@ class AndroidPaintTextShaperTest {
         // NOT under DFLT; a context-free lone `—` resolves to DFLT and keeps
         // the 0.89em Western form (14.3px). HanContextShaping must recover
         // the full-width CJK form.
-        val dash = shaper.shape(input("—", FontRole.CjkPunctuation))
+        val dash = unwrapShape(shaper.shape(input("—", FontRole.CjkPunctuation)))
             .glyphRuns.single().glyphs.single()
         assertEquals(16f, dash.advance, 0.51f)
     }
 
     @Test
     fun latinWordGlyphsExposePerGlyphInkBounds() {
-        val glyphs = shaper.shape(input("Page", FontRole.WesternText))
+        val glyphs = unwrapShape(shaper.shape(input("Page", FontRole.WesternText)))
             .glyphRuns.single().glyphs
 
         assertTrue(glyphs.size > 1, "expected a multi-glyph Latin word")
@@ -91,12 +92,12 @@ class AndroidPaintTextShaperTest {
     fun inkBoundsSitOnTheProfileGlueSide() {
         // PauseOrStop ink in the LEFT half, Opening ink in the RIGHT half —
         // the same invariant the desktop adapters verified (ADR 0014).
-        val stop = shaper.shape(input("。", FontRole.CjkPunctuation))
+        val stop = unwrapShape(shaper.shape(input("。", FontRole.CjkPunctuation)))
             .glyphRuns.single().glyphs.single()
         val stopCentre = stop.bounds!!.let { (it.left + it.right) / 2f }
         assertTrue(stopCentre < 8f, "。 ink centre $stopCentre should be in the left half")
 
-        val open = shaper.shape(input("（", FontRole.CjkPunctuation))
+        val open = unwrapShape(shaper.shape(input("（", FontRole.CjkPunctuation)))
             .glyphRuns.single().glyphs.single()
         val openCentre = open.bounds!!.let { (it.left + it.right) / 2f }
         assertTrue(openCentre > 8f, "（ ink centre $openCentre should be in the right half")
@@ -105,7 +106,7 @@ class AndroidPaintTextShaperTest {
     @Test
     fun missingGlyphIsReported() {
         // A private-use codepoint no system font covers.
-        val decision = shaper.shape(input("", FontRole.CjkPunctuation))
+        val decision = unwrapShape(shaper.shape(input("", FontRole.CjkPunctuation)))
             .decisions.single()
         assertTrue(decision.missingGlyphs > 0, "expected missing glyph report")
     }
@@ -131,6 +132,11 @@ class AndroidPaintTextShaperTest {
         } finally {
             AndroidPositionedGlyphFontRegistry.clearForTesting()
         }
+    }
+
+    private fun unwrapShape(res: BoringResult<org.tiqian.shaping.ShapingResult, org.tiqian.shaping.ShapingError>): org.tiqian.shaping.ShapingResult = when (res) {
+        is BoringResult.Ok -> res.value
+        is BoringResult.Err -> throw IllegalStateException("shape failed: ${res.error}")
     }
 
     private fun input(text: String, role: FontRole): ShapingInput =

@@ -5,6 +5,7 @@ import android.text.TextPaint
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.tiqian.boring.runtime.BoringResult
 import org.tiqian.core.Ic
 import org.tiqian.core.LayoutConstraints
 import org.tiqian.core.LayoutInput
@@ -27,6 +28,16 @@ class AndroidDashPunctuationReproTest {
         fontMetricsResolver = AndroidFontMetricsResolver(typefaceResolver = typefaces),
     )
 
+    private fun unwrapConstraints(res: BoringResult<LayoutConstraints, org.tiqian.core.TiqianError>): LayoutConstraints = when (res) {
+        is BoringResult.Ok -> res.value
+        is BoringResult.Err -> throw IllegalStateException("LayoutConstraints.create failed: ${res.error}")
+    }
+
+    private fun unwrapLayout(res: BoringResult<org.tiqian.core.LayoutResult, org.tiqian.core.TiqianError>): org.tiqian.core.LayoutResult = when (res) {
+        is BoringResult.Ok -> res.value
+        is BoringResult.Err -> throw IllegalStateException("layout failed: ${res.error}")
+    }
+
     @Test
     fun zhihuDashUsesClreqDisplayGlyphWithoutGeneratedTrailingBlank() {
         val text = "在所谓中文语境下——不如说"
@@ -41,14 +52,14 @@ class AndroidDashPunctuationReproTest {
                 false,
             )
         }
-        val result = engine.layout(
+        val result = unwrapLayout(engine.layout(
             LayoutInput(
                 content = TiqianTextContent(text),
                 textStyle = TextStyle(fontSize = fontSize, locale = "zh-Hans"),
-                paragraphStyle = ParagraphStyle(firstLineIndent = Ic.Zero),
-                constraints = LayoutConstraints.create(maxWidth = 1000f),
+                paragraphStyle = ParagraphStyle(firstLineIndent = Ic(0f)),
+                constraints = unwrapConstraints(LayoutConstraints.create(maxWidth = 1000f)),
             ),
-        )
+        ))
         val dash = result.clusters.single { it.text == "——" }
         val dashDecision = result.presentation.fontDecisions.single { it.sourceText == "——" }
         val dashGeometry = result.presentation.geometryDecisions.single { it.sourceText == "——" }
@@ -77,17 +88,17 @@ class AndroidDashPunctuationReproTest {
         val fontSize = 48f
         val attempts = mutableListOf<String>()
         val candidate = (420..760 step 12).firstNotNullOfOrNull { width ->
-            val result = engine.layout(
+            val result = unwrapLayout(engine.layout(
                 LayoutInput(
                     content = TiqianTextContent(text),
                     textStyle = TextStyle(fontSize = fontSize, locale = "zh-Hans"),
                     paragraphStyle = ParagraphStyle(
-                        firstLineIndent = Ic.Zero,
+                        firstLineIndent = Ic(0f),
                         lineLengthGrid = LineLengthGrid(enabled = false),
                     ),
-                    constraints = LayoutConstraints.create(maxWidth = width.toFloat()),
+                    constraints = unwrapConstraints(LayoutConstraints.create(maxWidth = width.toFloat())),
                 ),
-            )
+            ))
             val dash = result.clusters.single { it.text == "——" }
             val decision = result.debug.justificationDecisions.firstOrNull {
                 dash.range.start >= it.lineRange.start && dash.range.end <= it.lineRange.end
@@ -119,14 +130,14 @@ class AndroidDashPunctuationReproTest {
     fun currentZhihuParagraphDashHasClosedSourceAndBodyGeometry() {
         val text = "破折号主要是用在长难句里。在所谓中文语境下——不如说是互联网环境下——能看懂长难句的人已经降低到一个相当低的比例了，说话如果不是为了让人看懂就有点自找不痛快的意思了。"
         val fontSize = 48f
-        val result = engine.layout(
+        val result = unwrapLayout(engine.layout(
             LayoutInput(
                 content = TiqianTextContent(text),
                 textStyle = TextStyle(fontSize = fontSize, locale = "zh-Hans"),
-                paragraphStyle = ParagraphStyle(firstLineIndent = Ic.Zero),
-                constraints = LayoutConstraints.create(maxWidth = 1248f),
+                paragraphStyle = ParagraphStyle(firstLineIndent = Ic(0f)),
+                constraints = unwrapConstraints(LayoutConstraints.create(maxWidth = 1248f)),
             ),
-        )
+        ))
         val dashClusters = result.clusters.filter { it.text == "——" }
         assertEquals(2, dashClusters.size)
         assertTrue(result.clusters.none { it.text == " " }, "source has no spaces: ${result.clusters}")
@@ -148,14 +159,14 @@ class AndroidDashPunctuationReproTest {
     fun androidLayoutKeepsGlyphFontAndPlacementForDashRendering() {
         val text = "中文——中文"
         val fontSize = 48f
-        val result = engine.layout(
+        val result = unwrapLayout(engine.layout(
             LayoutInput(
                 content = TiqianTextContent(text),
                 textStyle = TextStyle(fontSize = fontSize, locale = "zh-Hans"),
-                paragraphStyle = ParagraphStyle(firstLineIndent = Ic.Zero),
-                constraints = LayoutConstraints.create(maxWidth = 1000f),
+                paragraphStyle = ParagraphStyle(firstLineIndent = Ic(0f)),
+                constraints = unwrapConstraints(LayoutConstraints.create(maxWidth = 1000f)),
             ),
-        )
+        ))
         val dash = result.clusters.single { it.text == "——" }
         val glyph = result.glyphRuns.flatMap { it.glyphs }.single { it.clusterRange == dash.range }
         val fontKey = glyph.renderFontKey

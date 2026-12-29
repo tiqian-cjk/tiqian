@@ -13,7 +13,8 @@ import org.tiqian.core.LayoutInput
 import org.tiqian.core.ParagraphStyle
 import org.tiqian.core.TextStyle
 import org.tiqian.core.TiqianTextContent
-import org.tiqian.core.toReplayIndex
+import org.tiqian.boring.runtime.BoringResult
+import org.tiqian.core.LayoutResultReplayIndexFns
 import org.tiqian.font.FontRole
 import org.tiqian.shaping.ShapingInput
 import org.tiqian.shaping.android.AndroidPositionedGlyphFontRegistry
@@ -35,7 +36,10 @@ class AndroidHostTypefaceResolverTest {
             content = TiqianTextContent("Hamburgefonstiv 中文"),
             textStyle = TextStyle(fontSize = 32f),
             paragraphStyle = ParagraphStyle(),
-            constraints = LayoutConstraints.create(maxWidth = 2000f),
+            constraints = when (val res = LayoutConstraints.create(maxWidth = 2000f)) {
+                is BoringResult.Ok -> res.value
+                is BoringResult.Err -> throw IllegalStateException("LayoutConstraints.create failed: ${res.error}")
+            },
         )
         val defaultLayout = AndroidParagraphMeasurer().measure(input)
         val host = CountingResolver(Typeface.createFromFile(serif), SystemAndroidTypefaceResolver())
@@ -56,7 +60,7 @@ class AndroidHostTypefaceResolverTest {
 
             val bitmap = Bitmap.createBitmap(1200, 80, Bitmap.Config.ARGB_8888)
             AndroidParagraphRenderer().use { renderer ->
-                renderer.draw(Canvas(bitmap), layout, layout.toReplayIndex(emptyList()), 0xFF000000.toInt())
+                renderer.draw(Canvas(bitmap), layout, LayoutResultReplayIndexFns.toReplayIndex(layout, emptyList()), 0xFF000000.toInt())
             }
             assertTrue(host.resolutions > measured, "the renderer must draw with the installed resolver")
         } finally {

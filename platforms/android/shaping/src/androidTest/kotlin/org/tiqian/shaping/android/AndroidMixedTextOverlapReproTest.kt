@@ -6,6 +6,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.tiqian.core.Cluster
+import org.tiqian.boring.runtime.BoringResult
 import org.tiqian.core.Ic
 import org.tiqian.core.LayoutConstraints
 import org.tiqian.core.LayoutInput
@@ -15,7 +16,7 @@ import org.tiqian.core.ParagraphStyle
 import org.tiqian.core.TextRange
 import org.tiqian.core.TextStyle
 import org.tiqian.core.TiqianTextContent
-import org.tiqian.core.positionedClusters
+import org.tiqian.core.LayoutQueries
 import org.tiqian.font.CjkFontRoleClassifier
 import org.tiqian.font.FontRole
 import org.tiqian.layout.ExplainableStubParagraphLayoutEngine
@@ -45,17 +46,23 @@ class AndroidMixedTextOverlapReproTest {
         }
 
         for (cells in 8..32) {
-            val result = engine.layout(
+            val result = when (val res = engine.layout(
                 LayoutInput(
                     content = TiqianTextContent(paragraph),
                     textStyle = TextStyle(fontSize = fontSize, locale = "zh-Hans"),
                     paragraphStyle = ParagraphStyle(
-                        firstLineIndent = Ic.Zero,
+                        firstLineIndent = Ic(0f),
                         lineHeight = fontSize * 1.6f,
                     ),
-                    constraints = LayoutConstraints.create(maxWidth = cells * fontSize),
+                    constraints = when (val cRes = LayoutConstraints.create(maxWidth = cells * fontSize)) {
+                        is BoringResult.Ok -> cRes.value
+                        is BoringResult.Err -> throw IllegalStateException("LayoutConstraints.create failed: ${cRes.error}")
+                    },
                 ),
-            )
+            )) {
+                is BoringResult.Ok -> res.value
+                is BoringResult.Err -> throw IllegalStateException("layout failed: ${res.error}")
+            }
             result.clusters
                 .filter { it.text.startsWith("/") && it.text.contains("TERF") }
                 .forEach { cluster ->
@@ -177,7 +184,10 @@ class AndroidMixedTextOverlapReproTest {
     }
 
     private fun LayoutResult.positionedDrawClusters(line: LineBox): List<DrawPositionedCluster> =
-        positionedClusters(line).map { positioned ->
+        (when (val pRes = LayoutQueries.positionedClustersForLine(this, line)) {
+            is BoringResult.Ok -> pRes.value
+            is BoringResult.Err -> throw IllegalStateException("positionedClustersForLine failed: ${pRes.error}")
+        }).map { positioned ->
             val cluster = clusters[positioned.clusterIndex]
             val role = debug.fontDecisions.firstOrNull {
                 cluster.range.start >= it.range.start && cluster.range.end <= it.range.end

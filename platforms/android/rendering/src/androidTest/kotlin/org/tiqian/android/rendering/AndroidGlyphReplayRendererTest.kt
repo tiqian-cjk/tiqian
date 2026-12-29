@@ -17,7 +17,8 @@ import org.tiqian.core.LayoutInput
 import org.tiqian.core.ParagraphStyle
 import org.tiqian.core.TextStyle
 import org.tiqian.core.TiqianTextContent
-import org.tiqian.core.toReplayIndex
+import org.tiqian.boring.runtime.BoringResult
+import org.tiqian.core.LayoutResultReplayIndexFns
 import org.tiqian.font.FontRole
 import org.tiqian.layout.ExplainableStubParagraphLayoutEngine
 import org.tiqian.layout.LookaheadLineBreaker
@@ -76,21 +77,27 @@ class AndroidGlyphReplayRendererTest {
                         ClreqProfile.MainlandHorizontal
                 },
             )
-            val result = engine.layout(
+            val result = when (val res = engine.layout(
                 LayoutInput(
                     content = TiqianTextContent("提椠中文，English 混排。"),
                     textStyle = TextStyle(fontSize = 28f, locale = "zh-Hans"),
                     paragraphStyle = ParagraphStyle(),
-                    constraints = LayoutConstraints.create(maxWidth = 400f),
+                    constraints = when (val cRes = LayoutConstraints.create(maxWidth = 400f)) {
+                        is BoringResult.Ok -> cRes.value
+                        is BoringResult.Err -> throw IllegalStateException("LayoutConstraints.create failed: ${cRes.error}")
+                    },
                 ),
-            )
+            )) {
+                is BoringResult.Ok -> res.value
+                is BoringResult.Err -> throw IllegalStateException("layout failed: ${res.error}")
+            }
             val glyphs = result.glyphRuns.flatMap { it.glyphs }
             assertTrue(glyphs.isNotEmpty())
             assertTrue(glyphs.all { it.renderFontKey?.startsWith("tiqian-font:sha256:") == true })
 
             val bitmap = Bitmap.createBitmap(420, 120, Bitmap.Config.ARGB_8888)
             AndroidParagraphRenderer().use { renderer ->
-                renderer.draw(Canvas(bitmap), result, result.toReplayIndex(emptyList()), 0xFF000000.toInt())
+                renderer.draw(Canvas(bitmap), result, LayoutResultReplayIndexFns.toReplayIndex(result, emptyList()), 0xFF000000.toInt())
             }
             assertEquals(glyphs.size, counting.drawnGlyphs, "every glyph must be drawn by the host replay")
             assertTrue(inkPixels(bitmap) > 0)

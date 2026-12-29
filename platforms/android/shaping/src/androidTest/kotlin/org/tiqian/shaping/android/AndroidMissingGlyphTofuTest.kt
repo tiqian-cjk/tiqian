@@ -3,6 +3,7 @@ package org.tiqian.shaping.android
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.tiqian.boring.runtime.BoringResult
 import org.tiqian.core.Ic
 import org.tiqian.core.LayoutConstraints
 import org.tiqian.core.LayoutInput
@@ -33,14 +34,20 @@ class AndroidMissingGlyphTofuTest {
     fun missingGlyphIsFullEmTofu() {
         val fontSize = 48f
         // 中 [U+10FFFD — Plane-16 PUA, no font covers it → .notdef] 文
-        val r = engine.layout(
+        val r = when (val res = engine.layout(
             LayoutInput(
                 content = TiqianTextContent("中􏿽文"),
                 textStyle = TextStyle(fontSize = fontSize, locale = "zh-Hans"),
-                paragraphStyle = ParagraphStyle(firstLineIndent = Ic.Zero),
-                constraints = LayoutConstraints.create(maxWidth = 2000f),
+                paragraphStyle = ParagraphStyle(firstLineIndent = Ic(0f)),
+                constraints = when (val cRes = LayoutConstraints.create(maxWidth = 2000f)) {
+                    is BoringResult.Ok -> cRes.value
+                    is BoringResult.Err -> throw IllegalStateException("LayoutConstraints.create failed: ${cRes.error}")
+                },
             ),
-        )
+        )) {
+            is BoringResult.Ok -> res.value
+            is BoringResult.Err -> throw IllegalStateException("layout failed: ${res.error}")
+        }
         val cjk = r.clusters.first { it.text == "中" }
         val missing = r.clusters.single { it.range.start == 1 }
         // Full-em (CJK) tofu, not a narrow Latin .notdef (~0.65em).

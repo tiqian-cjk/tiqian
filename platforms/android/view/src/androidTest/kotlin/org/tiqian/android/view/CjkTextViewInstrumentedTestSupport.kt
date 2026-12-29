@@ -40,9 +40,7 @@ import org.tiqian.core.RichTextRole
 import org.tiqian.core.RichTextSpan
 import org.tiqian.core.TextRange
 import org.tiqian.core.TextStyle
-import org.tiqian.core.cursorRect
-import org.tiqian.core.getBoundingBoxes
-import org.tiqian.core.selectionWordRangeForPosition
+import org.tiqian.core.LayoutQueries
 import org.tiqian.font.FontRole
 import org.tiqian.shaping.ShapingInput
 import org.tiqian.shaping.android.AndroidTypefaceResolver
@@ -137,7 +135,7 @@ internal fun measureAndLayout(root: FrameLayout, width: Int) {
 }
 
 internal fun visibleCenter(view: CjkTextView, range: TextRange): Pair<Float, Float> {
-    val box = assertNotNull(view.layoutResult?.getBoundingBoxes(range)?.firstOrNull())
+    val box = assertNotNull(view.layoutResult?.let { LayoutQueries.getBoundingBoxes(it, range).firstOrNull() })
     return view.toVisibleX((box.left + box.right) / 2f) to
         view.toVisibleY((box.top + box.bottom) / 2f)
 }

@@ -16,6 +16,7 @@ import org.tiqian.clreq.ClreqProfile
 import org.tiqian.core.LayoutConstraints
 import org.tiqian.core.LayoutInput
 import org.tiqian.core.ParagraphStyle
+import org.tiqian.boring.runtime.BoringResult
 import org.tiqian.core.TextRange
 import org.tiqian.core.TextStyle
 import org.tiqian.core.TiqianTextContent
@@ -137,7 +138,7 @@ class AndroidNativeFontBackendTest {
             if (!AndroidPlatformFontOracle.select(request).spansMultipleFaces) continue
             exercised += 1
 
-            val shaped = AndroidNativeTextShaper(context).shape(input(text, role, 32f))
+            val shaped = unwrapShape(AndroidNativeTextShaper(context).shape(input(text, role, 32f)))
             val cluster = shaped.clusters.single()
             assertEquals(text, cluster.displayText)
             assertEquals(text, cluster.text, "source text must be preserved")
@@ -187,12 +188,12 @@ class AndroidNativeFontBackendTest {
         assertTrue(AndroidNativeGlyphReplay.providesItalic(resolved.descriptor.id.value))
         assertEquals(-0.25f, AndroidNativeGlyphReplay.platformFont(resolved.descriptor.id.value)?.textSkewX)
 
-        val regular = AndroidNativeTextShaper(context).shape(
+        val regular = unwrapShape(AndroidNativeTextShaper(context).shape(
             input("拉", FontRole.CjkText, 32f, italic = false),
-        )
-        val italic = AndroidNativeTextShaper(context).shape(
+        ))
+        val italic = unwrapShape(AndroidNativeTextShaper(context).shape(
             input("拉", FontRole.CjkText, 32f, italic = true),
-        )
+        ))
         assertEquals(
             regular.glyphRuns.single().glyphs.map { it.id },
             italic.glyphRuns.single().glyphs.map { it.id },
@@ -229,9 +230,9 @@ class AndroidNativeFontBackendTest {
         assertNotNull(AndroidNativeGlyphReplay.platformFontFor(resolved.descriptor.id.value))
         assertTrue(checkNotNull(AndroidNativeGlyphReplay.platformFont(resolved.descriptor.id.value)).fakeBold)
 
-        val shaped = AndroidNativeTextShaper(context).shape(
+        val shaped = unwrapShape(AndroidNativeTextShaper(context).shape(
             input("\\aleph_0", FontRole.WesternText, 32f, fontWeight = 700),
-        )
+        ))
         val glyphs = shaped.glyphRuns.single().glyphs
         assertTrue(AndroidNativeGlyphReplay.requiresPlatformSyntheticBold(glyphs))
         assertTrue(glyphs.all { it.renderFontKey == resolved.descriptor.id.value })
@@ -434,7 +435,7 @@ class AndroidNativeFontBackendTest {
         assertTrue(report.backend.contains("freetype="), report.backend)
 
         val shaper = AndroidNativeTextShaper(context)
-        val cjk = shaper.shape(input("中文。", FontRole.CjkText, 32f))
+        val cjk = unwrapShape(shaper.shape(input("中文。", FontRole.CjkText, 32f)))
         assertEquals("HarfBuzz", cjk.decisions.single().source)
         assertEquals(0, cjk.decisions.single().missingGlyphs)
         assertTrue(cjk.clusters.single().advance > 80f)
@@ -475,7 +476,7 @@ class AndroidNativeFontBackendTest {
     @Test
     fun cjkLoclAndAnyHaltEvidenceComesFromTheSameFace() {
         val shaper = AndroidNativeTextShaper(context)
-        val punctuation = shaper.shape(input("。", FontRole.CjkPunctuation, 32f))
+        val punctuation = unwrapShape(shaper.shape(input("。", FontRole.CjkPunctuation, 32f)))
         val glyph = punctuation.glyphRuns.single().glyphs.single()
         assertTrue("locl=1" in punctuation.glyphRuns.single().openTypeFeatures)
         glyph.haltAdvance?.let { haltAdvance ->
@@ -483,7 +484,7 @@ class AndroidNativeFontBackendTest {
         }
         assertEquals(punctuation.decisions.single().resolvedFace, glyph.renderFontKey)
 
-        val dash = shaper.shape(input("—", FontRole.CjkPunctuation, 32f))
+        val dash = unwrapShape(shaper.shape(input("—", FontRole.CjkPunctuation, 32f)))
         assertEquals("Hani", dash.decisions.single().script)
         assertTrue(dash.decisions.single().featureEvidence?.contains("locl=1") == true)
         assertEquals(0, dash.decisions.single().missingGlyphs)
@@ -494,8 +495,8 @@ class AndroidNativeFontBackendTest {
         TiqianAndroidFontBackend.resetDefaultCatalogForTesting(context)
         val shaper = AndroidNativeTextShaper(context)
         val source = input("नमस्ते", FontRole.WesternText, 32f)
-        val native = shaper.shape(source)
-        val latin = shaper.shape(source.copy(script = "Latn"))
+        val native = unwrapShape(shaper.shape(source))
+        val latin = unwrapShape(shaper.shape(source.copy(script = "Latn")))
         assertEquals("Deva", native.decisions.single().script)
         assertEquals("Latn", latin.decisions.single().script)
         if (native.decisions.single().capabilityIssue == null) {
@@ -505,7 +506,7 @@ class AndroidNativeFontBackendTest {
         for (text in listOf("𬺰", "𱍐", "𗀀", "Ａ", "नमस्ते")) {
             val expected = if (text == "नमस्ते") "Deva" else "Hani"
             val role = if (text == "नमस्ते") FontRole.WesternText else FontRole.CjkText
-            val decision = shaper.shape(input(text, role, 32f)).decisions.single()
+            val decision = unwrapShape(shaper.shape(input(text, role, 32f))).decisions.single()
             assertEquals(expected, decision.script)
             assertTrue(decision.resolvedFace != null || decision.capabilityIssue != null)
             android.util.Log.i("TiqianScriptTest", "$text $decision")
@@ -530,14 +531,14 @@ class AndroidNativeFontBackendTest {
             }
         }
         val start = SystemClock.elapsedRealtimeNanos()
-        val result = engine.layout(
+        val result = unwrapLayout(engine.layout(
             LayoutInput(
                 content = TiqianTextContent(paragraph),
                 textStyle = TextStyle(fontSize = 28f, locale = "zh-Hans"),
                 paragraphStyle = ParagraphStyle(),
-                constraints = LayoutConstraints.create(maxWidth = 560f),
+                constraints = unwrapConstraints(LayoutConstraints.create(maxWidth = 560f)),
             ),
-        )
+        ))
         val elapsedMs = (SystemClock.elapsedRealtimeNanos() - start) / 1_000_000
         assertTrue(result.lines.size > 80)
         assertTrue(result.glyphRuns.isNotEmpty())
@@ -584,8 +585,8 @@ class AndroidNativeFontBackendTest {
             val platform = AndroidPaintTextShaper(typefaceResolver = resolver)
             for ((text, role) in listOf("中文" to FontRole.CjkText, "English" to FontRole.WesternText, "。" to FontRole.CjkPunctuation)) {
                 val input = input(text, role, 32f)
-                val nativeResult = native.shape(input)
-                val platformResult = platform.shape(input)
+                val nativeResult = unwrapShape(native.shape(input))
+                val platformResult = unwrapShape(platform.shape(input))
                 assertTrue(
                     abs(nativeResult.clusters.single().advance - platformResult.clusters.single().advance) <= 1.25f,
                     "$text advance native=${nativeResult.clusters.single().advance} platform=${platformResult.clusters.single().advance}",
@@ -605,7 +606,7 @@ class AndroidNativeFontBackendTest {
             val input = LayoutInput(
                 content = TiqianTextContent(text),
                 textStyle = style,
-                constraints = LayoutConstraints.create(maxWidth = 224f),
+                constraints = unwrapConstraints(LayoutConstraints.create(maxWidth = 224f)),
             )
             val nativeEngine = ExplainableStubParagraphLayoutEngine(
                 textShaper = native,
@@ -616,8 +617,8 @@ class AndroidNativeFontBackendTest {
                 // Hold metrics constant so this is a shaping/layout geometry comparison.
                 fontMetricsResolver = AndroidNativeFontMetricsResolver(context),
             )
-            val nativeLayout = nativeEngine.layout(input)
-            val platformLayout = platformEngine.layout(input)
+            val nativeLayout = unwrapLayout(nativeEngine.layout(input))
+            val platformLayout = unwrapLayout(platformEngine.layout(input))
             assertEquals(platformLayout.lines.map { it.range }, nativeLayout.lines.map { it.range })
             assertEquals(platformLayout.lines.size, nativeLayout.lines.size)
             nativeLayout.lines.zip(platformLayout.lines).forEach { (a, b) ->
@@ -659,7 +660,7 @@ class AndroidNativeFontBackendTest {
                 catalog(listOf("primary-cjk", "secondary-latin")),
             )
             val firstRevision = TiqianAndroidFontBackend.catalogRevision(context)
-            val first = AndroidNativeTextShaper(context).shape(input(sharedGlyphText, FontRole.Symbol, 32f))
+            val first = unwrapShape(AndroidNativeTextShaper(context).shape(input(sharedGlyphText, FontRole.Symbol, 32f)))
             val firstKey = first.glyphRuns.single().glyphs.single().renderFontKey
             val cjkKey = firstReport.faces.first { it.sourceLabel.startsWith("primary-cjk:") }.id.value
             assertEquals(cjkKey, firstKey, "The first covering family in the role chain must win")
@@ -669,7 +670,7 @@ class AndroidNativeFontBackendTest {
                 catalog(listOf("secondary-latin", "primary-cjk")),
             )
             val secondRevision = TiqianAndroidFontBackend.catalogRevision(context)
-            val second = AndroidNativeTextShaper(context).shape(input(sharedGlyphText, FontRole.Symbol, 32f))
+            val second = unwrapShape(AndroidNativeTextShaper(context).shape(input(sharedGlyphText, FontRole.Symbol, 32f)))
             val secondKey = second.glyphRuns.single().glyphs.single().renderFontKey
             val latinKey = secondReport.faces.first { it.sourceLabel.startsWith("secondary-latin:") }.id.value
 
@@ -685,6 +686,21 @@ class AndroidNativeFontBackendTest {
             registration.close()
             TiqianAndroidFontBackend.resetDefaultCatalogForTesting(context)
         }
+    }
+
+    private fun unwrapShape(res: BoringResult<org.tiqian.shaping.ShapingResult, org.tiqian.shaping.ShapingError>): org.tiqian.shaping.ShapingResult = when (res) {
+        is BoringResult.Ok -> res.value
+        is BoringResult.Err -> throw IllegalStateException("shape failed: ${res.error}")
+    }
+
+    private fun unwrapConstraints(res: BoringResult<LayoutConstraints, org.tiqian.core.TiqianError>): LayoutConstraints = when (res) {
+        is BoringResult.Ok -> res.value
+        is BoringResult.Err -> throw IllegalStateException("LayoutConstraints.create failed: ${res.error}")
+    }
+
+    private fun unwrapLayout(res: BoringResult<org.tiqian.core.LayoutResult, org.tiqian.core.TiqianError>): org.tiqian.core.LayoutResult = when (res) {
+        is BoringResult.Ok -> res.value
+        is BoringResult.Err -> throw IllegalStateException("layout failed: ${res.error}")
     }
 
     private fun input(

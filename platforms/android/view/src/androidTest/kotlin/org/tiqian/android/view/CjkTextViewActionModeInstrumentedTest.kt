@@ -40,9 +40,6 @@ import org.tiqian.core.RichTextRole
 import org.tiqian.core.RichTextSpan
 import org.tiqian.core.TextRange
 import org.tiqian.core.TextStyle
-import org.tiqian.core.cursorRect
-import org.tiqian.core.getBoundingBoxes
-import org.tiqian.core.selectionWordRangeForPosition
 import org.tiqian.font.FontRole
 import org.tiqian.shaping.ShapingInput
 import org.tiqian.shaping.android.AndroidTypefaceResolver

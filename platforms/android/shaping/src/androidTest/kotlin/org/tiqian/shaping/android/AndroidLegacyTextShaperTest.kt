@@ -4,6 +4,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SdkSuppress
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.tiqian.boring.runtime.BoringResult
 import org.tiqian.core.TextRange
 import org.tiqian.core.TextStyle
 import org.tiqian.font.FontCandidate
@@ -30,7 +31,7 @@ class AndroidLegacyTextShaperTest {
 
     @Test
     fun ordinaryHanStillProvidesReplayGeometry() {
-        val result = shaper.shape(input("中", FontRole.CjkText))
+        val result = unwrapShape(shaper.shape(input("中", FontRole.CjkText)))
         val cluster = result.clusters.single()
         val glyph = result.glyphRuns.single().glyphs.single()
 
@@ -41,7 +42,7 @@ class AndroidLegacyTextShaperTest {
 
     @Test
     fun isolatedCjkDashKeepsContextualMeasurement() {
-        val result = shaper.shape(input("—", FontRole.CjkPunctuation))
+        val result = unwrapShape(shaper.shape(input("—", FontRole.CjkPunctuation)))
         val cluster = result.clusters.single()
 
         assertTrue(cluster.advance > 0f)
@@ -53,8 +54,8 @@ class AndroidLegacyTextShaperTest {
         val text = "中甲中"
         val firstRange = TextRange(0, 1)
         val secondRange = TextRange(2, 3)
-        val first = shaper.shape(input(text, FontRole.CjkText, firstRange, "中"))
-        val second = shaper.shape(input(text, FontRole.CjkText, secondRange, "中"))
+        val first = unwrapShape(shaper.shape(input(text, FontRole.CjkText, firstRange, "中")))
+        val second = unwrapShape(shaper.shape(input(text, FontRole.CjkText, secondRange, "中")))
 
         assertEquals(firstRange, first.clusters.single().range)
         assertEquals(secondRange, second.clusters.single().range)
@@ -63,6 +64,11 @@ class AndroidLegacyTextShaperTest {
             first.glyphRuns.single().glyphs.single().bounds,
             second.glyphRuns.single().glyphs.single().bounds,
         )
+    }
+
+    private fun unwrapShape(res: BoringResult<org.tiqian.shaping.ShapingResult, org.tiqian.shaping.ShapingError>): org.tiqian.shaping.ShapingResult = when (res) {
+        is BoringResult.Ok -> res.value
+        is BoringResult.Err -> throw IllegalStateException("shape failed: ${res.error}")
     }
 
     private fun input(

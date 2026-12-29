@@ -21,7 +21,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.tiqian.core.TextRange
 import org.tiqian.core.TextStyle
-import org.tiqian.core.getBoundingBoxes
+import org.tiqian.core.LayoutQueries
 import kotlin.math.roundToInt
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -603,7 +603,7 @@ class CjkTextSurfaceRecyclerInstrumentedTest {
     }
 
     private fun selectionCenterOnScreen(view: CjkTextView, range: TextRange, out: FloatArray) {
-        val box = requireNotNull(view.layoutResult?.getBoundingBoxes(range)?.firstOrNull())
+        val box = requireNotNull(view.layoutResult?.let { LayoutQueries.getBoundingBoxes(it, range).firstOrNull() })
         out[0] = view.toVisibleX((box.left + box.right) / 2f)
         out[1] = view.toVisibleY((box.top + box.bottom) / 2f)
         if (Build.VERSION.SDK_INT >= 29) {

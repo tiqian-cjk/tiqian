@@ -26,9 +26,8 @@ import org.tiqian.core.TextRange
 import org.tiqian.core.TextStyle
 import org.tiqian.core.RubySpan
 import org.tiqian.core.TiqianTextContent
-import org.tiqian.core.cursorRect
-import org.tiqian.core.getBoundingBoxes
-import org.tiqian.core.selectionWordRangeForPosition
+import org.tiqian.core.LayoutQueries
+import org.tiqian.core.LayoutResultReplayIndexFns
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertNull
@@ -146,7 +145,7 @@ class CjkTextSurfaceInstrumentedTest {
                 assertTrue(standalone.requestFocus())
                 assertTrue(standalone.setSelection(initial.start, initial.end))
                 val localTarget = requireNotNull(
-                    standalone.layoutResult?.getBoundingBoxes(target)?.firstOrNull(),
+                    standalone.layoutResult?.let { LayoutQueries.getBoundingBoxes(it, target).firstOrNull() },
                 )
                 val standaloneListener = readPrivateField(standalone, "selectionController")
                     as CjkSelectionHandleListener
@@ -180,7 +179,7 @@ class CjkTextSurfaceInstrumentedTest {
                 measureAndLayout(surface, 520)
                 assertTrue(documentView.setSelection(initial.start, initial.end))
                 val documentTarget = requireNotNull(
-                    documentView.layoutResult?.getBoundingBoxes(target)?.firstOrNull(),
+                    documentView.layoutResult?.let { LayoutQueries.getBoundingBoxes(it, target).firstOrNull() },
                 )
                 val rawTarget = rawPointOnScreen(
                     documentView,
@@ -361,11 +360,12 @@ class CjkTextSurfaceInstrumentedTest {
             scenario.onActivity {
                 selectionCenterOnScreen(first, TextRange(0, 1), startOnScreen)
                 selectionCenterOnScreen(second, TextRange(1, 2), endOnScreen)
-                val box = requireNotNull(second.layoutResult?.getBoundingBoxes(TextRange(1, 2))?.firstOrNull())
+                val box = requireNotNull(second.layoutResult?.let { LayoutQueries.getBoundingBoxes(it, TextRange(1, 2)).firstOrNull() })
                 val snapshot = requireNotNull(second.layoutSnapshot)
                 assertEquals(
                     TextRange(1, 2),
-                    snapshot.replayIndex.selectionWordRangeForPosition(
+                    LayoutResultReplayIndexFns.selectionWordRangeForPosition(
+                        snapshot.replayIndex,
                         snapshot.result,
                         (box.left + box.right) / 2f,
                         (box.top + box.bottom) / 2f,
@@ -517,12 +517,14 @@ class CjkTextSurfaceInstrumentedTest {
                 val secondSnapshot = requireNotNull(second.layoutSnapshot)
                 val projectedOffset = 3
                 val projectedCharacter = requireNotNull(
-                    secondSnapshot.result.getBoundingBoxes(
+                    LayoutQueries.getBoundingBoxes(
+                        secondSnapshot.result,
                         TextRange(projectedOffset - 1, projectedOffset),
                     ).firstOrNull(),
                 )
                 val entryCharacter = requireNotNull(
-                    secondSnapshot.result.getBoundingBoxes(
+                    LayoutQueries.getBoundingBoxes(
+                        secondSnapshot.result,
                         TextRange(projectedOffset, projectedOffset + 1),
                     ).firstOrNull(),
                 )
@@ -854,7 +856,7 @@ class CjkTextSurfaceInstrumentedTest {
     }
 
     private fun selectionCenterOnScreen(view: CjkTextView, range: TextRange, out: FloatArray) {
-        val box = requireNotNull(view.layoutResult?.getBoundingBoxes(range)?.firstOrNull())
+        val box = requireNotNull(view.layoutResult?.let { LayoutQueries.getBoundingBoxes(it, range).firstOrNull() })
         out[0] = view.toVisibleX((box.left + box.right) / 2f)
         out[1] = view.toVisibleY((box.top + box.bottom) / 2f)
         if (android.os.Build.VERSION.SDK_INT >= 29) {

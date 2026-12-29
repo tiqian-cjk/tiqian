@@ -3,6 +3,7 @@ package org.tiqian.shaping.android
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.tiqian.boring.runtime.BoringResult
 import org.tiqian.core.Ic
 import org.tiqian.core.LayoutConstraints
 import org.tiqian.core.LayoutInput
@@ -25,17 +26,23 @@ class AndroidBaselineAlignmentTest {
     @Test
     fun cjkPunctuationAfterLatinUsesSharedRomanBaseline() {
         val fontSize = 48f
-        val result = engine.layout(
+        val result = when (val res = engine.layout(
             LayoutInput(
                 content = TiqianTextContent("MacBook。"),
                 textStyle = TextStyle(fontSize = fontSize, locale = "zh-Hans"),
                 paragraphStyle = ParagraphStyle(
-                    firstLineIndent = Ic.Zero,
+                    firstLineIndent = Ic(0f),
                     lineHeight = fontSize * 1.6f,
                 ),
-                constraints = LayoutConstraints.create(maxWidth = fontSize * 26f),
+                constraints = when (val cRes = LayoutConstraints.create(maxWidth = fontSize * 26f)) {
+                    is BoringResult.Ok -> cRes.value
+                    is BoringResult.Err -> throw IllegalStateException("LayoutConstraints.create failed: ${cRes.error}")
+                },
             ),
-        )
+        )) {
+            is BoringResult.Ok -> res.value
+            is BoringResult.Err -> throw IllegalStateException("layout failed: ${res.error}")
+        }
 
         val punctuation = result.clusters.single { it.text == "。" }
         assertEquals(

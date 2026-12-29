@@ -26,7 +26,7 @@ import org.tiqian.core.TextStyle
 import org.tiqian.core.Link
 import org.tiqian.core.RichTextSpan
 import org.tiqian.core.TiqianTextContent
-import org.tiqian.core.getBoundingBoxes
+import org.tiqian.core.LayoutQueries
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
@@ -351,7 +351,7 @@ class CjkTextViewAccessibilityInstrumentedTest {
                     characterLocations(visibleNode.extras)?.single() as? RectF,
                 )
                 val localBounds = assertNotNull(
-                    view.layoutResult?.getBoundingBoxes(TextRange(0, 1))?.firstOrNull(),
+                    view.layoutResult?.let { LayoutQueries.getBoundingBoxes(it, TextRange(0, 1)).firstOrNull() },
                 )
                 assertEquals(
                     (localBounds.right - localBounds.left) * view.scaleX,

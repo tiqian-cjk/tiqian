@@ -5,6 +5,7 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.tiqian.boring.runtime.BoringResult
 import org.tiqian.core.TextRange
 import org.tiqian.core.TextStyle
 import org.tiqian.font.FontCandidate
@@ -27,7 +28,10 @@ class AndroidLegacyPunctuationGeometryTest {
         val shaper = AndroidNativeTextShaper(context)
         val builder = PunctuationAtomBuilder()
         for (character in "，。；：！？、（）「」《》") {
-            val shaped = shaper.shape(input(character.toString()))
+            val shaped = when (val res = shaper.shape(input(character.toString()))) {
+                is BoringResult.Ok -> res.value
+                is BoringResult.Err -> throw IllegalStateException("shape failed: ${res.error}")
+            }
             val cluster = shaped.clusters.single()
             val glyph = shaped.glyphRuns.single().glyphs.single()
             val atom = builder.build(

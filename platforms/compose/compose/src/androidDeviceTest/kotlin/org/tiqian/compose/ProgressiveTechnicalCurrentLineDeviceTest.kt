@@ -11,6 +11,7 @@ import androidx.compose.ui.unit.sp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.tiqian.boring.runtime.BoringResult
 import org.tiqian.core.Ic
 import org.tiqian.core.LayoutConstraints
 import org.tiqian.core.LineLengthGrid
@@ -27,7 +28,10 @@ class ProgressiveTechnicalCurrentLineDeviceTest {
         }.toAnnotatedString()
         val result = createPlatformParagraphMeasurer().measureWithInlineContent(
             text = annotated,
-            constraints = LayoutConstraints.create(maxWidth = 1288f),
+            constraints = when (val res = LayoutConstraints.create(maxWidth = 1288f)) {
+                is BoringResult.Ok -> res.value
+                is BoringResult.Err -> throw IllegalStateException("LayoutConstraints.create failed: ${res.error}")
+            },
             density = Density(density = 3.5f, fontScale = 1f),
             style = TextStyle(fontSize = 16.sp, lineHeight = 25.6.sp),
             paragraphStyle = ParagraphStyle(
@@ -70,7 +74,10 @@ class ProgressiveTechnicalCurrentLineDeviceTest {
         val density = Density(density = 3f, fontScale = 1f)
         val result = createPlatformParagraphMeasurer().measureWithInlineContent(
             text = annotated,
-            constraints = LayoutConstraints.create(maxWidth = 1248f),
+            constraints = when (val res = LayoutConstraints.create(maxWidth = 1248f)) {
+                is BoringResult.Ok -> res.value
+                is BoringResult.Err -> throw IllegalStateException("LayoutConstraints.create failed: ${res.error}")
+            },
             density = density,
             style = TextStyle(fontSize = 16.sp, lineHeight = 25.6.sp),
             paragraphStyle = ParagraphStyle(

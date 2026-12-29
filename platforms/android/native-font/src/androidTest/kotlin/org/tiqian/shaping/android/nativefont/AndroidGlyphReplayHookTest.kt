@@ -12,6 +12,7 @@ import org.junit.Assume.assumeTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.tiqian.core.Glyph
+import org.tiqian.boring.runtime.BoringResult
 import org.tiqian.core.TextRange
 import org.tiqian.core.TextStyle
 import org.tiqian.font.FontCandidate
@@ -43,7 +44,7 @@ class AndroidGlyphReplayHookTest {
             TiqianAndroidFontBackend.install(context, AndroidFontCatalog.host(listOf(cjkSpec(cjk!!))))
             assertTrue(AndroidNativeGlyphReplay in AndroidGlyphReplayRegistry.registered)
 
-            val shaped = AndroidNativeTextShaper(context).shape(input("中文", FontRole.CjkText, 32f))
+            val shaped = unwrapShape(AndroidNativeTextShaper(context).shape(input("中文", FontRole.CjkText, 32f)))
             val glyphs = shaped.glyphRuns.single().glyphs
             val key = checkNotNull(glyphs.first().renderFontKey)
             val replay = checkNotNull(AndroidGlyphReplayRegistry.replayFor(key))
@@ -112,13 +113,13 @@ class AndroidGlyphReplayHookTest {
             assertNotEquals(bodyBoldId, fallbackId, "the two CJK faces must be distinguishable")
 
             val shaper = AndroidNativeTextShaper(context)
-            val atRegular = shaper.shape(input("中", FontRole.CjkText, 32f, fontWeight = 400)).glyphRuns.single().glyphs
+            val atRegular = unwrapShape(shaper.shape(input("中", FontRole.CjkText, 32f, fontWeight = 400))).glyphRuns.single().glyphs
             assertEquals(
                 fallbackId,
                 checkNotNull(atRegular.first().renderFontKey),
                 "the body's weight-400 matched face (Latin) does not cover Han, so the fallback family wins",
             )
-            val atBold = shaper.shape(input("中", FontRole.CjkText, 32f, fontWeight = 700)).glyphRuns.single().glyphs
+            val atBold = unwrapShape(shaper.shape(input("中", FontRole.CjkText, 32f, fontWeight = 700))).glyphRuns.single().glyphs
             assertEquals(
                 bodyBoldId,
                 checkNotNull(atBold.first().renderFontKey),
@@ -187,8 +188,8 @@ class AndroidGlyphReplayHookTest {
             assertTrue(after.faceCount >= before.faceCount + 3, "$before -> $after")
 
             val shaper = AndroidNativeTextShaper(context)
-            val smallAdvance = shaper.shape(latinInput("Hamburgefonstiv", 12f)).clusters.single().advance
-            val largeAdvance = shaper.shape(latinInput("Hamburgefonstiv", 72f)).clusters.single().advance
+            val smallAdvance = unwrapShape(shaper.shape(latinInput("Hamburgefonstiv", 12f))).clusters.single().advance
+            val largeAdvance = unwrapShape(shaper.shape(latinInput("Hamburgefonstiv", 72f))).clusters.single().advance
             assertTrue(abs(largeAdvance - smallAdvance * 6f) > 0.5f, "opsz instance did not change the advance: $smallAdvance vs $largeAdvance")
         } finally {
             TiqianAndroidFontBackend.resetDefaultCatalogForTesting(context)
@@ -241,11 +242,11 @@ class AndroidGlyphReplayHookTest {
                 ),
             )
             val shaper = AndroidNativeTextShaper(context)
-            val han = shaper.shape(input("中", FontRole.CjkText, 24f)).decisions.single()
+            val han = unwrapShape(shaper.shape(input("中", FontRole.CjkText, 24f))).decisions.single()
             assertEquals("HarfBuzz", han.source)
             assertEquals(0, han.missingGlyphs)
 
-            val uncovered = shaper.shape(input("\uD83E\uDD14", FontRole.CjkText, 24f))
+            val uncovered = unwrapShape(shaper.shape(input("\uD83E\uDD14", FontRole.CjkText, 24f)))
             val decision = uncovered.decisions.single()
             assertEquals("AndroidPaint", decision.source)
             assertEquals("NoCoveringFacePlatformDegrade", decision.reason)
@@ -288,9 +289,9 @@ class AndroidGlyphReplayHookTest {
                 ),
             )
             val shaper = AndroidNativeTextShaper(context)
-            val slanted = shaper.shape(latinInput("Hamburg", 24f, italic = true, family = "serif")).glyphRuns.single().glyphs
-            val regular = shaper.shape(latinInput("Hamburg", 24f, family = "serif")).glyphRuns.single().glyphs
-            val cjkItalic = shaper.shape(input("中文", FontRole.CjkText, 24f, italic = true)).glyphRuns.single().glyphs
+            val slanted = unwrapShape(shaper.shape(latinInput("Hamburg", 24f, italic = true, family = "serif"))).glyphRuns.single().glyphs
+            val regular = unwrapShape(shaper.shape(latinInput("Hamburg", 24f, family = "serif"))).glyphRuns.single().glyphs
+            val cjkItalic = unwrapShape(shaper.shape(input("中文", FontRole.CjkText, 24f, italic = true))).glyphRuns.single().glyphs
             assertTrue(AndroidNativeGlyphReplay.providesItalic(checkNotNull(slanted.first().renderFontKey)))
             assertTrue(!AndroidNativeGlyphReplay.providesItalic(checkNotNull(regular.first().renderFontKey)))
             assertTrue(
@@ -310,7 +311,7 @@ class AndroidGlyphReplayHookTest {
             TiqianAndroidFontBackend.install(context, platformDefaultHostCatalog(roboto))
             val shaper = AndroidNativeTextShaper(context)
 
-            val han = shaper.shape(input("中", FontRole.CjkText, 32f)).glyphRuns.single()
+            val han = unwrapShape(shaper.shape(input("中", FontRole.CjkText, 32f))).glyphRuns.single()
             assertTrue(han.glyphs.isNotEmpty(), "Han run must not be empty")
             val hanKey = checkNotNull(han.glyphs.first().renderFontKey) { "Han glyph must carry a render key" }
             val hanLabel = checkNotNull(TiqianAndroidFontBackend.replayFaceDescriptor(hanKey)).sourceLabel
@@ -320,17 +321,17 @@ class AndroidGlyphReplayHookTest {
             )
             assertTrue(AndroidNativeGlyphReplay.ownsGlyphs(han.glyphs), "system CJK glyphs must be replayable")
 
-            val latin = shaper.shape(input("A", FontRole.WesternText, 32f)).glyphRuns.single()
+            val latin = unwrapShape(shaper.shape(input("A", FontRole.WesternText, 32f))).glyphRuns.single()
             val latinKey = checkNotNull(latin.glyphs.first().renderFontKey)
             assertTrue(
                 checkNotNull(TiqianAndroidFontBackend.replayFaceDescriptor(latinKey)).sourceLabel.endsWith("Roboto-Regular.ttf"),
                 "Latin must stay on the host family",
             )
 
-            val punct = shaper.shape(input("。", FontRole.CjkPunctuation, 32f)).glyphRuns.single()
+            val punct = unwrapShape(shaper.shape(input("。", FontRole.CjkPunctuation, 32f))).glyphRuns.single()
             assertNotNull(punct.glyphs.first().renderFontKey, "CJK punctuation must resolve to a face")
 
-            val emoji = shaper.shape(input("😀", FontRole.Emoji, 32f))
+            val emoji = unwrapShape(shaper.shape(input("😀", FontRole.Emoji, 32f)))
             assertEquals(1, emoji.glyphRuns.size, "emoji must produce exactly one run")
 
             val issues = TiqianAndroidFontBackend.capabilityReport(context).issues
@@ -349,7 +350,7 @@ class AndroidGlyphReplayHookTest {
             TiqianAndroidFontBackend.install(context, platformDefaultHostCatalog(roboto))
             val revisionBefore = TiqianAndroidFontBackend.catalogRevision(context)
             val key = checkNotNull(
-                AndroidNativeTextShaper(context).shape(input("中", FontRole.CjkText, 32f))
+                unwrapShape(AndroidNativeTextShaper(context).shape(input("中", FontRole.CjkText, 32f)))
                     .glyphRuns.single().glyphs.first().renderFontKey,
             )
             val label = checkNotNull(TiqianAndroidFontBackend.replayFaceDescriptor(key)).sourceLabel
@@ -373,7 +374,7 @@ class AndroidGlyphReplayHookTest {
         try {
             val report = TiqianAndroidFontBackend.install(context, platformDefaultHostCatalog(roboto))
             val key = checkNotNull(
-                AndroidNativeTextShaper(context).shape(input("中", FontRole.CjkText, 32f))
+                unwrapShape(AndroidNativeTextShaper(context).shape(input("中", FontRole.CjkText, 32f)))
                     .glyphRuns.single().glyphs.first().renderFontKey,
             )
             val label = checkNotNull(TiqianAndroidFontBackend.replayFaceDescriptor(key)).sourceLabel
@@ -410,10 +411,10 @@ class AndroidGlyphReplayHookTest {
             )
             val shaper = AndroidNativeTextShaper(context)
 
-            val bold = shaper.shape(input("中", FontRole.CjkText, 40f, fontWeight = 700))
+            val bold = unwrapShape(shaper.shape(input("中", FontRole.CjkText, 40f, fontWeight = 700)))
             val boldRun = bold.glyphRuns.single()
             val boldKey = checkNotNull(boldRun.glyphs.first().renderFontKey)
-            val regular = shaper.shape(input("中", FontRole.CjkText, 40f, fontWeight = 400))
+            val regular = unwrapShape(shaper.shape(input("中", FontRole.CjkText, 40f, fontWeight = 400)))
             val regularRun = regular.glyphRuns.single()
             val regularKey = checkNotNull(regularRun.glyphs.first().renderFontKey)
 
@@ -513,6 +514,11 @@ class AndroidGlyphReplayHookTest {
                 reason = "NativeInstrumentationFixture",
             ),
         )
+
+    private fun unwrapShape(res: BoringResult<org.tiqian.shaping.ShapingResult, org.tiqian.shaping.ShapingError>): org.tiqian.shaping.ShapingResult = when (res) {
+        is BoringResult.Ok -> res.value
+        is BoringResult.Err -> throw IllegalStateException("shape failed: ${res.error}")
+    }
 
     private fun input(
         text: String,

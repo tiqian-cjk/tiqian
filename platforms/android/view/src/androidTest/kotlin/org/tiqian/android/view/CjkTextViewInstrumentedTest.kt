@@ -40,9 +40,8 @@ import org.tiqian.core.Link
 import org.tiqian.core.RichTextSpan
 import org.tiqian.core.TextRange
 import org.tiqian.core.TextStyle
-import org.tiqian.core.cursorRect
-import org.tiqian.core.getBoundingBoxes
-import org.tiqian.core.selectionWordRangeForPosition
+import org.tiqian.core.LayoutQueries
+import org.tiqian.core.LayoutResultReplayIndexFns
 import org.tiqian.font.FontRole
 import org.tiqian.shaping.ShapingInput
 import org.tiqian.shaping.android.AndroidTypefaceResolver
@@ -198,7 +197,7 @@ class CjkTextViewInstrumentedTest {
                 target = value
                 true
             }
-            val link = view.layoutResult?.getBoundingBoxes(linkRange)?.firstOrNull()
+            val link = view.layoutResult?.let { LayoutQueries.getBoundingBoxes(it, linkRange).firstOrNull() }
             assertNotNull(link)
             val hit = view.linkAt(view.toVisibleX(link.left + 1f), view.toVisibleY(link.top + 1f))
             assertNotNull(hit)
@@ -224,7 +223,7 @@ class CjkTextViewInstrumentedTest {
                 }
                 activity.setContentView(view)
                 measureAndLayout(view, 360)
-                val box = assertNotNull(view.layoutResult?.getBoundingBoxes(TextRange(0, 1))?.firstOrNull())
+                val box = assertNotNull(view.layoutResult?.let { LayoutQueries.getBoundingBoxes(it, TextRange(0, 1)).firstOrNull() })
                 point = view.toVisibleX((box.left + box.right) / 2f) to
                     view.toVisibleY((box.top + box.bottom) / 2f)
             }
@@ -295,7 +294,8 @@ class CjkTextViewInstrumentedTest {
                 val snapshot = assertNotNull(view.layoutSnapshot)
                 assertEquals(
                     TextRange(11, source.length),
-                    snapshot.replayIndex.selectionWordRangeForPosition(
+                    LayoutResultReplayIndexFns.selectionWordRangeForPosition(
+                        snapshot.replayIndex,
                         snapshot.result,
                         view.toContentX(target.first),
                         view.toContentY(target.second),
@@ -543,7 +543,7 @@ class CjkTextViewInstrumentedTest {
                 )
 
                 val targetX = view.toVisibleX(
-                    snapshot.replayIndex.cursorRect(snapshot.result, projected).left,
+                    LayoutResultReplayIndexFns.cursorRect(snapshot.replayIndex, snapshot.result, projected).left,
                 )
                 val crossedLine = snapshot.result.lines.first()
                 val targetY = view.toVisibleY((crossedLine.top + crossedLine.bottom) / 2f)
@@ -653,7 +653,7 @@ class CjkTextViewInstrumentedTest {
             assertEquals(childTop, view.getChildAt(0).top)
             assertEquals(restingInkTop - scrollY, scrollContractInkTop(view))
 
-            val link = assertNotNull(view.layoutResult?.getBoundingBoxes(linkRange)?.firstOrNull())
+            val link = assertNotNull(view.layoutResult?.let { LayoutQueries.getBoundingBoxes(it, linkRange).firstOrNull() })
             val hit = view.linkAt(
                 link.left + 1f + view.paddingLeft,
                 link.top + 1f + view.paddingTop - scrollY,
