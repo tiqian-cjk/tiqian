@@ -3,6 +3,7 @@ package org.tiqian.compose
 import org.tiqian.core.DecorationSpan
 import org.tiqian.core.LayoutConstraints
 import org.tiqian.core.LayoutInput
+import org.tiqian.boring.runtime.BoringResult
 import org.tiqian.core.LayoutResult
 import org.tiqian.core.LineBreakSpan
 import org.tiqian.core.InlineBoxSpan
@@ -55,5 +56,8 @@ class ParagraphMeasurer(
     )
 
     /** Internal exact-input entry used by the Compose node's one-result cache. */
-    internal fun measure(input: LayoutInput): LayoutResult = engine.layout(input)
+    internal fun measure(input: LayoutInput): LayoutResult = when (val res = engine.layout(input)) {
+        is BoringResult.Ok -> res.value
+        is BoringResult.Err -> throw IllegalStateException("layout failed: ${res.error}")
+    }
 }

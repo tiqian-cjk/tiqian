@@ -15,8 +15,8 @@ import androidx.compose.ui.text.ExperimentalTextApi
 import androidx.compose.ui.text.LinkAnnotation
 import androidx.compose.ui.unit.IntSize
 import org.tiqian.core.LayoutResult
-import org.tiqian.core.getBoundingBoxes
-import org.tiqian.core.getOffsetForPosition
+import org.tiqian.boring.runtime.BoringResult
+import org.tiqian.core.LayoutQueries
 
 internal class CjkTextLinkElement(
     private val text: AnnotatedString,
@@ -155,11 +155,14 @@ private data class LinkHit(
 @Suppress("DEPRECATION")
 private fun linkHitAt(text: AnnotatedString, result: LayoutResult, position: Offset): LinkHit? {
     if (text.length == 0) return null
-    val offset = result.getOffsetForPosition(position.x, position.y)
+    val offset = LayoutQueries.getOffsetForPosition(result, position.x, position.y)
     val queryStart = offset.coerceIn(0, text.length - 1)
     val composeLink = text.getLinkAnnotations(queryStart, queryStart + 1)
         .firstOrNull { range ->
-            result.getBoundingBoxes(range.start, range.end).any { box ->
+            (when (val res = LayoutQueries.getBoundingBoxesInt(result, range.start, range.end)) {
+                is BoringResult.Ok -> res.value
+                is BoringResult.Err -> throw IllegalStateException("getBoundingBoxesInt failed: ${res.error}")
+            }).any { box ->
                 position.x >= box.left && position.x <= box.right &&
                     position.y >= box.top && position.y <= box.bottom
             }
@@ -168,7 +171,10 @@ private fun linkHitAt(text: AnnotatedString, result: LayoutResult, position: Off
     if (composeLink != null) return composeLink
     return text.getUrlAnnotations(queryStart, queryStart + 1)
         .firstOrNull { range ->
-            result.getBoundingBoxes(range.start, range.end).any { box ->
+            (when (val res = LayoutQueries.getBoundingBoxesInt(result, range.start, range.end)) {
+                is BoringResult.Ok -> res.value
+                is BoringResult.Err -> throw IllegalStateException("getBoundingBoxesInt failed: ${res.error}")
+            }).any { box ->
                 position.x >= box.left && position.x <= box.right &&
                     position.y >= box.top && position.y <= box.bottom
             }

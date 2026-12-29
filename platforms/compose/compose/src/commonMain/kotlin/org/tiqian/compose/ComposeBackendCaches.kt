@@ -3,6 +3,8 @@ package org.tiqian.compose
 import org.tiqian.font.FontMetricsRequest
 import org.tiqian.font.FontMetricsResolver
 import org.tiqian.font.RawFontMetrics
+import org.tiqian.boring.runtime.BoringResult
+import org.tiqian.shaping.ShapingError
 import org.tiqian.shaping.ShapingInput
 import org.tiqian.shaping.ShapingResult
 import org.tiqian.shaping.TextShaper
@@ -22,8 +24,24 @@ internal class BoundedComposeTextShaperCache(
 ) : TextShaper {
     private val cache = sharedCache ?: BoundedInsertionCache(maxEntries)
 
-    override fun shape(input: ShapingInput): ShapingResult =
-        cache.getOrPut(input) { delegate.shape(input) }
+    override fun shape(input: ShapingInput): BoringResult<ShapingResult, ShapingError> {
+        var failed: BoringResult.Err<ShapingError>? = null
+        return try {
+            BoringResult.Ok(
+                cache.getOrPut(input) {
+                    when (val res = delegate.shape(input)) {
+                        is BoringResult.Ok -> res.value
+                        is BoringResult.Err -> {
+                            failed = res
+                            throw CachedShapingErrorSignal
+                        }
+                    }
+                },
+            )
+        } catch (_: CachedShapingErrorSignal) {
+            failed ?: delegate.shape(input)
+        }
+    }
 }
 
 /**
@@ -86,3 +104,7 @@ private const val DEFAULT_COMPOSE_SHAPING_CACHE_ENTRIES = 512
 private const val DEFAULT_COMPOSE_METRICS_CACHE_ENTRIES = 256
 private const val DEFAULT_SHARED_COMPOSE_SHAPING_CACHE_ENTRIES = 4096
 private const val DEFAULT_SHARED_COMPOSE_METRICS_CACHE_ENTRIES = 512
+
+private object CachedShapingErrorSignal : RuntimeException() {
+    override fun fillInStackTrace(): Throwable = this
+}

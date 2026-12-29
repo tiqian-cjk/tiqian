@@ -12,7 +12,9 @@ import org.tiqian.core.Glyph
 import org.tiqian.core.GlyphRun
 import org.tiqian.core.Rect
 import org.tiqian.core.ShapingDecisionInfo
-import org.tiqian.font.usesLatinFace
+import org.tiqian.boring.runtime.BoringResult
+import org.tiqian.font.FontRoleFns
+import org.tiqian.shaping.ShapingError
 import org.tiqian.shaping.ShapingInput
 import org.tiqian.shaping.ShapingResult
 import org.tiqian.shaping.ShapingSource
@@ -49,7 +51,7 @@ class AndroidPaintTextShaper(
     private val paintConfigurator: (TextPaint, ShapingInput) -> Unit = { _, _ -> },
 ) : TextShaper {
 
-    override fun shape(input: ShapingInput): ShapingResult {
+    override fun shape(input: ShapingInput): BoringResult<ShapingResult, ShapingError> {
         val sourceText = input.text.substring(input.range.start, input.range.end)
         val displayText = input.displayText
         val paint = newPaint(input)
@@ -119,10 +121,12 @@ class AndroidPaintTextShaper(
             glyphsWithoutInkBounds = glyphs.count { it.bounds == null },
             missingGlyphs = measured.glyphIds.count { it == 0 },
         )
-        return ShapingResult(
-            clusters = listOf(cluster),
-            glyphRuns = listOf(run),
-            decisions = listOf(decision),
+        return BoringResult.Ok(
+            ShapingResult(
+                clusters = listOf(cluster),
+                glyphRuns = listOf(run),
+                decisions = listOf(decision),
+            ),
         )
     }
 
@@ -331,7 +335,7 @@ class SystemAndroidTypefaceResolver : AndroidTypefaceResolver {
         // LatinVsCjkFaceSelection (shared rule): only real Latin text uses the Latin
         // face; Symbol/Emoji/Unknown fall back to CJK so a missing glyph is a full-em
         // 字身框 豆腐 and measure==draw, matching the Skia/AWT resolvers.
-        val base = if (role.usesLatinFace()) {
+        val base = if (FontRoleFns.usesLatinFace(role)) {
             latinTypefaceFor(family)
         } else {
             cjkTypefaceFor(family, fontWeight, italic) ?: android.graphics.Typeface.DEFAULT

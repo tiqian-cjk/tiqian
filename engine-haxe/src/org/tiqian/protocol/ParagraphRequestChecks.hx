@@ -8,6 +8,7 @@ import std.Result;
  * lanes (paragraph.rs:4-7); whitespace semantics are the Kotlin lane's
  * Character.isWhitespace set, written out in isKotlinWhitespace.
  */
+@:mainOnly
 class ParagraphRequestChecks {
     /** The Kotlin lane's default emphasis dot gap (TextModel.kt:421). */
     public static inline var DEFAULT_EMPHASIS_DOT_GAP_EM:Float = 0.1;

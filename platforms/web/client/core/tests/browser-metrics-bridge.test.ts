@@ -37,7 +37,7 @@ function projectShapingInput(input: ShapingInput): unknown {
       italic: input.style.italic,
       locale: input.style.locale,
     },
-    fontDecision: { role: input.fontDecision.role.kind, candidateKey: input.fontDecision.candidate.key },
+    fontDecision: { role: input.fontDecision.role.tag, candidateKey: input.fontDecision.candidate.key },
     displayText: input.displayText,
     openTypeFeatures: [...input.openTypeFeatures],
   };
@@ -47,7 +47,7 @@ function projectMetricsRequest(request: FontMetricsRequest): unknown {
   return {
     fontKey: request.fontKey,
     fontSize: request.fontSize,
-    role: request.role.kind,
+    role: request.role.tag,
     locale: request.locale,
     fontFamilies: [...request.fontFamilies],
     fontWeight: request.fontWeight,
@@ -215,7 +215,7 @@ function makeScriptedCanvasModelCallbacks(): ScriptedCanvasModelCallbacks {
       });
     },
     resolve: (request: FontMetricsRequest) => {
-      const cjkBox: boolean = request.role.kind === "CjkText" || request.role.kind === "CjkPunctuation";
+      const cjkBox: boolean = request.role.tag === "CjkText" || request.role.tag === "CjkPunctuation";
       const ideographicDescent: number = 12;
       const handle = nextHandle++;
       const m: ScriptedMetricsBox = cjkBox

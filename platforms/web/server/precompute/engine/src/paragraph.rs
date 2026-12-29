@@ -93,7 +93,7 @@ impl ParagraphRequest {
     /// ParagraphRequestChecks) and reports the first failure as a
     /// NamedError whose name is the generated Display string.
     pub fn validate(&self) -> Result<(), NamedError> {
-        ParagraphRequestChecks::paragraph_request_checks_validate(self.to_generated())
+        ParagraphRequestChecks::validate(&self.to_generated())
             .map(|_| ())
             .map_err(|error| NamedError(error.to_string()))
     }
@@ -109,7 +109,7 @@ impl ParagraphRequest {
         // Every text field crosses into the generated model's Haxe string
         // domain (UTF-16 units) through the generated `From<&str>`
         // conversion; the lane keeps `String` end to end.
-        let to_ustring = |text: &String| UString::from(text.as_str());
+        let to_ustring = |text: &String| text.clone();
         GeneratedRequest {
             font_session_id: to_ustring(&self.font_session_id),
             text: to_ustring(&self.text),
@@ -118,7 +118,7 @@ impl ParagraphRequest {
             font_size_px: self.font_size_px,
             line_height_px: self.line_height_px,
             locale: to_ustring(&self.locale),
-            font_weight: self.font_weight as u32,
+            font_weight: self.font_weight,
             italic: self.italic,
             first_line_indent_ic: self.first_line_indent_ic,
             line_length_grid_enabled: self.line_length_grid_enabled,
@@ -126,17 +126,17 @@ impl ParagraphRequest {
             source_boundaries: self
                 .source_boundaries
                 .iter()
-                .map(|value| *value as u32)
+                .copied()
                 .collect(),
             text_spans: self
                 .text_spans
                 .iter()
                 .map(|span| GenTextSpanInput {
-                    start: span.start as u32,
-                    end: span.end as u32,
+                    start: span.start,
+                    end: span.end,
                     families: span.families.iter().map(to_ustring).collect(),
                     font_size_px: span.font_size_px,
-                    font_weight: span.font_weight as u32,
+                    font_weight: span.font_weight,
                     italic: span.italic,
                     baseline_shift: span.baseline_shift,
                 })
@@ -145,20 +145,20 @@ impl ParagraphRequest {
                 .line_break_spans
                 .iter()
                 .map(|span| GenLineBreakSpanInput {
-                    start: span.start as u32,
-                    end: span.end as u32,
-                    policy: line_break_policy_name(span.policy),
+                    start: span.start,
+                    end: span.end,
+                    policy: line_break_policy_name(span.policy).to_string(),
                 })
                 .collect(),
             inline_boxes: self
                 .inline_boxes
                 .iter()
                 .map(|box_input| GenInlineBoxInput {
-                    start: box_input.start as u32,
-                    end: box_input.end as u32,
+                    start: box_input.start,
+                    end: box_input.end,
                     inline_start: box_input.inline_start,
                     inline_end: box_input.inline_end,
-                    outer_spacing: outer_spacing_name(box_input.outer_spacing),
+                    outer_spacing: outer_spacing_name(box_input.outer_spacing).to_string(),
                 })
                 .collect(),
             inline_objects: Vec::new(),

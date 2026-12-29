@@ -48,7 +48,7 @@ export function createBrowserMetricsBridge(options: BrowserMetricsBridgeOptions)
     shape(input: ShapingInput) {
       const fontDecision = input.fontDecision;
       // Dash evidence is keyed by the shaping input, independent of line width.
-      if (options.snapshotSessionId && fontDecision.role.kind === "CjkPunctuation" &&
+      if (options.snapshotSessionId && fontDecision.role.tag === "CjkPunctuation" &&
           (input.displayText === "\u2e3a" || input.displayText === "\u2014\u2014")) {
         const replay = recordedShape(options.snapshotSessionId, input);
         if (replay) return replay;
@@ -65,7 +65,7 @@ export function createBrowserMetricsBridge(options: BrowserMetricsBridgeOptions)
           locale: input.style.locale,
         },
         fontDecision: {
-          role: fontDecision.role.kind,
+          role: fontDecision.role.tag,
           candidate: { key: fontDecision.candidate.key },
         },
         displayText: input.displayText,
@@ -80,7 +80,7 @@ export function createBrowserMetricsBridge(options: BrowserMetricsBridgeOptions)
         resolverGeneration = generation;
       }
       return toEngineFontMetrics(resolver.resolve({
-        role: request.role.kind,
+        role: request.role.tag,
         fontSize: request.fontSize,
         fontWeight: request.fontWeight,
         italic: request.italic,

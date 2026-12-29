@@ -30,10 +30,9 @@ import org.tiqian.core.Solid
 import org.tiqian.core.Underline
 import org.tiqian.core.TextSpan
 import org.tiqian.core.TextStyle
-import org.tiqian.core.richTextDecorationLineY
-import org.tiqian.core.resolvedBackgroundCornerRadii
-import org.tiqian.core.fittedDashedLineSegments
-import org.tiqian.core.fittedDottedLineCenters
+import org.tiqian.boring.runtime.BoringResult
+import org.tiqian.core.FittedLinePatternGeometry
+import org.tiqian.core.RichTextLayoutQueries
 import org.tiqian.font.FontRole
 import org.tiqian.shaping.android.AndroidPositionedGlyphFontRegistry
 import org.tiqian.shaping.android.AndroidTypefaceResolver
@@ -709,13 +708,17 @@ private fun drawAndroidRichTextBackgrounds(
                 paint.strokeWidth = drawStyle.strokeWidth
                 drawStyle.strokeWidth / 2f
             }
+            else -> throw IllegalStateException("unsupported background drawStyle: $drawStyle")
         }
         val left = seg.left + inset
         val top = seg.top + inset
         val right = seg.right - inset
         val bottom = seg.bottom - inset
         if (right <= left || bottom <= top) continue
-        val corners = seg.resolvedBackgroundCornerRadii(inset)
+        val corners = when (val res = RichTextLayoutQueries.resolvedBackgroundCornerRadii(seg, inset)) {
+            is BoringResult.Ok -> res.value
+            is BoringResult.Err -> throw IllegalStateException("resolvedBackgroundCornerRadii failed: ${res.error}")
+        }
         if (corners.isSquare) {
             canvas.drawRect(left, top, right, bottom, paint)
         } else if (corners.isUniform) {
@@ -780,7 +783,10 @@ private fun drawAndroidRichTextLines(
         val skipBandPad = strokePaint.strokeWidth.coerceAtLeast(1f)
         val style = spans.lastOrNull { seg.range.start >= it.range.start && seg.range.start < it.range.end }?.style
             ?: result.input.textStyle
-        val lineY = result.richTextDecorationLineY(seg, strokePaint.strokeWidth)
+        val lineY = when (val res = RichTextLayoutQueries.richTextDecorationLineY(result, seg, strokePaint.strokeWidth)) {
+            is BoringResult.Ok -> res.value
+            is BoringResult.Err -> throw IllegalStateException("richTextDecorationLineY failed: ${res.error}")
+        }
         strokePaint.color = seg.span.paint.argb ?: colorAt(seg.range.start, color, colorSpans)
         if (role == Underline.instance) {
             drawAndroidStraightInterlinearLine(
@@ -844,12 +850,17 @@ private fun drawAndroidStraightInterlinearLine(
                 paint.pathEffect = null
                 val saveCount = canvas.save()
                 canvas.clipRect(x0, lineY - paint.strokeWidth, x1, lineY + paint.strokeWidth)
-                val dashes = fittedDashedLineSegments(
-                    spanLeft = left,
-                    spanRight = right,
-                    dashLength = linePattern.dashLength,
-                    gapLength = linePattern.gapLength,
-                )
+                val dashes = when (
+                    val res = FittedLinePatternGeometry.fittedDashedLineSegments(
+                        left,
+                        right,
+                        linePattern.dashLength,
+                        linePattern.gapLength,
+                    )
+                ) {
+                    is BoringResult.Ok -> res.value
+                    is BoringResult.Err -> throw IllegalStateException("fittedDashedLineSegments failed: ${res.error}")
+                }
                 var index = 0
                 while (index + 1 < dashes.size) {
                     val dashLeft = dashes[index]
@@ -870,14 +881,20 @@ private fun drawAndroidStraightInterlinearLine(
             }
             is Dotted -> {
                 paint.style = Paint.Style.FILL
-                fittedDottedLineCenters(
-                    spanLeft = left,
-                    spanRight = right,
-                    keptLeft = x0,
-                    keptRight = x1,
-                    dotDiameter = linePattern.dotDiameter,
-                    gapLength = linePattern.gapLength,
-                ).forEach { center ->
+                val dots = when (
+                    val res = FittedLinePatternGeometry.fittedDottedLineCenters(
+                        left,
+                        right,
+                        x0,
+                        x1,
+                        linePattern.dotDiameter,
+                        linePattern.gapLength,
+                    )
+                ) {
+                    is BoringResult.Ok -> res.value
+                    is BoringResult.Err -> throw IllegalStateException("fittedDottedLineCenters failed: ${res.error}")
+                }
+                dots.forEach { center ->
                     canvas.drawCircle(center, lineY, linePattern.dotDiameter / 2f, paint)
                 }
                 paint.style = Paint.Style.STROKE

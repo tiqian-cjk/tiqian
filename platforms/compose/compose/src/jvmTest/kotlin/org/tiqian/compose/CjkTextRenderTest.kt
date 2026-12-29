@@ -1,5 +1,8 @@
 package org.tiqian.compose
 
+import org.tiqian.core.TiqianError
+import org.tiqian.boring.runtime.BoringResult
+import org.tiqian.core.LayoutPaintBoundsFns
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -30,7 +33,6 @@ import org.tiqian.core.LineBox
 import org.tiqian.core.LayoutResult
 import org.tiqian.core.Size
 import org.tiqian.core.TextRange
-import org.tiqian.core.legalHangingPunctuationClipEdge
 import org.tiqian.layout.ParagraphLayoutEngine
 import org.jetbrains.skia.EncodedImageFormat
 import java.io.File
@@ -150,7 +152,7 @@ class CjkTextRenderTest {
         var measuredWidth = 0
         val measurer = ParagraphMeasurer(
             object : ParagraphLayoutEngine {
-                override fun layout(input: LayoutInput): LayoutResult {
+                override fun layout(input: LayoutInput): BoringResult<LayoutResult, TiqianError> {
                     val clusters = listOf(
                         Cluster(TextRange(0, 1), "中", fontKey = "cjk", advance = 16f),
                         Cluster(TextRange(1, 2), "文", fontKey = "cjk", advance = 16f),
@@ -158,7 +160,7 @@ class CjkTextRenderTest {
                         Cluster(TextRange(3, 4), "文", fontKey = "cjk", advance = 16f),
                         Cluster(TextRange(4, 5), "，", fontKey = "cjk", advance = 8f),
                     )
-                    return LayoutResult(
+                    return BoringResult.Ok(LayoutResult(
                         input = input,
                         size = Size(72f, 24f),
                         clusters = clusters,
@@ -177,7 +179,7 @@ class CjkTextRenderTest {
                                 endReason = LineEndReason.AutoWrap,
                             ),
                         ),
-                    )
+                    ))
                 }
             },
         )
@@ -211,7 +213,7 @@ class CjkTextRenderTest {
         val source = "预排正文"
         val preparedInput = LayoutInput(
             content = org.tiqian.core.TiqianTextContent(source),
-            constraints = org.tiqian.core.LayoutConstraints.create(maxWidth = 160f),
+            constraints = (when (val cRes = org.tiqian.core.LayoutConstraints.create(maxWidth = 160f)) { is BoringResult.Ok -> cRes.value; is BoringResult.Err -> throw AssertionError("LayoutConstraints.create failed: ${cRes.error}") }),
         )
         val prepared = LayoutResult(
             input = preparedInput,
@@ -234,7 +236,7 @@ class CjkTextRenderTest {
         var measureCalls = 0
         val rejectingMeasurer = ParagraphMeasurer(
             object : ParagraphLayoutEngine {
-                override fun layout(input: LayoutInput): LayoutResult {
+                override fun layout(input: LayoutInput): BoringResult<LayoutResult, TiqianError> {
                     measureCalls += 1
                     error("precomputed layout must bypass measurement")
                 }
@@ -271,11 +273,10 @@ class CjkTextRenderTest {
             hangingPunctuationAdvance = 16f,
         )
 
-        assertEquals(116f, hanging.legalHangingPunctuationClipEdge(viewportWidth = 100f))
+        assertEquals(116f, LayoutPaintBoundsFns.legalHangingPunctuationClipEdge(hanging, viewportWidth = 100f))
         assertEquals(
             100f,
-            hanging.copy(hangingPunctuationAdvance = 0f)
-                .legalHangingPunctuationClipEdge(viewportWidth = 100f),
+            LayoutPaintBoundsFns.legalHangingPunctuationClipEdge(hanging.copy(hangingPunctuationAdvance = 0f), viewportWidth = 100f),
             "ordinary over-wide text must remain clipped",
         )
     }

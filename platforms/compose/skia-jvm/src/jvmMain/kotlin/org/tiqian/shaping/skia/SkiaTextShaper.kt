@@ -17,7 +17,9 @@ import org.tiqian.core.GlyphRun
 import org.tiqian.core.Rect
 import org.tiqian.core.ShapingDecisionInfo
 import org.tiqian.font.FontRole
-import org.tiqian.font.usesLatinFace
+import org.tiqian.boring.runtime.BoringResult
+import org.tiqian.font.FontRoleFns
+import org.tiqian.shaping.ShapingError
 import org.tiqian.shaping.ShapingInput
 import org.tiqian.shaping.ShapingResult
 import org.tiqian.shaping.ShapingSource
@@ -50,7 +52,7 @@ class SkiaTextShaper(
 ) : TextShaper {
     private val shaper: Shaper = Shaper.makeShaperDrivenWrapper()
 
-    override fun shape(input: ShapingInput): ShapingResult {
+    override fun shape(input: ShapingInput): BoringResult<ShapingResult, ShapingError> {
         val sourceText = input.text.substring(input.range.start, input.range.end)
         val displayText = input.displayText
         val font = fontResolver.resolve(input)
@@ -132,10 +134,12 @@ class SkiaTextShaper(
             glyphsWithoutInkBounds = glyphs.count { it.bounds == null },
             missingGlyphs = glyphIds.count { it == NOTDEF_GLYPH },
         )
-        return ShapingResult(
-            clusters = listOf(cluster),
-            glyphRuns = listOf(run),
-            decisions = listOf(decision),
+        return BoringResult.Ok(
+            ShapingResult(
+                clusters = listOf(cluster),
+                glyphRuns = listOf(run),
+                decisions = listOf(decision),
+            ),
         )
     }
 
@@ -219,7 +223,7 @@ class SystemSkiaFontResolver : SkiaFontResolver {
         // here in the Latin face but drawn in the CJK face used to overflow).
         val fontStyle = input.style.toSkiaFontStyle()
         val role = input.fontDecision.role
-        val isLatin = role.usesLatinFace()
+        val isLatin = FontRoleFns.usesLatinFace(role)
         val requestedFamily = input.style.fontFamilies.firstOrNull()
             ?: input.fontDecision.candidate.family.takeUnless { it == input.fontDecision.candidate.key }
         val typeface = SkiaSystemTypefaces.typeface(isLatin, requestedFamily, fontStyle)

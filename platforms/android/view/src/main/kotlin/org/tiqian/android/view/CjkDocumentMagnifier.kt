@@ -1,12 +1,12 @@
 package org.tiqian.android.view
 
+import org.tiqian.core.LayoutQueries
+import org.tiqian.core.LayoutResultReplayIndexFns
 import android.annotation.SuppressLint
 import android.graphics.Matrix
 import android.os.Build
 import android.view.View
 import android.widget.Magnifier
-import org.tiqian.core.cursorRect
-import org.tiqian.core.getLineForOffset
 import kotlin.math.max
 import kotlin.math.min
 
@@ -28,7 +28,7 @@ internal class CjkDocumentMagnifier(
     ) {
         if (Build.VERSION.SDK_INT < 28 || snapshot.result.lines.isEmpty()) return
         val scale = unrotatedAncestorScale(view) ?: return dismiss()
-        val lineIndex = snapshot.result.getLineForOffset(offset)
+        val lineIndex = LayoutQueries.getLineForOffset(snapshot.result, offset)
             .coerceIn(0, snapshot.result.lines.lastIndex)
         val line = snapshot.result.lines[lineIndex]
         val positioned = snapshot.replayIndex.positionedClustersByLine
@@ -37,10 +37,10 @@ internal class CjkDocumentMagnifier(
         var right = view.toVisibleX(positioned.lastOrNull()?.right ?: line.indent)
         if (
             fixedOffsetOnSameFragment != null &&
-            snapshot.result.getLineForOffset(fixedOffsetOnSameFragment) == lineIndex
+            LayoutQueries.getLineForOffset(snapshot.result, fixedOffsetOnSameFragment) == lineIndex
         ) {
             val fixedX = view.toVisibleX(
-                snapshot.replayIndex.cursorRect(snapshot.result, fixedOffsetOnSameFragment).left,
+                LayoutResultReplayIndexFns.cursorRect(snapshot.replayIndex, snapshot.result, fixedOffsetOnSameFragment).left,
             )
             if (isStart) right = min(right, fixedX) else left = max(left, fixedX)
         }

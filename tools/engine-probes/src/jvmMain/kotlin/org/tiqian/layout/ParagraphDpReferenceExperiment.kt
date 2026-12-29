@@ -1,9 +1,10 @@
 package org.tiqian.layout
 
+import org.tiqian.core.TiqianError
+import org.tiqian.boring.runtime.BoringResult
 import org.tiqian.boring.runtime.SortedMapTable
 import org.tiqian.boring.runtime.SortedSetTable
 import org.tiqian.boring.runtime.SortedTable
-import org.tiqian.core.isEmptyClusterRange
 import org.tiqian.core.Cluster
 import org.tiqian.core.LayoutConstraints
 import org.tiqian.core.LayoutInput
@@ -51,6 +52,7 @@ class ParagraphDpReferenceExperiment {
     )
 
     private class RecordingLineBreaker(private val inner: LineBreaker) : LineBreaker {
+        override val strategyName: String get() = inner.strategyName
         override fun get_strategyName(): String = inner.strategyName
         var recorded: RecordedInputs? = null
         var solution: LineSolution? = null
@@ -79,7 +81,7 @@ class ParagraphDpReferenceExperiment {
             lineGapBoundaries: SortedSetTable<Int>?,
             naturalClusterAdvances: List<Float>?,
             adjustedClusterAdvances: List<Float>?,
-        ): LineSolution {
+        ): BoringResult<LineSolution, TiqianError> {
             val ranges = unbreakableRanges ?: UnbreakableRanges.Empty
             val maxStretch = maxCjkStretchPerGap ?: Float.POSITIVE_INFINITY
             val forbidEnd = forbiddenLineEndClusters ?: LineBreakerLines.emptyIntSet()
@@ -103,7 +105,10 @@ class ParagraphDpReferenceExperiment {
                 hyphens, cjk, maxStretch,
                 sino, hard, controls,
             )
-            solution = result
+            solution = when (result) {
+                is BoringResult.Ok -> result.value
+                is BoringResult.Err -> return result
+            }
             return result
         }
     }
@@ -122,15 +127,15 @@ class ParagraphDpReferenceExperiment {
         var prevD = 0f
         var total = 0.0
         for ((idx, line) in lines.withIndex()) {
-            if (line.clusterRange.isEmptyClusterRange()) continue
+            if (line.clusterRange.get_isEmpty()) continue
             val isLast = idx == lines.lastIndex
-            val limit = lineLimit(inputs.maxWidth, inputs.firstLineIndent, line.clusterRange.first)
+            val limit = ProgressiveBreakDecisions.lineLimit(inputs.maxWidth, inputs.firstLineIndent, line.clusterRange.first)
             val ragged = if (isLast) 0f else (limit - line.adjustedWidth).coerceAtLeast(0f)
             val inMeasure = line.inMeasureClusterRange
-            val gaps = lineGapCount(inMeasure, gapBoundaries)
+            val gaps = LineBreakerLines.lineGapCount(inMeasure, gapBoundaries)
             val residual = if (gaps == 0) ragged else 0f
-            val d = lineAdjustmentDensity(line, limit, isLast, gapBoundaries)
-            val orphan = if (!isLast && !inMeasure.isEmptyClusterRange() && inMeasure.first == inMeasure.last) 20f else 0f
+            val d = LineBreakerLines.lineAdjustmentDensity(line, limit, isLast, gapBoundaries)
+            val orphan = if (!isLast && !inMeasure.get_isEmpty() && inMeasure.first == inMeasure.last) 20f else 0f
             total += (residual * RAGGEDNESS_WEIGHT + orphan +
                 LineBreakerLines.amortizedAdjustmentCost(d, prevD, dRef) * RAGGEDNESS_WEIGHT).toDouble()
             prevD = d
@@ -140,10 +145,10 @@ class ParagraphDpReferenceExperiment {
 
     private fun densities(lines: List<LineCandidate>, inputs: RecordedInputs): List<Float> {
         val gapBoundaries = union(inputs.cjkInterCharBoundaries, inputs.sinoWesternBoundaries)
-        return lines.filter { !it.clusterRange.isEmptyClusterRange() }.mapIndexed { idx, line ->
+        return lines.filter { !it.clusterRange.get_isEmpty() }.mapIndexed { idx, line ->
             val isLast = idx == lines.lastIndex
-            val limit = lineLimit(inputs.maxWidth, inputs.firstLineIndent, line.clusterRange.first)
-            lineAdjustmentDensity(line, limit, isLast, gapBoundaries)
+            val limit = ProgressiveBreakDecisions.lineLimit(inputs.maxWidth, inputs.firstLineIndent, line.clusterRange.first)
+            LineBreakerLines.lineAdjustmentDensity(line, limit, isLast, gapBoundaries)
         }
     }
 
@@ -171,7 +176,7 @@ class ParagraphDpReferenceExperiment {
     }
 
     private fun candidateEnds(inputs: RecordedInputs, start: Int, segEndExcl: Int): List<Int> {
-        val limit = lineLimit(inputs.maxWidth, inputs.firstLineIndent, start)
+        val limit = ProgressiveBreakDecisions.lineLimit(inputs.maxWidth, inputs.firstLineIndent, start)
         val greedyEnd = LineBreakerLines.findGreedyEnd(
             inputs.adjustedClusters.toMutableList(), start, limit,
             endExclusive = segEndExcl,
@@ -213,22 +218,25 @@ class ParagraphDpReferenceExperiment {
                 isParagraphEnd -> LineEndReason.ParagraphEnd
                 else -> LineEndReason.AutoWrap
             }
-            return LineBreakerLines.rebuildLine(
+            return when (val res = LineBreakerLines.rebuildLine(
                 org.tiqian.core.IntRange(start, end - 1),
                 adjustedClusters,
                 naturalAdvances,
                 adjustedAdvances,
                 reason,
-            )
+            )) {
+                is BoringResult.Ok -> res.value
+                is BoringResult.Err -> throw IllegalStateException("rebuildLine failed: ${res.error}")
+            }
         }
 
         fun edgeCost(line: LineCandidate, isLastOfParagraph: Boolean, prevD: Float): Pair<Float, Float> {
-            val limit = lineLimit(inputs.maxWidth, inputs.firstLineIndent, line.clusterRange.first)
+            val limit = ProgressiveBreakDecisions.lineLimit(inputs.maxWidth, inputs.firstLineIndent, line.clusterRange.first)
             val ragged = if (isLastOfParagraph) 0f else (limit - line.adjustedWidth).coerceAtLeast(0f)
             val inMeasure = line.inMeasureClusterRange
-            val gaps = lineGapCount(inMeasure, gapBoundaries)
+            val gaps = LineBreakerLines.lineGapCount(inMeasure, gapBoundaries)
             val residual = if (gaps == 0) ragged else 0f
-            val d = lineAdjustmentDensity(line, limit, isLastOfParagraph, gapBoundaries)
+            val d = LineBreakerLines.lineAdjustmentDensity(line, limit, isLastOfParagraph, gapBoundaries)
             val orphan = if (!isLastOfParagraph && inMeasure.first == inMeasure.last) 20f else 0f
             val cost = residual * RAGGEDNESS_WEIGHT + orphan +
                 LineBreakerLines.amortizedAdjustmentCost(d, prevD, dRef) * RAGGEDNESS_WEIGHT
@@ -308,7 +316,7 @@ class ParagraphDpReferenceExperiment {
 
     private fun compareOne(id: String, recorder: RecordingLineBreaker, tally: Tally) {
         val inputs = recorder.recorded ?: return
-        val lookLines = recorder.solution?.lines?.filter { !it.clusterRange.isEmptyClusterRange() } ?: return
+        val lookLines = recorder.solution?.lines?.filter { !it.clusterRange.get_isEmpty() } ?: return
         if (lookLines.size < 3) return
         val dpLines = dpPartition(inputs) ?: return
 
@@ -380,7 +388,10 @@ class ParagraphDpReferenceExperiment {
         engine.layout(
             LayoutInput(
                 content = TiqianTextContent(text),
-                constraints = LayoutConstraints.create(maxWidth = maxWidth),
+                constraints = when (val cRes = LayoutConstraints.create(maxWidth = maxWidth)) {
+                    is BoringResult.Ok -> cRes.value
+                    is BoringResult.Err -> throw IllegalStateException("LayoutConstraints.create failed: ${cRes.error}")
+                },
                 paragraphStyle = org.tiqian.core.ParagraphStyle(
                     lineHeight = lineHeight,
                     firstLineIndent = firstLineIndentEm?.let { org.tiqian.core.Ic(it) },
@@ -460,10 +471,10 @@ class ParagraphDpReferenceExperiment {
         println("== production ParagraphDpLineBreaker vs LookaheadLineBreaker (committed output) ==")
         for (case in cases) {
             val look = layoutWithRecorder(case.text, case.width, case.useHyphenation, case.pinBasicNoHang, case.lineHeight, case.indentEm, case.decorations)
-            val dp = layoutWithRecorder(case.text, case.width, case.useHyphenation, case.pinBasicNoHang, case.lineHeight, case.indentEm, case.decorations, breaker = ParagraphDpLineBreaker.create())
+            val dp = layoutWithRecorder(case.text, case.width, case.useHyphenation, case.pinBasicNoHang, case.lineHeight, case.indentEm, case.decorations, breaker = when (val r = ParagraphDpLineBreaker.create()) { is BoringResult.Ok -> r.value; is BoringResult.Err -> throw AssertionError("ParagraphDpLineBreaker.create failed: ${r.error}") })
             val inputs = look.recorded ?: continue
-            val lookLines = look.solution?.lines?.filter { !it.clusterRange.isEmptyClusterRange() } ?: continue
-            val dpLines = dp.solution?.lines?.filter { !it.clusterRange.isEmptyClusterRange() } ?: continue
+            val lookLines = look.solution?.lines?.filter { !it.clusterRange.get_isEmpty() } ?: continue
+            val dpLines = dp.solution?.lines?.filter { !it.clusterRange.get_isEmpty() } ?: continue
 
             // Committed lines must partition the cluster list in order.
             var expected = 0
@@ -550,10 +561,13 @@ class ParagraphDpReferenceExperiment {
             // End-to-end engine.layout, fresh engine per breaker (shared caches warm inside).
             fun engineFor(breaker: LineBreaker) = ExplainableStubParagraphLayoutEngine(lineBreaker = breaker)
             val lookEngine = engineFor(LookaheadLineBreaker())
-            val dpEngine = engineFor(ParagraphDpLineBreaker.create())
+            val dpEngine = engineFor(when (val r = ParagraphDpLineBreaker.create()) { is BoringResult.Ok -> r.value; is BoringResult.Err -> throw AssertionError("ParagraphDpLineBreaker.create failed: ${r.error}") })
             val input = org.tiqian.core.LayoutInput(
                 content = TiqianTextContent(case.text),
-                constraints = LayoutConstraints.create(maxWidth = case.width),
+                constraints = when (val cRes = LayoutConstraints.create(maxWidth = case.width)) {
+                    is BoringResult.Ok -> cRes.value
+                    is BoringResult.Err -> throw IllegalStateException("LayoutConstraints.create failed: ${cRes.error}")
+                },
                 paragraphStyle = org.tiqian.core.ParagraphStyle(firstLineIndent = org.tiqian.core.Ic(2f)),
             )
             repeat(30) { lookEngine.layout(input); dpEngine.layout(input) } // warmup/JIT
@@ -565,7 +579,7 @@ class ParagraphDpReferenceExperiment {
             ExplainableStubParagraphLayoutEngine(lineBreaker = recorder).layout(input)
             val inputs = recorder.recorded!!
             val lookBreaker = LookaheadLineBreaker()
-            val dpBreaker = ParagraphDpLineBreaker.create()
+            val dpBreaker = when (val r = ParagraphDpLineBreaker.create()) { is BoringResult.Ok -> r.value; is BoringResult.Err -> throw AssertionError("ParagraphDpLineBreaker.create failed: ${r.error}") }
             fun runBreaker(b: LineBreaker) {
                 b.breakLines(
                     inputs.naturalClusters.toMutableList(), inputs.adjustedClusters.toMutableList(), inputs.maxWidth,

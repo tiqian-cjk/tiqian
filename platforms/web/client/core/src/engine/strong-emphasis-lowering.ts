@@ -4,7 +4,7 @@ import { textStylesEqual } from "./lowered-paragraph.js";
 import type { FontRole } from "@tiqian/engine/org/tiqian/font/FontRole";
 
 function isCjkRole(role: FontRole): boolean {
-  return role.kind === "CjkText" || role.kind === "CjkPunctuation";
+  return role.tag === "CjkText" || role.tag === "CjkPunctuation";
 }
 
 export type ClassifyRolesFn = (

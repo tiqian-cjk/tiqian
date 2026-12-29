@@ -14,12 +14,12 @@ import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.TextUnit
-import org.tiqian.core.Ic
+import org.tiqian.core.Ic_Impl_
 import org.tiqian.core.LastLineAlignment
 import org.tiqian.core.ParagraphStyle
 
 /** Default paragraph geometry used by the Compose Text replacement facade. */
-val DefaultCjkTextParagraphStyle = ParagraphStyle(firstLineIndent = Ic.Zero)
+val DefaultCjkTextParagraphStyle = ParagraphStyle(firstLineIndent = Ic_Impl_.Zero)
 
 internal data class LoweredComposeText(
     val text: AnnotatedString,

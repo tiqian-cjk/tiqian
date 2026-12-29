@@ -1,12 +1,12 @@
 package org.tiqian.android.view
 
+import org.tiqian.core.LayoutResultReplayIndexFns
 import android.graphics.Rect
 import android.graphics.drawable.Drawable
 import android.graphics.drawable.GradientDrawable
 import android.view.View
 import android.view.ViewTreeObserver
 import org.tiqian.core.TextRange
-import org.tiqian.core.cursorRect
 import kotlin.math.max
 
 /**
@@ -53,8 +53,8 @@ internal class CjkStandaloneSelectionHandles(
             dismiss()
             return
         }
-        val startCursor = snapshot.replayIndex.cursorRect(snapshot.result, currentSelection.start)
-        val endCursor = snapshot.replayIndex.cursorRect(snapshot.result, currentSelection.end)
+        val startCursor = LayoutResultReplayIndexFns.cursorRect(snapshot.replayIndex, snapshot.result, currentSelection.start)
+        val endCursor = LayoutResultReplayIndexFns.cursorRect(snapshot.replayIndex, snapshot.result, currentSelection.end)
         position(
             popup = startPopup(),
             viewX = host.toVisibleX(startCursor.left),

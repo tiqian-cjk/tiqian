@@ -7,6 +7,7 @@ package org.tiqian.protocol;
  * caller mirrors its parsed crate::json::Json. Absent members and explicit
  * nulls both read as WNull, the same coalescing the wire readers apply.
  */
+@:mainOnly
 enum WireValue {
     WNull;
     WBool(value:Bool);

@@ -1,5 +1,8 @@
 package org.tiqian.android.view
 
+import org.tiqian.boring.runtime.BoringResult
+import org.tiqian.core.RichTextLayoutProjection
+import org.tiqian.core.RichTextProjectionFns
 import android.graphics.Color
 import org.tiqian.core.ColorSpan
 import org.tiqian.core.DecorationSpan
@@ -12,10 +15,6 @@ import org.tiqian.core.RichTextSpan
 import org.tiqian.core.RubySpan
 import org.tiqian.core.TextStyle
 import org.tiqian.core.TiqianTextContent
-import org.tiqian.core.layoutAutoSpaceSuppressedRanges
-import org.tiqian.core.layoutInlineBoxes
-import org.tiqian.core.layoutLineBreakSpans
-import org.tiqian.core.sourceBoundariesForPresentation
 
 /**
  * Immutable, source-faithful paragraph model consumed by [CjkTextView].
@@ -42,7 +41,7 @@ data class CjkTextContent(
         maxHeight: Float = Float.POSITIVE_INFINITY,
         maxLines: Int = Int.MAX_VALUE,
     ): LayoutInput {
-        val derivedBoundaries = sourceBoundariesForPresentation(
+        val derivedBoundaries = RichTextLayoutProjection.sourceBoundariesForPresentation(
             textLength = content.text.length,
             decorations = decorations,
             colorSpans = colorSpans,
@@ -53,24 +52,27 @@ data class CjkTextContent(
         return LayoutInput(
             content = content.copy(
                 sourceBoundaries = content.sourceBoundaries + derivedBoundaries,
-                lineBreakSpans = (content.lineBreakSpans + richTextSpans.layoutLineBreakSpans(content.text))
+                lineBreakSpans = (content.lineBreakSpans + RichTextProjectionFns.layoutLineBreakSpans(richTextSpans, content.text))
                     .distinctBy { it.range to it.policy }
                     .sortedWith(compareBy({ it.range.start }, { it.range.end })),
                 autoSpaceSuppressedRanges =
-                    (content.autoSpaceSuppressedRanges + richTextSpans.layoutAutoSpaceSuppressedRanges())
+                    (content.autoSpaceSuppressedRanges + RichTextProjectionFns.layoutAutoSpaceSuppressedRanges(richTextSpans))
                         .distinct()
                         .sortedWith(compareBy({ it.start }, { it.end })),
             ),
             textStyle = textStyle,
             paragraphStyle = paragraphStyle,
-            constraints = LayoutConstraints.create(
+            constraints = when (val cRes = LayoutConstraints.create(
                 maxWidth = maxWidth,
                 maxHeight = maxHeight,
                 maxLines = maxLines,
-            ),
+            )) {
+                is BoringResult.Ok -> cRes.value
+                is BoringResult.Err -> throw IllegalStateException("LayoutConstraints.create failed: ${cRes.error}")
+            },
             decorations = decorations,
             rubySpans = rubySpans,
-            inlineBoxes = (inlineBoxes + richTextSpans.layoutInlineBoxes()).distinct(),
+            inlineBoxes = (inlineBoxes + RichTextProjectionFns.layoutInlineBoxes(richTextSpans)).distinct(),
             inlineObjects = inlineObjects,
         )
     }

@@ -121,7 +121,9 @@ export function injectHtmlAttributes(html: string, insertions: readonly {
 }[]): string {
     const rows = Array.from(insertions ?? []).map(({ offset, attribute }) => ({ offset, attribute }));
     try {
-        return HtmlScan.injectHtmlAttributes(html, rows);
+        const result = HtmlScan.injectHtmlAttributes(html, rows);
+        if (!result.ok) throw new Error(result.error.tag);
+        return result.value;
     }
     catch (error) {
         if (error instanceof HtmlParseException) {
@@ -159,7 +161,9 @@ function escapeAttribute(value: string): string {
 
 function parseSelectorList(selector: string): CompoundSelector[] {
     try {
-        return CompoundSelector.parseCompoundSelectorList(selector);
+        const result = CompoundSelector.parseCompoundSelectorList(selector);
+        if (!result.ok) throw new Error(result.error.tag);
+        return result.value;
     }
     catch (error) {
         if (error instanceof HtmlParseException)

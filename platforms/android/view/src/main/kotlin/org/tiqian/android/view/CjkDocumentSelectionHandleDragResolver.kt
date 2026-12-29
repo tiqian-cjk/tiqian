@@ -1,10 +1,8 @@
 package org.tiqian.android.view
 
+import org.tiqian.core.LayoutQueries
+import org.tiqian.core.LayoutResultReplayIndexFns
 import org.tiqian.core.SourceBoundaryBias
-import org.tiqian.core.coerceSelectionOffset
-import org.tiqian.core.cursorRect
-import org.tiqian.core.getLineForOffset
-import org.tiqian.core.selectionOffsetForPosition
 
 /**
  * Resolves a document handle against attached paragraph geometry.
@@ -38,19 +36,17 @@ internal class CjkDocumentSelectionHandleDragResolver(
         val fixedView = anchorView(fixedEndpoint) ?: return candidate
         val snapshot = fixedView.layoutSnapshot ?: return candidate
         if (snapshot.result.lines.isEmpty()) return candidate
-        val lineIndex = snapshot.result.getLineForOffset(fixedEndpoint.offset)
+        val lineIndex = LayoutQueries.getLineForOffset(snapshot.result, fixedEndpoint.offset)
             .coerceIn(0, snapshot.result.lines.lastIndex)
         endpointResolver.forceLine(fixedEndpoint.key, ordering.orderOf(fixedEndpoint.key), lineIndex)
         val line = snapshot.result.lines[lineIndex]
         val local = rawToView(fixedView, rawX, rawY)
         val contentX = fixedView.toContentX(local.first)
         val queryY = (line.top + line.bottom) / 2f
-        val rawOffset = snapshot.replayIndex.selectionOffsetForPosition(
-            snapshot.result,
+        val rawOffset = LayoutResultReplayIndexFns.selectionOffsetForPosition(snapshot.replayIndex, snapshot.result,
             contentX,
-            queryY,
-        )
-        val offset = snapshot.result.coerceSelectionOffset(rawOffset, SourceBoundaryBias.Nearest)
+            queryY,)
+        val offset = LayoutQueries.coerceSelectionOffset(snapshot.result, rawOffset, SourceBoundaryBias.Nearest)
         return HandleHit(
             fixedView,
             fixedEndpoint.key,
@@ -64,10 +60,8 @@ internal class CjkDocumentSelectionHandleDragResolver(
 
     fun previousBoundary(anchor: CjkDocumentSelectionAnchor): CjkDocumentSelectionAnchor? {
         anchorView(anchor)?.layoutSnapshot?.result?.let { result ->
-            val previous = result.coerceSelectionOffset(
-                (anchor.offset - 1).coerceAtLeast(0),
-                SourceBoundaryBias.Backward,
-            )
+            val previous = LayoutQueries.coerceSelectionOffset(result, (anchor.offset - 1).coerceAtLeast(0),
+                SourceBoundaryBias.Backward,)
             if (previous < anchor.offset) return CjkDocumentSelectionAnchor(anchor.key, previous)
         }
         val index = ordering.orderOf(anchor.key)
@@ -75,26 +69,20 @@ internal class CjkDocumentSelectionHandleDragResolver(
             .asReversed()
             .firstOrNull { it.text.isNotEmpty() }
             ?: return null
-        val offset = previous.coerceSelectionOffset(
-            (previous.text.length - 1).coerceAtLeast(0),
-            SourceBoundaryBias.Backward,
-        )
+        val offset = previous.coerceSelectionOffset((previous.text.length - 1).coerceAtLeast(0), SourceBoundaryBias.Backward)
         return CjkDocumentSelectionAnchor(previous.key, offset)
     }
 
     fun nextBoundary(anchor: CjkDocumentSelectionAnchor): CjkDocumentSelectionAnchor? {
         anchorView(anchor)?.layoutSnapshot?.result?.let { result ->
-            val next = result.coerceSelectionOffset(anchor.offset + 1, SourceBoundaryBias.Forward)
+            val next = LayoutQueries.coerceSelectionOffset(result, anchor.offset + 1, SourceBoundaryBias.Forward)
             if (next > anchor.offset) return CjkDocumentSelectionAnchor(anchor.key, next)
         }
         val index = ordering.orderOf(anchor.key)
         val next = ordering.logicalFragments().drop(index + 1)
             .firstOrNull { it.text.isNotEmpty() }
             ?: return null
-        val offset = next.coerceSelectionOffset(
-            1.coerceAtMost(next.text.length),
-            SourceBoundaryBias.Forward,
-        )
+        val offset = next.coerceSelectionOffset(1.coerceAtMost(next.text.length), SourceBoundaryBias.Forward)
         return CjkDocumentSelectionAnchor(next.key, offset)
     }
 }

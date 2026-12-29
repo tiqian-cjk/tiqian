@@ -22,7 +22,9 @@ import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
+import org.tiqian.boring.runtime.BoringResult
 import org.tiqian.core.Ic
+import org.tiqian.core.Ic_Impl_
 import org.tiqian.core.LayoutConstraints
 import org.tiqian.core.LayoutResult
 import org.tiqian.core.LineLengthGrid
@@ -297,9 +299,9 @@ fun CjkText(
                     // 最小整字数(每项同列、对齐)。标记宽实测——是几字由字体说了算，不靠数位数。
                     // Marker + body are FLUSH (the gutter is the only indent); the
                     // paragraph 段首缩进 must not stack on top of the列.
-                    val listStyle = paragraphStyle.copy(firstLineIndent = Ic.Zero, blockIndent = Ic.Zero)
+                    val listStyle = paragraphStyle.copy(firstLineIndent = Ic_Impl_.Zero, blockIndent = Ic_Impl_.Zero)
                     val gutterIc = block.indent ?: autoListGutterEm(block, coreStyle, listStyle, measurer)
-                    val gutterDp = with(density) { gutterIc.toPx(coreStyle.fontSize).toDp() }
+                    val gutterDp = with(density) { Ic_Impl_.toPx(gutterIc.value, coreStyle.fontSize).toDp() }
                     val markerStyle = listStyle.copy(lineLengthGrid = LineLengthGrid(enabled = false))
                     block.items.forEachIndexed { i, item ->
                         // alignByBaseline: when a body's first line carries 拼音 ruby it
@@ -411,13 +413,16 @@ internal fun autoListGutterEm(
     // flush), so the width is the glyphs alone — regardless of the caller's style.
     val noGrid = paragraphStyle.copy(
         lineLengthGrid = LineLengthGrid(enabled = false),
-        firstLineIndent = Ic.Zero,
-        blockIndent = Ic.Zero,
+        firstLineIndent = Ic_Impl_.Zero,
+        blockIndent = Ic_Impl_.Zero,
     )
     val widest = block.items.indices.maxOfOrNull { i ->
         measurer.measure(
             text = block.marker.format(block.start + i),
-            constraints = LayoutConstraints.create(maxWidth = 100_000f),
+            constraints = when (val res = LayoutConstraints.create(maxWidth = 100_000f)) {
+                is BoringResult.Ok -> res.value
+                is BoringResult.Err -> throw IllegalStateException("LayoutConstraints.create failed: ${res.error}")
+            },
             textStyle = textStyle,
             paragraphStyle = noGrid,
         ).size.width
@@ -481,13 +486,13 @@ sealed interface ParagraphIndent {
     data class Hanging(val indent: Ic = Ic(2f)) : ParagraphIndent
 
     /** 段落缩排：整段缩 [indent]（引用/诗词），首行再额外缩 [firstLine]。 */
-    data class Block(val indent: Ic = Ic(2f), val firstLine: Ic = Ic.Zero) : ParagraphIndent
+    data class Block(val indent: Ic = Ic(2f), val firstLine: Ic = Ic_Impl_.Zero) : ParagraphIndent
 
     /** → `(blockIndent, firstLineIndent)`; null firstLine = adaptive default. */
     fun resolve(base: Ic?): Pair<Ic, Ic?> = when (this) {
-        FirstLine -> Ic.Zero to base
-        Flush -> Ic.Zero to Ic.Zero
-        is Hanging -> indent to -indent
+        FirstLine -> Ic_Impl_.Zero to base
+        Flush -> Ic_Impl_.Zero to Ic_Impl_.Zero
+        is Hanging -> indent to Ic_Impl_.unaryMinus(indent)
         is Block -> indent to firstLine
     }
 }

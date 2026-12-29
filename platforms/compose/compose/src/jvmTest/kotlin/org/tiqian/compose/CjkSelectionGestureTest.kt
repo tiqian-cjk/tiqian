@@ -2,6 +2,8 @@
 
 package org.tiqian.compose
 
+import org.tiqian.boring.runtime.BoringResult
+import org.tiqian.core.LayoutQueries
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.height
@@ -30,7 +32,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.use
 import org.tiqian.core.LayoutResult
-import org.tiqian.core.getBoundingBoxes
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -134,7 +135,7 @@ class CjkSelectionGestureTest {
             }
         }.use { scene ->
             scene.render()
-            val wordBoxes = (layout ?: error("layout missing")).getBoundingBoxes(2, 10)
+            val wordBoxes = (when (val bRes = LayoutQueries.getBoundingBoxesInt(layout ?: error("layout missing"), 2, 10)) { is BoringResult.Ok -> bRes.value; is BoringResult.Err -> throw AssertionError("getBoundingBoxesInt failed: ${bRes.error}") })
             val wordBox = org.tiqian.core.Rect(
                 wordBoxes.minOf { it.left }, wordBoxes.minOf { it.top },
                 wordBoxes.maxOf { it.right }, wordBoxes.maxOf { it.bottom },
@@ -273,7 +274,7 @@ class CjkSelectionGestureTest {
             }
         }.use { scene ->
             scene.render()
-            val linkBoxes = (layout ?: error("layout missing")).getBoundingBoxes(1, 3)
+            val linkBoxes = (when (val bRes = LayoutQueries.getBoundingBoxesInt(layout ?: error("layout missing"), 1, 3)) { is BoringResult.Ok -> bRes.value; is BoringResult.Err -> throw AssertionError("getBoundingBoxesInt failed: ${bRes.error}") })
             val centerY = (linkBoxes.first().top + linkBoxes.first().bottom) / 2f
             val inside = Offset((linkBoxes.first().left + linkBoxes.last().right) / 2f, centerY)
             tap(scene, inside, pressTime = 4_000L, releaseTime = 4_050L)
@@ -317,7 +318,7 @@ class CjkSelectionGestureTest {
             }
         }.use { scene ->
             scene.render()
-            val box = (layout ?: error("layout missing")).getBoundingBoxes(1, 2).single()
+            val box = (when (val bRes = LayoutQueries.getBoundingBoxesInt(layout ?: error("layout missing"), 1, 2)) { is BoringResult.Ok -> bRes.value; is BoringResult.Err -> throw AssertionError("getBoundingBoxesInt failed: ${bRes.error}") }).single()
             val point = Offset((box.left + box.right) / 2f, (box.top + box.bottom) / 2f)
             val selectionState = state ?: error("selection state missing")
             scene.sendPointerEvent(PointerEventType.Press, point, timeMillis = 6_000L, type = PointerType.Touch)
@@ -399,7 +400,7 @@ class CjkSelectionGestureTest {
         }.use { scene ->
             val frameBase = System.nanoTime()
             scene.render(frameBase)
-            val firstBox = (layout ?: error("layout missing")).getBoundingBoxes(1, 2).single()
+            val firstBox = (when (val bRes = LayoutQueries.getBoundingBoxesInt(layout ?: error("layout missing"), 1, 2)) { is BoringResult.Ok -> bRes.value; is BoringResult.Err -> throw AssertionError("getBoundingBoxesInt failed: ${bRes.error}") }).single()
             val start = Offset((firstBox.left + firstBox.right) / 2f, (firstBox.top + firstBox.bottom) / 2f)
             val edge = Offset(start.x, 158f)
             scene.sendPointerEvent(

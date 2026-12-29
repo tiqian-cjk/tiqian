@@ -19,13 +19,12 @@ use tiqian_shared::org::tiqian::shared::prepared_dom::prepared_plan_cell::Prepar
 use tiqian_shared::org::tiqian::shared::prepared_dom::prepared_plan_line::PreparedPlanLine;
 use tiqian_shared::org::tiqian::shared::prepared_dom::prepared_spacing_carrier_advance::PreparedSpacingCarrierAdvance;
 use tiqian_shared::org::tiqian::shared::prepared_dom::style_delta::StyleDelta;
-use tiqian_shared::runtime::u_string::UString;
 
-fn shared(value: &str) -> UString {
-    UString::from(value)
+fn shared(value: &str) -> String {
+    value.to_string()
 }
 
-fn shared_vec(values: &[String]) -> Vec<UString> {
+fn shared_vec(values: &[String]) -> Vec<String> {
     values.iter().map(|value| shared(value)).collect()
 }
 

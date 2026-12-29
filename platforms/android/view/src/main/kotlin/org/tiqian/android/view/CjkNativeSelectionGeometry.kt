@@ -1,11 +1,11 @@
 package org.tiqian.android.view
 
+import org.tiqian.core.LayoutQueries
+import org.tiqian.core.LayoutResultReplayIndexFns
 import org.tiqian.core.LayoutResult
 import org.tiqian.core.LayoutResultReplayIndex
 import org.tiqian.core.LineBox
 import org.tiqian.core.Rect
-import org.tiqian.core.getLineForOffset
-import org.tiqian.core.selectionBoxes
 
 /**
  * Expands engine-owned character boxes with Android's native multi-line selection fill.
@@ -22,14 +22,14 @@ internal fun nativeSelectionBoxes(
 ): List<Rect> {
     if (projection.isEmpty || result.lines.isEmpty() || viewportWidth <= 0f) return emptyList()
     val range = projection.range
-    val characterBoxes = range?.let { replayIndex.selectionBoxes(result, it) }.orEmpty()
+    val characterBoxes = range?.let { LayoutResultReplayIndexFns.selectionBoxes(replayIndex, result, it) }.orEmpty()
     val firstLine = when {
-        range != null -> result.getLineForOffset(range.start)
+        range != null -> LayoutQueries.getLineForOffset(result, range.start)
         projection.selectedSeparatorBefore.isNotEmpty() -> 0
         else -> result.lines.lastIndex
     }.coerceIn(0, result.lines.lastIndex)
     val lastLine = when {
-        range != null -> result.getLineForOffset(range.end)
+        range != null -> LayoutQueries.getLineForOffset(result, range.end)
         projection.selectedSeparatorAfter.isNotEmpty() -> result.lines.lastIndex
         else -> 0
     }.coerceIn(firstLine, result.lines.lastIndex)

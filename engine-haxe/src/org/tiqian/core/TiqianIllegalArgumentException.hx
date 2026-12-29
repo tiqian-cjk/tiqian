@@ -1,5 +1,6 @@
 package org.tiqian.core;
 
+@:mainOnly
 class TiqianIllegalArgumentException extends haxe.Exception {
     public final error:TextRangeError;
 

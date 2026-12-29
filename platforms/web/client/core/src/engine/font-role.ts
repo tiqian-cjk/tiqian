@@ -4,25 +4,21 @@
 
 import { FontRoleClassification } from "@tiqian/engine/org/tiqian/font/FontRoleClassification";
 import { TextRange } from "@tiqian/engine/org/tiqian/core/TextRange";
-import { TiqianIllegalArgumentException } from "@tiqian/engine/org/tiqian/core/TiqianIllegalArgumentException";
 import type { FontRole } from "@tiqian/engine/org/tiqian/font/FontRole";
 
 // The engine raises TiqianIllegalArgumentException with a TextRangeError; the
 // lowering path catches these two kinds by name, so the name is kept.
 function range(start: number, end: number): TextRange {
-  try {
-    return new TextRange(start, end);
-  } catch (error) {
-    if (error instanceof TiqianIllegalArgumentException) {
-      const kind = error.error.kind;
-      if (kind === "NegativeStart" || kind === "StartGreaterThanEnd") {
-        const normalized = new Error(error.message);
-        normalized.name = kind;
-        throw normalized;
-      }
-    }
-    throw error;
+  const result = TextRange.create(start, end);
+  if (result.ok) return result.value;
+  const message = result.error.tag === "InvalidArgument" ? result.error.message : result.error.tag;
+  const normalized = new Error(message);
+  if (message.includes("negative")) {
+    normalized.name = "NegativeStart";
+  } else if (message.includes("greater than end")) {
+    normalized.name = "StartGreaterThanEnd";
   }
+  throw normalized;
 }
 
 export function classifyRole(text: string, start: number, end: number, locale: string): FontRole {

@@ -331,7 +331,7 @@ pub fn compact_snapshot_manifest_with_tables(
     // family (Stage1-P4): the literal 2.0 was the vendored copy's drift.
     output.push((
         "schema".to_string(),
-        Json::Num(f64::from(RevisionFamily::REVISION_SNAPSHOT_TABLES_SCHEMA)),
+        Json::Num(f64::from(RevisionFamily::SNAPSHOT_TABLES_SCHEMA)),
     ));
     output.push((
         "tables".to_string(),

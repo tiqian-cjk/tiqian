@@ -10,16 +10,19 @@ import haxe.io.Bytes;
 
 
 /** The structured plan-plus-diagnostics envelope (production form). */
+@:mainOnly
 typedef PlanWithDiagnostics = {
     var plan:Plan;
     var diagnostics:PlanDiagnostics;
 }
 
+@:mainOnly
 typedef PlanDiagnostics = {
     var capabilityIssues:Array<PlanCapabilityIssue>;
     var advanceSuspects:Array<PlanAdvanceSuspect>;
 }
 
+@:mainOnly
 typedef PlanCapabilityIssue = {
     var name:String;
     var reason:String;
@@ -27,6 +30,7 @@ typedef PlanCapabilityIssue = {
     var rangeEnd:Int;
 }
 
+@:mainOnly
 typedef PlanAdvanceSuspect = {
     var displayText:String;
     var advance:String;
@@ -36,6 +40,7 @@ typedef PlanAdvanceSuspect = {
 }
 
 /** Prepared paragraph JSON serialization functions. */
+@:mainOnly
 class PreparedParagraphFns {
     public static function toPreparedParagraphJson(result:LayoutResult, renderEvidence:Bool = false):String {
         final plan = PlanLowering.toPlan(result, renderEvidence);

@@ -1,5 +1,7 @@
 package org.tiqian.compose
 
+import org.tiqian.boring.runtime.BoringResult
+import org.tiqian.core.LayoutQueries
 import org.tiqian.clreq.ClreqProfile
 import org.tiqian.core.LayoutConstraints
 import org.tiqian.core.LayoutInput
@@ -7,7 +9,6 @@ import org.tiqian.core.LayoutResult
 import org.tiqian.core.ParagraphStyle
 import org.tiqian.core.TextStyle
 import org.tiqian.core.TiqianTextContent
-import org.tiqian.core.positionedClusters
 import org.tiqian.layout.ExplainableStubParagraphLayoutEngine
 import org.tiqian.layout.LookaheadLineBreaker
 import org.tiqian.shaping.skia.SkiaFontMetricsResolver
@@ -34,14 +35,14 @@ class SlashLedRunGeometryTest {
     private val text = "支持生物本质主义/恐跨/TERFism，然后继续写中文把这一行凑满整整一整行的样子。"
     private val fontSize = 40f
 
-    private fun layout(width: Float): LayoutResult = engine.layout(
+    private fun layout(width: Float): LayoutResult = when (val lRes = engine.layout(
         LayoutInput(
             content = TiqianTextContent(text),
             textStyle = TextStyle(fontSize = fontSize, locale = "zh-Hans"),
             paragraphStyle = ParagraphStyle(firstLineIndent = org.tiqian.core.Ic(0f)),
-            constraints = LayoutConstraints.create(maxWidth = width),
+            constraints = (when (val cRes = LayoutConstraints.create(maxWidth = width)) { is BoringResult.Ok -> cRes.value; is BoringResult.Err -> throw AssertionError("LayoutConstraints.create failed: ${cRes.error}") }),
         ),
-    )
+    )) { is BoringResult.Ok -> lRes.value; is BoringResult.Err -> throw AssertionError("layout failed: ${lRes.error}") }
 
     @Test
     fun slashLedRunKeepsNaturalGlyphAdvances() {
@@ -62,7 +63,7 @@ class SlashLedRunGeometryTest {
             val r = layout(w)
             val glyphs = r.glyphRuns.flatMap { it.glyphs }
             for (line in r.lines) {
-                val pos = r.positionedClusters(line)
+                val pos = when (val pRes = LayoutQueries.positionedClustersForLine(r, line)) { is BoringResult.Ok -> pRes.value; is BoringResult.Err -> throw AssertionError("positionedClustersForLine failed: ${pRes.error}") }
                 pos.zipWithNext().forEach { (cur, next) ->
                     val c = r.clusters[cur.clusterIndex]
                     if (!c.text.any { it.isLetter() || it == '/' }) return@forEach

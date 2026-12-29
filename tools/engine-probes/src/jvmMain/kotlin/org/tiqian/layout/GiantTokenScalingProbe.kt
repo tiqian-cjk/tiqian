@@ -1,5 +1,6 @@
 package org.tiqian.layout
 
+import org.tiqian.boring.runtime.BoringResult
 import org.tiqian.core.LayoutConstraints
 import org.tiqian.core.LayoutInput
 import org.tiqian.core.ParagraphStyle
@@ -29,7 +30,10 @@ class GiantTokenScalingProbe {
         }.substring(0, length)
         return LayoutInput(
             content = TiqianTextContent(token),
-            constraints = LayoutConstraints.create(maxWidth = 1248f),
+            constraints = when (val cRes = LayoutConstraints.create(maxWidth = 1248f)) {
+                is BoringResult.Ok -> cRes.value
+                is BoringResult.Err -> throw IllegalStateException("LayoutConstraints.create failed: ${cRes.error}")
+            },
             paragraphStyle = ParagraphStyle(),
         )
     }

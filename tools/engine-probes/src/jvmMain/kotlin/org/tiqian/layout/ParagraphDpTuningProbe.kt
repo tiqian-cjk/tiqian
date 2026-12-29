@@ -1,8 +1,9 @@
 package org.tiqian.layout
 
+import org.tiqian.core.TiqianError
+import org.tiqian.boring.runtime.BoringResult
 import org.tiqian.boring.runtime.SortedMapTable
 import org.tiqian.boring.runtime.SortedSetTable
-import org.tiqian.core.isEmptyClusterRange
 import org.tiqian.core.Cluster
 import org.tiqian.core.Ic
 import org.tiqian.core.LayoutConstraints
@@ -41,6 +42,7 @@ class ParagraphDpTuningProbe {
     )
 
     private class Recorder(private val inner: LineBreaker) : LineBreaker {
+        override val strategyName: String get() = inner.strategyName
         override fun get_strategyName(): String = inner.strategyName
         var recorded: Recorded? = null
         var solution: LineSolution? = null
@@ -69,7 +71,7 @@ class ParagraphDpTuningProbe {
             lineGapBoundaries: SortedSetTable<Int>?,
             naturalClusterAdvances: List<Float>?,
             adjustedClusterAdvances: List<Float>?,
-        ): LineSolution {
+        ): BoringResult<LineSolution, TiqianError> {
             val ranges = unbreakableRanges ?: UnbreakableRanges.Empty
             val maxStretch = maxCjkStretchPerGap ?: Float.POSITIVE_INFINITY
             val cjk = cjkInterCharBoundaries ?: LineBreakerLines.emptyIntSet()
@@ -88,7 +90,10 @@ class ParagraphDpTuningProbe {
                 cjk, sino,
                 maxStretch, sinoWesternStretchCap,
             )
-            solution = result
+            solution = when (result) {
+                is BoringResult.Ok -> result.value
+                is BoringResult.Err -> return result
+            }
             return result
         }
     }
@@ -109,13 +114,13 @@ class ParagraphDpTuningProbe {
 
     private fun profile(lines: List<LineCandidate>, r: Recorded): List<LineProfile> {
         val out = mutableListOf<LineProfile>()
-        val body = lines.filter { !it.clusterRange.isEmptyClusterRange() }
+        val body = lines.filter { !it.clusterRange.get_isEmpty() }
         for ((idx, line) in body.withIndex()) {
             val isLast = idx == body.lastIndex || line.endReason != LineEndReason.AutoWrap
-            val limit = lineLimit(r.maxWidth, r.firstLineIndent, line.clusterRange.first)
+            val limit = ProgressiveBreakDecisions.lineLimit(r.maxWidth, r.firstLineIndent, line.clusterRange.first)
             val inMeasure = line.inMeasureClusterRange
-            val sinoGaps = lineGapCount(inMeasure, r.sinoWesternBoundaries)
-            val cjkGaps = lineGapCount(inMeasure, r.cjkInterCharBoundaries)
+            val sinoGaps = LineBreakerLines.lineGapCount(inMeasure, r.sinoWesternBoundaries)
+            val cjkGaps = LineBreakerLines.lineGapCount(inMeasure, r.cjkInterCharBoundaries)
             val pushIn = line.repair as? RepairOption.PushIn
             val hang = line.hangingClusterIndices.size > 0
             // `adjustedWidth` is already post-shrink (tryPushIn contract), so the
@@ -211,7 +216,10 @@ class ParagraphDpTuningProbe {
         engine.layout(
             LayoutInput(
                 content = TiqianTextContent(text),
-                constraints = LayoutConstraints.create(maxWidth = maxWidth),
+                constraints = when (val cRes = LayoutConstraints.create(maxWidth = maxWidth)) {
+                    is BoringResult.Ok -> cRes.value
+                    is BoringResult.Err -> throw IllegalStateException("LayoutConstraints.create failed: ${cRes.error}")
+                },
                 paragraphStyle = ParagraphStyle(
                     lineHeight = lineHeight,
                     firstLineIndent = indentEm?.let { Ic(it) },
@@ -243,7 +251,7 @@ class ParagraphDpTuningProbe {
         var fewerLines = 0
         for (case in cases) {
             val look = run(case.text, case.width, LookaheadLineBreaker(), case.indent, case.hyphen, case.pin, case.lh, case.deco)
-            val dp = run(case.text, case.width, ParagraphDpLineBreaker.create(), case.indent, case.hyphen, case.pin, case.lh, case.deco)
+            val dp = run(case.text, case.width, when (val res = ParagraphDpLineBreaker.create()) { is BoringResult.Ok -> res.value; is BoringResult.Err -> throw AssertionError("create failed: ${res.error}") }, case.indent, case.hyphen, case.pin, case.lh, case.deco)
             val r = look.recorded ?: continue
             val lookLines = look.solution?.lines ?: continue
             val dpLines = dp.solution?.lines ?: continue
@@ -286,13 +294,17 @@ class ParagraphDpTuningProbe {
             WIDTHS.map { w -> Case("prose-" + (i + 1) + "-w" + w.toInt(), text, w, false, false, null, 2f, emptyList()) }
         }
 
+        fun dp(v: Float): LineBreaker = when (val res = ParagraphDpLineBreaker.create(compressionVisibility = v)) {
+            is BoringResult.Ok -> res.value
+            is BoringResult.Err -> throw AssertionError("create failed: ${res.error}")
+        }
         val variants: List<Pair<String, LineBreaker>> = listOf(
             "lookahead" to LookaheadLineBreaker(),
-            "dp v=1.0 " to ParagraphDpLineBreaker.create(compressionVisibility = 1f),
-            "dp v=0.5 " to ParagraphDpLineBreaker.create(compressionVisibility = 0.5f),
-            "dp v=0.35" to ParagraphDpLineBreaker.create(compressionVisibility = 0.35f),
-            "dp v=0.2 " to ParagraphDpLineBreaker.create(compressionVisibility = 0.2f),
-            "dp v=0.05" to ParagraphDpLineBreaker.create(compressionVisibility = 0.05f),
+            "dp v=1.0 " to dp(1f),
+            "dp v=0.5 " to dp(0.5f),
+            "dp v=0.35" to dp(0.35f),
+            "dp v=0.2 " to dp(0.2f),
+            "dp v=0.05" to dp(0.05f),
         )
 
         println()

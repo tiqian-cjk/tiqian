@@ -1,5 +1,6 @@
 package org.tiqian.font;
 
+@:mainOnly
 @:dataClass class FontMetricsRequest {
     public final fontKey:String;
     public final fontSize:Float;
@@ -23,10 +24,12 @@ package org.tiqian.font;
     }
 }
 
+@:mainOnly
 interface FontMetricsResolver {
     function resolve(request:FontMetricsRequest):RawFontMetrics;
 }
 
+@:mainOnly
 class StubFontMetricsResolver implements FontMetricsResolver {
     public function new() {}
 
@@ -44,6 +47,7 @@ class StubFontMetricsResolver implements FontMetricsResolver {
     }
 }
 
+@:mainOnly
 @:dataClass class FontMetricsNormalizationInput {
     public final request:FontMetricsRequest;
     public final rawMetrics:RawFontMetrics;
@@ -54,10 +58,12 @@ class StubFontMetricsResolver implements FontMetricsResolver {
     }
 }
 
+@:mainOnly
 interface FontMetricsNormalizer {
     function normalize(input:FontMetricsNormalizationInput):LayoutFontMetrics;
 }
 
+@:mainOnly
 class ScriptAwareFontMetricsNormalizer implements FontMetricsNormalizer {
     public function new() {}
 

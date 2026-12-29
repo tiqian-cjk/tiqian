@@ -31,7 +31,9 @@ use tiqian_engine::org::tiqian::font::font_policy::FallbackResolver;
 use tiqian_engine::org::tiqian::font::font_role_context::FontRoleClassifier;
 use tiqian_engine::org::tiqian::layout::justifier::Justifier;
 use tiqian_engine::org::tiqian::layout::line_breaker::LineBreaker;
-use tiqian_engine::org::tiqian::layout::paragraph_layout_engine::ExplainableStubParagraphLayoutEngine;
+use tiqian_engine::org::tiqian::layout::paragraph_layout_engine::{
+    ExplainableStubParagraphLayoutEngine, ParagraphLayoutEngine,
+};
 use tiqian_engine::org::tiqian::layout::punctuation_model::{
     PunctuationAtomBuilder, PunctuationSpacingCompressor,
 };
@@ -53,11 +55,11 @@ pub struct EngineComponents {
     pub clreq_profile_resolver: Option<Rc<RefCell<dyn ClreqProfileResolver>>>,
     pub font_metrics_resolver: Option<Rc<RefCell<dyn FontMetricsResolver>>>,
     pub font_metrics_normalizer: Option<Rc<RefCell<dyn FontMetricsNormalizer>>>,
-    pub punctuation_atom_builder: Option<Rc<RefCell<PunctuationAtomBuilder>>>,
-    pub punctuation_spacing_compressor: Option<Rc<RefCell<PunctuationSpacingCompressor>>>,
-    pub quote_pair_analyzer: Option<Rc<RefCell<QuotePairAnalyzer>>>,
+    pub punctuation_atom_builder: Option<PunctuationAtomBuilder>,
+    pub punctuation_spacing_compressor: Option<PunctuationSpacingCompressor>,
+    pub quote_pair_analyzer: Option<QuotePairAnalyzer>,
     pub line_breaker: Option<Rc<RefCell<dyn LineBreaker>>>,
-    pub justifier: Option<Rc<RefCell<Justifier>>>,
+    pub justifier: Option<Justifier>,
     pub text_shaper: Option<Rc<RefCell<dyn TextShaper>>>,
     pub hyphenator: Option<Rc<RefCell<dyn Hyphenator>>>,
     pub annotation_cache: Option<Rc<RefCell<dyn WidthIndependentAnnotationCache>>>,
@@ -72,7 +74,7 @@ pub struct EngineComponents {
 /// owns its caches; hosts create one per font session or share one behind a
 /// lock, matching the generated `layout(&mut self)` signature.
 pub struct Engine {
-    inner: Rc<RefCell<ExplainableStubParagraphLayoutEngine>>,
+    inner: ExplainableStubParagraphLayoutEngine,
 }
 
 impl Engine {
@@ -104,7 +106,7 @@ impl Engine {
     /// generated `LayoutResult`. Named errors surface as
     /// `crate::NamedError` with the generated fault text.
     pub fn layout(&mut self, input: LayoutInput) -> Result<LayoutResult, NamedError> {
-        ExplainableStubParagraphLayoutEngine::layout(&self.inner, input).map_err(named)
+        self.inner.layout(input).map_err(named)
     }
 }
 
@@ -116,7 +118,6 @@ fn named(error: TiqianError) -> NamedError {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use tiqian_engine::runtime::u_string::UString;
     use tiqian_engine::org::tiqian::core::layout_constraints::LayoutConstraints;
     use tiqian_engine::org::tiqian::core::tiqian_text_content::TiqianTextContent;
     use tiqian_engine::org::tiqian::font::font_metrics::StubFontMetricsResolver;
@@ -126,8 +127,8 @@ mod tests {
     fn engine_runs_a_stub_paragraph_end_to_end() {
         let mut engine = Engine::new(EngineComponents::default())
             .expect("default components satisfy the generated constructor");
-        let content = TiqianTextContent::new(&UString::from("正文"), None, None, None, None);
-        let constraints = LayoutConstraints::layout_constraints_create(320.0, None, None)
+        let content = TiqianTextContent::new("正文".to_string(), None, None, None, None);
+        let constraints = LayoutConstraints::create(320.0, None, None)
             .expect("fixture width is positive");
         let input =
             LayoutInput::new(content, None, None, constraints, None, None, None, None, None);
@@ -151,8 +152,8 @@ mod tests {
         };
         let mut engine = Engine::new(components)
             .expect("injected components satisfy the generated constructor");
-        let content = TiqianTextContent::new(&UString::from("句号后换行。"), None, None, None, None);
-        let constraints = LayoutConstraints::layout_constraints_create(160.0, None, None)
+        let content = TiqianTextContent::new("句号后换行。".to_string(), None, None, None, None);
+        let constraints = LayoutConstraints::create(160.0, None, None)
             .expect("fixture width is positive");
         let input =
             LayoutInput::new(content, None, None, constraints, None, None, None, None, None);
@@ -168,7 +169,7 @@ mod tests {
         // sentence; the same sentence reaches NamedError when a fault union
         // carries it across the facade.
         let error =
-            LayoutConstraints::layout_constraints_create(0.0, None, None).expect_err("zero width is rejected");
+            LayoutConstraints::create(0.0, None, None).expect_err("zero width is rejected");
         let named = NamedError(error.to_string());
         assert!(named.name().contains("maxWidth"));
     }

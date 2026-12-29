@@ -1,5 +1,6 @@
 package org.tiqian.compose
 
+import org.tiqian.boring.runtime.BoringResult
 import org.tiqian.clreq.ClreqProfile
 import org.tiqian.core.LayoutConstraints
 import org.tiqian.core.LayoutInput
@@ -30,14 +31,14 @@ class MissingGlyphTofuTest {
         )
         val fontSize = 40f
         // 中 [U+10FFFD — Plane-16 PUA, no font covers it → .notdef] 文
-        val r = engine.layout(
+        val r = when (val lRes = engine.layout(
             LayoutInput(
                 content = TiqianTextContent("中􏿽文"),
                 textStyle = TextStyle(fontSize = fontSize, locale = "zh-Hans"),
                 paragraphStyle = ParagraphStyle(firstLineIndent = org.tiqian.core.Ic(0f)),
-                constraints = LayoutConstraints.create(maxWidth = 9999f),
+                constraints = (when (val cRes = LayoutConstraints.create(maxWidth = 9999f)) { is BoringResult.Ok -> cRes.value; is BoringResult.Err -> throw AssertionError("LayoutConstraints.create failed: ${cRes.error}") }),
             ),
-        )
+        )) { is BoringResult.Ok -> lRes.value; is BoringResult.Err -> throw AssertionError("layout failed: ${lRes.error}") }
         val cjk = r.clusters.first { it.text == "中" }
         val missing = r.clusters.single { it.range.start == 1 }
         // Full-em tofu: same advance as a CJK ideograph (was a ~0.65em Latin .notdef).

@@ -1,5 +1,6 @@
 package org.tiqian.compose
 
+import org.tiqian.boring.runtime.BoringResult
 import org.tiqian.core.DecorationKind
 import org.tiqian.core.DecorationSpan
 import org.tiqian.core.LayoutConstraints
@@ -44,14 +45,14 @@ class SkipInkTest {
     private val shaper = Shaper.makeShaperDrivenWrapper()
 
     private fun properNounSkips(text: String, engine: ExplainableStubParagraphLayoutEngine = this.engine): FloatArray {
-        val result = engine.layout(
+        val result = when (val lRes = engine.layout(
             LayoutInput(
                 content = TiqianTextContent(text),
                 textStyle = TextStyle(fontSize = size),
-                constraints = LayoutConstraints.create(maxWidth = 9999f),
+                constraints = (when (val cRes = LayoutConstraints.create(maxWidth = 9999f)) { is BoringResult.Ok -> cRes.value; is BoringResult.Err -> throw AssertionError("LayoutConstraints.create failed: ${cRes.error}") }),
                 decorations = listOf(DecorationSpan(TextRange(0, text.length), DecorationKind.ProperNoun)),
             ),
-        )
+        )) { is BoringResult.Ok -> lRes.value; is BoringResult.Err -> throw AssertionError("layout failed: ${lRes.error}") }
         val seg = result.presentation.decorationSegments.first { it.kind == "ProperNoun" }
         return result.lineInkSkipIntervals(
             result.lines[seg.lineIndex], cjkFont, latinFont, shaper, seg.top - 2f, seg.top + 2f,

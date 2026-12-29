@@ -6,9 +6,7 @@
 // into the generated input shape, the canonical-JSON text serialization the
 // shell owns per the Stage1-P2 boundary ruling, and the materialization of
 // the decoded stored form back into the Json rows SnapshotTables restores.
-use std::cell::RefCell;
 use std::collections::HashSet;
-use std::rc::Rc;
 
 use tiqian::NamedError;
 use tiqian_protocol::org::tiqian::protocol::snapshot_table_binary::SnapshotTableBinary;
@@ -16,7 +14,6 @@ use tiqian_protocol::org::tiqian::protocol::table_data::TableData;
 use tiqian_protocol::org::tiqian::protocol::table_input::TableInput;
 use tiqian_protocol::org::tiqian::protocol::table_metric_row::TableMetricRow;
 use tiqian_protocol::org::tiqian::protocol::table_probe::TableProbe;
-use tiqian_protocol::runtime::u_string::UString;
 
 use crate::js_compat::trunc_sat_usize;
 use crate::json::{parse_json, Json};
@@ -83,7 +80,7 @@ pub(crate) fn encode(tables: &SnapshotTables) -> Result<Vec<u8>, NamedError> {
         .into_iter()
         .map(|row| string_of(&row).map(|text| text.to_string()))
         .collect::<Result<Vec<String>, NamedError>>()?;
-    let mut metrics: Vec<Rc<RefCell<TableMetricRow>>> = Vec::with_capacity(tables.metrics.len());
+    let mut metrics: Vec<TableMetricRow> = Vec::with_capacity(tables.metrics.len());
     for row in &tables.metrics {
         let Json::Arr(values) = row else {
             return Err(invalid());
@@ -110,37 +107,33 @@ pub(crate) fn encode(tables: &SnapshotTables) -> Result<Vec<u8>, NamedError> {
         }
         // The generated rows carry Haxe strings; the string-table lookups
         // produce `String`, so each ref converts through `From<&str>`.
-        let to_ustring = |text: &String| UString::from(text.as_str());
         metrics.push(TableMetricRow::new(
-            &to_ustring(
-                all_strings
-                    .get(usize::try_from(families_ref).map_err(|_| invalid())?)
-                    .ok_or_else(invalid)?,
-            ),
+            all_strings
+                .get(usize::try_from(families_ref).map_err(|_| invalid())?)
+                .ok_or_else(invalid)?
+                .clone(),
             finite_number_of(&values[1])?,
             italic_number == 1.0,
-            &to_ustring(
-                all_strings
-                    .get(usize::try_from(role_ref).map_err(|_| invalid())?)
-                    .ok_or_else(invalid)?,
-            ),
-            &to_ustring(
-                all_strings
-                    .get(usize::try_from(face_selection_ref).map_err(|_| invalid())?)
-                    .ok_or_else(invalid)?,
-            ),
+            all_strings
+                .get(usize::try_from(role_ref).map_err(|_| invalid())?)
+                .ok_or_else(invalid)?
+                .clone(),
+            all_strings
+                .get(usize::try_from(face_selection_ref).map_err(|_| invalid())?)
+                .ok_or_else(invalid)?
+                .clone(),
             values_em,
         ));
     }
 
-    let mut probes: Vec<Rc<RefCell<TableProbe>>> = Vec::with_capacity(tables.probes.len());
+    let mut probes: Vec<TableProbe> = Vec::with_capacity(tables.probes.len());
     for probe in &tables.probes {
         let mut features: Vec<String> = Vec::new();
         for feature in arr_of(Some(field(probe, "features").ok_or_else(invalid)?)).ok_or_else(invalid)? {
             features.push(string_of(feature)?.to_string());
         }
         probes.push(TableProbe::new(
-            &UString::from(string_of(field(probe, "text").ok_or_else(invalid)?)?),
+            string_of(field(probe, "text").ok_or_else(invalid)?)?.to_string(),
             finite_number_of(field(probe, "advancePx").ok_or_else(invalid)?)?,
             finite_number_of(field(probe, "fontSizePx").ok_or_else(invalid)?)?,
             finite_number_of(field(probe, "fontWeight").ok_or_else(invalid)?)?,
@@ -148,9 +141,9 @@ pub(crate) fn encode(tables: &SnapshotTables) -> Result<Vec<u8>, NamedError> {
                 Json::Bool(value) => *value,
                 _ => return Err(invalid()),
             },
-            &UString::from(string_of(field(probe, "script").ok_or_else(invalid)?)?),
-            &UString::from(string_of(field(probe, "language").ok_or_else(invalid)?)?),
-            features.iter().map(|f| UString::from(f.as_str())).collect(),
+            string_of(field(probe, "script").ok_or_else(invalid)?)?.to_string(),
+            string_of(field(probe, "language").ok_or_else(invalid)?)?.to_string(),
+            features,
         ));
     }
 
@@ -177,19 +170,16 @@ pub(crate) fn encode(tables: &SnapshotTables) -> Result<Vec<u8>, NamedError> {
 
     // The generated encoder interns Haxe strings; the lane rows are
     // `String`, so every list converts at the single encode boundary.
-    let to_ustring = |text: &String| UString::from(text.as_str());
-    Ok(SnapshotTableBinary::snapshot_table_binary_encode(
-        TableInput::new(
-            replay_strings.iter().map(to_ustring).collect(),
+    Ok(SnapshotTableBinary::encode(
+        &TableInput::new(
+            replay_strings,
             metrics,
             probes,
-            face_texts.iter().map(to_ustring).collect(),
-            typography_texts.iter().map(to_ustring).collect(),
-            // Value styles left the shared table with the shared-layer
-            // cutover: the column stays on the wire and is always empty.
+            face_texts,
+            typography_texts,
             Vec::new(),
-            font_preloads.iter().map(to_ustring).collect(),
-            &UString::from(revision_text.as_str()),
+            font_preloads,
+            revision_text,
         ),
     ))
 }
@@ -215,19 +205,18 @@ pub(crate) struct DecodedTable {
 /// validates every region boundary and the stored shapes; this shell
 /// parses the JSON text regions and rebuilds the canonical row shapes.
 pub(crate) fn decode(bytes: &[u8]) -> Result<DecodedTable, NamedError> {
-    let data = TableData::new();
-    let issue = SnapshotTableBinary::snapshot_table_binary_decode_into(bytes, Rc::clone(&data));
+    let mut data = TableData::new();
+    let issue = SnapshotTableBinary::decode_into(bytes, &mut data);
     if !issue.is_empty() {
         return Err(invalid());
     }
-    let data = data.borrow();
 
     let strings: Vec<Json> = data
         .strings
         .iter()
-        .map(|text| Json::str(text.to_utf8_lossy()))
+        .map(|text| Json::str(text.clone()))
         .collect();
-    let string_at = |reference: u32| -> Result<Json, NamedError> {
+    let string_at = |reference: i32| -> Result<Json, NamedError> {
         Ok(
             strings
                 .get(usize::try_from(reference).map_err(|_| invalid())?)
@@ -237,12 +226,10 @@ pub(crate) fn decode(bytes: &[u8]) -> Result<DecodedTable, NamedError> {
     };
     let mut metrics: Vec<Json> = Vec::with_capacity(data.metric_rows.len());
     for row in &data.metric_rows {
-        let row = row.borrow();
         let pool = data
             .value_pool
             .get(usize::try_from(row.value_pool_ref).map_err(|_| invalid())?)
             .ok_or_else(invalid)?;
-        let pool = pool.borrow();
         let mut values: Vec<Json> = Vec::with_capacity(10);
         values.push(Json::Num(f64::from(row.families_ref)));
         values.push(Json::Num(row.weight));
@@ -290,16 +277,16 @@ pub(crate) fn decode(bytes: &[u8]) -> Result<DecodedTable, NamedError> {
     // lane parses them from the UTF-8 form the generated decode produced.
     let mut typographies = Vec::new();
     for text in &data.typography_texts {
-        let text = text.to_utf8_lossy();
+        let text = text.as_str();
         typographies.push(parse_json(&text).map_err(|_| invalid())?);
     }
     let mut faces = Vec::new();
     for text in &data.face_texts {
-        let text = text.to_utf8_lossy();
+        let text = text.as_str();
         faces.push(parse_json(&text).map_err(|_| invalid())?);
     }
 
-    let revision_text = data.revision_text.to_utf8_lossy();
+    let revision_text = data.revision_text.as_str();
     let revisions = parse_json(&revision_text).map_err(|_| invalid())?;
 
     Ok(DecodedTable {

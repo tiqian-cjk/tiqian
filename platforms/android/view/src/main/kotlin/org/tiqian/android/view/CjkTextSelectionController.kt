@@ -1,5 +1,7 @@
 package org.tiqian.android.view
 
+import org.tiqian.core.LayoutQueries
+import org.tiqian.core.LayoutResultReplayIndexFns
 import android.annotation.SuppressLint
 import android.content.ClipData
 import android.content.ClipboardManager
@@ -16,13 +18,6 @@ import android.widget.Magnifier
 import androidx.annotation.RequiresApi
 import org.tiqian.core.SourceBoundaryBias
 import org.tiqian.core.TextRange
-import org.tiqian.core.coerceSelectionOffset
-import org.tiqian.core.cursorRect
-import org.tiqian.core.getLineForOffset
-import org.tiqian.core.getTextForCopy
-import org.tiqian.core.selectionBoxes
-import org.tiqian.core.selectionOffsetForPosition
-import org.tiqian.core.selectionWordRangeForPosition
 import kotlin.math.ceil
 import kotlin.math.floor
 import kotlin.math.max
@@ -188,8 +183,8 @@ internal class CjkTextSelectionController(
         val result = host.layoutSnapshot?.result ?: return false
         val lower = min(start, end)
         val upper = max(start, end)
-        val safeStart = result.coerceSelectionOffset(lower, SourceBoundaryBias.Backward)
-        val safeEnd = result.coerceSelectionOffset(upper, SourceBoundaryBias.Forward)
+        val safeStart = LayoutQueries.coerceSelectionOffset(result, lower, SourceBoundaryBias.Backward)
+        val safeEnd = LayoutQueries.coerceSelectionOffset(result, upper, SourceBoundaryBias.Forward)
         if (safeStart >= safeEnd) {
             clearSelection()
             return false
@@ -254,14 +249,10 @@ internal class CjkTextSelectionController(
             clearSelection()
             return
         }
-        val currentStart = result.coerceSelectionOffset(
-            selectionStart.coerceIn(0, length),
-            SourceBoundaryBias.Backward,
-        )
-        val currentEnd = result.coerceSelectionOffset(
-            selectionEnd.coerceIn(0, length),
-            SourceBoundaryBias.Forward,
-        )
+        val currentStart = LayoutQueries.coerceSelectionOffset(result, selectionStart.coerceIn(0, length),
+            SourceBoundaryBias.Backward,)
+        val currentEnd = LayoutQueries.coerceSelectionOffset(result, selectionEnd.coerceIn(0, length),
+            SourceBoundaryBias.Forward,)
         if (currentStart >= currentEnd) {
             clearSelection()
             return
@@ -400,11 +391,9 @@ internal class CjkTextSelectionController(
             snapshot.result,
             contentY,
         )
-        var rawOffset = snapshot.replayIndex.selectionOffsetForPosition(
-            snapshot.result,
+        var rawOffset = LayoutResultReplayIndexFns.selectionOffsetForPosition(snapshot.replayIndex, snapshot.result,
             contentX,
-            queryY,
-        )
+            queryY,)
         val fixedOffset = when (dragged) {
             DraggedHandle.Start -> selectionEnd
             DraggedHandle.End -> selectionStart
@@ -418,16 +407,14 @@ internal class CjkTextSelectionController(
             // under the finger. It projects x onto the fixed endpoint's line first, then applies
             // normal word/character adjustment and the one-unit crossing guard. Without this
             // step a handle feels frozen as soon as the finger enters an earlier/later line.
-            val fixedLineIndex = snapshot.result.getLineForOffset(fixedOffset)
+            val fixedLineIndex = LayoutQueries.getLineForOffset(snapshot.result, fixedOffset)
                 .coerceIn(0, snapshot.result.lines.lastIndex)
             endpointResolver.forceLine(STANDALONE_KEY, 0, fixedLineIndex)
             val fixedLine = snapshot.result.lines[fixedLineIndex]
             queryY = (fixedLine.top + fixedLine.bottom) / 2f
-            rawOffset = snapshot.replayIndex.selectionOffsetForPosition(
-                snapshot.result,
+            rawOffset = LayoutResultReplayIndexFns.selectionOffsetForPosition(snapshot.replayIndex, snapshot.result,
                 contentX,
-                queryY,
-            )
+                queryY,)
         }
         val accepted = endpointResolver.resolve(
             snapshot = snapshot,
@@ -446,7 +433,7 @@ internal class CjkTextSelectionController(
         val actual = applyHandleOffset(snapshot.result, dragged, accepted)
         endpointResolver.commit(
             CjkSelectionEndpointPosition(STANDALONE_KEY, 0, actual),
-            snapshot.result.getLineForOffset(actual),
+            LayoutQueries.getLineForOffset(snapshot.result, actual),
             contentX,
         )
         if (fromTouchScreen && actual != previous) {
@@ -483,7 +470,7 @@ internal class CjkTextSelectionController(
         documentOwner?.let { return it.copySelection() }
         val currentRange = range ?: return false
         val result = host.layoutSnapshot?.result ?: return false
-        val selected = result.getTextForCopy(currentRange)
+        val selected = LayoutQueries.getTextForCopy(result, currentRange)
         if (selected.isEmpty()) return false
         val clipboard = host.context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
             ?: return false
@@ -547,8 +534,8 @@ internal class CjkTextSelectionController(
             return
         }
         val safeRange = projection.range?.let { range ->
-            val safeStart = result.coerceSelectionOffset(range.start, SourceBoundaryBias.Backward)
-            val safeEnd = result.coerceSelectionOffset(range.end, SourceBoundaryBias.Forward)
+            val safeStart = LayoutQueries.coerceSelectionOffset(result, range.start, SourceBoundaryBias.Backward)
+            val safeEnd = LayoutQueries.coerceSelectionOffset(result, range.end, SourceBoundaryBias.Forward)
             TextRange(safeStart, safeEnd).takeUnless(TextRange::isEmpty)
         }
         val next = projection.copy(range = safeRange)
@@ -580,13 +567,11 @@ internal class CjkTextSelectionController(
         // onFocusChanged(false), finishes its ActionMode, and collapses its old selection.
         if (!host.requestFocus()) return false
         val snapshot = host.layoutSnapshot ?: return false
-        val word = snapshot.replayIndex.selectionWordRangeForPosition(
-            snapshot.result,
+        val word = LayoutResultReplayIndexFns.selectionWordRangeForPosition(snapshot.replayIndex, snapshot.result,
             host.toContentX(x),
-            host.toContentY(y),
-        ) ?: return false
-        val start = snapshot.result.coerceSelectionOffset(word.start, SourceBoundaryBias.Backward)
-        val end = snapshot.result.coerceSelectionOffset(word.end, SourceBoundaryBias.Forward)
+            host.toContentY(y),) ?: return false
+        val start = LayoutQueries.coerceSelectionOffset(snapshot.result, word.start, SourceBoundaryBias.Backward)
+        val end = LayoutQueries.coerceSelectionOffset(snapshot.result, word.end, SourceBoundaryBias.Forward)
         if (start >= end) return false
 
         // Publish the gesture state before the range so onSelectionGeometryChanged cannot flash
@@ -620,11 +605,9 @@ internal class CjkTextSelectionController(
     private fun updateWordDrag(x: Float, y: Float) {
         val state = wordDrag ?: return
         val snapshot = host.layoutSnapshot ?: return
-        val target = snapshot.replayIndex.selectionWordRangeForPosition(
-            snapshot.result,
+        val target = LayoutResultReplayIndexFns.selectionWordRangeForPosition(snapshot.replayIndex, snapshot.result,
             host.toContentX(x),
-            host.toContentY(y),
-        ) ?: return
+            host.toContentY(y),) ?: return
         val initial = state.initialRange
         val next = when {
             target.end <= initial.start -> TextRange(target.start, initial.end)
@@ -633,8 +616,8 @@ internal class CjkTextSelectionController(
         }
         if (next.start != selectionStart || next.end != selectionEnd) {
             publishSelection(
-                snapshot.result.coerceSelectionOffset(next.start, SourceBoundaryBias.Backward),
-                snapshot.result.coerceSelectionOffset(next.end, SourceBoundaryBias.Forward),
+                LayoutQueries.coerceSelectionOffset(snapshot.result, next.start, SourceBoundaryBias.Backward),
+                LayoutQueries.coerceSelectionOffset(snapshot.result, next.end, SourceBoundaryBias.Forward),
             )
         }
     }
@@ -663,7 +646,7 @@ internal class CjkTextSelectionController(
         val safeCandidate = constrainEndpoint(
             result,
             handle,
-            result.coerceSelectionOffset(candidate, SourceBoundaryBias.Nearest),
+            LayoutQueries.coerceSelectionOffset(result, candidate, SourceBoundaryBias.Nearest),
         )
         val current = currentOffset(handle)
         if (safeCandidate == current) return current
@@ -689,13 +672,11 @@ internal class CjkTextSelectionController(
         handle: DraggedHandle,
         candidate: Int,
     ): Int {
-        val safe = result.coerceSelectionOffset(
-            candidate,
+        val safe = LayoutQueries.coerceSelectionOffset(result, candidate,
             when (handle) {
                 DraggedHandle.Start -> SourceBoundaryBias.Backward
                 DraggedHandle.End -> SourceBoundaryBias.Forward
-            },
-        )
+            },)
         return when (handle) {
             DraggedHandle.Start -> {
                 val maximum = previousInteractionBoundary(result, selectionEnd)
@@ -713,7 +694,7 @@ internal class CjkTextSelectionController(
         offset: Int,
     ): Int {
         if (offset <= 0) return offset
-        val previous = result.coerceSelectionOffset(offset - 1, SourceBoundaryBias.Backward)
+        val previous = LayoutQueries.coerceSelectionOffset(result, offset - 1, SourceBoundaryBias.Backward)
         return if (previous < offset) previous else offset
     }
 
@@ -723,13 +704,13 @@ internal class CjkTextSelectionController(
     ): Int {
         val length = result.input.content.text.length
         if (offset >= length) return offset
-        val next = result.coerceSelectionOffset(offset + 1, SourceBoundaryBias.Forward)
+        val next = LayoutQueries.coerceSelectionOffset(result, offset + 1, SourceBoundaryBias.Forward)
         return if (next > offset) next else offset
     }
 
     private fun currentLineForEndpoint(handle: DraggedHandle): Int {
         val result = host.layoutSnapshot?.result ?: return -1
-        return result.getLineForOffset(currentOffset(handle))
+        return LayoutQueries.getLineForOffset(result, currentOffset(handle))
     }
 
     private fun publishSelection(start: Int, end: Int): Boolean {
@@ -761,7 +742,7 @@ internal class CjkTextSelectionController(
             dismissMagnifier()
             return
         }
-        val lineIndex = snapshot.result.getLineForOffset(offset).coerceIn(0, snapshot.result.lines.lastIndex)
+        val lineIndex = LayoutQueries.getLineForOffset(snapshot.result, offset).coerceIn(0, snapshot.result.lines.lastIndex)
         val line = snapshot.result.lines[lineIndex]
         val positioned = snapshot.replayIndex.positionedClustersByLine
             .getOrElse(lineIndex) { emptyList() }
@@ -777,8 +758,8 @@ internal class CjkTextSelectionController(
             DraggedHandle.Start -> selectionEnd
             DraggedHandle.End -> selectionStart
         }
-        if (fixed >= 0 && snapshot.result.getLineForOffset(fixed) == lineIndex) {
-            val fixedX = host.toVisibleX(snapshot.replayIndex.cursorRect(snapshot.result, fixed).left)
+        if (fixed >= 0 && LayoutQueries.getLineForOffset(snapshot.result, fixed) == lineIndex) {
+            val fixedX = host.toVisibleX(LayoutResultReplayIndexFns.cursorRect(snapshot.replayIndex, snapshot.result, fixed).left)
             when (handle) {
                 DraggedHandle.Start -> rightBound = min(rightBound, fixedX)
                 DraggedHandle.End -> leftBound = max(leftBound, fixedX)
@@ -846,7 +827,7 @@ internal class CjkTextSelectionController(
     fun selectedText(): String? {
         documentOwner?.let { return it.selectedSourceText }
         val currentRange = range ?: return null
-        return host.layoutSnapshot?.result?.getTextForCopy(currentRange)?.takeIf { it.isNotEmpty() }
+        return host.layoutSnapshot?.result?.let { LayoutQueries.getTextForCopy(it, currentRange) }?.takeIf { it.isNotEmpty() }
     }
 
     private fun updateCachedBoxes() {

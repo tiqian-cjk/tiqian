@@ -1,5 +1,7 @@
 package org.tiqian.compose
 
+import org.tiqian.boring.runtime.BoringResult
+import org.tiqian.core.Ic_Impl_
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextStyle as ComposeTextStyle
 import androidx.compose.ui.text.style.TextAlign
@@ -22,7 +24,7 @@ class CjkTextPreLayoutInteropTest {
         ),
     )
     private val density = Density(1f)
-    private val constraints = LayoutConstraints.create(maxWidth = 160f)
+    private val constraints = (when (val cRes = LayoutConstraints.create(maxWidth = 160f)) { is BoringResult.Ok -> cRes.value; is BoringResult.Err -> throw AssertionError("LayoutConstraints.create failed: ${cRes.error}") })
 
     @Test
     fun annotatedStringMeasureUsesComposeTextNoIndentDefault() {
@@ -33,7 +35,7 @@ class CjkTextPreLayoutInteropTest {
             textStyle = CjkTextStyle(fontSize = 16.sp),
         )
 
-        assertEquals(Ic.Zero, result.input.paragraphStyle.firstLineIndent)
+        assertEquals(Ic_Impl_.Zero, result.input.paragraphStyle.firstLineIndent)
         assertEquals("Explicit", result.debug.firstLineIndentDecision?.source)
         assertEquals(0f, result.lines.single().indent)
     }
@@ -47,7 +49,7 @@ class CjkTextPreLayoutInteropTest {
             style = ComposeTextStyle(fontSize = 16.sp, textAlign = TextAlign.End),
         )
 
-        assertEquals(Ic.Zero, result.input.paragraphStyle.firstLineIndent)
+        assertEquals(Ic_Impl_.Zero, result.input.paragraphStyle.firstLineIndent)
         assertEquals(LastLineAlignment.End, result.input.paragraphStyle.lastLineAlignment)
         assertEquals("Explicit", result.debug.firstLineIndentDecision?.source)
         assertTrue(result.lines.single().indent > 0f)

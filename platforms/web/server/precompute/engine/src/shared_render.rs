@@ -12,10 +12,9 @@ use tiqian_shared::org::tiqian::shared::prepared_dom::prepared_artifact::Prepare
 use tiqian_shared::org::tiqian::shared::prepared_dom::prepared_artifact_options::PreparedArtifactOptions;
 use tiqian_shared::org::tiqian::shared::prepared_dom::prepared_render_text_span::PreparedRenderTextSpan;
 use tiqian_shared::org::tiqian::shared::prepared_dom::prepared_semantic_span::PreparedSemanticSpan;
-use tiqian_shared::runtime::u_string::UString;
 
-fn shared(value: &str) -> UString {
-    UString::from(value)
+fn shared(value: &str) -> String {
+    value.to_string()
 }
 
 fn semantic_spans(semantics: &[SemanticSpan]) -> Vec<PreparedSemanticSpan> {
@@ -23,7 +22,7 @@ fn semantic_spans(semantics: &[SemanticSpan]) -> Vec<PreparedSemanticSpan> {
         .iter()
         .enumerate()
         .map(|(index, span)| PreparedSemanticSpan {
-            index: index as u32,
+            index: index as i32,
             start: span.start as f64,
             end: span.end as f64,
             tag_name: shared(&span.tag_name),
@@ -75,14 +74,13 @@ pub fn render_shared_artifact(
             .collect(),
         emphasis_dot_color: None,
     };
-    let locale_text = shared(locale);
-    let result = PreparedArtifact::prepared_artifact_render_prepared_paragraph_artifact(
-        prepared,
-        locale_text.as_ustr(),
-        options,
+    let result = PreparedArtifact::render_prepared_paragraph_artifact(
+        &prepared,
+        locale,
+        &options,
     )
     .map_err(|error| NamedError(format!("{error:?}")))?;
-    Ok((result.html.to_utf8_lossy(), result.artifact))
+    Ok((result.html, result.artifact))
 }
 
 pub fn artifact_json(artifacts: &[MarkupArtifact]) -> Json {
@@ -93,21 +91,21 @@ fn artifact_node_json(artifact: &MarkupArtifact) -> Json {
     match artifact {
         MarkupArtifact::Text { text } => Json::Arr(vec![
             Json::str("#"),
-            Json::str(text.to_utf8_lossy()),
+            Json::str(text.clone()),
         ]),
         MarkupArtifact::Element {
             tag,
             entries,
             children,
         } => Json::Arr(vec![
-            Json::str(tag.to_utf8_lossy()),
+            Json::str(tag.clone()),
             Json::Arr(
                 entries
                     .iter()
                     .map(|entry| {
                         Json::Arr(vec![
-                            Json::str(entry.name.to_utf8_lossy()),
-                            Json::str(entry.value.to_utf8_lossy()),
+                            Json::str(entry.name.clone()),
+                            Json::str(entry.value.clone()),
                         ])
                     })
                     .collect(),

@@ -5,13 +5,10 @@
 
 import { LruWidthIndependentAnnotationCache } from "@tiqian/engine/org/tiqian/layout/WidthIndependentAnnotationCache";
 import { _BoringErr } from "@tiqian/shared/runtime";
-import { TiqianIllegalArgumentException } from "@tiqian/engine/org/tiqian/core/TiqianIllegalArgumentException";
-import { IllegalStateException } from "@tiqian/engine/org/tiqian/core/IllegalStateException";
 import type { PlanWithDiagnostics } from "@tiqian/engine/org/tiqian/layout/PreparedParagraph";
 import type { ShapingInput, ShapingResult } from "@tiqian/engine/org/tiqian/shaping/TextShaper";
 import type { FontMetricsRequest } from "@tiqian/engine/org/tiqian/font/FontMetrics";
 import type { RawFontMetrics } from "@tiqian/engine/org/tiqian/font/RawFontMetrics";
-import { ParagraphRequestException } from "@tiqian/shared/org/tiqian/protocol/ParagraphRequestException";
 import type { ParagraphRequest } from "@tiqian/protocol/org/tiqian/protocol/ParagraphRequest";
 import type { Plan } from "@tiqian/protocol/org/tiqian/protocol/Plan";
 import { PreparedParagraphLayout } from "@tiqian/shared/org/tiqian/shared/layout/PreparedParagraphLayout";
@@ -38,7 +35,7 @@ interface AnnotationCacheEntry {
 const annotationCacheStore = new WeakMap<EngineCallbacks, AnnotationCacheEntry>();
 
 /** A host shaping failure carried through the engine as its declared shaping fault. */
-class HostShapingFault extends IllegalStateException {
+class HostShapingFault extends Error {
   readonly hostError: unknown;
 
   constructor(hostError: unknown) {
@@ -59,10 +56,10 @@ function engineCallbacks(callbacks: EngineCallbacks): EngineCallbacks {
         try {
           return callbacks.shape(input);
         } catch (error) {
-          if (error instanceof IllegalStateException) throw error;
+          if (error instanceof HostShapingFault) throw error;
           const fault = new HostShapingFault(error);
           lastHostErrorByCallbacks.set(callbacks, { message: fault.message, error });
-          throw new _BoringErr({ kind: "Failed", message: fault.message }, "prepared-paragraph.ts");
+          return null as unknown as ShapingResult;
         }
       },
       resolve: callbacks.resolve,
@@ -109,33 +106,29 @@ function mapRefusal(error: unknown, callbacks?: EngineCallbacks): never {
     if (lastHost !== null) {
       throw lastHost.error;
     }
-    const payload = error.payload as { kind?: unknown; message?: unknown } | null;
+    const payload = error.payload as { tag?: unknown; kind?: unknown; message?: unknown } | null;
     if (payload !== null && typeof payload === "object") {
       if (typeof payload.message === "string") {
         throw makeIllegalArgument(payload.message);
+      }
+      if (typeof payload.tag === "string") {
+        throw makeIllegalArgument(payload.tag);
       }
       if (typeof payload.kind === "string") {
         throw makeIllegalArgument(payload.kind);
       }
     }
   }
-  if (error instanceof ParagraphRequestException) {
-    throw makeIllegalArgument(error.message);
-  }
-  if (error instanceof TiqianIllegalArgumentException) {
-    const lastHost = callbacks !== undefined ? lastHostErrorByCallbacks.get(callbacks) ?? null : null;
-    if (lastHost !== null && error.message === lastHost.message) {
-      throw lastHost.error;
-    }
-    const kind = error.error.kind;
-    if (kind === "NegativeStart" || kind === "StartGreaterThanEnd") {
-      const named = new Error(error.message);
-      named.name = kind;
-      throw named;
-    }
-    throw makeIllegalArgument(error.message);
-  }
   throw error;
+}
+
+function unwrapPlanResult<T>(result: { readonly ok: true; readonly value: T } | { readonly ok: false; readonly error: string }, callbacks: EngineCallbacks): T {
+  if (result.ok) return result.value;
+  const lastHost = lastHostErrorByCallbacks.get(callbacks) ?? null;
+  if (lastHost !== null) {
+    throw lastHost.error;
+  }
+  throw makeIllegalArgument(result.error);
 }
 
 /** Plan plus the capability-issue and advance diagnostics. */
@@ -146,12 +139,15 @@ export function preparedParagraphWithDiagnostics(
 ): PlanWithDiagnostics {
   lastHostErrorByCallbacks.set(callbacks, null);
   try {
-    return PreparedParagraphLayout.toPlanWithDiagnostics(
-      asProtocolRequest(request),
-      zeroAdvanceEpsilonPx,
-      engineCallbacks(callbacks),
-      annotationCache(callbacks),
-      request.renderEvidenceOverride ?? null,
+    return unwrapPlanResult(
+      PreparedParagraphLayout.toPlanWithDiagnostics(
+        asProtocolRequest(request),
+        zeroAdvanceEpsilonPx,
+        engineCallbacks(callbacks),
+        annotationCache(callbacks),
+        request.renderEvidenceOverride ?? null,
+      ),
+      callbacks,
     );
   } catch (error) {
     mapRefusal(error, callbacks);
@@ -167,11 +163,14 @@ export function preparedParagraphPlan(
 ): Plan {
   lastHostErrorByCallbacks.set(callbacks, null);
   try {
-    return PreparedParagraphLayout.toPlan(
-      asProtocolRequest(request),
-      engineCallbacks(callbacks),
-      annotationCache(callbacks),
-      request.renderEvidenceOverride ?? null,
+    return unwrapPlanResult(
+      PreparedParagraphLayout.toPlan(
+        asProtocolRequest(request),
+        engineCallbacks(callbacks),
+        annotationCache(callbacks),
+        request.renderEvidenceOverride ?? null,
+      ),
+      callbacks,
     );
   } catch (error) {
     mapRefusal(error, callbacks);

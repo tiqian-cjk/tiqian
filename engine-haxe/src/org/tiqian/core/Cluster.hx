@@ -3,6 +3,7 @@ package org.tiqian.core;
 import std.ReadOnlyArray;
 
 @:dataClass
+@:mainOnly
 class Cluster {
     public final range:TextRange;
     public final text:String;

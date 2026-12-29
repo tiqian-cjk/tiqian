@@ -1,13 +1,10 @@
 package org.tiqian.android.view
 
+import org.tiqian.core.LayoutQueries
+import org.tiqian.core.LayoutResultReplayIndexFns
 import org.tiqian.core.LayoutResult
 import org.tiqian.core.SourceBoundaryBias
 import org.tiqian.core.TextRange
-import org.tiqian.core.coerceSelectionOffset
-import org.tiqian.core.cursorRect
-import org.tiqian.core.getLineForOffset
-import org.tiqian.core.getSelectionWordBoundary
-import org.tiqian.core.selectionOffsetForPosition
 import kotlin.math.abs
 import kotlin.math.max
 
@@ -116,7 +113,7 @@ internal class CjkSelectionEndpointResolver(
         queryY: Float,
     ): Int {
         val result = snapshot.result
-        val safeRaw = result.coerceSelectionOffset(rawOffset, SourceBoundaryBias.Nearest)
+        val safeRaw = LayoutQueries.coerceSelectionOffset(result, rawOffset, SourceBoundaryBias.Nearest)
         if (previousX.isNaN()) previousX = contentX
         val sameFragment = candidatePosition.key == currentPosition.key
         val xDifference = contentX - previousX
@@ -138,7 +135,7 @@ internal class CjkSelectionEndpointResolver(
             val currentIsInsideWord = sameFragment && currentOffset > word.start && currentOffset < word.end
             if (!currentIsInsideWord || crossedLine) {
                 var wordBoundary = if (isStart) word.start else word.end
-                if (result.getLineForOffset(wordBoundary) != handleLine) {
+                if (LayoutQueries.getLineForOffset(result, wordBoundary) != handleLine) {
                     val touchedLine = result.lines[handleLine]
                     wordBoundary = if (isStart) touchedLine.range.start else touchedLine.range.end
                 }
@@ -155,7 +152,7 @@ internal class CjkSelectionEndpointResolver(
                 touchWordDelta = if (
                     isStart && candidate < safeRaw || !isStart && candidate > safeRaw
                 ) {
-                    contentX - snapshot.replayIndex.cursorRect(result, candidate).left
+                    contentX - LayoutResultReplayIndexFns.cursorRect(snapshot.replayIndex, result, candidate).left
                 } else {
                     0f
                 }
@@ -163,11 +160,9 @@ internal class CjkSelectionEndpointResolver(
                 candidate = safeRaw
             }
         } else {
-            val adjustedOffset = snapshot.replayIndex.selectionOffsetForPosition(
-                result,
+            val adjustedOffset = LayoutResultReplayIndexFns.selectionOffsetForPosition(snapshot.replayIndex, result,
                 contentX - touchWordDelta,
-                queryY,
-            )
+                queryY,)
             val shrinking = if (sameFragment) {
                 if (isStart) {
                     adjustedOffset > currentOffset || handleLine > previousLine
@@ -187,7 +182,7 @@ internal class CjkSelectionEndpointResolver(
                 touchWordDelta = if (
                     isStart && candidate < safeRaw || !isStart && candidate > safeRaw
                 ) {
-                    contentX - snapshot.replayIndex.cursorRect(result, candidate).left
+                    contentX - LayoutResultReplayIndexFns.cursorRect(snapshot.replayIndex, result, candidate).left
                 } else {
                     0f
                 }
@@ -197,7 +192,7 @@ internal class CjkSelectionEndpointResolver(
                         !isStart && adjustedOffset > currentOffset
                     )
             ) {
-                touchWordDelta = contentX - snapshot.replayIndex.cursorRect(result, currentOffset).left
+                touchWordDelta = contentX - LayoutResultReplayIndexFns.cursorRect(snapshot.replayIndex, result, currentOffset).left
             }
         }
         return candidate
@@ -214,7 +209,7 @@ internal class CjkSelectionEndpointResolver(
     private fun selectionWordBoundaryAt(result: LayoutResult, offset: Int): TextRange {
         val length = result.input.content.text.length
         val unitOffset = if (offset == length && length > 0) length - 1 else offset
-        return result.getSelectionWordBoundary(unitOffset)
+        return LayoutQueries.getSelectionWordBoundary(result, unitOffset)
     }
 
     private fun comparePositions(

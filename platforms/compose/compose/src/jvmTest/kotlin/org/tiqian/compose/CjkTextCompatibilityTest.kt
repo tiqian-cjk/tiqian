@@ -1,5 +1,6 @@
 package org.tiqian.compose
 
+import org.tiqian.boring.runtime.BoringResult
 import androidx.compose.ui.graphics.Color
 import androidx.compose.foundation.text.appendInlineContent
 import androidx.compose.ui.text.AnnotatedString
@@ -102,7 +103,7 @@ class CjkTextCompatibilityTest {
     fun composeParagraphBaselineShiftLowersToMeasuredClusters() {
         val result = ParagraphMeasurer(ExplainableStubParagraphLayoutEngine()).measure(
             text = AnnotatedString("abc"),
-            constraints = LayoutConstraints.create(maxWidth = 400f),
+            constraints = (when (val cRes = LayoutConstraints.create(maxWidth = 400f)) { is BoringResult.Ok -> cRes.value; is BoringResult.Err -> throw AssertionError("LayoutConstraints.create failed: ${cRes.error}") }),
             density = Density(1f),
             style = ComposeTextStyle(
                 fontSize = 20.sp,

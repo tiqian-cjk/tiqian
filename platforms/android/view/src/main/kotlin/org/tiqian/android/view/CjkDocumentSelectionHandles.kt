@@ -1,12 +1,12 @@
 package org.tiqian.android.view
 
+import org.tiqian.core.LayoutResultReplayIndexFns
 import android.graphics.Matrix
 import android.graphics.Rect
 import android.graphics.drawable.Drawable
 import android.graphics.drawable.GradientDrawable
 import android.os.Build
 import android.view.View
-import org.tiqian.core.cursorRect
 import kotlin.math.max
 
 /** Popup ownership and caret projection for the two document selection handles. */
@@ -60,7 +60,7 @@ internal class CjkDocumentSelectionHandles(
         }
         val popup = popup(handle, view.selectionColor)
         val snapshot = view.layoutSnapshot ?: return
-        val caret = snapshot.replayIndex.cursorRect(snapshot.result, anchor.offset)
+        val caret = LayoutResultReplayIndexFns.cursorRect(snapshot.replayIndex, snapshot.result, anchor.offset)
         val localX = view.toVisibleX(caret.left)
         val localY = view.toVisibleY(caret.bottom)
         val localVisible = Rect()

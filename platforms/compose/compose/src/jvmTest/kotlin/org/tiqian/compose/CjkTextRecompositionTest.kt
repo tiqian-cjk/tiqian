@@ -1,5 +1,6 @@
 package org.tiqian.compose
 
+import org.tiqian.boring.runtime.BoringResult
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -21,6 +22,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.use
 import org.tiqian.core.ColorSpan
 import org.tiqian.core.LayoutResult
+import org.tiqian.core.TiqianError
 import org.tiqian.core.TextStyle
 import org.tiqian.layout.ExplainableStubParagraphLayoutEngine
 import org.tiqian.layout.ParagraphLayoutEngine
@@ -46,7 +48,7 @@ class CjkTextRecompositionTest {
         val delegate = ExplainableStubParagraphLayoutEngine()
         val measurer = ParagraphMeasurer(
             object : ParagraphLayoutEngine {
-                override fun layout(input: org.tiqian.core.LayoutInput): LayoutResult {
+                override fun layout(input: org.tiqian.core.LayoutInput): BoringResult<LayoutResult, TiqianError> {
                     layoutCalls += 1
                     return delegate.layout(input)
                 }
@@ -82,7 +84,7 @@ class CjkTextRecompositionTest {
         val delegate = ExplainableStubParagraphLayoutEngine()
         val measurer = ParagraphMeasurer(
             object : ParagraphLayoutEngine {
-                override fun layout(input: org.tiqian.core.LayoutInput): LayoutResult {
+                override fun layout(input: org.tiqian.core.LayoutInput): BoringResult<LayoutResult, TiqianError> {
                     layoutCalls += 1
                     return delegate.layout(input)
                 }

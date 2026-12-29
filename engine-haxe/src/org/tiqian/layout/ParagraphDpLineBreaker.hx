@@ -22,6 +22,7 @@ import std.SortedMap;
 import std.SortedSet;
 
 /** Partial from-zero port. TODO markers deliberately identify members pending r3. */
+@:mainOnly
 class ParagraphDpLineBreaker implements LineBreaker {
     private final candidateWindow:Int;
     private final raggednessWeight:Float;

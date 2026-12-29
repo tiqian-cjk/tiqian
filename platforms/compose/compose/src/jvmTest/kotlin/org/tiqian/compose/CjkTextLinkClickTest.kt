@@ -1,5 +1,7 @@
 package org.tiqian.compose
 
+import org.tiqian.boring.runtime.BoringResult
+import org.tiqian.core.LayoutQueries
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.width
@@ -26,7 +28,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.use
 import org.tiqian.core.LayoutResult
-import org.tiqian.core.getBoundingBoxes
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -64,7 +65,7 @@ class CjkTextLinkClickTest {
             scene.render()
             val result = layout ?: error("onTextLayout not called")
             val linkStart = "前文说明".length
-            val box = result.getBoundingBoxes(linkStart, linkStart + "这是链接".length).first()
+            val box = (when (val bRes = LayoutQueries.getBoundingBoxesInt(result, linkStart, linkStart + "这是链接".length)) { is BoringResult.Ok -> bRes.value; is BoringResult.Err -> throw AssertionError("getBoundingBoxesInt failed: ${bRes.error}") }).first()
             val inside = Offset((box.left + box.right) / 2f, (box.top + box.bottom) / 2f)
 
             scene.sendPointerEvent(PointerEventType.Press, inside)
@@ -109,7 +110,7 @@ class CjkTextLinkClickTest {
         }.use { scene ->
             scene.render()
             val result = layout ?: error("onTextLayout not called")
-            val box = result.getBoundingBoxes("前文".length, "前文链接".length).first()
+            val box = (when (val bRes = LayoutQueries.getBoundingBoxesInt(result, "前文".length, "前文链接".length)) { is BoringResult.Ok -> bRes.value; is BoringResult.Err -> throw AssertionError("getBoundingBoxesInt failed: ${bRes.error}") }).first()
             tap(scene, box.center)
 
             assertEquals(url, opened)
@@ -145,8 +146,7 @@ class CjkTextLinkClickTest {
             }
         }.use { scene ->
             scene.render()
-            val box = (layout ?: error("onTextLayout not called"))
-                .getBoundingBoxes(0, text.length)
+            val box = (when (val bRes = LayoutQueries.getBoundingBoxesInt(layout ?: error("onTextLayout not called"), 0, text.length)) { is BoringResult.Ok -> bRes.value; is BoringResult.Err -> throw AssertionError("getBoundingBoxesInt failed: ${bRes.error}") })
                 .first()
             tap(scene, box.center)
 
@@ -178,7 +178,7 @@ class CjkTextLinkClickTest {
         }.use { scene ->
             scene.render()
             val result = layout ?: error("onTextLayout not called")
-            val box = result.getBoundingBoxes(0, "链接".length).first()
+            val box = (when (val bRes = LayoutQueries.getBoundingBoxesInt(result, 0, "链接".length)) { is BoringResult.Ok -> bRes.value; is BoringResult.Err -> throw AssertionError("getBoundingBoxesInt failed: ${bRes.error}") }).first()
 
             enabled.value = true
             Snapshot.sendApplyNotifications()
@@ -212,8 +212,7 @@ class CjkTextLinkClickTest {
             )
         }.use { scene ->
             scene.render()
-            val box = (layout ?: error("onTextLayout not called"))
-                .getBoundingBoxes(0, "链接".length)
+            val box = (when (val bRes = LayoutQueries.getBoundingBoxesInt(layout ?: error("onTextLayout not called"), 0, "链接".length)) { is BoringResult.Ok -> bRes.value; is BoringResult.Err -> throw AssertionError("getBoundingBoxesInt failed: ${bRes.error}") })
                 .first()
             val outside = Offset(box.right + 80f, box.center.y)
 

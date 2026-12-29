@@ -1,5 +1,6 @@
 package org.tiqian.layout
 
+import org.tiqian.boring.runtime.BoringResult
 import org.tiqian.core.Ic
 
 import org.tiqian.clreq.ClreqProfile
@@ -75,13 +76,19 @@ class KinsokuHangingExperimentProbe {
         val agg = Agg()
         val maxWidth = charsPerLine * fontSize
         for (p in paragraphs) {
-            val result = eng.layout(
+            val result = when (val res = eng.layout(
                 LayoutInput(
                     content = TiqianTextContent(p),
-                    constraints = LayoutConstraints.create(maxWidth = maxWidth),
+                    constraints = when (val cRes = LayoutConstraints.create(maxWidth = maxWidth)) {
+                        is BoringResult.Ok -> cRes.value
+                        is BoringResult.Err -> throw IllegalStateException("LayoutConstraints.create failed: ${cRes.error}")
+                    },
                     paragraphStyle = ParagraphStyle(firstLineIndent = Ic(0f)),
                 ),
-            )
+            )) {
+                is BoringResult.Ok -> res.value
+                is BoringResult.Err -> throw IllegalStateException("layout failed: ${res.error}")
+            }
             // Looseness over justified (non-last) lines.
             for (j in result.debug.justificationDecisions) {
                 agg.lines += 1

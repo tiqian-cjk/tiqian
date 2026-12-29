@@ -38,20 +38,12 @@ import org.tiqian.core.RubySpan
 import org.tiqian.core.TextSpan
 import org.tiqian.core.TextStyle
 import org.tiqian.core.SourceBoundaryBias
-import org.tiqian.core.coerceSelectionOffset
-import org.tiqian.core.getLineForOffset
-import org.tiqian.core.getTextForCopy
-import org.tiqian.core.layoutAutoSpaceSuppressedRanges
-import org.tiqian.core.layoutInlineBoxes
-import org.tiqian.core.layoutLineBreakSpans
-import org.tiqian.core.legalHangingPunctuationClipEdge
-import org.tiqian.core.sourceBoundariesForPresentation
-import org.tiqian.core.cursorRect
-import org.tiqian.core.selectionBoxes
-import org.tiqian.core.selectionOffsetForPosition
-import org.tiqian.core.selectionWordRangeForPosition
-import org.tiqian.core.toReplayIndex
-import org.tiqian.core.visiblePaintOverhang
+import org.tiqian.boring.runtime.BoringResult
+import org.tiqian.core.LayoutPaintBoundsFns
+import org.tiqian.core.LayoutQueries
+import org.tiqian.core.LayoutResultReplayIndexFns
+import org.tiqian.core.RichTextLayoutProjection
+import org.tiqian.core.RichTextProjectionFns
 import kotlin.math.ceil
 
 /** Backs [CjkTextLayout] — a measure+draw [Modifier.Node] that repaints on update. */
@@ -205,7 +197,7 @@ internal class CjkTextLayoutNode(
         return buildString {
             semanticsText.cjkWbrOffsets().forEachWbrFreeRange(start, end) { from, to ->
                 append(
-                    layout?.getTextForCopy(org.tiqian.core.TextRange(from, to))
+                    layout?.let { LayoutQueries.getTextForCopy(it, org.tiqian.core.TextRange(from, to)) }
                         ?: semanticsText.text.substring(from, to),
                 )
             }
@@ -257,7 +249,7 @@ internal class CjkTextLayoutNode(
         // Render-only paint changes only request redraw; render-only range
         // boundary changes also request measurement so the engine can expose
         // exact occupied geometry for source ranges.
-        val oldSourceBoundaries = sourceBoundariesForPresentation(
+        val oldSourceBoundaries = RichTextLayoutProjection.sourceBoundariesForPresentation(
             textLength = this.text.length,
             decorations = this.decorations,
             colorSpans = this.colorSpans,
@@ -265,7 +257,7 @@ internal class CjkTextLayoutNode(
             textSpans = this.spans,
             rubySpans = this.rubySpans,
         )
-        val newSourceBoundaries = sourceBoundariesForPresentation(
+        val newSourceBoundaries = RichTextLayoutProjection.sourceBoundariesForPresentation(
             textLength = text.length,
             decorations = decorations,
             colorSpans = colorSpans,
@@ -273,12 +265,12 @@ internal class CjkTextLayoutNode(
             textSpans = spans,
             rubySpans = rubySpans,
         )
-        val inlineBoxesChanged = richTextSpans.layoutInlineBoxes() !=
-            this.richTextSpans.layoutInlineBoxes()
-        val lineBreakSpansChanged = richTextSpans.layoutLineBreakSpans(text) !=
-            this.richTextSpans.layoutLineBreakSpans(this.text)
-        val autoSpaceSuppressionChanged = richTextSpans.layoutAutoSpaceSuppressedRanges() !=
-            this.richTextSpans.layoutAutoSpaceSuppressedRanges()
+        val inlineBoxesChanged = RichTextProjectionFns.layoutInlineBoxes(richTextSpans) !=
+            RichTextProjectionFns.layoutInlineBoxes(this.richTextSpans)
+        val lineBreakSpansChanged = RichTextProjectionFns.layoutLineBreakSpans(richTextSpans, text) !=
+            RichTextProjectionFns.layoutLineBreakSpans(this.richTextSpans, this.text)
+        val autoSpaceSuppressionChanged = RichTextProjectionFns.layoutAutoSpaceSuppressedRanges(richTextSpans) !=
+            RichTextProjectionFns.layoutAutoSpaceSuppressedRanges(this.richTextSpans)
         val layoutChanged = text != this.text || textStyle != this.textStyle ||
             paragraphStyle != this.paragraphStyle || decorations != this.decorations ||
             spans != this.spans || rubySpans != this.rubySpans ||
@@ -340,7 +332,7 @@ internal class CjkTextLayoutNode(
             invalidateDraw()
         } else if (drawChanged) {
             if (richTextChanged) {
-                replayIndex = result?.toReplayIndex(richTextSpans)
+                replayIndex = result?.let { LayoutResultReplayIndexFns.toReplayIndex(it, richTextSpans) }
                 drawCache?.invalidateGeometry()
             }
             invalidateDraw()
@@ -383,13 +375,13 @@ internal class CjkTextLayoutNode(
     override fun selectionOffsetAt(localPosition: Offset): Int? {
         val layout = result ?: return null
         val index = replayIndex ?: return null
-        return index.selectionOffsetForPosition(layout, localPosition.x, localPosition.y)
+        return LayoutResultReplayIndexFns.selectionOffsetForPosition(index, layout, localPosition.x, localPosition.y)
     }
 
     override fun selectionWordRangeAt(localPosition: Offset): org.tiqian.core.TextRange? {
         val layout = result ?: return null
         val index = replayIndex ?: return null
-        return index.selectionWordRangeForPosition(layout, localPosition.x, localPosition.y)
+        return LayoutResultReplayIndexFns.selectionWordRangeForPosition(index, layout, localPosition.x, localPosition.y)
     }
 
     override fun selectionParagraphRangeAt(localPosition: Offset): org.tiqian.core.TextRange? {
@@ -397,7 +389,7 @@ internal class CjkTextLayoutNode(
         val index = replayIndex ?: return null
         val source = semanticsText.text
         if (source.isEmpty()) return org.tiqian.core.TextRange(0, 0)
-        val rawOffset = index.selectionOffsetForPosition(layout, localPosition.x, localPosition.y)
+        val rawOffset = LayoutResultReplayIndexFns.selectionOffsetForPosition(index, layout, localPosition.x, localPosition.y)
             .coerceIn(0, source.length)
         var start = rawOffset
         while (start > 0 && source[start - 1] != '\n') start--
@@ -407,23 +399,23 @@ internal class CjkTextLayoutNode(
     }
 
     override fun coerceSelectionOffset(offset: Int, bias: SourceBoundaryBias): Int =
-        result?.coerceSelectionOffset(offset, bias) ?: offset.coerceIn(0, semanticsText.length)
+        result?.let { LayoutQueries.coerceSelectionOffset(it, offset, bias) } ?: offset.coerceIn(0, semanticsText.length)
 
     override fun selectionCursorPosition(offset: Int): Offset? {
         val layout = result ?: return null
-        val cursor = replayIndex?.cursorRect(layout, offset) ?: return null
+        val cursor = replayIndex?.let { LayoutResultReplayIndexFns.cursorRect(it, layout, offset) } ?: return null
         return Offset(cursor.left, cursor.bottom)
     }
 
     override fun selectionLineRange(offset: Int): org.tiqian.core.TextRange? {
         val layout = result ?: return null
-        val lineIndex = layout.getLineForOffset(offset)
+        val lineIndex = LayoutQueries.getLineForOffset(layout, offset)
         return layout.lines.getOrNull(lineIndex)?.range
     }
 
     override fun selectionLineLeft(offset: Int): Float {
         val layout = result ?: return -1f
-        val lineIndex = layout.getLineForOffset(offset)
+        val lineIndex = LayoutQueries.getLineForOffset(layout, offset)
         val line = layout.lines.getOrNull(lineIndex) ?: return -1f
         return replayIndex?.positionedClustersByLine?.getOrNull(lineIndex)
             ?.firstOrNull()?.left ?: line.indent
@@ -431,7 +423,7 @@ internal class CjkTextLayoutNode(
 
     override fun selectionLineRight(offset: Int): Float {
         val layout = result ?: return -1f
-        val lineIndex = layout.getLineForOffset(offset)
+        val lineIndex = LayoutQueries.getLineForOffset(layout, offset)
         val line = layout.lines.getOrNull(lineIndex) ?: return -1f
         return replayIndex?.positionedClustersByLine?.getOrNull(lineIndex)
             ?.lastOrNull()?.right ?: line.indent
@@ -439,20 +431,20 @@ internal class CjkTextLayoutNode(
 
     override fun selectionLineCenterY(offset: Int): Float {
         val layout = result ?: return -1f
-        val lineIndex = layout.getLineForOffset(offset)
+        val lineIndex = LayoutQueries.getLineForOffset(layout, offset)
         val line = layout.lines.getOrNull(lineIndex) ?: return -1f
         return (line.top + line.bottom) / 2f
     }
 
     override fun selectionLineHeight(offset: Int): Float {
         val layout = result ?: return 0f
-        val lineIndex = layout.getLineForOffset(offset)
+        val lineIndex = LayoutQueries.getLineForOffset(layout, offset)
         val line = layout.lines.getOrNull(lineIndex) ?: return 0f
         return line.bottom - line.top
     }
 
     override fun selectionBoxes(range: org.tiqian.core.TextRange): List<org.tiqian.core.Rect> =
-        result?.let { layout -> replayIndex?.selectionBoxes(layout, range) }.orEmpty()
+        result?.let { layout -> replayIndex?.let { idx -> LayoutResultReplayIndexFns.selectionBoxes(idx, layout, range) } }.orEmpty()
 
     override fun invalidateSelection() {
         invalidateDraw()
@@ -466,7 +458,7 @@ internal class CjkTextLayoutNode(
         // (`MaxLinesLineTruncation`, recorded in debug) so [onTextLayout] receives the
         // engine's own explainable result, not a frontend-doctored copy.
         val laidOut = precomputedLayout ?: run {
-            val sourceBoundaries = sourceBoundariesForPresentation(
+            val sourceBoundaries = RichTextLayoutProjection.sourceBoundariesForPresentation(
                 textLength = text.length,
                 decorations = decorations,
                 colorSpans = colorSpans,
@@ -479,15 +471,18 @@ internal class CjkTextLayoutNode(
                     text = text,
                     spans = spans,
                     sourceBoundaries = sourceBoundaries,
-                    lineBreakSpans = richTextSpans.layoutLineBreakSpans(text),
-                    autoSpaceSuppressedRanges = richTextSpans.layoutAutoSpaceSuppressedRanges(),
+                    lineBreakSpans = RichTextProjectionFns.layoutLineBreakSpans(richTextSpans, text),
+                    autoSpaceSuppressedRanges = RichTextProjectionFns.layoutAutoSpaceSuppressedRanges(richTextSpans),
                 ),
                 textStyle = textStyle,
                 paragraphStyle = paragraphStyle,
-                constraints = LayoutConstraints.create(maxWidth = layoutWidth, maxLines = maxLines),
+                constraints = when (val res = LayoutConstraints.create(maxWidth = layoutWidth, maxLines = maxLines)) {
+                    is BoringResult.Ok -> res.value
+                    is BoringResult.Err -> throw IllegalStateException("LayoutConstraints.create failed: ${res.error}")
+                },
                 decorations = decorations,
                 rubySpans = rubySpans,
-                inlineBoxes = richTextSpans.layoutInlineBoxes(),
+                inlineBoxes = RichTextProjectionFns.layoutInlineBoxes(richTextSpans),
                 inlineObjects = inlineObjects,
             )
             val cached = cachedLayout
@@ -507,7 +502,7 @@ internal class CjkTextLayoutNode(
         // its per-cluster advance validation on every draw (P50 3.9→8.2ms, worst record 256ms).
         if (result !== laidOut) {
             result = laidOut
-            replayIndex = laidOut.toReplayIndex(richTextSpans)
+            replayIndex = LayoutResultReplayIndexFns.toReplayIndex(laidOut, richTextSpans)
             drawCache?.invalidateGeometry()
         }
         // Placement objects and the callback may be fresh instances after recomposition even
@@ -535,14 +530,14 @@ internal class CjkTextLayoutNode(
         // preceding cluster itself exceeds the node. Ordinary over-long unwrapped
         // runs still stay clipped.
         val legalClipRight = laidOut.lines.maxOfOrNull { line ->
-            val punctuationEdge = line.legalHangingPunctuationClipEdge(drawClipWidth)
+            val punctuationEdge = LayoutPaintBoundsFns.legalHangingPunctuationClipEdge(line, drawClipWidth)
             val hyphenEdge = minOf(drawClipWidth, line.indent + line.visualWidth) +
                 line.hyphenAdvance
             maxOf(drawClipWidth, punctuationEdge, hyphenEdge)
         } ?: drawClipWidth
         val positionedClusters = replayIndex?.positionedClusters.orEmpty()
         val legalClipLeft = positionedClusters.minOfOrNull { it.drawX } ?: 0f
-        val paintOverhang = laidOut.visiblePaintOverhang(drawClipWidth, drawClipHeight, positionedClusters)
+        val paintOverhang = LayoutPaintBoundsFns.visiblePaintOverhang(laidOut, drawClipWidth, drawClipHeight, positionedClusters)
         drawClipLeft = minOf(0f, legalClipLeft, -paintOverhang.left)
         drawClipTop = -paintOverhang.top
         drawClipRight = maxOf(drawClipWidth, legalClipRight, drawClipWidth + paintOverhang.right)
@@ -561,7 +556,7 @@ internal class CjkTextLayoutNode(
             val drawCache = drawCache ?: return
             val drawScope = this
             val selectionRange = selectionState?.rangeFor(this@CjkTextLayoutNode)
-            val selectionBoxes = selectionRange?.let { replayIndex.selectionBoxes(result, it) }.orEmpty()
+            val selectionBoxes = selectionRange?.let { LayoutResultReplayIndexFns.selectionBoxes(replayIndex, result, it) }.orEmpty()
             val selectionColor = selectionRange?.let { selectionState?.selectionBackgroundArgb }
             if (overflow == TextOverflow.Visible) {
                 tiqianTraceSection("TiqianParagraph.paint") {

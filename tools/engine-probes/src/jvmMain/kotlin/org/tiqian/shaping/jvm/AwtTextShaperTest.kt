@@ -5,7 +5,9 @@ import org.tiqian.core.TextStyle
 import org.tiqian.font.FontCandidate
 import org.tiqian.font.FontDecision
 import org.tiqian.font.FontRole
+import org.tiqian.boring.runtime.BoringResult
 import org.tiqian.shaping.ShapingInput
+import org.tiqian.shaping.ShapingResult
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotEquals
@@ -15,9 +17,14 @@ import kotlin.test.assertTrue
 class AwtTextShaperTest {
     private val shaper = AwtTextShaper()
 
+    private fun shapeOk(input: ShapingInput): ShapingResult = when (val res = shaper.shape(input)) {
+        is BoringResult.Ok -> res.value
+        is BoringResult.Err -> throw AssertionError("shape failed: ${res.error}")
+    }
+
     @Test
     fun shapesLatinRunWithRealAdvanceInsteadOfNominalOneEmPerCharacter() {
-        val result = shaper.shape(input(text = "Tiqian", role = FontRole.WesternText))
+        val result = shapeOk(input(text = "Tiqian", role = FontRole.WesternText))
 
         assertEquals(1, result.clusters.size)
         assertEquals("Tiqian", result.clusters.single().displayText)
@@ -29,7 +36,7 @@ class AwtTextShaperTest {
 
     @Test
     fun keepsClreqDisplaySubstitutionSeparateFromSourceText() {
-        val result = shaper.shape(
+        val result = shapeOk(
             input(
                 text = "——",
                 role = FontRole.CjkPunctuation,
@@ -47,7 +54,7 @@ class AwtTextShaperTest {
 
     @Test
     fun exposesGlyphBoundsForInkAwarePunctuationFollowUp() {
-        val result = shaper.shape(input(text = "。", role = FontRole.CjkPunctuation))
+        val result = shapeOk(input(text = "。", role = FontRole.CjkPunctuation))
 
         val glyph = result.glyphRuns.single().glyphs.single()
         assertTrue(glyph.advance > 0f)
@@ -59,7 +66,7 @@ class AwtTextShaperTest {
     fun reportsGlyphsWithoutInkBoundsForBlankGlyphs() {
         // A space has empty visual bounds in AWT; the decision must count it
         // so downstream MissingInkBoundsFallback recording stays explainable.
-        val result = shaper.shape(input(text = "a b", role = FontRole.WesternText))
+        val result = shapeOk(input(text = "a b", role = FontRole.WesternText))
 
         val glyphs = result.glyphRuns.single().glyphs
         val boundless = glyphs.count { it.bounds == null }

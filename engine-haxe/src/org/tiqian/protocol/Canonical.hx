@@ -30,6 +30,7 @@ import haxe.io.FPHelper;
  * the single-source entry through haxe.crypto.Sha256 for the follow-up
  * task that rewires the consumers.
  */
+@:mainOnly
 class Canonical {
     /** The canonical form's magic and version, shared with every encoder. */
     public static inline var MAGIC:String = "TQCS";
@@ -473,6 +474,7 @@ class Canonical {
     }
 }
 
+@:mainOnly
 private enum ListShape {
     LAbsent;
     LArr(items:Array<WireValue>);
@@ -486,6 +488,7 @@ private enum ListShape {
  * purpose, the canonical form is little-endian end to end (canonical.ts:71,
  * canonical.rs:93).
  */
+@:mainOnly
 private class Writer {
     final buf:BytesBuffer;
 

@@ -5,7 +5,7 @@ import org.tiqian.font.FontMetricsRequest
 import org.tiqian.font.FontMetricsResolver
 import org.tiqian.font.FontRole
 import org.tiqian.font.RawFontMetrics
-import org.tiqian.font.usesLatinFace
+import org.tiqian.font.FontRoleFns
 import org.jetbrains.skia.Font
 import org.jetbrains.skia.FontSlant
 import org.jetbrains.skia.FontStyle
@@ -32,7 +32,7 @@ class SkiaFontMetricsResolver(
 ) : FontMetricsResolver {
 
     override fun resolve(request: FontMetricsRequest): RawFontMetrics {
-        val isLatin = request.role.usesLatinFace() // LatinVsCjkFaceSelection (shared rule)
+        val isLatin = FontRoleFns.usesLatinFace(request.role) // LatinVsCjkFaceSelection (shared rule)
         val requestedStyle = FontStyle(
             request.fontWeight,
             FontStyle.NORMAL.width,

@@ -22,7 +22,6 @@ use crate::source_boundaries::{
 use tiqian_engine::org::tiqian::core::text_range::TextRange;
 use tiqian_engine::org::tiqian::font::font_role::FontRole;
 use tiqian_engine::org::tiqian::shaping::unicode_shaping_script::UnicodeShapingScript;
-use tiqian_engine::runtime::u_string::UString;
 use tiqian_protocol::org::tiqian::protocol::revision::Revision as RevisionFamily;
 
 /// The shared shaping backend revision (single source: the generated
@@ -30,9 +29,9 @@ use tiqian_protocol::org::tiqian::protocol::revision::Revision as RevisionFamily
 /// constants are `&'static UStr`; the host lane keeps `String`, so the
 /// decode runs once behind a lazy static.
 pub static BACKEND_REVISION: std::sync::LazyLock<String> =
-    std::sync::LazyLock::new(|| RevisionFamily::REVISION_FONT_BACKEND_REVISION.to_utf8_lossy());
+    std::sync::LazyLock::new(|| RevisionFamily::FONT_BACKEND_REVISION.to_string());
 pub static FONT_REPLAY_REVISION: std::sync::LazyLock<String> =
-    std::sync::LazyLock::new(|| RevisionFamily::REVISION_FONT_REPLAY_REVISION.to_utf8_lossy());
+    std::sync::LazyLock::new(|| RevisionFamily::FONT_REPLAY_REVISION.to_string());
 
 /// Engine identity of the Rust stack; the JS session reports the wasm
 /// HarfBuzz version here. The field is an exempt engine-identity output.
@@ -223,13 +222,10 @@ impl ShapeInput<'_> {
             Some("CjkPunctuation") => FontRole::CjkPunctuation,
             _ => return Ok(None),
         };
-        let text = UString::from(self.source_text.unwrap_or(self.display_text));
-        let end = u32::try_from(text.len()).map_err(|error| error.to_string())?;
-        let range = TextRange::text_range_create(0, end).map_err(|error| error.to_string())?;
-        Ok(
-            UnicodeShapingScript::unicode_shaping_script_for_range(&text, &range, role)
-                .map(|script| script.to_utf8_lossy()),
-        )
+        let text = self.source_text.unwrap_or(self.display_text);
+        let end = i32::try_from(text.encode_utf16().count()).map_err(|error| error.to_string())?;
+        let range = TextRange::create(0, end).map_err(|error| error.to_string())?;
+        Ok(UnicodeShapingScript::for_range(text, &range, role))
     }
 }
 

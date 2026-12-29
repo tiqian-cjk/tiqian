@@ -10,6 +10,8 @@ import org.tiqian.core.GlyphRun
 import org.tiqian.core.Rect
 import org.tiqian.core.ShapingDecisionInfo
 import org.tiqian.font.FontRole
+import org.tiqian.boring.runtime.BoringResult
+import org.tiqian.shaping.ShapingError
 import org.tiqian.shaping.ShapingInput
 import org.tiqian.shaping.ShapingResult
 import org.tiqian.shaping.ShapingSource
@@ -30,7 +32,7 @@ class AndroidLegacyTextShaper(
 ) : TextShaper {
     private val measurementCache = BoundedLegacyPlatformRunMeasurementCache()
 
-    override fun shape(input: ShapingInput): ShapingResult {
+    override fun shape(input: ShapingInput): BoringResult<ShapingResult, ShapingError> {
         val sourceText = input.text.substring(input.range.start, input.range.end)
         val displayText = input.displayText
         val paint = newPaint(input)
@@ -51,7 +53,7 @@ class AndroidLegacyTextShaper(
                 ),
             )
         }
-        return ShapingResult(
+        return BoringResult.Ok(ShapingResult(
             clusters = listOf(
                 Cluster(
                     range = input.range,
@@ -84,7 +86,7 @@ class AndroidLegacyTextShaper(
                     missingGlyphs = measured.missingGlyphs,
                 ),
             ),
-        )
+        ))
     }
 
     private fun measurePlatformRun(

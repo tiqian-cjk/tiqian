@@ -11,6 +11,7 @@ package org.tiqian.protocol;
  *   source: Revision.LAYOUT_REVISION, Stage1-P4; plan.rs:16 PLAN_LAYOUT_
  *   REVISION).
  */
+@:mainOnly
 class PlanSchema {
     public static final PLAN_SCHEMA:Int = 1;
     /** Single source: Revision.LAYOUT_REVISION (Stage1-P4). The boring compiler

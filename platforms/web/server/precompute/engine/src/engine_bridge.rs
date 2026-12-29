@@ -24,8 +24,6 @@ use tiqian::NamedError;
 use tiqian_engine::org::tiqian::core::cluster::Cluster;
 use tiqian_engine::org::tiqian::core::glyph::Glyph;
 use tiqian_engine::org::tiqian::core::glyph_run::GlyphRun;
-use tiqian_engine::org::tiqian::core::ic::Ic;
-use tiqian_engine::org::tiqian::core::illegal_state_exception::IllegalStateException;
 use tiqian_engine::org::tiqian::core::inline_box_outer_spacing::InlineBoxOuterSpacing;
 use tiqian_engine::org::tiqian::core::inline_box_span::InlineBoxSpan;
 use tiqian_engine::org::tiqian::core::layout_constraints::LayoutConstraints;
@@ -49,8 +47,6 @@ use tiqian_engine::org::tiqian::layout::prepared_paragraph::PreparedParagraphFns
 use tiqian_engine::org::tiqian::shaping::text_shaper::{
     ShapingError, ShapingInput, ShapingResult, ShapingSource, TextShaper,
 };
-use tiqian_engine::runtime::shared_slice::SharedSlice;
-use tiqian_engine::runtime::u_string::UString;
 
 use crate::paragraph::{InlineBoxOuterSpacingCode, ParagraphRequest};
 use crate::session::{CaptureEvidence, FontSession, MetricsInput, ShapeInput};
@@ -125,30 +121,27 @@ impl SessionBackend {
             // the session lane keeps `String`/`&str`, so the shape call
             // decodes its inputs once at the component boundary through
             // the generated `to_utf8_lossy` reader.
-            let display_text = input.display_text.to_utf8_lossy();
-            let text = input.text.to_utf8_lossy();
-            let font_families: Vec<String> = input
-                .style
-                .font_families
-                .iter()
-                .map(|family| family.to_utf8_lossy())
-                .collect();
-            let locale = input.style.locale.to_utf8_lossy();
-            let source_text = utf16_substring(&text, input.range.start, input.range.end);
+            let display_text = input.display_text.as_str();
+            let text = input.text.as_str();
+            let font_families: Vec<String> = input.style.font_families.to_vec();
+            let locale = input.style.locale.as_str();
+            let r_start = u32::try_from(input.range.start).unwrap_or(0);
+            let r_end = u32::try_from(input.range.end).unwrap_or(0);
+            let source_text = utf16_substring(text, r_start, r_end);
             let numeric = self
                 .numeric_spans
                 .iter()
                 .rev()
-                .find(|span| span.start <= input.range.start && input.range.end <= span.end);
-            let script = input.script.as_ref().map(|tag| tag.to_utf8_lossy());
+                .find(|span| span.start <= r_start && r_end <= span.end);
+            let script = input.script.clone();
             let input = ShapeInput {
-                display_text: &display_text,
+                display_text,
                 font_families: &font_families,
                 font_size: input.style.font_size,
                 font_weight: f64::from(input.style.font_weight),
                 italic: input.style.italic,
-                locale: &locale,
-                role: Some(input.font_decision.role.name()),
+                locale,
+                role: Some(input.font_decision.role.__enum_constructor_str()),
                 source_text: Some(&source_text),
             };
             session
@@ -166,8 +159,10 @@ impl SessionBackend {
             .glyphs
             .iter()
             .map(|glyph| {
-                Glyph::new(
-                    glyph.id,
+                let id = i32::try_from(glyph.id)
+                    .map_err(|_| format!("Glyph id out of range: {}", glyph.id))?;
+                Glyph::create(
+                    id,
                     range.clone(),
                     glyph.advance,
                     Some(glyph.x),
@@ -179,8 +174,9 @@ impl SessionBackend {
                     None,
                     None,
                 )
+                .map_err(|err| err.to_string())
             })
-            .collect();
+            .collect::<Result<Vec<_>, String>>()?;
         let advance = record.advance;
         let key = input.font_decision.candidate.key.clone();
         let features = record.features.clone();
@@ -189,8 +185,8 @@ impl SessionBackend {
         // through the generated `From<&str>` conversion here.
         let cluster = Cluster::new(
             range.clone(),
-            &UString::from(source_text.as_str()),
-            &key,
+            source_text.clone(),
+            key.clone(),
             advance,
             Some(input.display_text.clone()),
             None,
@@ -199,12 +195,10 @@ impl SessionBackend {
         );
         let run = GlyphRun::new(
             range,
-            &key,
-            SharedSlice::from_vec(glyphs),
+            key.clone(),
+            &glyphs,
             advance,
-            Some(SharedSlice::from_vec(
-                features.iter().map(|f| UString::from(f.as_str())).collect(),
-            )),
+            Some(std::sync::Arc::from(features.as_slice())),
         );
         // The reason string stays byte-identical to the former native backend
         // decision so engine dumps remain diffable across the cutover.
@@ -219,38 +213,38 @@ impl SessionBackend {
             },
             record.unsafe_break_count,
         );
-        let glyph_count = u32::try_from(run.glyphs.len()).unwrap_or(u32::MAX);
-        let without_ink_bounds = u32::try_from(
+        let glyph_count = i32::try_from(run.glyphs.len()).unwrap_or(i32::MAX);
+        let without_ink_bounds = i32::try_from(
             run.glyphs
                 .iter()
                 .filter(|glyph| glyph.bounds.is_none())
                 .count(),
         )
-        .unwrap_or(u32::MAX);
-        let missing_glyphs = u32::try_from(run.glyphs.iter().filter(|glyph| glyph.id == 0).count())
-            .unwrap_or(u32::MAX);
+        .unwrap_or(i32::MAX);
+        let missing_glyphs = i32::try_from(run.glyphs.iter().filter(|glyph| glyph.id == 0).count())
+            .unwrap_or(i32::MAX);
         let decision = ShapingDecisionInfo::new(
             input.range.clone(),
-            &UString::from(source_text.as_str()),
-            &input.display_text,
-            &key,
+            source_text,
+            input.display_text.clone(),
+            key,
             glyph_count,
             advance,
-            &UString::from(ShapingSource::HarfBuzz.name()),
-            &UString::from(reason.as_str()),
+            ShapingSource::HarfBuzz.__enum_constructor_str().to_string(),
+            reason,
             Some(without_ink_bounds),
             Some(missing_glyphs),
-            Some(UString::from(record.face_id.as_str())),
-            Some(UString::from(record.script.as_str())),
+            Some(record.face_id.clone()),
+            Some(record.script.clone()),
             Some(input.style.locale.clone()),
             None,
-            (!features.is_empty()).then(|| UString::from(features.join(",").as_str())),
+            (!features.is_empty()).then(|| features.join(",")),
             None,
         );
         Ok(ShapingResult::new(
-            SharedSlice::from_vec(vec![cluster]),
-            SharedSlice::from_vec(vec![run]),
-            Some(SharedSlice::from_vec(vec![decision])),
+            &[cluster],
+            &[run],
+            Some(std::sync::Arc::from(vec![decision])),
         ))
     }
 
@@ -258,18 +252,14 @@ impl SessionBackend {
         self.with_access(|session, evidence| {
             // Same boundary decode as `shape_record`: generated Haxe
             // strings in, host `String`/`&str` out.
-            let font_families: Vec<String> = request
-                .font_families
-                .iter()
-                .map(|family| family.to_utf8_lossy())
-                .collect();
-            let face_selection_text = request.face_selection_text.to_utf8_lossy();
+            let font_families = &request.font_families;
+            let face_selection_text = request.face_selection_text.as_str();
             let input = MetricsInput {
-                font_families: &font_families,
+                font_families,
                 font_size: request.font_size,
                 font_weight: f64::from(request.font_weight),
                 italic: request.italic,
-                role: Some(request.role.name()),
+                role: Some(request.role.__enum_constructor_str()),
                 face_selection_text: Some(&face_selection_text),
             };
             session.metrics_into(evidence, &input)
@@ -278,41 +268,19 @@ impl SessionBackend {
 }
 
 impl TextShaper for SessionBackend {
-    fn __haxe_type_name(&self) -> &'static str {
-        "tiqian_precompute.engine_bridge.SessionBackend"
-    }
-    fn as_any(&self) -> &dyn std::any::Any {
+    fn __as_any(&self) -> &dyn std::any::Any {
         self
-    }
-    fn clone_box(&self) -> Box<dyn TextShaper> {
-        Box::new(SessionBackend {
-            session: self.session,
-            evidence: self.evidence,
-            fault: Rc::clone(&self.fault),
-            numeric_spans: Rc::clone(&self.numeric_spans),
-        })
     }
     fn shape(&mut self, input: ShapingInput) -> Result<ShapingResult, ShapingError> {
         self.shape_record(&input).map_err(|message| ShapingError::Failed {
-            message: UString::from(message.as_str()),
+            message,
         })
     }
 }
 
 impl FontMetricsResolver for SessionBackend {
-    fn __haxe_type_name(&self) -> &'static str {
-        "tiqian_precompute.engine_bridge.SessionBackend"
-    }
-    fn as_any(&self) -> &dyn std::any::Any {
+    fn __as_any(&self) -> &dyn std::any::Any {
         self
-    }
-    fn clone_box(&self) -> Box<dyn FontMetricsResolver> {
-        Box::new(SessionBackend {
-            session: self.session,
-            evidence: self.evidence,
-            fault: Rc::clone(&self.fault),
-            numeric_spans: Rc::clone(&self.numeric_spans),
-        })
     }
     /// The generated contract has no failure channel here: `resolve` is
     /// infallible. A resolution failure is parked in the shared `fault` cell
@@ -331,7 +299,7 @@ impl FontMetricsResolver for SessionBackend {
             ),
             Err(message) => {
                 *self.fault.borrow_mut() = Some(message);
-                StubFontMetricsResolver::new().borrow().resolve(request)
+                StubFontMetricsResolver::new().resolve(request)
             }
         }
     }
@@ -342,23 +310,17 @@ impl FontMetricsResolver for SessionBackend {
 /// ran on the i32 values the caller passed.
 fn layout_input(request: &ParagraphRequest) -> Result<LayoutInput, NamedError> {
     fn text_range(start: i32, end: i32) -> Result<TextRange, NamedError> {
-        TextRange::text_range_create(start as u32, end as u32)
+        TextRange::create(start, end)
             .map_err(|error| NamedError(error.to_string()))
     }
     // The generated engine input carries Haxe strings (UTF-16 units); the
     // lane request keeps `String`, so every text field converts through
     // the generated `From<&str>` conversion at this one boundary.
     let text_style = TextStyle::new(
-        Some(
-            request
-                .font_families
-                .iter()
-                .map(|family| UString::from(family.as_str()))
-                .collect(),
-        ),
+        Some(request.font_families.clone()),
         Some(request.font_size_px),
-        Some(UString::from(request.locale.as_str())),
-        Some(request.font_weight as u32),
+        Some(request.locale.clone()),
+        Some(request.font_weight),
         Some(request.italic),
         Some(0.0),
         None,
@@ -370,15 +332,10 @@ fn layout_input(request: &ParagraphRequest) -> Result<LayoutInput, NamedError> {
             Ok(TextSpan::new(
                 text_range(span.start, span.end)?,
                 TextStyle::new(
-                    Some(
-                        span.families
-                            .iter()
-                            .map(|family| UString::from(family.as_str()))
-                            .collect(),
-                    ),
+                    Some(span.families.clone()),
                     Some(span.font_size_px),
                     None,
-                    Some(span.font_weight as u32),
+                    Some(span.font_weight),
                     Some(span.italic),
                     Some(span.baseline_shift),
                     None,
@@ -386,11 +343,7 @@ fn layout_input(request: &ParagraphRequest) -> Result<LayoutInput, NamedError> {
             ))
         })
         .collect::<Result<Vec<_>, NamedError>>()?;
-    let boundaries = request
-        .source_boundaries
-        .iter()
-        .map(|value| *value as u32)
-        .collect();
+    let boundaries = request.source_boundaries.clone();
     let line_break_spans = request
         .line_break_spans
         .iter()
@@ -402,19 +355,19 @@ fn layout_input(request: &ParagraphRequest) -> Result<LayoutInput, NamedError> {
         })
         .collect::<Result<Vec<_>, NamedError>>()?;
     let content = TiqianTextContent::new(
-        &UString::from(request.text.as_str()),
+        request.text.clone(),
         Some(spans),
         Some(boundaries),
         Some(line_break_spans),
         None,
     );
-    let constraints = LayoutConstraints::layout_constraints_create(request.max_width_px, None, None)
+    let constraints = LayoutConstraints::create(request.max_width_px, None, None)
         .map_err(|error| NamedError(error.to_string()))?;
     let paragraph_style = ParagraphStyle::new(
         None,
         None,
         Some(request.line_height_px),
-        Some(Ic::new(request.first_line_indent_ic)),
+        Some(request.first_line_indent_ic),
         None,
         None,
         Some(LineLengthGrid::new(
@@ -448,7 +401,7 @@ fn layout_input(request: &ParagraphRequest) -> Result<LayoutInput, NamedError> {
         None,
         None,
         None,
-        Some(SharedSlice::from_vec(inline_boxes)),
+        Some(std::sync::Arc::from(inline_boxes)),
         None,
     ))
 }
@@ -522,10 +475,8 @@ pub(crate) fn precompute_paragraph_with_numeric_spans(
     // render artifact is produced by this lane's own lowering. The emitter
     // reads only the result's presentation records and cannot fail.
     let json =
-        PreparedParagraphFns::prepared_paragraph_fns_to_prepared_paragraph_json(result, false);
-    // The emitter returns the JSON as a Haxe string; the plan reader
-    // takes the UTF-8 `&str` form.
-    crate::plan::Plan::from_json_str(&json.to_utf8_lossy()).map_err(|error| error.0)
+        PreparedParagraphFns::to_prepared_paragraph_json(&result, false);
+    crate::plan::Plan::from_json_str(&json).map_err(|error| error.0)
 }
 
 /// Kotlin `String.substring(start, end)`: UTF-16 code-unit offsets. A char

@@ -16,6 +16,7 @@ import org.tiqian.core.IllegalStateException;
 import org.tiqian.font.FontPolicy.FontDecision;
 
 @:dataClass
+@:mainOnly
 class ShapingInput {
     public final text:String;
     public final range:TextRange;
@@ -37,6 +38,7 @@ class ShapingInput {
 }
 
 @:dataClass
+@:mainOnly
 class ShapingResult {
     public final clusters:ReadOnlyArray<Cluster>;
     public final glyphRuns:ReadOnlyArray<GlyphRun>;
@@ -49,16 +51,19 @@ class ShapingResult {
     }
 }
 
+@:mainOnly
 class ShapingIssue {
     public static final UNVERIFIED_DISPLAY_SUBSTITUTION_COVERAGE_ISSUE:String = "UnverifiedDisplaySubstitutionCoverage";
     public static final PLATFORM_MULTI_FACE_STRING_DRAW_ISSUE:String = "PlatformMultiFaceStringDraw";
 }
 
+@:mainOnly
 enum ShapingError {
     Unimplemented(message:String);
     Failed(message:String);
 }
 
+@:mainOnly
 class ShapingErrors {
     public static function message(error:ShapingError):String {
         return switch (error) {
@@ -68,10 +73,12 @@ class ShapingErrors {
     }
 }
 
+@:mainOnly
 interface TextShaper {
     function shape(input:ShapingInput):Result<ShapingResult, ShapingError>;
 }
 
+@:mainOnly
 enum ShapingSource {
     Stub;
     JvmAwt;
@@ -81,6 +88,7 @@ enum ShapingSource {
     CoreText;
 }
 
+@:mainOnly
 class ExplainableStubTextShaper implements TextShaper {
     public function new() {}
 
@@ -155,6 +163,7 @@ class ExplainableStubTextShaper implements TextShaper {
     }
 }
 
+@:mainOnly
 class UnimplementedTextShaper implements TextShaper {
     public function new() {}
 

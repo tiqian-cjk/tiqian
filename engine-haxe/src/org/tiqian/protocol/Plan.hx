@@ -17,12 +17,14 @@ package org.tiqian.protocol;
 // ---- Paragraph-level evidence DTOs ----
 
 /** One `emphasisRanges` entry: a `[start, end]` pair. */
+@:mainOnly
 typedef PlanEmphasisRange = {
     var start:Int;
     var end:Int;
 }
 
 /** One `inlineEdges` entry: `{offset, inlineStart?, inlineEnd?}`. */
+@:mainOnly
 typedef PlanInlineEdge = {
     var offset:Int;
     var inlineStart:Null<Float>;
@@ -30,6 +32,7 @@ typedef PlanInlineEdge = {
 }
 
 /** One `rubyDecisions` entry. */
+@:mainOnly
 typedef PlanRuby = {
     var baseRangeStart:Int;
     var baseRangeEnd:Int;
@@ -43,6 +46,7 @@ typedef PlanRuby = {
 }
 
 /** One `bopomofoDecisions` entry. */
+@:mainOnly
 typedef PlanBopomofo = {
     var baseRangeStart:Int;
     var baseRangeEnd:Int;
@@ -53,6 +57,7 @@ typedef PlanBopomofo = {
 }
 
 /** One bopomofo glyph placement; role is the Kotlin enum name. */
+@:mainOnly
 typedef PlanBopomofoPlacement = {
     var text:String;
     var role:String;
@@ -63,6 +68,7 @@ typedef PlanBopomofoPlacement = {
 }
 
 /** One `decorationSegments` entry. */
+@:mainOnly
 typedef PlanDecorationSegment = {
     var kind:String;
     var left:Float;
@@ -73,6 +79,7 @@ typedef PlanDecorationSegment = {
 }
 
 /** One `emphasisDots` entry. */
+@:mainOnly
 typedef PlanEmphasisDot = {
     var clusterRangeStart:Null<Float>;
     var anchorX:Float;
@@ -83,6 +90,7 @@ typedef PlanEmphasisDot = {
 // ---- Line and cell DTOs ----
 
 /** A single formatted line. */
+@:mainOnly
 typedef PlanLine = {
     var rangeStart:Int;
     var rangeEnd:Int;
@@ -99,6 +107,7 @@ typedef PlanLine = {
 /** A single display cell within a line. Evidence fields are omitted (null /
     false / empty array) when absent; the encode function decides which ones
     to emit based on renderEvidence and their runtime values. */
+@:mainOnly
 typedef PlanCell = {
     var rangeStart:Int;
     var rangeEnd:Int;
@@ -127,6 +136,7 @@ typedef PlanCell = {
 }
 
 /** Advance of the U+00A0 spacing carrier for cells inside [rangeStart, rangeEnd); present with or without render evidence. */
+@:mainOnly
 typedef PlanSpacingCarrierAdvance = {
     var rangeStart:Int;
     var rangeEnd:Int;
@@ -141,6 +151,7 @@ typedef PlanSpacingCarrierAdvance = {
  * writes them from PlanSchema, not from this struct. Every paragraph-level
  * evidence vector is empty when the evidence path is off.
  */
+@:mainOnly
 typedef Plan = {
     var width:Float;
     var height:Float;

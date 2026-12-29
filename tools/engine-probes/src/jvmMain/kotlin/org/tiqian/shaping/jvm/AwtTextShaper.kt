@@ -6,7 +6,9 @@ import org.tiqian.core.GlyphRun
 import org.tiqian.core.Rect
 import org.tiqian.core.ShapingDecisionInfo
 import org.tiqian.font.FontRole
-import org.tiqian.font.usesLatinFace
+import org.tiqian.boring.runtime.BoringResult
+import org.tiqian.font.FontRoleFns
+import org.tiqian.shaping.ShapingError
 import org.tiqian.shaping.ShapingInput
 import org.tiqian.shaping.ShapingResult
 import org.tiqian.shaping.ShapingSource
@@ -21,7 +23,7 @@ class AwtTextShaper(
     private val fontResolver: AwtFontResolver = SystemAwtFontResolver(),
     private val fontRenderContext: FontRenderContext = FontRenderContext(AffineTransform(), true, true),
 ) : TextShaper {
-    override fun shape(input: ShapingInput): ShapingResult {
+    override fun shape(input: ShapingInput): BoringResult<ShapingResult, ShapingError> {
         val sourceText = input.text.substring(input.range.start, input.range.end)
         val displayText = input.displayText
         val font = fontResolver.resolve(input)
@@ -81,11 +83,11 @@ class AwtTextShaper(
             glyphsWithoutInkBounds = glyphs.count { it.bounds == null },
             missingGlyphs = glyphs.count { it.id == font.missingGlyphCode },
         )
-        return ShapingResult(
+        return BoringResult.Ok(ShapingResult(
             clusters = listOf(cluster),
             glyphRuns = listOf(run),
             decisions = listOf(decision),
-        )
+        ))
     }
 }
 
@@ -125,7 +127,7 @@ class SystemAwtFontResolver : AwtFontResolver {
     // family; Symbol/Emoji/Unknown fall back to CJK so measure==draw and a missing
     // glyph is a full-em 字身框 豆腐, matching the Skia/Android resolvers.
     private fun FontRole.resolvedFamily(): String =
-        if (usesLatinFace()) latinFamily else cjkFamily
+        if (FontRoleFns.usesLatinFace(this)) latinFamily else cjkFamily
 
     companion object {
         /** Ordered by preference; first match wins. */

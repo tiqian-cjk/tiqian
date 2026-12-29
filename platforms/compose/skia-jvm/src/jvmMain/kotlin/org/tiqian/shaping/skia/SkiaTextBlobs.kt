@@ -7,10 +7,10 @@ import org.tiqian.core.LineBox
 import org.tiqian.core.PositionedCluster
 import org.tiqian.core.TextSpan
 import org.tiqian.core.TextRange
-import org.tiqian.core.positionedClusters
+import org.tiqian.core.LayoutQueries
 import org.tiqian.core.TextStyle
 import org.tiqian.font.FontRole
-import org.tiqian.font.usesLatinFace
+import org.tiqian.font.FontRoleFns
 import org.tiqian.shaping.UnicodeShapingScript
 import org.jetbrains.skia.Canvas
 import org.jetbrains.skia.Font
@@ -183,7 +183,7 @@ fun drawTiqianGlyphs(
     baselineOffset = baselineOffset,
     colorSpans = colorSpans,
     spans = spans,
-    positionedClusters = result.positionedClusters(),
+    positionedClusters = LayoutQueries.positionedClusters(result),
     fontRoleByClusterRange = emptyMap(),
 )
 
@@ -279,7 +279,7 @@ internal inline fun LayoutResult.forEachPositionedCluster(
     val emphasisRanges = input.decorations
         .filter { it.kind == org.tiqian.core.DecorationKind.Emphasis }
         .map { it.range }
-    val positions = precomputedPositions ?: positionedClusters()
+    val positions = precomputedPositions ?: LayoutQueries.positionedClusters(this)
     for (positioned in positions) {
         val line = lines[positioned.lineIndex]
         val baselineY = line.baseline + baselineOffset
@@ -292,7 +292,7 @@ internal inline fun LayoutResult.forEachPositionedCluster(
             }?.role
         }
         val fontRole = FontRole.entries.firstOrNull { it.name == role } ?: FontRole.Unknown
-        val isLatin = fontRole.usesLatinFace()
+        val isLatin = FontRoleFns.usesLatinFace(fontRole)
         val baseFont = if (isLatin) latinFont else cjkFont
         val style = spans.lastOrNull {
             cluster.range.start >= it.range.start && cluster.range.start < it.range.end
@@ -354,7 +354,7 @@ fun LayoutResult.lineInkSkipIntervals(
     bandTop = bandTop,
     bandBottom = bandBottom,
     spans = spans,
-    positionedClusters = positionedClusters(),
+    positionedClusters = LayoutQueries.positionedClusters(this),
     fontRoleByClusterRange = emptyMap(),
 )
 

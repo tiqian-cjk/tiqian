@@ -11,10 +11,9 @@ import org.tiqian.core.RichTextLinePattern
 import org.tiqian.core.RichTextLineSegment
 import org.tiqian.core.TextSpan
 import org.tiqian.core.ColorSpan
-import org.tiqian.core.richTextDecorationLineY
-import org.tiqian.core.resolvedBackgroundCornerRadii
-import org.tiqian.core.fittedDashedLineSegments
-import org.tiqian.core.fittedDottedLineCenters
+import org.tiqian.boring.runtime.BoringResult
+import org.tiqian.core.FittedLinePatternGeometry
+import org.tiqian.core.RichTextLayoutQueries
 import org.tiqian.shaping.skia.SkiaSystemTypefaces
 import org.tiqian.shaping.skia.drawTiqianGlyphsWithPositions
 import org.tiqian.shaping.skia.lineInkSkipIntervalsWithPositions
@@ -278,13 +277,17 @@ private fun drawSkiaRichTextBackgrounds(
                 paint.strokeWidth = drawStyle.strokeWidth
                 drawStyle.strokeWidth / 2f
             }
+            else -> throw IllegalStateException("Unexpected drawStyle: $drawStyle")
         }
         val left = seg.left + inset
         val top = seg.top + inset
         val right = seg.right - inset
         val bottom = seg.bottom - inset
         if (right <= left || bottom <= top) continue
-        val corners = seg.resolvedBackgroundCornerRadii(inset)
+        val corners = when (val res = RichTextLayoutQueries.resolvedBackgroundCornerRadii(seg, inset)) {
+            is BoringResult.Ok -> res.value
+            is BoringResult.Err -> throw IllegalStateException("resolvedBackgroundCornerRadii failed: ${res.error}")
+        }
         if (corners.isSquare) {
             canvas.drawRect(Rect.makeLTRB(left, top, right, bottom), paint)
         } else {
@@ -346,7 +349,10 @@ private fun drawSkiaRichTextLines(
         val skipBandPad = paint.strokeWidth.coerceAtLeast(1f)
         val style = spans.lastOrNull { seg.range.start >= it.range.start && seg.range.start < it.range.end }?.style
             ?: result.input.textStyle
-        val lineY = result.richTextDecorationLineY(seg, paint.strokeWidth)
+        val lineY = when (val res = RichTextLayoutQueries.richTextDecorationLineY(result, seg, paint.strokeWidth)) {
+            is BoringResult.Ok -> res.value
+            is BoringResult.Err -> throw IllegalStateException("richTextDecorationLineY failed: ${res.error}")
+        }
         paint.color = seg.span.paint.argb ?: colorAt(seg.range.start, color, colorSpans)
         if (role == org.tiqian.core.Underline.instance) {
             drawSkiaStraightInterlinearLine(
@@ -425,12 +431,15 @@ private fun drawSkiaStraightInterlinearLine(
                 paint.pathEffect = null
                 val saveCount = canvas.save()
                 canvas.clipRect(x0, lineY - paint.strokeWidth, x1, lineY + paint.strokeWidth, false)
-                val dashes = fittedDashedLineSegments(
+                val dashes = when (val res = FittedLinePatternGeometry.fittedDashedLineSegments(
                     spanLeft = left,
                     spanRight = right,
                     dashLength = linePattern.dashLength,
                     gapLength = linePattern.gapLength,
-                )
+                )) {
+                    is BoringResult.Ok -> res.value
+                    is BoringResult.Err -> throw IllegalStateException("fittedDashedLineSegments failed: ${res.error}")
+                }
                 var index = 0
                 while (index + 1 < dashes.size) {
                     val dashLeft = dashes[index]
@@ -451,14 +460,17 @@ private fun drawSkiaStraightInterlinearLine(
             }
             is org.tiqian.core.Dotted -> {
                 paint.mode = PaintMode.FILL
-                fittedDottedLineCenters(
+                (when (val res = FittedLinePatternGeometry.fittedDottedLineCenters(
                     spanLeft = left,
                     spanRight = right,
                     keptLeft = x0,
                     keptRight = x1,
                     dotDiameter = linePattern.dotDiameter,
                     gapLength = linePattern.gapLength,
-                ).forEach { center ->
+                )) {
+                    is BoringResult.Ok -> res.value
+                    is BoringResult.Err -> throw IllegalStateException("fittedDottedLineCenters failed: ${res.error}")
+                }).forEach { center ->
                     canvas.drawCircle(center, lineY, linePattern.dotDiameter / 2f, paint)
                 }
                 paint.mode = PaintMode.STROKE

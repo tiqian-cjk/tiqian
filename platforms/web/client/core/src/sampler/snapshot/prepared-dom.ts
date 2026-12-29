@@ -414,7 +414,7 @@ function toTypedLine(line: PreparedLayoutPlanLine): GeneratedPreparedPlanLine {
     indent: Number(line.indent),
     visualWidth: Number(line.visualWidth),
     hyphenAdvance: Number(line.hyphenAdvance),
-    endReason: typeof reason === "object" && reason != null ? reason.kind : String(reason),
+    endReason: typeof reason === "object" && reason != null ? reason.tag : String(reason),
     rangeStart: Number(line.rangeStart),
     rangeEnd: Number(line.rangeEnd),
   };
@@ -569,12 +569,12 @@ function toTypedRenderTextSpans(
 
 /** Serializes one typed markup artifact back to the nested wire arrays. */
 function artifactToWire(artifact: GeneratedMarkupArtifact): PreparedWireArtifact {
-  if (artifact.kind === "Text") {
+  if (artifact.tag === "Text") {
     return ["#", artifact.text] as const;
   }
   const entries = artifact.entries.map((entry) => [entry.name, entry.value] as const);
   return [
-    artifact.tag,
+    artifact.tag_,
     entries,
     artifact.children.map(artifactToWire),
   ] as const;
@@ -673,7 +673,18 @@ function lowerPreparedParagraph(
   };
   // Keep the plain Error contract of the browser and artifact entry points.
   try {
-    return PreparedArtifact.renderPreparedParagraphArtifact(toTypedPlan(plan), locale, typedOptions);
+    const rendered = PreparedArtifact.renderPreparedParagraphArtifact(toTypedPlan(plan), locale, typedOptions);
+    if (rendered.ok) return rendered.value;
+    switch (rendered.error.tag) {
+      case "UnsupportedOpenTypeFeatures":
+        throw new Error("UnsupportedPreparedOpenTypeFeatures: " + String(rendered.error.signature ?? ""));
+      case "InvalidPreparedOverlayGeometry":
+        throw new Error("InvalidPreparedOverlayGeometry");
+      case "SnapshotRenderFlowMismatch":
+        throw new Error("SnapshotRenderFlowMismatch:" + String(rendered.error.detail ?? ""));
+      case "ConflictingPreparedRenderTextSpan":
+        throw new Error("ConflictingPreparedRenderTextSpan");
+    }
   } catch (error) {
     // D3: the generated core throws its enum-carrying exception; the API keeps
     // the plain Error contract callers already handle.
@@ -817,7 +828,7 @@ function appendPlainPreparedNodes(
   for (const artifact of artifacts) {
     // Match the parser's text-node merging. Leave input preprocessing to the
     // parser when the text contains carriage returns or null characters.
-    if (artifact.kind === "Text") {
+    if (artifact.tag === "Text") {
       if (/[\r\0]/u.test(artifact.text)) return false;
       const previous = parent.lastChild;
       if (previous?.nodeType === 3) (previous as Text).appendData(artifact.text);
@@ -826,7 +837,7 @@ function appendPlainPreparedNodes(
     }
 
     // Plain layout contributes span and break elements in the HTML namespace.
-    const { tag, entries, children } = artifact;
+    const { tag_: tag, entries, children } = artifact;
     if (tag !== "span" && tag !== "br" && tag !== "wbr") return false;
     if (tag !== "span" && children.length > 0) return false;
     const node = document.createElement(tag);

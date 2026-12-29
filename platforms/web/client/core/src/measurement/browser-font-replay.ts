@@ -185,7 +185,7 @@ function replayShape(session: ReplaySession, input: ShapingInput, recordedOnly: 
   const fontWeight = input.style.fontWeight;
   const italic = input.style.italic;
   const locale = input.style.locale;
-  const role = input.fontDecision.role.kind;
+  const role = input.fontDecision.role.tag;
 
   const key = shapeReplayKey(
     displayText,
@@ -263,7 +263,7 @@ function createMetricsCallback(registry: ReplayRegistry, sessionId: string): Met
     const fontSize = request.fontSize;
     const fontWeight = request.fontWeight;
     const italic = request.italic;
-    const role = request.role.kind;
+    const role = request.role.tag;
     const faceSelectionText = request.faceSelectionText;
 
     const key = metricReplayKey(

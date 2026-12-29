@@ -50,7 +50,8 @@ class CallbackTextShaper implements TextShaper {
     }
 
     public function shape(input:ShapingInput):Result<ShapingResult, ShapingError> {
-        return Ok(shapeFn(input));
+        final result:Null<ShapingResult> = shapeFn(input);
+        return result == null ? Err(ShapingError.Failed("Host shaping failed")) : Ok(result);
     }
 }
 

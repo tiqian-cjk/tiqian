@@ -4,12 +4,14 @@ import org.tiqian.clreq.ClreqProfile
 import org.tiqian.clreq.ClreqProfileResolver
 import org.tiqian.core.LayoutInput
 import org.tiqian.core.LayoutProfileId
+import org.tiqian.boring.runtime.BoringResult
 import org.tiqian.core.LayoutResult
 import org.tiqian.font.FontMetricsRequest
 import org.tiqian.font.FontMetricsResolver
 import org.tiqian.font.RawFontMetrics
 import org.tiqian.layout.ExplainableStubParagraphLayoutEngine
 import org.tiqian.layout.LookaheadLineBreaker
+import org.tiqian.shaping.ShapingError
 import org.tiqian.shaping.ShapingInput
 import org.tiqian.shaping.ShapingResult
 import org.tiqian.shaping.TextShaper
@@ -76,11 +78,14 @@ class AndroidParagraphMeasurer @JvmOverloads constructor(
         },
     )
 
-    fun measure(input: LayoutInput): LayoutResult = engine.layout(input)
+    fun measure(input: LayoutInput): LayoutResult = when (val res = engine.layout(input)) {
+        is BoringResult.Ok -> res.value
+        is BoringResult.Err -> throw IllegalStateException("layout failed: ${res.error}")
+    }
 
     /** Measures with provenance retained for safe handoff to an Android UI surface. */
     fun precompute(input: LayoutInput): AndroidPrecomputedParagraph =
-        AndroidPrecomputedParagraph(engine.layout(input), profile)
+        AndroidPrecomputedParagraph(measure(input), profile)
 }
 
 /** A layout result paired with the concrete regional profile used by the Android backend. */
@@ -93,8 +98,17 @@ private class CachedAndroidTextShaper(
     private val delegate: TextShaper,
     private val cache: SynchronizedBoundedCache<ShapingInput, ShapingResult>,
 ) : TextShaper {
-    override fun shape(input: ShapingInput): ShapingResult =
-        cache.getOrPut(input) { delegate.shape(input) }
+    override fun shape(input: ShapingInput): BoringResult<ShapingResult, ShapingError> {
+        val cached = cache.get(input)
+        if (cached != null) return BoringResult.Ok(cached)
+        return when (val res = delegate.shape(input)) {
+            is BoringResult.Ok -> {
+                cache.put(input, res.value)
+                res
+            }
+            is BoringResult.Err -> res
+        }
+    }
 }
 
 private class CachedAndroidFontMetricsResolver(
@@ -108,6 +122,17 @@ private class CachedAndroidFontMetricsResolver(
 internal class SynchronizedBoundedCache<K, V>(maxEntries: Int) {
     private val maxEntries = maxEntries.also { require(it > 0) { "maxEntries must be positive" } }
     private val values = LinkedHashMap<K, V>()
+
+    fun get(key: K): V? = synchronized(values) { values[key] }
+
+    fun put(key: K, value: V) {
+        synchronized(values) {
+            if (values[key] == null) {
+                if (values.size >= maxEntries) values.remove(values.keys.first())
+                values[key] = value
+            }
+        }
+    }
 
     fun getOrPut(key: K, create: () -> V): V {
         synchronized(values) { values[key] }?.let { return it }

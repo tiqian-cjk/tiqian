@@ -1,5 +1,7 @@
 package org.tiqian.android.view
 
+import org.tiqian.core.LayoutPaintBoundsFns
+import org.tiqian.core.LayoutResultReplayIndexFns
 import android.annotation.SuppressLint
 import android.content.Context
 import android.content.Intent
@@ -32,9 +34,6 @@ import org.tiqian.core.LayoutResultReplayIndex
 import org.tiqian.core.Link
 import org.tiqian.core.TextRange
 import org.tiqian.core.TextStyle
-import org.tiqian.core.legalHangingPunctuationClipEdge
-import org.tiqian.core.toReplayIndex
-import org.tiqian.core.visiblePaintOverhang
 import org.tiqian.shaping.android.AndroidTypefaceResolver
 import org.tiqian.shaping.android.SystemAndroidTypefaceResolver
 import kotlin.math.ceil
@@ -136,7 +135,7 @@ class CjkTextView @JvmOverloads constructor(
                     requestLayout()
                 } else {
                     layoutSnapshot = layoutSnapshot?.let { snapshot ->
-                        LayoutSnapshot(snapshot.result, snapshot.result.toReplayIndex(value.richTextSpans))
+                        LayoutSnapshot(snapshot.result, LayoutResultReplayIndexFns.toReplayIndex(snapshot.result, value.richTextSpans))
                     }
                     renderer?.invalidateGeometry()
                     invalidate()
@@ -823,7 +822,7 @@ class CjkTextView @JvmOverloads constructor(
         if (submittedPrecomputedLayout != null && submittedPrecomputedLayout?.result !== result) {
             submittedPrecomputedLayout = null
         }
-        return LayoutSnapshot(result, result.toReplayIndex(content.richTextSpans)).also { snapshot ->
+        return LayoutSnapshot(result, LayoutResultReplayIndexFns.toReplayIndex(result, content.richTextSpans)).also { snapshot ->
             layoutSnapshot = snapshot
             renderer?.invalidateGeometry()
             selectionController.onTextOrGeometryChanged()
@@ -852,9 +851,9 @@ class CjkTextView @JvmOverloads constructor(
         val viewportWidth = (measuredWidth - paddingLeft - paddingRight).coerceAtLeast(0).toFloat()
         val viewportHeight = (measuredHeight - paddingTop - paddingBottom).coerceAtLeast(0).toFloat()
         val positions = snapshot.replayIndex.positionedClusters
-        val overhang = snapshot.result.visiblePaintOverhang(viewportWidth, viewportHeight, positions)
+        val overhang = LayoutPaintBoundsFns.visiblePaintOverhang(snapshot.result, viewportWidth, viewportHeight, positions)
         val legalRight = snapshot.result.lines.maxOfOrNull { line ->
-            val punctuation = line.legalHangingPunctuationClipEdge(viewportWidth)
+            val punctuation = LayoutPaintBoundsFns.legalHangingPunctuationClipEdge(line, viewportWidth)
             val hyphen = minOf(viewportWidth, line.indent + line.visualWidth) + line.hyphenAdvance
             maxOf(viewportWidth, punctuation, hyphen)
         } ?: viewportWidth

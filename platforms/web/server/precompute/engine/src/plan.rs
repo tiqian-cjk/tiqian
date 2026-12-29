@@ -20,7 +20,7 @@ pub const PLAN_SCHEMA: i64 = 1;
 /// The generated constant is a `&'static UStr`; the host lane keeps
 /// `String`, decoded once behind a lazy static.
 pub static PLAN_LAYOUT_REVISION: std::sync::LazyLock<String> =
-    std::sync::LazyLock::new(|| RevisionFamily::REVISION_LAYOUT_REVISION.to_utf8_lossy());
+    std::sync::LazyLock::new(|| RevisionFamily::LAYOUT_REVISION.to_string());
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct Plan {

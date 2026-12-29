@@ -2,6 +2,8 @@
 
 package org.tiqian.compose
 
+import org.tiqian.boring.runtime.BoringResult
+import org.tiqian.core.LayoutQueries
 import androidx.compose.foundation.ContextMenuState
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.layout.Column
@@ -45,7 +47,6 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.use
 import org.tiqian.core.LayoutResult
-import org.tiqian.core.getBoundingBoxes
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -328,7 +329,7 @@ class CjkSelectionTest {
             )
             selectionState.attachSystemContextMenu(systemMenu)
 
-            val box = (layout ?: error("layout missing")).getBoundingBoxes(1, 2).single()
+            val box = (when (val bRes = LayoutQueries.getBoundingBoxesInt(layout ?: error("layout missing"), 1, 2)) { is BoringResult.Ok -> bRes.value; is BoringResult.Err -> throw AssertionError("getBoundingBoxesInt failed: ${bRes.error}") }).single()
             val point = Offset((box.left + box.right) / 2f, (box.top + box.bottom) / 2f)
             scene.sendPointerEvent(
                 PointerEventType.Press,

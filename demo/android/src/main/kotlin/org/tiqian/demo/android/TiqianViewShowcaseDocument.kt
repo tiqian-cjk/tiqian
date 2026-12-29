@@ -5,6 +5,7 @@ import org.tiqian.core.ColorSpan
 import org.tiqian.core.DecorationKind
 import org.tiqian.core.DecorationSpan
 import org.tiqian.core.Ic
+import org.tiqian.core.Ic_Impl_
 import org.tiqian.core.ParagraphStyle
 import org.tiqian.core.RichTextSpan
 import org.tiqian.core.RubyKind
@@ -24,7 +25,7 @@ internal fun tiqianViewShowcaseUnderlineSample(textSize: Float): CjkTextContent 
     ShowcaseParagraphBuilder(TextStyle(fontSize = textSize)).apply {
         underlined("“开标点与句末标点。”")
         append(" 下划线只画字身，不吃首尾标点 glue。")
-    }.toContent(ParagraphStyle().copy(firstLineIndent = Ic.Zero))
+    }.toContent(ParagraphStyle().copy(firstLineIndent = Ic_Impl_.Zero))
 
 /**
  * The Compose demo essay, restated through the View frontend's typed content model. Outer lists
@@ -33,7 +34,7 @@ internal fun tiqianViewShowcaseUnderlineSample(textSize: Float): CjkTextContent 
 internal fun tiqianViewShowcaseSections(textSize: Float): List<List<CjkTextContent>> {
     val base = TextStyle(fontSize = textSize)
     val style = ParagraphStyle()
-    val flush = style.copy(firstLineIndent = Ic.Zero)
+    val flush = style.copy(firstLineIndent = Ic_Impl_.Zero)
     // 凸排：块缩进 + 等量负段首缩进，续行悬挂在 marker 之后。
     fun hanging(markerWidth: Int) =
         style.copy(
@@ -105,7 +106,7 @@ internal fun tiqianViewShowcaseSections(textSize: Float): List<List<CjkTextConte
             },
         ),
         listOf(
-            paragraph(style.copy(firstLineIndent = Ic.Zero, blockIndent = Ic(2f))) {
+            paragraph(style.copy(firstLineIndent = Ic_Impl_.Zero, blockIndent = Ic(2f))) {
                 append("我奉")
                 decorated("CLREQ", DecorationKind.ProperNoun)
                 append("——也就是")

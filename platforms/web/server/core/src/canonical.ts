@@ -35,25 +35,25 @@ export type CanonicalSubmissionInput = Readonly<object>;
 /** Walks one live JS value into the generated wire value. */
 function toWire(value: unknown): WireValue {
   if (value === undefined || value === null) {
-    return { kind: "WNull" };
+    return { tag: "WNull" };
   }
   const typeofValue = typeof value;
   if (typeofValue === "boolean") {
-    return { kind: "WBool", value: value as boolean };
+    return { tag: "WBool", value: value as boolean };
   }
   if (typeofValue === "number") {
-    return { kind: "WNum", value: value as number };
+    return { tag: "WNum", value: value as number };
   }
   if (typeofValue === "string") {
-    return { kind: "WStr", value: value as string };
+    return { tag: "WStr", value: value as string };
   }
   if (Array.isArray(value)) {
-    return { kind: "WArr", items: value.map((item) => toWire(item)) };
+    return { tag: "WArr", items: value.map((item) => toWire(item)) };
   }
   const fields: WireField[] = Object.entries(value as Record<string, unknown>).map(
     ([name, member]) => ({ name, value: toWire(member) }),
   );
-  return { kind: "WObj", fields };
+  return { tag: "WObj", fields };
 }
 
 /** One dynamically read member: absent and null both read as absent. */
@@ -71,7 +71,7 @@ export function encodeCanonicalInput(
   kind: CanonicalKind,
 ): Buffer {
   const result = Canonical.encode(toWire(input), kind);
-  if (result.kind === "CErr") {
+  if (result.tag === "CErr") {
     throw new Error(result.issue);
   }
   const base = Buffer.from(result.bytes);

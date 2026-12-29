@@ -2,6 +2,7 @@
 
 package org.tiqian.compose
 
+import org.tiqian.boring.runtime.BoringResult
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.ExperimentalComposeUiApi
@@ -67,7 +68,7 @@ class CjkWbrTest {
         val measurer = ParagraphMeasurer(ExplainableStubParagraphLayoutEngine(lineBreaker = LookaheadLineBreaker()))
         fun layout(text: AnnotatedString, maxWidth: Float) = measurer.measure(
             text = text,
-            constraints = LayoutConstraints.create(maxWidth = maxWidth),
+            constraints = (when (val cRes = LayoutConstraints.create(maxWidth = maxWidth)) { is BoringResult.Ok -> cRes.value; is BoringResult.Err -> throw AssertionError("LayoutConstraints.create failed: ${cRes.error}") }),
             density = Density(1f),
             textStyle = CjkTextStyle(fontSize = 16.sp),
         )

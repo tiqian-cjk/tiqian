@@ -3,6 +3,7 @@ package org.tiqian.core;
 import std.Result;
 
 @:dataClass
+@:mainOnly
 class Glyph {
     public final id:Int;
     public final clusterRange:TextRange;

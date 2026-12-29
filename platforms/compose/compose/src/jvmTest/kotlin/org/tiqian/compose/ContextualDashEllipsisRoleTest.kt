@@ -1,5 +1,6 @@
 package org.tiqian.compose
 
+import org.tiqian.boring.runtime.BoringResult
 import org.tiqian.core.LayoutConstraints
 import org.tiqian.core.LayoutInput
 import org.tiqian.core.LayoutResult
@@ -58,14 +59,14 @@ class ContextualDashEllipsisRoleTest {
         )
     }
 
-    private fun layout(text: String): LayoutResult = engine.layout(
+    private fun layout(text: String): LayoutResult = when (val lRes = engine.layout(
         LayoutInput(
             content = TiqianTextContent(text),
             textStyle = TextStyle(locale = "zh-Hans"),
             paragraphStyle = ParagraphStyle(firstLineIndent = org.tiqian.core.Ic(0f)),
-            constraints = LayoutConstraints.create(maxWidth = 1000f),
+            constraints = (when (val cRes = LayoutConstraints.create(maxWidth = 1000f)) { is BoringResult.Ok -> cRes.value; is BoringResult.Err -> throw AssertionError("LayoutConstraints.create failed: ${cRes.error}") }),
         ),
-    )
+    )) { is BoringResult.Ok -> lRes.value; is BoringResult.Err -> throw AssertionError("layout failed: ${lRes.error}") }
 
     private fun String.markIndices(): List<Int> = indices.filter { this[it].isContextualDashOrEllipsis() }
 

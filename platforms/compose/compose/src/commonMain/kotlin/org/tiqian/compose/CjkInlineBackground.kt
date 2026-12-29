@@ -9,6 +9,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import org.tiqian.core.RichTextBackgroundMetricPolicy
 import org.tiqian.core.RichTextBackgroundDrawStyle
+import org.tiqian.boring.runtime.BoringResult
 import org.tiqian.core.RichTextBackgroundPaint
 import org.tiqian.core.RichTextPaint
 import org.tiqian.core.RichTextRole
@@ -63,7 +64,7 @@ internal fun CjkInlineBackground.toCore(density: Density): RichTextSpan = RichTe
     role = org.tiqian.core.Background.instance,
     paint = RichTextPaint(
         argb = color.toArgb(),
-        background = RichTextBackgroundPaint.create(
+        background = when (val bgRes = RichTextBackgroundPaint.create(
             horizontalPadding = with(density) { horizontalPadding.toPx() },
             verticalPadding = with(density) { verticalPadding.toPx() },
             cornerRadius = with(density) { cornerRadius.toPx() },
@@ -80,18 +81,24 @@ internal fun CjkInlineBackground.toCore(density: Density): RichTextSpan = RichTe
                     strokeWidth = with(density) { style.strokeWidth.toPx() },
                 )
             },
-        ),
+        )) {
+            is BoringResult.Ok -> bgRes.value
+            is BoringResult.Err -> throw IllegalStateException("RichTextBackgroundPaint.create failed: ${bgRes.error}")
+        },
         adjacentSameStyleClearance = with(density) { adjacentSameStyleClearance.toPx() },
     ),
 )
 
 internal fun defaultInlineCodePaint(density: Density): RichTextPaint = RichTextPaint(
-    background = RichTextBackgroundPaint.create(
+    background = when (val bgRes = RichTextBackgroundPaint.create(
         horizontalPadding = with(density) { 4.dp.toPx() },
         verticalPadding = with(density) { 3.dp.toPx() },
         cornerRadius = with(density) { 3.dp.toPx() },
         continuationCornerRadius = with(density) { 1.dp.toPx() },
         metricPolicy = RichTextBackgroundMetricPolicy.UniformParagraphStyle,
-    ),
+    )) {
+        is BoringResult.Ok -> bgRes.value
+        is BoringResult.Err -> throw IllegalStateException("RichTextBackgroundPaint.create failed: ${bgRes.error}")
+    },
     adjacentSameStyleClearance = with(density) { 1.dp.toPx() },
 )

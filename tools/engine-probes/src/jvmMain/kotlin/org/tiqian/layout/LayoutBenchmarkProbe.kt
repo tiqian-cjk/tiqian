@@ -1,5 +1,6 @@
 package org.tiqian.layout
 
+import org.tiqian.boring.runtime.BoringResult
 import org.tiqian.core.Ic
 
 import org.tiqian.core.LayoutConstraints
@@ -49,7 +50,10 @@ class LayoutBenchmarkProbe {
             )
             val input = LayoutInput(
                 content = TiqianTextContent(paragraph),
-                constraints = LayoutConstraints.create(maxWidth = 320f),
+                constraints = when (val cRes = LayoutConstraints.create(maxWidth = 320f)) {
+                    is BoringResult.Ok -> cRes.value
+                    is BoringResult.Err -> throw IllegalStateException("LayoutConstraints.create failed: ${cRes.error}")
+                },
                 paragraphStyle = ParagraphStyle(firstLineIndent = Ic(0f)),
             )
             repeat(warmup) { engine.layout(input) }

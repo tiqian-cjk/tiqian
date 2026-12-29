@@ -12,6 +12,8 @@ import org.tiqian.font.FontMetricsResolver
 import org.tiqian.font.FontRole
 import org.tiqian.font.RawFontMetrics
 import org.tiqian.shaping.ReplayableFontFaceRequest
+import org.tiqian.boring.runtime.BoringResult
+import org.tiqian.shaping.ShapingError
 import org.tiqian.shaping.ShapingInput
 import org.tiqian.shaping.ShapingIssue
 import org.tiqian.shaping.ShapingResult
@@ -29,7 +31,7 @@ class AndroidNativeTextShaper(
 ) : TextShaper {
     private val applicationContext = context.applicationContext
 
-    override fun shape(input: ShapingInput): ShapingResult {
+    override fun shape(input: ShapingInput): BoringResult<ShapingResult, ShapingError> {
         val sourceText = input.text.substring(input.range.start, input.range.end)
         val displayText = input.displayText
         val scriptCode = input.resolvedScript()
@@ -49,12 +51,14 @@ class AndroidNativeTextShaper(
             selectionText = displayText,
         )
         if (!face.replayable) {
-            return when (face.stringDrawCause) {
-                PlatformStringDrawCause.NoCoveringFace ->
-                    platformStringDrawResult(input, sourceText, displayText, face, "NoCoveringFacePlatformDegrade", NO_COVERING_FACE_STRING_DRAW_ISSUE)
-                else ->
-                    platformStringDrawResult(input, sourceText, displayText, face, "PlatformMultiFaceStringDrawDegrade", ShapingIssue.PLATFORM_MULTI_FACE_STRING_DRAW_ISSUE)
-            }
+            return BoringResult.Ok(
+                when (face.stringDrawCause) {
+                    PlatformStringDrawCause.NoCoveringFace ->
+                        platformStringDrawResult(input, sourceText, displayText, face, "NoCoveringFacePlatformDegrade", NO_COVERING_FACE_STRING_DRAW_ISSUE)
+                    else ->
+                        platformStringDrawResult(input, sourceText, displayText, face, "PlatformMultiFaceStringDrawDegrade", ShapingIssue.PLATFORM_MULTI_FACE_STRING_DRAW_ISSUE)
+                },
+            )
         }
         val shaped = face.nativeFace.shape(
             text = displayText,
@@ -89,7 +93,7 @@ class AndroidNativeTextShaper(
             )
         }
         val physicalFontKey = face.descriptor.id.value
-        return ShapingResult(
+        return BoringResult.Ok(ShapingResult(
             clusters = listOf(
                 Cluster(
                     range = input.range,
@@ -135,7 +139,7 @@ class AndroidNativeTextShaper(
                     featureEvidence = "${TiqianAndroidFontBackend.nativeVersions};features=${features.joinToString()}",
                 ),
             ),
-        )
+        ))
     }
 
     /**

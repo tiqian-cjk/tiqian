@@ -1,5 +1,6 @@
 package org.tiqian.layout
 
+import org.tiqian.boring.runtime.BoringResult
 import org.tiqian.core.Ic
 import org.tiqian.core.LayoutConstraints
 import org.tiqian.core.LayoutInput
@@ -68,13 +69,19 @@ class ParagraphScaleBenchmarkProbe {
 
             val baseInput = LayoutInput(
                 content = TiqianTextContent(text),
-                constraints = LayoutConstraints.create(maxWidth = widths[0]),
+                constraints = when (val cRes = LayoutConstraints.create(maxWidth = widths[0])) {
+                    is BoringResult.Ok -> cRes.value
+                    is BoringResult.Err -> throw IllegalStateException("LayoutConstraints.create failed: ${cRes.error}")
+                },
                 paragraphStyle = ParagraphStyle(firstLineIndent = Ic(2f)),
             )
 
             // Warm up JVM JIT compiler
             repeat(3) {
-                engine.layout(baseInput.copy(constraints = LayoutConstraints.create(maxWidth = widths[it % widths.size])))
+                engine.layout(baseInput.copy(constraints = when (val cRes = LayoutConstraints.create(maxWidth = widths[it % widths.size])) {
+                    is BoringResult.Ok -> cRes.value
+                    is BoringResult.Err -> throw IllegalStateException("LayoutConstraints.create failed: ${cRes.error}")
+                }))
             }
             cache.clear()
 
@@ -94,7 +101,10 @@ class ParagraphScaleBenchmarkProbe {
             val resizeNanos = measureNanoTime {
                 repeat(resizeIterations) { i ->
                     val w = widths[(i + 1) % widths.size]
-                    engine.layout(baseInput.copy(constraints = LayoutConstraints.create(maxWidth = w)))
+                    engine.layout(baseInput.copy(constraints = when (val cRes = LayoutConstraints.create(maxWidth = w)) {
+                        is BoringResult.Ok -> cRes.value
+                        is BoringResult.Err -> throw IllegalStateException("LayoutConstraints.create failed: ${cRes.error}")
+                    }))
                 }
             }
             val resizeMs = (resizeNanos / 1_000_000.0) / resizeIterations

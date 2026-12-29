@@ -33,6 +33,7 @@ package org.tiqian.protocol;
  * (PreparedParagraph.kt:15, both P3), and HARFBUZZ_VERSION (session.rs:27,
  * an engine-identity output, not a revision constant).
  */
+@:mainOnly
 class Revision {
 
     /** SNAPSHOT_SCHEMA: the schema of every snapshot this revision understands. */

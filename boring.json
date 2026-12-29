@@ -48,7 +48,11 @@
         "org.tiqian.protocol.NamedErrorNames",
         "org.tiqian.core.FittedLinePatternGeometry",
         "org.tiqian.core.RichTextLayoutProjection",
-        "org.tiqian.font.FontRoleClassification"
+        "org.tiqian.font.FontRoleClassification",
+        "org.tiqian.core.LayoutPaintBounds",
+        "org.tiqian.core.LayoutResultReplayIndex",
+        "org.tiqian.core.RichTextProjectionFns",
+        "org.tiqian.layout.ParagraphDpLineBreaker"
       ],
       "discover": [
         {

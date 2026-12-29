@@ -1,6 +1,7 @@
 package org.tiqian.core;
 
 @:dataClass
+@:mainOnly
 class Rect {
     public final left:Float;
     public final top:Float;

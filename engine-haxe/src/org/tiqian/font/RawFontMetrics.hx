@@ -1,5 +1,6 @@
 package org.tiqian.font;
 
+@:mainOnly
 @:dataClass class RawFontMetrics {
     public final ascent:Float;
     public final descent:Float;

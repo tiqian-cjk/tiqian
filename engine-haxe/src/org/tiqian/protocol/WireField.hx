@@ -6,6 +6,7 @@ package org.tiqian.protocol;
  * adapter that builds a WObj from a platform map must keep insertion order
  * (JavaScript's own property order, the Rust Json parser's document order).
  */
+@:mainOnly
 typedef WireField = {
     final name:String;
     final value:WireValue;

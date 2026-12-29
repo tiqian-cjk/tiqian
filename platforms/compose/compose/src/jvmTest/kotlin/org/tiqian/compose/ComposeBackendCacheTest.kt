@@ -1,5 +1,6 @@
 package org.tiqian.compose
 
+import org.tiqian.boring.runtime.BoringResult
 import org.tiqian.core.LayoutConstraints
 import org.tiqian.core.LayoutInput
 import org.tiqian.core.TextRange
@@ -111,13 +112,13 @@ class ComposeBackendCacheTest {
         val input = LayoutInput(
             content = TiqianTextContent("宽度变化仍然重新断行，但不应重复塑形和读取字体度量。"),
             textStyle = TextStyle(fontSize = 20f),
-            constraints = LayoutConstraints.create(maxWidth = 220f),
+            constraints = (when (val cRes = LayoutConstraints.create(maxWidth = 220f)) { is BoringResult.Ok -> cRes.value; is BoringResult.Err -> throw AssertionError("LayoutConstraints.create failed: ${cRes.error}") }),
         )
 
-        val wide = engine.layout(input)
+        val wide = when (val lRes = engine.layout(input)) { is BoringResult.Ok -> lRes.value; is BoringResult.Err -> throw AssertionError("layout failed: ${lRes.error}") }
         val coldShapingCalls = shapingCalls
         val coldMetricsCalls = metricsCalls
-        val narrow = engine.layout(input.copy(constraints = LayoutConstraints.create(maxWidth = 140f)))
+        val narrow = when (val lRes = engine.layout(input.copy(constraints = (when (val cRes = LayoutConstraints.create(maxWidth = 140f)) { is BoringResult.Ok -> cRes.value; is BoringResult.Err -> throw AssertionError("LayoutConstraints.create failed: ${cRes.error}") })))) { is BoringResult.Ok -> lRes.value; is BoringResult.Err -> throw AssertionError("layout failed: ${lRes.error}") }
 
         assertNotEquals(
             wide.lines.map { it.range },

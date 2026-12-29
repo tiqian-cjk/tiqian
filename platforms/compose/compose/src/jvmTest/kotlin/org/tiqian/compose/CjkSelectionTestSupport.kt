@@ -3,6 +3,8 @@
 
 package org.tiqian.compose
 
+import org.tiqian.boring.runtime.BoringResult
+import org.tiqian.core.LayoutQueries
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.ImageComposeScene
 import androidx.compose.ui.geometry.Offset
@@ -10,12 +12,10 @@ import androidx.compose.ui.input.pointer.PointerButton
 import androidx.compose.ui.input.pointer.PointerButtons
 import androidx.compose.ui.input.pointer.PointerEventType
 import org.tiqian.core.LayoutResult
-import org.tiqian.core.getCursorRect
-import org.tiqian.core.getLineForOffset
 
 internal fun cursor(result: LayoutResult, offset: Int): Offset {
-    val caret = result.getCursorRect(offset)
-    val line = result.lines[result.getLineForOffset(offset)]
+    val caret = when (val cRes = LayoutQueries.getCursorRect(result, offset)) { is BoringResult.Ok -> cRes.value; is BoringResult.Err -> throw AssertionError("getCursorRect failed: ${cRes.error}") }
+    val line = result.lines[LayoutQueries.getLineForOffset(result, offset)]
     return Offset(caret.left, (line.top + line.bottom) / 2f)
 }
 

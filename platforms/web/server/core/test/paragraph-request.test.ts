@@ -40,13 +40,9 @@ function request(): ParagraphRequest {
 }
 
 function issueOf(modified: ParagraphRequest): string {
-  try {
-    ParagraphRequestChecks.validate(modified);
-  } catch (error) {
-    if (error instanceof _BoringErr) {
-      return NamedErrorNames.describe(error.payload as NamedError);
-    }
-    throw error;
+  const result = ParagraphRequestChecks.validate(modified) as unknown as { ok: boolean; error?: NamedError };
+  if (result && typeof result === "object" && "ok" in result) {
+    return result.ok ? "" : NamedErrorNames.describe(result.error as NamedError);
   }
   return "";
 }

@@ -1,5 +1,6 @@
 package org.tiqian.layout.tooling
 
+import org.tiqian.boring.runtime.BoringResult
 import org.jetbrains.skia.DynamicMemoryWStream
 import org.jetbrains.skia.Font
 import org.jetbrains.skia.FontSlant
@@ -77,7 +78,7 @@ private fun layoutReadmeSample(): LayoutResult {
         textShaper = SkiaTextShaper(),
         fontMetricsResolver = SkiaFontMetricsResolver(),
     )
-    return engine.layout(
+    return when (val res = engine.layout(
         LayoutInput(
             content = TiqianTextContent(SAMPLE_TEXT),
             textStyle = TextStyle(fontSize = FONT_SIZE),
@@ -85,11 +86,17 @@ private fun layoutReadmeSample(): LayoutResult {
                 firstLineIndent = Ic(2f),
                 rubyLineHeightMode = RubyLineHeightMode.UniformParagraph,
             ),
-            constraints = LayoutConstraints.create(maxWidth = MEASURE),
+            constraints = when (val cRes = LayoutConstraints.create(maxWidth = MEASURE)) {
+                is BoringResult.Ok -> cRes.value
+                is BoringResult.Err -> throw IllegalStateException("LayoutConstraints.create failed: ${cRes.error}")
+            },
             decorations = listOf(DecorationSpan(emphasisRange, DecorationKind.Emphasis)),
             rubySpans = listOf(RubySpan(rubyRange, "hé")),
         ),
-    )
+    )) {
+        is BoringResult.Ok -> res.value
+        is BoringResult.Err -> throw IllegalStateException("layout failed: ${res.error}")
+    }
 }
 
 private fun verifyReadmeSample(result: LayoutResult) {

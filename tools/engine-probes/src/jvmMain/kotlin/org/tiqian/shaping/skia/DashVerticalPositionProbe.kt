@@ -1,5 +1,6 @@
 package org.tiqian.shaping.skia
 
+import org.tiqian.boring.runtime.BoringResult
 import org.tiqian.core.TextRange
 import org.tiqian.core.TextStyle
 import org.tiqian.font.FontCandidate
@@ -38,8 +39,14 @@ class DashVerticalPositionProbe {
         println("%-4s  %-32s  %18s  %18s".format("Char", "Role", "skia ink[t..b] ctr", "awt ink[t..b] ctr"))
         println("-".repeat(86))
         for ((ch, label) in samples) {
-            val s = skia.shape(input(ch)).glyphRuns.single().glyphs.single().bounds
-            val a = awt.shape(input(ch)).glyphRuns.single().glyphs.single().bounds
+            val s = (when (val res = skia.shape(input(ch))) {
+                is BoringResult.Ok -> res.value
+                is BoringResult.Err -> throw IllegalStateException("skia.shape failed: ${res.error}")
+            }).glyphRuns.single().glyphs.single().bounds
+            val a = (when (val res = awt.shape(input(ch))) {
+                is BoringResult.Ok -> res.value
+                is BoringResult.Err -> throw IllegalStateException("awt.shape failed: ${res.error}")
+            }).glyphRuns.single().glyphs.single().bounds
             fun fmt(b: org.tiqian.core.Rect?): String =
                 if (b == null) "-" else "[%.1f..%.1f] %.1f".format(b.top, b.bottom, (b.top + b.bottom) / 2f)
             println("%-4s  %-32s  %18s  %18s".format(ch, label, fmt(s), fmt(a)))

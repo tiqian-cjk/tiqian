@@ -56,6 +56,7 @@ import std.SortedSet;
 import std.SortedMap;
 import std.HashMap;
 
+@:mainOnly
 @:dataClass class WidthIndependentAnnotationKey {
     public final text:String;
     public final spans:std.ReadOnlyArray<TextSpan>;
@@ -97,6 +98,7 @@ import std.HashMap;
     }
 }
 
+@:mainOnly
 class WidthIndependentParagraphAnnotation {
     public final text:String;
     public final fontSize:Float;
@@ -156,6 +158,7 @@ class WidthIndependentParagraphAnnotation {
     }
 }
 
+@:mainOnly
 interface WidthIndependentAnnotationCache {
     function get(key:WidthIndependentAnnotationKey):Null<WidthIndependentParagraphAnnotation>;
     function put(key:WidthIndependentAnnotationKey, annotation:WidthIndependentParagraphAnnotation):Void;
@@ -168,6 +171,7 @@ interface WidthIndependentAnnotationCache {
  * The class is public: boring's Kotlin target emitted no declaration for it as a module-private
  * class, and the cache's references to it did not resolve.
  */
+@:mainOnly
 class LruAnnotationEntry {
     public final key:WidthIndependentAnnotationKey;
     public final annotation:WidthIndependentParagraphAnnotation;
@@ -192,6 +196,7 @@ class LruAnnotationEntry {
  * moves a value assigned to an array element or put into the map, so one object cannot reach both.
  * Each write stores the slot's entry first and puts the map's entry last, the last use of `key`.
  */
+@:mainOnly
 class LruWidthIndependentAnnotationCache implements WidthIndependentAnnotationCache {
     public final maxEntries:Int;
 
@@ -262,6 +267,7 @@ class LruWidthIndependentAnnotationCache implements WidthIndependentAnnotationCa
     }
 }
 
+@:mainOnly
 class WidthIndependentAnnotationCacheFns {
     private static function renderNullableLastLineAlignment(value:Null<LastLineAlignment>):String
         return value == null ? "null" : renderLastLineAlignment(value);

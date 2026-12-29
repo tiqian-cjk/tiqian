@@ -10,6 +10,7 @@ package org.tiqian.protocol;
  * (features/06:397); the string of every variant is the published issue
  * name.
  */
+@:mainOnly
 class ParagraphRequestException extends haxe.Exception {
     public final error:NamedError;
 

@@ -36,9 +36,7 @@ import org.tiqian.core.TextRange
 import org.tiqian.core.TextSpan
 import org.tiqian.core.TextStyle
 import org.tiqian.core.TiqianTextContent
-import org.tiqian.core.layoutAutoSpaceSuppressedRanges
-import org.tiqian.core.layoutInlineBoxes
-import org.tiqian.core.layoutLineBreakSpans
+import org.tiqian.core.RichTextProjectionFns
 
 // Annotation tags + extractors are the AnnotatedString WIRE PROTOCOL between the
 // public builders (emphasis/ruby/bopomofo/…) and the engine. INTERNAL on purpose —
@@ -463,10 +461,10 @@ fun ParagraphMeasurer.measure(
         decorations = renderText.cjkDecorations(),
         spans = renderText.cjkStyleSpans(core, density),
         rubySpans = renderText.cjkRubySpans(),
-        inlineBoxes = richTextSpans.layoutInlineBoxes(),
+        inlineBoxes = RichTextProjectionFns.layoutInlineBoxes(richTextSpans),
         sourceBoundaries = renderText.cjkSourceBoundaries(),
-        lineBreakSpans = richTextSpans.layoutLineBreakSpans(renderText.text),
-        autoSpaceSuppressedRanges = richTextSpans.layoutAutoSpaceSuppressedRanges(),
+        lineBreakSpans = RichTextProjectionFns.layoutLineBreakSpans(richTextSpans, renderText.text),
+        autoSpaceSuppressedRanges = RichTextProjectionFns.layoutAutoSpaceSuppressedRanges(richTextSpans),
     )
 }
 
@@ -504,15 +502,15 @@ fun ParagraphMeasurer.measureWithInlineContent(
                 text = renderText.text,
                 spans = renderText.cjkStyleSpans(core, density),
                 sourceBoundaries = sourceBoundaries.toList(),
-                lineBreakSpans = richTextSpans.layoutLineBreakSpans(renderText.text),
-                autoSpaceSuppressedRanges = richTextSpans.layoutAutoSpaceSuppressedRanges(),
+                lineBreakSpans = RichTextProjectionFns.layoutLineBreakSpans(richTextSpans, renderText.text),
+                autoSpaceSuppressedRanges = RichTextProjectionFns.layoutAutoSpaceSuppressedRanges(richTextSpans),
             ),
             textStyle = core,
             paragraphStyle = lowered.paragraphStyle.withCjkTextStyleLineHeight(lowered.textStyle, density),
             constraints = constraints,
             decorations = renderText.cjkDecorations(),
             rubySpans = renderText.cjkRubySpans(),
-            inlineBoxes = richTextSpans.layoutInlineBoxes(),
+            inlineBoxes = RichTextProjectionFns.layoutInlineBoxes(richTextSpans),
             inlineObjects = inlineObjects.map { it.toCore(density) },
         ),
     )
@@ -543,10 +541,10 @@ fun ParagraphMeasurer.measure(
         decorations = renderText.cjkDecorations(),
         spans = renderText.cjkStyleSpans(core, density),
         rubySpans = renderText.cjkRubySpans(),
-        inlineBoxes = richTextSpans.layoutInlineBoxes(),
+        inlineBoxes = RichTextProjectionFns.layoutInlineBoxes(richTextSpans),
         sourceBoundaries = renderText.cjkSourceBoundaries(),
-        lineBreakSpans = richTextSpans.layoutLineBreakSpans(renderText.text),
-        autoSpaceSuppressedRanges = richTextSpans.layoutAutoSpaceSuppressedRanges(),
+        lineBreakSpans = RichTextProjectionFns.layoutLineBreakSpans(richTextSpans, renderText.text),
+        autoSpaceSuppressedRanges = RichTextProjectionFns.layoutAutoSpaceSuppressedRanges(richTextSpans),
     )
 }
 

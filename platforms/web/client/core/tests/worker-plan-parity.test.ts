@@ -212,7 +212,7 @@ function makeScriptedCanvasModelCallbacks(): ScriptedCanvasModelCallbacks {
     resolve: (request: FontMetricsRequest): RawFontMetrics => {
       // WebCanvasFontMetricsResolver in px: CJK boxes derive the 字身框 from
       // ideographicBaseline (-12), Latin roles leave typo values unset.
-      const cjkBox: boolean = request.role.kind === "CjkText" || request.role.kind === "CjkPunctuation";
+      const cjkBox: boolean = request.role.tag === "CjkText" || request.role.tag === "CjkPunctuation";
       const ideographicDescent: number = 12;
       const handle: number = nextHandle++;
       const metricTuple: [number, number, number, number, number] = cjkBox

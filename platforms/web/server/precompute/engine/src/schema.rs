@@ -17,37 +17,37 @@ use crate::json::{json_string, Json};
 pub use tiqian_protocol::org::tiqian::protocol::revision::Revision as RevisionFamily;
 
 /// `SNAPSHOT_SCHEMA` of every snapshot this revision understands.
-pub const SNAPSHOT_SCHEMA: i64 = RevisionFamily::REVISION_SNAPSHOT_SCHEMA as i64;
+pub const SNAPSHOT_SCHEMA: i64 = RevisionFamily::SNAPSHOT_SCHEMA as i64;
 
 /// `SNAPSHOT_TABLES_SCHEMA` of the manifest schema this revision reads and writes.
-pub const SNAPSHOT_TABLES_SCHEMA: i64 = RevisionFamily::REVISION_SNAPSHOT_TABLES_SCHEMA as i64;
+pub const SNAPSHOT_TABLES_SCHEMA: i64 = RevisionFamily::SNAPSHOT_TABLES_SCHEMA as i64;
 
 /// `LAYOUT_REVISION` of every snapshot this revision understands.
 /// The generated constants are `&'static UStr` (UTF-16 units); the host
 /// lane keeps `String`, so each re-export decodes once through
 /// `to_utf8_lossy` behind a lazy static.
 pub static LAYOUT_REVISION: LazyLock<String> =
-    LazyLock::new(|| RevisionFamily::REVISION_LAYOUT_REVISION.to_utf8_lossy());
+    LazyLock::new(|| RevisionFamily::LAYOUT_REVISION.to_string());
 
 /// `RENDER_REVISION` of the prepared DOM lowering.
 pub static RENDER_REVISION: LazyLock<String> =
-    LazyLock::new(|| RevisionFamily::REVISION_RENDER_REVISION.to_utf8_lossy());
+    LazyLock::new(|| RevisionFamily::RENDER_REVISION.to_string());
 
 /// `FONT_SOURCE_POLICY` of the snapshot font evidence.
 pub static FONT_SOURCE_POLICY: LazyLock<String> =
-    LazyLock::new(|| RevisionFamily::REVISION_FONT_SOURCE_POLICY.to_utf8_lossy());
+    LazyLock::new(|| RevisionFamily::FONT_SOURCE_POLICY.to_string());
 
 /// `FONT_BACKEND_REVISION` of the shared shaping backend.
 pub static FONT_BACKEND_REVISION: LazyLock<String> =
-    LazyLock::new(|| RevisionFamily::REVISION_FONT_BACKEND_REVISION.to_utf8_lossy());
+    LazyLock::new(|| RevisionFamily::FONT_BACKEND_REVISION.to_string());
 
 /// `FONT_REPLAY_REVISION` of the replay tables.
 pub static FONT_REPLAY_REVISION: LazyLock<String> =
-    LazyLock::new(|| RevisionFamily::REVISION_FONT_REPLAY_REVISION.to_utf8_lossy());
+    LazyLock::new(|| RevisionFamily::FONT_REPLAY_REVISION.to_string());
 
 /// `FONT_REPLAY_TRANSPORT` of the compact replay encoding.
 pub static FONT_REPLAY_TRANSPORT: LazyLock<String> =
-    LazyLock::new(|| RevisionFamily::REVISION_FONT_REPLAY_TRANSPORT.to_utf8_lossy());
+    LazyLock::new(|| RevisionFamily::FONT_REPLAY_TRANSPORT.to_string());
 
 /// `stableStringify`: primitives render through `JSON.stringify`, arrays
 /// keep element order, object keys sort by UTF-16 code units.
@@ -107,11 +107,11 @@ mod tests {
         );
         assert_eq!(
             crate::session::BACKEND_REVISION.as_str(),
-            RevisionFamily::REVISION_FONT_BACKEND_REVISION.to_utf8_lossy()
+            RevisionFamily::FONT_BACKEND_REVISION.to_string()
         );
         assert_eq!(
             crate::session::FONT_REPLAY_REVISION.as_str(),
-            RevisionFamily::REVISION_FONT_REPLAY_REVISION.to_utf8_lossy()
+            RevisionFamily::FONT_REPLAY_REVISION.to_string()
         );
     }
 

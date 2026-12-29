@@ -14,6 +14,7 @@ package org.tiqian.protocol;
  * deliberately absent: they named the string packing, which does not
  * exist in the typed model.
  */
+@:mainOnly
 typedef ParagraphRequest = {
     var fontSessionId:String;
     var text:String;

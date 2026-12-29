@@ -1,5 +1,7 @@
 package org.tiqian.android.view
 
+import org.tiqian.core.LayoutQueries
+import org.tiqian.core.LayoutResultReplayIndexFns
 import android.annotation.SuppressLint
 import android.content.Context
 import android.graphics.Matrix
@@ -15,11 +17,6 @@ import android.view.ViewParent
 import android.view.ViewTreeObserver
 import org.tiqian.core.SourceBoundaryBias
 import org.tiqian.core.TextRange
-import org.tiqian.core.coerceSelectionOffset
-import org.tiqian.core.cursorRect
-import org.tiqian.core.getLineForOffset
-import org.tiqian.core.selectionOffsetForPosition
-import org.tiqian.core.selectionWordRangeForPosition
 import kotlin.math.max
 import kotlin.math.min
 
@@ -349,8 +346,8 @@ internal class CjkDocumentSelectionController(
         val snapshot = view.layoutSnapshot ?: return false
         val lower = min(start, end)
         val upper = max(start, end)
-        val safeStart = snapshot.result.coerceSelectionOffset(lower, SourceBoundaryBias.Backward)
-        val safeEnd = snapshot.result.coerceSelectionOffset(upper, SourceBoundaryBias.Forward)
+        val safeStart = LayoutQueries.coerceSelectionOffset(snapshot.result, lower, SourceBoundaryBias.Backward)
+        val safeEnd = LayoutQueries.coerceSelectionOffset(snapshot.result, upper, SourceBoundaryBias.Forward)
         if (safeStart >= safeEnd) {
             clearSelection()
             return false
@@ -475,13 +472,11 @@ internal class CjkDocumentSelectionController(
         val key = registrations[view] ?: return false
         if (!view.textIsSelectable || !container.requestFocus()) return false
         val snapshot = view.layoutSnapshot ?: return false
-        val word = snapshot.replayIndex.selectionWordRangeForPosition(
-            snapshot.result,
+        val word = LayoutResultReplayIndexFns.selectionWordRangeForPosition(snapshot.replayIndex, snapshot.result,
             view.toContentX(x),
-            view.toContentY(y),
-        ) ?: return false
-        val start = snapshot.result.coerceSelectionOffset(word.start, SourceBoundaryBias.Backward)
-        val end = snapshot.result.coerceSelectionOffset(word.end, SourceBoundaryBias.Forward)
+            view.toContentY(y),) ?: return false
+        val start = LayoutQueries.coerceSelectionOffset(snapshot.result, word.start, SourceBoundaryBias.Backward)
+        val end = LayoutQueries.coerceSelectionOffset(snapshot.result, word.end, SourceBoundaryBias.Forward)
         if (start >= end) return false
         val initial = CjkDocumentSelection(
             CjkDocumentSelectionAnchor(key, start),
@@ -631,13 +626,11 @@ internal class CjkDocumentSelectionController(
         val snapshot = view.layoutSnapshot ?: return null
         val contentX = view.toContentX(local.first)
         val contentY = view.toContentY(local.second)
-        val word = snapshot.replayIndex.selectionWordRangeForPosition(
-            snapshot.result,
+        val word = LayoutResultReplayIndexFns.selectionWordRangeForPosition(snapshot.replayIndex, snapshot.result,
             contentX,
-            contentY,
-        ) ?: return null
-        val start = snapshot.result.coerceSelectionOffset(word.start, SourceBoundaryBias.Backward)
-        val end = snapshot.result.coerceSelectionOffset(word.end, SourceBoundaryBias.Forward)
+            contentY,) ?: return null
+        val start = LayoutQueries.coerceSelectionOffset(snapshot.result, word.start, SourceBoundaryBias.Backward)
+        val end = LayoutQueries.coerceSelectionOffset(snapshot.result, word.end, SourceBoundaryBias.Forward)
         if (start >= end) return null
         return CjkDocumentSelection(
             CjkDocumentSelectionAnchor(key, start),
@@ -657,12 +650,10 @@ internal class CjkDocumentSelectionController(
             snapshot.result,
             view.toContentY(local.second),
         )
-        val rawOffset = snapshot.replayIndex.selectionOffsetForPosition(
-            snapshot.result,
+        val rawOffset = LayoutResultReplayIndexFns.selectionOffsetForPosition(snapshot.replayIndex, snapshot.result,
             contentX,
-            queryY,
-        )
-        val offset = snapshot.result.coerceSelectionOffset(rawOffset, SourceBoundaryBias.Nearest)
+            queryY,)
+        val offset = LayoutQueries.coerceSelectionOffset(snapshot.result, rawOffset, SourceBoundaryBias.Nearest)
         return HandleHit(view, key, ordering.orderOf(key), snapshot, contentX, queryY, offset)
     }
 
@@ -693,7 +684,7 @@ internal class CjkDocumentSelectionController(
         if (endpoint != null && snapshot != null) {
             endpointResolver.begin(
                 CjkSelectionEndpointPosition(endpoint.key, ordering.orderOf(endpoint.key), endpoint.offset),
-                snapshot.result.getLineForOffset(endpoint.offset),
+                LayoutQueries.getLineForOffset(snapshot.result, endpoint.offset),
             )
         } else {
             endpointResolver.reset()
@@ -764,11 +755,11 @@ internal class CjkDocumentSelectionController(
             val acceptedX = if (accepted.key == hit.key) {
                 hit.contentX
             } else {
-                acceptedSnapshot.replayIndex.cursorRect(acceptedSnapshot.result, accepted.offset).left
+                LayoutResultReplayIndexFns.cursorRect(acceptedSnapshot.replayIndex, acceptedSnapshot.result, accepted.offset).left
             }
             endpointResolver.commit(
                 CjkSelectionEndpointPosition(accepted.key, ordering.orderOf(accepted.key), accepted.offset),
-                acceptedSnapshot.result.getLineForOffset(accepted.offset),
+                LayoutQueries.getLineForOffset(acceptedSnapshot.result, accepted.offset),
                 acceptedX,
             )
         }

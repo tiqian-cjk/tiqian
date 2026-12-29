@@ -5,6 +5,7 @@ import org.tiqian.core.TextStyle
 import org.tiqian.font.FontCandidate
 import org.tiqian.font.FontDecision
 import org.tiqian.font.FontRole
+import org.tiqian.boring.runtime.BoringResult
 import org.tiqian.shaping.ShapingInput
 import kotlin.test.Test
 import kotlin.test.assertTrue
@@ -85,7 +86,7 @@ class InkBoundsCoverageTest {
 
         val rows = clreqPunctuationChars.map { (ch, cls) ->
             val text = ch.toString()
-            val result = shaper.shape(
+            val result = when (val res = shaper.shape(
                 ShapingInput(
                     text = text,
                     range = TextRange(0, text.length),
@@ -102,7 +103,10 @@ class InkBoundsCoverageTest {
                     ),
                     displayText = text,
                 ),
-            )
+            )) {
+                is BoringResult.Ok -> res.value
+                is BoringResult.Err -> throw AssertionError("shape failed: ${res.error}")
+            }
 
             val glyph = result.glyphRuns.single().glyphs.single()
             Row(

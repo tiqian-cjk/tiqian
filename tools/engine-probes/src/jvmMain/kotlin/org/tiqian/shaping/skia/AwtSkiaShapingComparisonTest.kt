@@ -1,5 +1,6 @@
 package org.tiqian.shaping.skia
 
+import org.tiqian.boring.runtime.BoringResult
 import org.tiqian.core.TextRange
 import org.tiqian.core.TextStyle
 import org.tiqian.font.FontCandidate
@@ -67,8 +68,14 @@ class AwtSkiaShapingComparisonTest {
         )
 
         val rows = clreqPunctuationChars.map { (ch, cls) ->
-            val awtResult = awt.shape(punctuationInput(ch))
-            val skiaResult = skia.shape(punctuationInput(ch))
+            val awtResult = when (val res = awt.shape(punctuationInput(ch))) {
+                is BoringResult.Ok -> res.value
+                is BoringResult.Err -> throw IllegalStateException("awt.shape failed: ${res.error}")
+            }
+            val skiaResult = when (val res = skia.shape(punctuationInput(ch))) {
+                is BoringResult.Ok -> res.value
+                is BoringResult.Err -> throw IllegalStateException("skia.shape failed: ${res.error}")
+            }
             val awtGlyph = awtResult.glyphRuns.single().glyphs.single()
             val skiaGlyph = skiaResult.glyphRuns.single().glyphs.single()
             Row(

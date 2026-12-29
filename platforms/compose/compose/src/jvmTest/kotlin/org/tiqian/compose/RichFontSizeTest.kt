@@ -1,5 +1,6 @@
 package org.tiqian.compose
 
+import org.tiqian.boring.runtime.BoringResult
 import org.tiqian.clreq.ClreqProfile
 import org.tiqian.core.LayoutConstraints
 import org.tiqian.core.TextRange
@@ -30,7 +31,7 @@ class RichFontSizeTest {
 
     @Test
     fun sizedSpanScalesAdvanceAndLineHeight() {
-        val constraints = LayoutConstraints.create(maxWidth = 4000f)
+        val constraints = (when (val cRes = LayoutConstraints.create(maxWidth = 4000f)) { is BoringResult.Ok -> cRes.value; is BoringResult.Err -> throw AssertionError("LayoutConstraints.create failed: ${cRes.error}") })
         val base = measurer.measure("汉字测试", constraints, TextStyle(fontSize = 20f))
         val sized = measurer.measure(
             "汉字测试",
@@ -56,7 +57,7 @@ class RichFontSizeTest {
 
     @Test
     fun boldSpanWidensLatinWord() {
-        val constraints = LayoutConstraints.create(maxWidth = 4000f)
+        val constraints = (when (val cRes = LayoutConstraints.create(maxWidth = 4000f)) { is BoringResult.Ok -> cRes.value; is BoringResult.Err -> throw AssertionError("LayoutConstraints.create failed: ${cRes.error}") })
         val style = TextStyle(fontSize = 40f)
         val regular = measurer.measure("Hamburgers", constraints, style)
         val bold = measurer.measure(

@@ -5,7 +5,7 @@ import org.tiqian.font.FontMetricSource
 import org.tiqian.font.FontMetricsRequest
 import org.tiqian.font.FontMetricsResolver
 import org.tiqian.font.RawFontMetrics
-import org.tiqian.font.usesLatinFace
+import org.tiqian.font.FontRoleFns
 import java.util.Locale
 
 /**
@@ -36,7 +36,7 @@ class AndroidFontMetricsResolver(
         // LatinVsCjkFaceSelection: anything drawn in the CJK face (incl. Symbol /
         // Emoji / Unknown) gets the project's 字身框 fallback box, matching the Skia
         // resolver — otherwise a missing-glyph line would inflate to hhea height.
-        val cjkBox = !request.role.usesLatinFace()
+        val cjkBox = !FontRoleFns.usesLatinFace(request.role)
         val raw = RawFontMetrics(
             ascent = -metrics.ascent,
             descent = metrics.descent,

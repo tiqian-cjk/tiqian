@@ -1,5 +1,6 @@
 package org.tiqian.layout
 
+import org.tiqian.boring.runtime.BoringResult
 import org.tiqian.core.Ic
 
 import org.tiqian.core.LayoutConstraints
@@ -39,16 +40,22 @@ class LookaheadWindowProbe {
                 "look-w3" to LookaheadLineBreaker(window = 3),
             )
             for ((label, breaker) in breakers) {
-                val result = ExplainableStubParagraphLayoutEngine(
+                val result = when (val res = ExplainableStubParagraphLayoutEngine(
                     lineBreaker = breaker,
                     textShaper = shaper,
                 ).layout(
                     LayoutInput(
                         content = TiqianTextContent(paragraph),
-                        constraints = LayoutConstraints.create(maxWidth = maxWidth),
+                        constraints = when (val cRes = LayoutConstraints.create(maxWidth = maxWidth)) {
+                            is BoringResult.Ok -> cRes.value
+                            is BoringResult.Err -> throw IllegalStateException("LayoutConstraints.create failed: ${cRes.error}")
+                        },
                         paragraphStyle = ParagraphStyle(firstLineIndent = Ic(0f)),
                     ),
-                )
+                )) {
+                    is BoringResult.Ok -> res.value
+                    is BoringResult.Err -> throw IllegalStateException("layout failed: ${res.error}")
+                }
                 val deficits = result.lines.dropLast(1).map { maxWidth - it.adjustedWidth }
                 val repairs = result.debug.lineDecisions.mapNotNull { it.repairDecision?.kind }
                     .groupingBy { it }.eachCount()

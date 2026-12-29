@@ -5,6 +5,7 @@ import std.SortedMap;
 import std.SortedSet;
 
 /** Closed cluster spans. Two spans sharing a cluster form one indivisible group. */
+@:mainOnly
 class BoundaryGroups {
     // Keep the search bound separately: the Rust target copies an array field for .length.
     final count:Int;

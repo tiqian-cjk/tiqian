@@ -9,7 +9,6 @@ use tiqian::NamedError;
 use tiqian_protocol::org::tiqian::protocol::named_error::NamedError as ProtocolNamedError;
 use tiqian_shared::org::tiqian::shared::snapshot::break_source_span::BreakSourceSpan;
 use tiqian_shared::org::tiqian::shared::snapshot::technical_breaks::TechnicalBreaks;
-use tiqian_shared::runtime::u_string::UString;
 
 use crate::cache::{CacheAdapter, LayeredCacheStore, NoCache, WriteBudgetTier};
 use crate::emit::evidence_json;
@@ -492,7 +491,7 @@ fn technical_break_spans(
             start: span.start.try_into().map_err(|_| named("InvalidSnapshotSemanticRange"))?,
             end: span.end.try_into().map_err(|_| named("InvalidSnapshotSemanticRange"))?,
             code: span.tag_name == "code",
-            policy: UString::from(policy),
+            policy: policy.to_string(),
         });
     }
     if spans.is_empty() {
@@ -500,7 +499,7 @@ fn technical_break_spans(
     }
 
     // Only technical ranges override ordinary engine word breaking.
-    let ranges = TechnicalBreaks::technical_breaks_resolve(UString::from(text).as_ustr(), &spans);
+    let ranges = TechnicalBreaks::resolve(text, &spans);
     ranges.into_iter()
         .map(|range| {
             Ok(LineBreakSpanInput {

@@ -1,6 +1,7 @@
 package org.tiqian.core;
 
 @:dataClass
+@:mainOnly
 class ShapingDecisionInfo {
     public final range:TextRange;
     public final sourceText:String;

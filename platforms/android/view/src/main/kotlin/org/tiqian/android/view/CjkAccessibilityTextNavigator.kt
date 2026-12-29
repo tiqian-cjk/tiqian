@@ -1,8 +1,8 @@
 package org.tiqian.android.view
 
+import org.tiqian.core.LayoutQueries
 import android.view.accessibility.AccessibilityNodeInfo
 import org.tiqian.core.LayoutResult
-import org.tiqian.core.getLineForOffset
 import java.text.BreakIterator
 import java.util.Locale
 
@@ -96,7 +96,7 @@ internal class CjkAccessibilityTextNavigator(
     private fun lineFollowing(offset: Int): CjkAccessibilityTextSegment? {
         val result = layout ?: return null
         if (text.isEmpty() || offset >= text.length || result.lines.isEmpty()) return null
-        val currentLine = if (offset < 0) 0 else result.getLineForOffset(offset)
+        val currentLine = if (offset < 0) 0 else LayoutQueries.getLineForOffset(result, offset)
         val targetLine = if (offset < 0 || result.lines[currentLine].range.start == offset) {
             currentLine
         } else {
@@ -109,7 +109,7 @@ internal class CjkAccessibilityTextNavigator(
         val result = layout ?: return null
         if (text.isEmpty() || offset <= 0 || result.lines.isEmpty()) return null
         val clamped = offset.coerceAtMost(text.length)
-        val currentLine = result.getLineForOffset(clamped)
+        val currentLine = LayoutQueries.getLineForOffset(result, clamped)
         val targetLine = if (result.lines[currentLine].range.end == clamped) {
             currentLine
         } else {
@@ -144,7 +144,7 @@ internal class CjkAccessibilityTextNavigator(
             return null
         }
         val start = offset.coerceAtLeast(0)
-        val currentLine = result.getLineForOffset(start)
+        val currentLine = LayoutQueries.getLineForOffset(result, start)
         val targetY = result.lines[currentLine].top + visibleContentHeight
         val lastLine = if (targetY < result.lines.last().top) {
             (lineForVertical(result, targetY) - 1).coerceAtLeast(currentLine)
@@ -160,7 +160,7 @@ internal class CjkAccessibilityTextNavigator(
             return null
         }
         val end = offset.coerceAtMost(text.length)
-        val currentLine = result.getLineForOffset(end)
+        val currentLine = LayoutQueries.getLineForOffset(result, end)
         val targetY = result.lines[currentLine].top - visibleContentHeight
         var firstLine = if (targetY > 0f) lineForVertical(result, targetY) else 0
         if (end == text.length && firstLine < currentLine) firstLine++

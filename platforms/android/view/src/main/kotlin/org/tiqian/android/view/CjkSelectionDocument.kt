@@ -1,11 +1,10 @@
 package org.tiqian.android.view
 
+import org.tiqian.core.LayoutQueries
 import org.tiqian.core.InlineObjectSpan
 import org.tiqian.core.RubySpan
 import org.tiqian.core.SourceBoundaryBias
 import org.tiqian.core.TextRange
-import org.tiqian.core.coerceTextSelectionOffset
-import org.tiqian.core.projectTextForCopy
 
 /** One stable, independently virtualizable fragment in a selectable Android View document. */
 data class CjkSelectionDocumentFragment(
@@ -28,10 +27,10 @@ data class CjkSelectionDocumentFragment(
     )
 
     internal fun textForCopy(range: TextRange): String =
-        projectTextForCopy(text, range, rubySpans.toMutableList())
+        LayoutQueries.projectTextForCopy(text, range, rubySpans.toMutableList())
 
     internal fun coerceSelectionOffset(offset: Int, bias: SourceBoundaryBias): Int =
-        coerceTextSelectionOffset(text, inlineObjects, offset, bias)
+        LayoutQueries.coerceTextSelectionOffset(text, inlineObjects, offset, bias)
 }
 
 /**

@@ -1,5 +1,6 @@
 package org.tiqian.layout
 
+import org.tiqian.boring.runtime.BoringResult
 import org.tiqian.core.DecorationKind
 import org.tiqian.core.DecorationSpan
 import org.tiqian.core.LayoutConstraints
@@ -30,13 +31,19 @@ class EmphasisClearanceProbe {
             fontMetricsResolver = SkiaFontMetricsResolver(),
         )
         val text = "他强调：豆子新鲜最要紧，烘焙其次。"
-        val result = engine.layout(
+        val result = when (val res = engine.layout(
             LayoutInput(
                 content = TiqianTextContent(text),
-                constraints = LayoutConstraints.create(maxWidth = 160f),
+                constraints = when (val cRes = LayoutConstraints.create(maxWidth = 160f)) {
+                    is BoringResult.Ok -> cRes.value
+                    is BoringResult.Err -> throw IllegalStateException("LayoutConstraints.create failed: ${cRes.error}")
+                },
                 decorations = listOf(DecorationSpan(TextRange(4, 16), DecorationKind.Emphasis)),
             ),
-        )
+        )) {
+            is BoringResult.Ok -> res.value
+            is BoringResult.Err -> throw IllegalStateException("layout failed: ${res.error}")
+        }
 
         val cjkFont = Font(SkiaSystemTypefaces.cjk, fontSize)
         val hanInk = cjkFont.getBounds(shortArrayOf(cjkFont.getUTF32Glyph('中'.code))).first()

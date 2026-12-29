@@ -1,5 +1,9 @@
 package org.tiqian.compose
 
+import org.tiqian.boring.runtime.BoringResult
+import org.tiqian.core.LayoutQueries
+import org.tiqian.core.RichTextLayoutQueries
+import org.tiqian.core.LayoutResultReplayIndexFns
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -25,12 +29,6 @@ import org.jetbrains.skia.EncodedImageFormat
 import org.tiqian.core.LayoutResult
 import org.tiqian.core.RichTextRole
 import org.tiqian.core.TextRange
-import org.tiqian.core.getBoundingBoxes
-import org.tiqian.core.getCursorRect
-import org.tiqian.core.positionedClusters
-import org.tiqian.core.positionedRichTextSegments
-import org.tiqian.core.resolvedBackgroundCornerRadii
-import org.tiqian.core.toReplayIndex
 import org.tiqian.layout.ExplainableStubParagraphLayoutEngine
 import java.io.File
 import kotlin.math.roundToInt
@@ -119,8 +117,7 @@ class RichTextRenderTest {
             }
         }
         val paintedRows = yellowByRow.filter { it > 0 }
-        val segments = (layout ?: error("onTextLayout not called"))
-            .toReplayIndex(backgrounds.map { it.toCore(Density(1f)) })
+        val segments = LayoutResultReplayIndexFns.toReplayIndex((layout ?: error("onTextLayout not called")), backgrounds.map { it.toCore(Density(1f)) })
             .richTextBackgroundSegments
 
         assertEquals(2, segments.size)
@@ -264,13 +261,12 @@ class RichTextRenderTest {
                 )
             }
         }
-        val segments = result
-            .toReplayIndex(spans)
+        val segments = LayoutResultReplayIndexFns.toReplayIndex(result, spans)
             .richTextBackgroundSegments
             .filter { it.span.role == org.tiqian.core.InlineCode.instance }
         assertTrue(segments.size >= 2, "expected wrapped inline code, got ${segments.size} segment")
         val firstCodeSegment = segments.first()
-        val positioned = result.positionedClusters()
+        val positioned = LayoutQueries.positionedClusters(result)
         val precedingBodyCluster = positioned
             .last { it.lineIndex == firstCodeSegment.lineIndex && it.range.end == firstCodeSegment.range.start }
         assertTrue(
@@ -279,9 +275,10 @@ class RichTextRenderTest {
                 "bodyRight=${precedingBodyCluster.right}, boxLeft=${firstCodeSegment.left}",
         )
 
-        val first = segments.first().resolvedBackgroundCornerRadii()
-        val middle = segments.getOrNull(1)?.takeIf { segments.size > 2 }?.resolvedBackgroundCornerRadii()
-        val last = segments.last().resolvedBackgroundCornerRadii()
+        fun radii(s: org.tiqian.core.RichTextLineSegment) = when (val rRes = RichTextLayoutQueries.resolvedBackgroundCornerRadii(s, 0f)) { is BoringResult.Ok -> rRes.value; is BoringResult.Err -> throw AssertionError("radii failed: ${rRes.error}") }
+        val first = radii(segments.first())
+        val middle = segments.getOrNull(1)?.takeIf { segments.size > 2 }?.let { radii(it) }
+        val last = radii(segments.last())
         assertEquals(3f, first.topLeft)
         assertEquals(1f, first.topRight)
         middle?.let {
@@ -342,8 +339,7 @@ class RichTextRenderTest {
             File("build/reports/tiqian-compose/inline-box-styles.png").writeBytes(it)
         }
 
-        val segments = (layout ?: error("onTextLayout not called"))
-            .toReplayIndex(boxes.map { it.toCore(Density(1f)) })
+        val segments = LayoutResultReplayIndexFns.toReplayIndex((layout ?: error("onTextLayout not called")), boxes.map { it.toCore(Density(1f)) })
             .richTextBackgroundSegments
         assertEquals(3, segments.size)
         assertEquals(segments[0].height, segments[1].height, absoluteTolerance = 0.01f)
@@ -393,7 +389,7 @@ class RichTextRenderTest {
             File("build/reports/tiqian-compose/dotted-underline.png").writeBytes(it)
         }
         val result = layout ?: error("onTextLayout not called")
-        result.toReplayIndex(listOf(decoration.toCore(Density(1f))))
+        LayoutResultReplayIndexFns.toReplayIndex(result, listOf(decoration.toCore(Density(1f))))
             .richTextDecorationSegments.single()
         val pixels = image.toComposeImageBitmap().toPixelMap()
         val redAt = { x: Int, y: Int ->
@@ -438,7 +434,7 @@ class RichTextRenderTest {
             File("build/reports/tiqian-compose/dashed-underline.png").writeBytes(it)
         }
         val result = layout ?: error("onTextLayout not called")
-        val segment = result.toReplayIndex(listOf(decoration.toCore(Density(1f))))
+        val segment = LayoutResultReplayIndexFns.toReplayIndex(result, listOf(decoration.toCore(Density(1f))))
             .richTextDecorationSegments.single()
         val pixels = image.toComposeImageBitmap().toPixelMap()
         val redAt = { x: Int, y: Int ->
@@ -486,7 +482,7 @@ class RichTextRenderTest {
         }.use { it.render() }
 
         val result = layout ?: error("onTextLayout not called")
-        val boxes = result.getBoundingBoxes(0, text.length)
+        val boxes = (when (val bRes = LayoutQueries.getBoundingBoxesInt(result, 0, text.length)) { is BoringResult.Ok -> bRes.value; is BoringResult.Err -> throw AssertionError("getBoundingBoxesInt failed: ${bRes.error}") })
         val left = boxes.minOf { it.left }.roundToInt().coerceAtLeast(0)
         val right = boxes.maxOf { it.right }.roundToInt().coerceAtMost(image.width)
         val y = (result.lines.single().baseline + fontSize * INTERLINEAR_UNDERLINE_OFFSET_EM_FOR_TEST)
@@ -518,17 +514,17 @@ class RichTextRenderTest {
         }
         val result = ParagraphMeasurer(ExplainableStubParagraphLayoutEngine()).measure(
             text = text,
-            constraints = org.tiqian.core.LayoutConstraints.create(maxWidth = 400f),
+            constraints = (when (val cRes = org.tiqian.core.LayoutConstraints.create(maxWidth = 400f)) { is BoringResult.Ok -> cRes.value; is BoringResult.Err -> throw AssertionError("LayoutConstraints.create failed: ${cRes.error}") }),
             density = Density(1f),
             textStyle = CjkTextStyle(fontSize = 16.sp),
         )
 
-        val positioned = result.positionedClusters()
+        val positioned = LayoutQueries.positionedClusters(result)
         val punctuationCluster = positioned.single { it.range == TextRange("template".length, text.length) }
         val templateRight = positioned
             .filter { it.range.start >= 0 && it.range.end <= "template".length }
             .maxOf { it.right }
-        val underline = result.positionedRichTextSegments(text.cjkRichTextSpans())
+        val underline = LayoutQueries.positionedRichTextSegments(result, text.cjkRichTextSpans().toMutableList())
             .single { it.span.role == org.tiqian.core.Underline.instance }
 
         assertEquals(TextRange(0, "template".length), underline.range)
@@ -547,12 +543,12 @@ class RichTextRenderTest {
         }
         val result = ParagraphMeasurer(ExplainableStubParagraphLayoutEngine()).measure(
             text = text,
-            constraints = org.tiqian.core.LayoutConstraints.create(maxWidth = 400f),
+            constraints = (when (val cRes = org.tiqian.core.LayoutConstraints.create(maxWidth = 400f)) { is BoringResult.Ok -> cRes.value; is BoringResult.Err -> throw AssertionError("LayoutConstraints.create failed: ${cRes.error}") }),
             density = Density(1f),
             textStyle = CjkTextStyle(fontSize = 16.sp),
         )
         val underlineSpan = text.cjkRichTextSpans().single { it.role == org.tiqian.core.Underline.instance }
-        val replayIndex = result.toReplayIndex(listOf(underlineSpan))
+        val replayIndex = LayoutResultReplayIndexFns.toReplayIndex(result, listOf(underlineSpan))
         val occupied = replayIndex.richTextSegments.single()
         val underline = replayIndex.richTextDecorationSegments.single()
         val openingGeometry = result.presentation.geometryDecisions.single { it.range == TextRange(1, 2) }
@@ -589,12 +585,12 @@ class RichTextRenderTest {
             }
         }.use { it.render() }
         val result = layout ?: error("onTextLayout not called")
-        val comma = result.positionedClusters().single { text.text.substring(it.range.start, it.range.end) == "，" }
+        val comma = LayoutQueries.positionedClusters(result).single { text.text.substring(it.range.start, it.range.end) == "，" }
         assertTrue(comma.lineIndex in result.lines.indices, "comma should be placed")
         val commaLine = result.lines[comma.lineIndex]
         // The comma sits at the end of its line and was compressed: its occupied box is the visual edge.
         assertEquals(commaLine.indent + commaLine.visualWidth, comma.right, absoluteTolerance = 0.5f)
-        val decoration = result.toReplayIndex(text.cjkRichTextSpans())
+        val decoration = LayoutResultReplayIndexFns.toReplayIndex(result, text.cjkRichTextSpans())
             .richTextDecorationSegments.single { it.lineIndex == comma.lineIndex }
         assertTrue(
             decoration.right <= commaLine.indent + commaLine.visualWidth + 0.5f,
@@ -620,7 +616,7 @@ class RichTextRenderTest {
             }
         }.use { it.render() }
         val result = layout ?: error("onTextLayout not called")
-        val x = (0..text.length).map { result.getCursorRect(it).left }
+        val x = (0..text.length).map { (when (val cRes = LayoutQueries.getCursorRect(result, it)) { is BoringResult.Ok -> cRes.value; is BoringResult.Err -> throw AssertionError("getCursorRect failed: ${cRes.error}") }).left }
         val gaps = (1..text.length).map { x[it] - x[it - 1] }
         // 't' is narrower than 'm': a linear split would make every gap identical.
         val tWidth = gaps[0]

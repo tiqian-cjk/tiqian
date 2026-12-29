@@ -1,5 +1,7 @@
 package org.tiqian.compose
 
+import org.tiqian.boring.runtime.BoringResult
+import org.tiqian.core.Ic_Impl_
 import org.tiqian.core.Ic
 import org.tiqian.core.LayoutConstraints
 import org.tiqian.core.LayoutInput
@@ -44,17 +46,17 @@ class ComposeReflowBenchmarkTest {
             val engine = engine(cached)
             val base = LayoutInput(
                 content = TiqianTextContent(paragraph),
-                constraints = LayoutConstraints.create(maxWidth = widths.first()),
-                paragraphStyle = ParagraphStyle(firstLineIndent = Ic.Zero),
+                constraints = (when (val cRes = LayoutConstraints.create(maxWidth = widths.first())) { is BoringResult.Ok -> cRes.value; is BoringResult.Err -> throw AssertionError("LayoutConstraints.create failed: ${cRes.error}") }),
+                paragraphStyle = ParagraphStyle(firstLineIndent = Ic_Impl_.Zero),
             )
             val coldMicros = measureNanoTime { engine.layout(base) } / 1000.0
             repeat(4) { cycle ->
-                engine.layout(base.copy(constraints = LayoutConstraints.create(maxWidth = widths[cycle % widths.size])))
+                engine.layout(base.copy(constraints = (when (val cRes = LayoutConstraints.create(maxWidth = widths[cycle % widths.size])) { is BoringResult.Ok -> cRes.value; is BoringResult.Err -> throw AssertionError("LayoutConstraints.create failed: ${cRes.error}") })))
             }
             val resizeNanos = measureNanoTime {
                 repeat(iterations) { index ->
                     engine.layout(
-                        base.copy(constraints = LayoutConstraints.create(maxWidth = widths[index % widths.size])),
+                        base.copy(constraints = (when (val cRes = LayoutConstraints.create(maxWidth = widths[index % widths.size])) { is BoringResult.Ok -> cRes.value; is BoringResult.Err -> throw AssertionError("LayoutConstraints.create failed: ${cRes.error}") })),
                     )
                 }
             }

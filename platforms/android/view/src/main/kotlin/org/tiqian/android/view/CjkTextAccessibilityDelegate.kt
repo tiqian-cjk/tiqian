@@ -1,5 +1,7 @@
 package org.tiqian.android.view
 
+import org.tiqian.core.LayoutQueries
+import org.tiqian.boring.runtime.BoringResult
 import android.graphics.Matrix
 import android.graphics.Rect
 import android.graphics.RectF
@@ -12,7 +14,6 @@ import android.view.accessibility.AccessibilityNodeInfo
 import androidx.core.view.AccessibilityDelegateCompat
 import androidx.core.view.ViewCompat
 import org.tiqian.core.TextRange
-import org.tiqian.core.getBoundingBoxes
 import java.util.Locale
 import kotlin.math.max
 import kotlin.math.min
@@ -195,7 +196,7 @@ internal class CjkTextAccessibilityDelegate(
         repeat(length) { index ->
             val offset = start + index
             if (offset !in 0 until textLength) return@repeat
-            val boxes = result.getBoundingBoxes(TextRange(offset, offset + 1))
+            val boxes = LayoutQueries.getBoundingBoxes(result, TextRange(offset, offset + 1))
             if (boxes.isEmpty()) return@repeat
             val left = boxes.minOf { it.left }
             val top = boxes.minOf { it.top }
