@@ -128,16 +128,6 @@ jobs:
           printf '#!/usr/bin/env bash\nexec bun x --bun typescript@5.9.3/bin/tsc "$@"\n' > "$BORING_PACKAGE_TSC"
           chmod +x "$BORING_PACKAGE_TSC"
           nix develop -c bash -c 'boring pack ${{ needs.matrix.outputs.bundles }} --registry-out "$RUNNER_TEMP/registry-tree" --owner "${{ github.repository_owner }}" --repo "${{ github.event.repository.name }}" --asset-base "${{ github.server_url }}/${{ github.repository }}/releases/download/${{ github.ref_name }}"'
-      # The pack action reads the generated sources for two targets only: it
-      # compiles TypeScript and Kotlin and archives Swift, Dart and Rust. This
-      # step is the compile point for those three, so a generation defect that
-      # the archiving steps cannot see fails the release here instead of
-      # surfacing after the artifacts were uploaded.
-      - name: Compile every bundle's generated tree
-        shell: bash
-        run: |
-          unset ANDROID_SDK_ROOT
-          nix develop -c bash -c 'python3 tools/compile-bundles.py --project boring.json'
       - name: Embed the repository URL in the npm manifests
         # npm validates the provenance bundle against the manifest and refuses
         # a package whose "repository.url" is empty (422) before storing it.

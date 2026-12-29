@@ -85,13 +85,12 @@ jobs:
           printf '#!/usr/bin/env bash\nexec bun x --bun typescript@5.9.3/bin/tsc "$@"\n' > "$BORING_PACKAGE_TSC"
           chmod +x "$BORING_PACKAGE_TSC"
 
-          # Pack invokes the TS and Kotlin compilers. Compile the other targets separately.
+          # boring pack compiles all targets by default.
           nix develop -c bash -e -c '
             read -r -a bundles <<< "$RELEASE_BUNDLES"
             bash tools/setup-haxe-env.sh
             boring pack "${bundles[@]}" --registry-out "$RUNNER_TEMP/release-pack/registry-tree" \
               --owner "$GITHUB_REPOSITORY_OWNER" --repo "${GITHUB_REPOSITORY#*/}" --asset-base "$RELEASE_ASSET_BASE"
-            python3 tools/compile-bundles.py --project boring.json --bundles "${bundles[@]}"
           '
 
       - name: Embed the repository URL in the npm manifests

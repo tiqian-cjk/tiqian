@@ -175,15 +175,13 @@ GitHub Release 下载前缀，`--registry-out` 取树的根目录。四个参数
 
 ### 生成物的编译点与跨目标一致性
 
-`boring pack` 只对两个目标运行编译器：TypeScript 走 `package-tsc`（pinned boring 检出
-`packages/compiler/PackageArtifacts.hx:184-209`），Kotlin 走 `package-kotlinc` 或 bundle 的
-`mavenPublication`（同一文件 `:357-384`）。Swift 的 zip、Dart 的 pub 归档与 Rust 的 crate
-是把生成源码打成归档，没有任何编译器读取它们。发版路径因此增加两个检查。
+`boring pack` 默认对全部五个目标运行目标编译器检查（可通过 `--no-compile-check` 跳过）：
+TypeScript 走 `package-tsc`，Kotlin 走 `package-kotlinc` 或 KMP/`mavenPublication`，
+Swift 走 SwiftPM `swift build --disable-automatic-resolution --scratch-path <tmp>`，
+Dart 走 `dart analyze --no-fatal-warnings`，Rust 走 `cargo build --release --target-dir <tmp>`。
+发版路径因此直接依赖 `boring pack` 与 `boring verify`：
 
-1. `python3 tools/compile-bundles.py --project boring.json` 对每个 bundle 的生成物运行一次
-   目标编译器，逐 bundle 打印退出码；pack 已经编译的目标打印 `compiled by pack`。
-   `.github/workflows/release.yml` 的 pack job 在打包之后运行这条命令，
-   `tools/staging-pipeline.sh` 的 `compile-bundles` stage 运行同一条命令。
+1. `boring pack` 在打包阶段直接编译检查全部 bundle（无需单独的外部编译脚本）。
 2. `nix develop -c bash -c 'boring verify --project boring.json'` 生成全部 bundle、运行全部
    bundle 的生成测试，并比较参与比较的 bundle（driver `packages/driver/src/driver/Main.hx`
    的 `actionVerify`；`docs/cross-target-alignment.md:33` 把这条命令列为入口）。

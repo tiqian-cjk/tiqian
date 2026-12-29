@@ -15,7 +15,7 @@
 #
 # Usage: tools/staging-pipeline.sh [--bundles "id ..."] [--stages "name ..."] [--root <dir>]
 #
-# Stages (default: all of them): align, pack, compile-bundles, collect-artifacts,
+# Stages (default: all of them): align, pack, collect-artifacts,
 # publish-contract, registry-tree, staging-isolation, maven-artifact-ids,
 # cargo-consume, maven-local-publish, maven-local-repo, verify, summary.
 #
@@ -41,7 +41,7 @@ cd "$REPO_ROOT" || exit 2
 # shellcheck source=tools/release-gradle-tasks.sh
 . "$REPO_ROOT/tools/release-gradle-tasks.sh"
 
-DEFAULT_STAGES="align pack compile-bundles collect-artifacts publish-contract registry-tree staging-isolation maven-artifact-ids cargo-consume maven-local-publish maven-local-repo verify summary"
+DEFAULT_STAGES="align pack collect-artifacts publish-contract registry-tree staging-isolation maven-artifact-ids cargo-consume maven-local-publish maven-local-repo verify summary"
 BUNDLES_OVERRIDE=""
 STAGES="$DEFAULT_STAGES"
 while [ "$#" -gt 0 ]; do
@@ -201,16 +201,6 @@ step_pack() {
     echo "shard timing pack $id $((SECONDS - started))"
   done
   return "$rc"
-}
-
-# Every bundle whose target compiler the pack action does not run gets one here.
-# The pack action compiles TypeScript (package-tsc) and Kotlin (package-kotlinc
-# or the bundle's mavenPublication) and archives the Swift zip, the Dart pub
-# archive and the Rust crate without reading the generated sources, so a
-# generation defect in those three targets reached the release unseen. The tool
-# lives in tools/compile-bundles.py and prints one verdict per bundle.
-step_compile_bundles() {
-  in_devshell "python3 tools/compile-bundles.py --project boring.json"
 }
 
 # Collect the install units the way release.yml does: the registry tree of the
@@ -539,7 +529,6 @@ run_named_step() {
   case "$1" in
     align) run_step align step_align ;;
     pack) run_step pack step_pack ;;
-    compile-bundles) run_step compile-bundles step_compile_bundles ;;
     collect-artifacts) run_step collect-artifacts step_collect ;;
     publish-contract) run_step publish-contract step_publish_contract ;;
     registry-tree) run_step registry-tree step_check_tree ;;

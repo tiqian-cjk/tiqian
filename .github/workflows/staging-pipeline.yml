@@ -270,7 +270,7 @@ jobs:
           unset ANDROID_SDK_ROOT
           export RUNNER_TEMP
           nix develop -c bash tools/staging-pipeline.sh \
-            --stages 'collect-artifacts compile-bundles publish-contract registry-tree staging-isolation maven-artifact-ids cargo-consume'
+            --stages 'collect-artifacts publish-contract registry-tree staging-isolation maven-artifact-ids cargo-consume'
 
       - name: Upload the checks result
         if: always()

@@ -10,7 +10,7 @@
 ADR 0061 把仓库分成两个目录：`scripts/` 放流程入口，`tools/` 放被入口调用的实现。
 它的判据是「CI job 与人工命令直接执行的命令文件放在 `scripts/`」。按这条判据，`tools/`
 里的 `release-gate.py`、`release-matrix.py`、`align-package-versions.py`、
-`compile-bundles.py`、`project-file.py`、`module-test-tasks.sh`、`release-gradle-tasks.sh`
+`project-file.py`、`module-test-tasks.sh`、`release-gradle-tasks.sh`
 全部都是 CI 步骤直接执行的命令，应当与 `setup-haxe-env.sh` 同处一个目录。ADR 0061 把它们
 留在 `tools/` 的依据不是判据，是它自己列的清单，所以新增文件无法从判据推出该放哪里。
 
