@@ -8,8 +8,6 @@ import assert from "node:assert/strict";
 import { ParagraphRequestChecks } from "@tiqian/protocol/org/tiqian/protocol/ParagraphRequestChecks";
 import type { ParagraphRequest } from "@tiqian/protocol/org/tiqian/protocol/ParagraphRequest";
 import { NamedErrorNames } from "@tiqian/protocol/org/tiqian/protocol/NamedErrorNames";
-import type { NamedError } from "@tiqian/protocol/org/tiqian/protocol/NamedError";
-import { _BoringErr } from "@tiqian/protocol/runtime";
 
 const ideographicSpace = String.fromCodePoint(0x3000);
 const nbsp = String.fromCodePoint(0x00a0);
@@ -40,11 +38,8 @@ function request(): ParagraphRequest {
 }
 
 function issueOf(modified: ParagraphRequest): string {
-  const result = ParagraphRequestChecks.validate(modified) as unknown as { ok: boolean; error?: NamedError };
-  if (result && typeof result === "object" && "ok" in result) {
-    return result.ok ? "" : NamedErrorNames.describe(result.error as NamedError);
-  }
-  return "";
+  const result = ParagraphRequestChecks.validate(modified);
+  return result.ok ? "" : NamedErrorNames.describe(result.error);
 }
 
 test("plain request validates", () => {
